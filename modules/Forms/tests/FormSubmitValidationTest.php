@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Modules\Forms\Tests;
 
+use Modules\Forms\Domain\Model\FormFieldType;
 use Modules\Forms\Domain\Model\FormSchema;
 use Modules\Forms\Domain\Validation\FormValidator;
 use PHPUnit\Framework\Attributes\Test;
@@ -33,6 +34,7 @@ final class FormSubmitValidationTest extends TestCase
             ['key' => 'topic', 'label' => 'Topic', 'type' => 'select', 'required' => '', 'options' => "Sales\nSupport"],
             ['key' => 'body', 'label' => 'Message', 'type' => 'textarea', 'required' => '1', 'max' => '20'],
             ['key' => 'consent', 'label' => 'I agree', 'type' => 'checkbox', 'required' => '1'],
+            ['key' => 'event_date', 'label' => 'Event date', 'type' => FormFieldType::DATE->value, 'required' => '', 'max' => '40'],
         ]);
     }
 
@@ -110,6 +112,35 @@ final class FormSubmitValidationTest extends TestCase
 
         self::assertSame(['consent'], $result['invalid']);
         self::assertStringContainsString('confirm', $result['errors'][0]);
+    }
+
+    #[Test]
+    public function anIsoDatePasses(): void
+    {
+        $result = self::check([
+            'name' => 'Eva',
+            'email' => 'eva@example.test',
+            'body' => 'Hi',
+            'consent' => '1',
+            'event_date' => '2026-02-28',
+        ]);
+
+        self::assertSame([], $result['invalid']);
+    }
+
+    #[Test]
+    public function aDateOutsideTheCalendarIsRefused(): void
+    {
+        $result = self::check([
+            'name' => 'Eva',
+            'email' => 'eva@example.test',
+            'body' => 'Hi',
+            'consent' => '1',
+            'event_date' => '2026-02-30',
+        ]);
+
+        self::assertSame(['event_date'], $result['invalid']);
+        self::assertStringContainsString('valid date', $result['errors'][0]);
     }
 
     #[Test]

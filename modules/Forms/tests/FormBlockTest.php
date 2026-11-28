@@ -11,6 +11,7 @@ use Modules\Forms\Application\FormsServices;
 use Modules\Forms\Application\Markdown\FormBlock;
 use Modules\Forms\Domain\Entities\Form;
 use Modules\Forms\Domain\Entities\FormSubmission;
+use Modules\Forms\Domain\Model\FormFieldType;
 use Modules\Forms\Domain\Model\FormSchema;
 use Modules\Forms\Infrastructure\Persistence\Migrations\FormsDatabaseMigrator;
 use PHPUnit\Framework\Attributes\Test;
@@ -138,7 +139,7 @@ final class FormBlockTest extends TestCase
     public function aDateFieldRendersTheBrowsersOwnPicker(): void
     {
         self::store(['rows' => [
-            ['key' => 'event_date', 'label' => 'Date', 'type' => 'date', 'required' => '1', 'max' => '40'],
+            ['key' => 'event_date', 'label' => 'Date', 'type' => FormFieldType::DATE->value, 'required' => '1', 'max' => '40'],
         ]]);
 
         $html = self::expand('{{form:contact}}');

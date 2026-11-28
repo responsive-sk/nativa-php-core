@@ -34,7 +34,7 @@ identical:
 | declarations (rule 3, excluding the gates) | 347 | 347 |
 | distinct names (rule 3) | 260 | 260 |
 | values with 2+ names (rule 1) | **2** | **2** |
-| literal places (rule 2) | 551 | 551 |
+| literal places (rule 2) | 553 | 553 |
 
 ## Rule 1 > one string value, one name · absolute, 2 exemptions
 
@@ -99,16 +99,16 @@ tree already had the idiom in `Cardboard\Domain\Model\Period` and
 rule 1 does not see enum cases, so two cases with one backing value is a review
 question and not a gate failure.
 
-## Rule 2 > a value spelled as a literal outside its owner · ratchet at 551
+## Rule 2 > a value spelled as a literal outside its owner · ratchet at 553
 
 A **ceiling, not a list.** 50 owned string values appear as raw literals on
-**551 places** across the tree (measured 2026-11-27). An absolute rule here
-would need 551 exemptions, and a gate with 551 exemptions is not a gate:
+**553 places** across the tree (measured 2026-11-27). An absolute rule here
+would need 553 exemptions, and a gate with 553 exemptions is not a gate:
 
 | filter | values | places | files |
 |---|---|---|---|
-| none | 50 | 551 | 192 |
-| length ≥ 4 | 50 | 551 | 192 |
+| none | 50 | 553 | 192 |
+| length ≥ 4 | 50 | 553 | 192 |
 | length ≥ 8 | 35 | 171 | 81 |
 | contains `/` or `.` | 11 | 57 | 27 |
 | contains `/` | 4 | 45 | 21 |
@@ -143,10 +143,14 @@ by `MarkRouteUrlNamesTest`, which scans `href`, `action` and HTMX URLs. That is
 the only legal direction, and it moved as work rather than as an accounting
 change.
 
-The ceiling is 551, measured 2026-11-27 with the Events module. The 55 new
+The ceiling is 553, measured 2026-11-27 with the Events module. The 55 new
 places are that module's route names, reservation status words, mail-kind
 labels and the tests that exercise them. They are new surface rather than a
 rename of an existing value: no earlier module gained a second spelling.
+
+Two more with the date field (2026-11-28): the two new validation cases assert
+the `invalid` key the validator returns, the same spelling the existing cases
+use. The `date` type and the Slovak picker add no literal.
 
 The declaration ceiling is 347 and the distinct-name ceiling 260 in the same
 measurement the ohniva template moved on 2026-11-28: `OhnivaTheme::RAIL`,
@@ -161,7 +165,7 @@ reasons, `ReservationSubmitAction`'s `RATE_LIMIT` and `RATE_WINDOW`, and
 The mail delivery settings added eleven declarations and eleven names in
 `MailConfiguration`: five setting keys, four `MAIL_*` fallbacks, the default
 sendmail path and the development-environment whitelist. The literal ceiling
-stayed at 551 because the tests read those constants rather than spelling the
+stayed at 553 because the tests read those constants rather than spelling the
 same values a second time. The names are new surface, not a rename: no earlier
 owner held them.
 

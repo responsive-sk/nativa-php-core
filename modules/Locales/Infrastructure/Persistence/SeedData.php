@@ -209,6 +209,7 @@ final class SeedData
             ['key' => 'forms.error.consent', 'sk_SK' => 'Súhlas s „{label}“ je potrebný.', 'en_US' => 'Please confirm "{label}".', 'group' => 'forms'],
             ['key' => 'forms.error.required', 'sk_SK' => '{label} je povinné.', 'en_US' => '{label} is required.', 'group' => 'forms'],
             ['key' => 'forms.error.email', 'sk_SK' => '{label} musí byť platná e-mailová adresa.', 'en_US' => '{label} must be a valid e-mail address.', 'group' => 'forms'],
+            ['key' => 'forms.error.date', 'sk_SK' => '{label} musí byť platný dátum.', 'en_US' => '{label} must be a valid date.', 'group' => 'forms'],
             ['key' => 'forms.error.too_long', 'sk_SK' => '{label} je príliš dlhé (maximálne {max} znakov).', 'en_US' => '{label} is too long (max {max} characters).', 'group' => 'forms'],
             ['key' => 'forms.error.choice', 'sk_SK' => '{label} musí byť jedna z ponúkaných možností.', 'en_US' => '{label} must be one of the offered choices.', 'group' => 'forms'],
             ['key' => 'forms.error.answer', 'sk_SK' => 'Vyberte odpoveď.', 'en_US' => 'Choose an answer.', 'group' => 'forms'],

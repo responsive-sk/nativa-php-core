@@ -84,6 +84,14 @@ final readonly class FormValidator
             return $this->template($copy, 'forms.error.email', '"{label}" must be a valid e-mail address.', $field);
         }
 
+        if (FormFieldType::DATE === $field->type) {
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+
+            if (false === $date || $date->format('Y-m-d') !== $value) {
+                return $this->template($copy, 'forms.error.date', '"{label}" must be a valid date.', $field);
+            }
+        }
+
         if ($field->type->isTextLike() && \strlen($value) > $field->max) {
             return $this->template(
                 $copy,

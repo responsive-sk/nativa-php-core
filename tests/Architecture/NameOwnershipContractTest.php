@@ -371,7 +371,12 @@ final class NameOwnershipContractTest extends TestCase
     // five setting keys, the four `MAIL_*` fallbacks and the default sendmail
     // path now read `MailConfiguration`'s constants, so the new surface did
     // not raise this ceiling.
-    private const int MAX_LITERAL_PLACES = 551;
+    //
+    // 553 with the date field (2026-11-28): two validation cases assert the
+    // `invalid` key the validator returns, the same spelling the existing cases
+    // use. The date branch and its copy add no literal; the two places are the
+    // new test surface, not a second name for an existing value.
+    private const int MAX_LITERAL_PLACES = 553;
 
     /**
      * Rule 3 — measured 2026-10-17 on the tracked scope.
