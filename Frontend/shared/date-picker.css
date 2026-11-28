@@ -19,6 +19,13 @@
   position: relative;
 }
 
+/* The input's field also carries the label, so the toggle and the popover
+   anchor to this block instead, which spans the input and nothing above it. */
+.ndp-anchor {
+  position: relative;
+  display: block;
+}
+
 .ndp-field input {
   padding-right: 2.8em;
   background-image: none;

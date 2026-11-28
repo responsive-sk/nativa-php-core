@@ -125,11 +125,19 @@ function enhanceDate(input: HTMLInputElement, index: number): void {
   input.placeholder = words.placeholder
   input.value = initial ? displayed(initial) : ''
 
+  // The field wrapper also holds the label, so it cannot anchor a control that
+  // must sit on the input. A block around the input alone keeps the toggle and
+  // the popover on the control while the label stays where the form put it.
+  const anchor = document.createElement('span')
+  anchor.className = 'ndp-anchor'
+  field.insertBefore(anchor, input)
+  anchor.appendChild(input)
+
   const hidden = document.createElement('input')
   hidden.type = 'hidden'
   hidden.name = name
   hidden.value = initial ? iso(initial) : ''
-  field.insertBefore(hidden, input)
+  field.insertBefore(hidden, anchor)
 
   const toggle = node('button', 'ndp-toggle')
   toggle.type = 'button'
@@ -179,8 +187,8 @@ function enhanceDate(input: HTMLInputElement, index: number): void {
   popover.appendChild(week)
   popover.appendChild(grid)
   popover.appendChild(footer)
-  field.appendChild(toggle)
-  field.appendChild(popover)
+  anchor.appendChild(toggle)
+  anchor.appendChild(popover)
 
   function render(): void {
     const year = view.getFullYear()
