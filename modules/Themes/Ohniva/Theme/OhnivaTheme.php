@@ -74,6 +74,9 @@ final class OhnivaTheme implements AuthPageTheme, ThemeModule
 
     /**
      * The template's production rail, group => [slug => label].
+     * Sixteen kaukliar.sk shows joined the four template groups on
+     * 2026-11-28 under two new ones, PREDSTAVENIA and SPRIEVODNÉ
+     * ATRAKCIE, the names kaukliar.sk itself uses for them.
      *
      * @var array<string, array<string, string>>
      */
@@ -81,19 +84,39 @@ final class OhnivaTheme implements AuthPageTheme, ThemeModule
         'ŠAŠO' => [
             'renesancny-saso' => 'Renesančný šašo',
             'stredoveky-saso' => 'Stredoveký šašo',
+            'sasko-fjodor' => 'Šaško Fjodor',
+            'sasko-gumo' => 'Šaško Gumo',
+            'show-na-hranie' => 'Show na Hran(i)e',
         ],
         'CHODULIARI' => [
             'najvyssi-remeselnici' => 'Najvyšší remeselníci',
             'iny-choduliari' => 'Iní choduliari',
+            'najvyssi-cirkusanti' => 'Najvyšší cirkušanti',
+            'najvyssi-elegosi' => 'Najvyšší Elegoši',
+            'najvyssi-kralovsky-dvor' => 'Najvyšší kráľovský dvor',
         ],
         'ŽONGLÉRSKO-SVETELNÉ SHOW' => [
             'denna-zonglerska-show' => 'Denná show',
             'svetelna-show' => 'Svetelná show',
+            'vampirosi' => 'Vampíroši',
+            'vhodna-show' => 'V(h)odná show na leto',
         ],
         'OHŇOVÁ SHOW' => [
             'ohnova-show' => 'Vážna ohňová show',
             'vesela-ohnova-show' => 'Veselá ohňová show',
             'bojova-ohnova-show' => 'Bojová ohňová show',
+        ],
+        'PREDSTAVENIA' => [
+            'cirkus-naopak' => 'Cirkus naopak',
+            'show-drsnosov' => 'Show Drsňošov',
+            'show-robosov' => 'Show robošov',
+            'kaukliar-hlada-zenu' => 'Kaukliar hľadá ženu',
+        ],
+        'SPRIEVODNÉ ATRAKCIE' => [
+            'sedlac-na-konoch' => 'Sedlač na koňoch',
+            'rozpravkaukliari' => 'RozprávKaukliari',
+            'skriatkovsky-dobre-vianoce' => 'Škriatkovsky dobré Vianoce',
+            'poulicne-showky' => 'Pouličné showky',
         ],
     ];
 

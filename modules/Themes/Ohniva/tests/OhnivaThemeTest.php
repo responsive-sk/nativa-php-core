@@ -137,8 +137,8 @@ final class OhnivaThemeTest extends TestCase
         $this->assertStringContainsString('oh-welcome__body', $home);
         $this->assertStringContainsString('oh-welcome__footer', $home);
         $this->assertSame(8, substr_count($home, 'oh-gallery__link'), 'The gallery lists eight thumbnails.');
-        $this->assertSame(4, substr_count($home, 'oh-rail__group'), 'The rail holds four groups.');
-        $this->assertSame(9, substr_count($home, 'oh-rail__link'), 'The rail holds nine show links.');
+        $this->assertSame(6, substr_count($home, 'oh-rail__group'), 'The rail holds six groups.');
+        $this->assertSame(25, substr_count($home, 'oh-rail__link'), 'The rail holds twenty-five show links.');
         $this->assertSame(4, substr_count($home, 'oh-banner '), 'Four order banners.');
 
         foreach (OhnivaTheme::BANNERS as [$kicker, $title, $page, $form]) {
