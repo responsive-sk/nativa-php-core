@@ -409,6 +409,38 @@ final class OhnivaThemeTest extends TestCase
     }
 
     #[Test]
+    public function theEmbeddedFormIsStyledUnderTheThemePrefix(): void
+    {
+        $css = (string) file_get_contents(APP_BASE_PATH . '/Frontend/packages/ohniva/src/form.css');
+
+        self::assertMatchesRegularExpression(
+            '/\.oh-form__field\s*\{[^}]*margin\s*:/s',
+            $css,
+            'Each field owns the vertical space between controls.',
+        );
+        self::assertMatchesRegularExpression(
+            '/\.oh-form__input\s*\{[^}]*padding\s*:\s*9px 10px/s',
+            $css,
+            'The control has its own padding, not the browser default.',
+        );
+        self::assertMatchesRegularExpression(
+            '/select\.oh-form__input\s*\{[^}]*color-scheme\s*:\s*dark/s',
+            $css,
+            'A select keeps its options legible on the dark panel.',
+        );
+        self::assertMatchesRegularExpression(
+            '/input\.oh-form__input\[type="date"\]\s*\{[^}]*color-scheme\s*:\s*dark/s',
+            $css,
+            'The native date picker renders in the panel palette.',
+        );
+        self::assertStringContainsString(
+            '::-webkit-calendar-picker-indicator',
+            $css,
+            'The date field keeps a visible picker button on the dark background.',
+        );
+    }
+
+    #[Test]
     public function everyAssetTheThemeNamesIsShipped(): void
     {
         $theme = new OhnivaTheme();

@@ -30,6 +30,7 @@ enum FormFieldType: string
 {
     case TEXT = 'text';
     case EMAIL = 'email';
+    case DATE = 'date';
     case TEXTAREA = 'textarea';
     case SELECT = 'select';
     case RADIO = 'radio';
@@ -50,7 +51,8 @@ enum FormFieldType: string
      */
     public function isTextLike(): bool
     {
-        return self::TEXT === $this || self::EMAIL === $this || self::TEXTAREA === $this;
+        return self::TEXT === $this || self::EMAIL === $this
+            || self::DATE === $this || self::TEXTAREA === $this;
     }
 
     /**
@@ -58,7 +60,11 @@ enum FormFieldType: string
      */
     public function inputType(): string
     {
-        return self::EMAIL === $this ? 'email' : 'text';
+        return match ($this) {
+            self::EMAIL => 'email',
+            self::DATE  => 'date',
+            default     => 'text',
+        };
     }
 
     /**

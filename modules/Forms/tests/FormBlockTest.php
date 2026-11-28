@@ -135,6 +135,20 @@ final class FormBlockTest extends TestCase
     }
 
     #[Test]
+    public function aDateFieldRendersTheBrowsersOwnPicker(): void
+    {
+        self::store(['rows' => [
+            ['key' => 'event_date', 'label' => 'Date', 'type' => 'date', 'required' => '1', 'max' => '40'],
+        ]]);
+
+        $html = self::expand('{{form:contact}}');
+
+        self::assertStringContainsString('type="date"', $html);
+        self::assertStringContainsString('required', $html);
+        self::assertStringNotContainsString('maxlength', $html, 'A date control carries no maxlength.');
+    }
+
+    #[Test]
     public function nothingRendersForADraftUnknownOrBrokenForm(): void
     {
         self::store(['slug' => 'draft', 'published' => false]);

@@ -219,11 +219,15 @@ final readonly class FormBlockRenderer
 
         $type = $field->type->inputType();
         $autocomplete = self::autocomplete($field->key);
+        // A date control has no text length: maxlength would be an attribute
+        // the browser ignores, and the stored `max` stays in the schema for the
+        // editor that declared it.
+        $maxlength = FormFieldType::DATE === $field->type ? '' : ' maxlength="' . $field->max . '"';
 
         return '<div class="' . $prefix . '-form__field">' . $label
             . '<input class="' . $prefix . '-form__input" id="' . FrontendLayout::e($id) . '" type="' . $type . '"'
             . ' name="' . FrontendLayout::e($field->key) . '" value="' . FrontendLayout::e($value) . '"'
-            . ' maxlength="' . $field->max . '"' . $required . $invalidAttr . $autocomplete . '></div>';
+            . $maxlength . $required . $invalidAttr . $autocomplete . '></div>';
     }
 
     /**

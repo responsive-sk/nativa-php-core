@@ -1,0 +1,178 @@
+/*
+ * form.css: the embedded form block under the oh- prefix.
+ *
+ * The markup comes from FormBlockRenderer in the Forms module, which builds
+ * every class from the active theme's prefix. The palette and the panel texture
+ * are the ones the rest of ohniva.css uses, so a form embedded in a page reads
+ * as another panel instead of a bare browser form.
+ *
+ * The date field is a native input type=date: the browser owns the picker,
+ * keyboard entry and locale, and this sheet only makes the control legible on
+ * the dark panel. Chrome 70 baseline: no @layer, no gap without a fallback.
+ */
+
+.oh-form {
+    margin: 0 0 20px 0;
+    padding: 18px 22px;
+    border: 1px solid #1b1b1b;
+    background: #2f3336 url("/themes/ohniva/panel-blue.jpg") repeat;
+    box-shadow: 0 0 3px rgba(0, 0, 0, .9);
+}
+
+.oh-form__title {
+    margin: 0 0 6px 0;
+    color: #e7cc7e;
+    font-size: 24px;
+    font-weight: normal;
+    letter-spacing: 1px;
+}
+
+.oh-form__intro {
+    margin: 0 0 18px 0;
+    color: #9fb6c2;
+    font-size: 14px;
+}
+
+.oh-form__form {
+    margin: 0;
+}
+
+.oh-form__field {
+    margin: 0 0 14px 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+fieldset.oh-form__field > .oh-form__label {
+    display: block;
+    margin: 0 0 6px 0;
+    padding: 0;
+}
+
+.oh-form__label {
+    display: block;
+    margin: 0 0 5px 0;
+    color: #e7cc7e;
+}
+
+.oh-form__req {
+    color: #d9ecee;
+}
+
+.oh-form__input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 10px;
+    border: 1px solid #5a6a73;
+    border-radius: 3px;
+    background: #171b1e;
+    color: #f4f1e8;
+    font-family: "latolight", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 15px;
+}
+
+select.oh-form__input {
+    color-scheme: dark;
+    padding-right: 28px;
+    cursor: pointer;
+}
+
+input.oh-form__input[type="date"] {
+    color-scheme: dark;
+    min-height: 38px;
+}
+
+input.oh-form__input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    filter: invert(1);
+    opacity: .7;
+}
+
+textarea.oh-form__input {
+    height: 140px;
+    resize: vertical;
+}
+
+.oh-form__input:focus {
+    border-color: #74c2e1;
+    outline: none;
+    box-shadow: 0 0 4px rgba(116, 194, 225, .45);
+}
+
+.oh-form__input[aria-invalid="true"] {
+    border-color: #c96b5c;
+}
+
+.oh-form__option {
+    display: block;
+    margin: 0 0 12px 0;
+    color: #c9d2d6;
+}
+
+.oh-form__option input {
+    margin: 0 6px 0 0;
+    vertical-align: middle;
+}
+
+.oh-form__hp {
+    position: absolute;
+    left: -9999px;
+}
+
+.oh-form__submit {
+    margin-top: 4px;
+}
+
+.oh-form__errors {
+    margin: 0 0 16px 0;
+    padding: 12px 16px;
+    border: 1px solid #9c3f35;
+    border-radius: 3px;
+    background: #3a1f1c;
+    color: #f3c8c1;
+}
+
+.oh-form__error {
+    margin: 0 0 6px 0;
+}
+
+.oh-form__error:last-child {
+    margin: 0;
+}
+
+.oh-form__thanks {
+    margin: 0 0 18px 0;
+    padding: 10px 14px;
+    border-left: 3px solid #74c2e1;
+    background: #24282b;
+    color: #d9ecee;
+}
+
+.oh-form__result {
+    margin: 0 0 10px 0;
+}
+
+.oh-form__result:last-child {
+    margin: 0;
+}
+
+.oh-form__bar {
+    margin: 6px 0 0 0;
+    color: #9fb6c2;
+    font-size: 13px;
+}
+
+.oh-form__bar-track {
+    display: block;
+    height: 8px;
+    border: 1px solid #394247;
+    background: #171b1e;
+}
+
+.oh-form__bar-fill {
+    display: block;
+    height: 100%;
+    background: #42acdf;
+}
