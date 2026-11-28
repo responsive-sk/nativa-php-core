@@ -19,9 +19,10 @@ The ohniva-show.sk site, as a runnable client site:
   `Validation`.
 - Ohniva is the public theme. Cardboard is the `/mark` panel.
 - A content seed under `storage/pages`, `storage/blog` and
-  `storage/blog-images`: 14 pages, 5 blog posts and 81 local images copied
-  from the live site on 2026-11-27. The seed belongs to this client; it is not
-  the responsive.sk archive.
+  `storage/blog-images`: 30 pages, 5 blog posts and 141 local images copied
+  from the live site on 2026-11-27, plus 16 show pages and their images
+  imported from kaukliar.sk on 2026-11-28. The seed belongs to this client;
+  it is not the responsive.sk archive.
 - Installed slices under `src/Modules/`. The catalogue under `modules/` is the
   source the slices were copied from; the two are identical when the export is
   published, and `php bin/cms module:show` reports the drift.
