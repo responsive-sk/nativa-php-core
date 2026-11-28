@@ -21,3 +21,15 @@
 @import './lang-switch.css';
 @import './code.css';
 @import './variants.css';
+
+/* The shared date picker reads the generated-form names; mono never wrote a
+   form block, so this is the only mapping its calendar needs. */
+.mo-form {
+  --form-surface: var(--color-bg-alt);
+  --form-ink: var(--color-text);
+  --form-hint: var(--color-text-muted);
+  --form-border: var(--color-border);
+  --form-accent: var(--brand-gold);
+  --form-accent-ink: var(--color-bg);
+  --form-radius: var(--radius-md);
+}

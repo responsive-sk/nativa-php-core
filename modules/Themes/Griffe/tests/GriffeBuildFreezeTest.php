@@ -79,14 +79,15 @@ final class GriffeBuildFreezeTest extends TestCase
      * questions rules alone and 18 243 B before either. The metric-matched
      * fallback pair is 204 B and 215 B, 419 B together, while the rebuild that
      * carried it moved the file by 305 B; those two numbers count different
-     * things and the delta is not the size of the block. The ceiling moves to
-     * 27 000, and deliberately not to the ~30% the paragraph above describes:
-     * that headroom was sized for a build that had just been pruned, while this
-     * growth is two fixed blocks of rules the theme owes its readers. ~1.9 KB is
+     * things and the delta is not the size of the block. The shared date
+     * picker adds 3 260 B, so the measured file is 27 872 B. The ceiling moves
+     * to 29 000, and deliberately not to the ~30% the paragraph above
+     * describes: that headroom was sized for a build that had just been pruned,
+     * while this growth is a fixed module the theme owes its readers. ~1.1 KB is
      * enough for rule growth and still far below what a library creeping back
      * would need.
      */
-    private const int CSS_BUDGET = 27_000;
+    private const int CSS_BUDGET = 29_000;
 
     protected function setUp(): void
     {

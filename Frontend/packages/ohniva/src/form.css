@@ -6,9 +6,11 @@
  * are the ones the rest of ohniva.css uses, so a form embedded in a page reads
  * as another panel instead of a bare browser form.
  *
- * The date field is a native input type=date: the browser owns the picker,
- * keyboard entry and locale, and this sheet only makes the control legible on
- * the dark panel. Chrome 70 baseline: no @layer, no gap without a fallback.
+ * The date field is a native input type=date without a bundle, so the browser
+ * owns the picker and this sheet makes the control legible on the dark panel.
+ * With a bundle, the shared date picker replaces it; the `--ndp-*` variables
+ * below paint that calendar in the same palette without a second copy of its
+ * rules. Chrome 70 baseline: no @layer, no gap without a fallback.
  */
 
 .oh-form {
@@ -17,6 +19,22 @@
     border: 1px solid #1b1b1b;
     background: #2f3336 url("/themes/ohniva/panel-blue.jpg") repeat;
     box-shadow: 0 0 3px rgba(0, 0, 0, .9);
+
+    /* The shared picker reads these; the form's own palette is the counterpart. */
+    --ndp-bg: #24282b;
+    --ndp-pattern: url("/themes/ohniva/pattern.gif");
+    --ndp-ink: #c9d2d6;
+    --ndp-muted: #9fb6c2;
+    --ndp-border: #5a6a73;
+    --ndp-title: #e7cc7e;
+    --ndp-link: #74c2e1;
+    --ndp-accent: #42acdf;
+    --ndp-accent-ink: #fff;
+    --ndp-hover-bg: #3d5f78;
+    --ndp-hover-ink: #fff;
+    --ndp-shadow: 0 8px 22px rgba(0, 0, 0, .65);
+    --ndp-radius: 3px;
+    --ndp-font: "latolight", "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
 .oh-form__title {
@@ -108,189 +126,6 @@ input.oh-form__input[type="date"]::-webkit-calendar-picker-indicator {
     width: 34px;
     cursor: pointer;
     opacity: 0;
-}
-
-/* The script replaces the native date control with this field and popover. */
-.oh-date-field {
-    position: relative;
-}
-
-.oh-date-field .oh-form__input {
-    padding-right: 44px;
-    background-image: none;
-}
-
-.oh-date__toggle {
-    position: absolute;
-    right: 6px;
-    bottom: 6px;
-    width: 30px;
-    height: 30px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 3px;
-    background: transparent;
-    box-shadow: none;
-    color: #f4f1e8;
-    text-shadow: none;
-    cursor: pointer;
-}
-
-.oh-date__toggle:hover {
-    background: transparent;
-    color: #74c2e1;
-}
-
-.oh-date__toggle svg {
-    display: block;
-    margin: 0 auto;
-}
-
-.oh-date__popover {
-    position: absolute;
-    z-index: 30;
-    top: calc(100% + 6px);
-    left: 0;
-    width: 286px;
-    max-width: 82vw;
-    padding: 10px;
-    border: 1px solid #5a6a73;
-    background: #24282b url("/themes/ohniva/pattern.gif") repeat;
-    box-shadow: 0 8px 22px rgba(0, 0, 0, .65);
-    color: #c9d2d6;
-}
-
-.oh-date__popover[hidden] {
-    display: none;
-}
-
-.oh-date__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: 0 0 8px 0;
-}
-
-.oh-date__title {
-    margin: 0;
-    color: #e7cc7e;
-    font-size: 15px;
-    line-height: 1.3;
-}
-
-.oh-date__nav {
-    width: 28px;
-    height: 28px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 3px;
-    background: transparent;
-    box-shadow: none;
-    color: #c9d2d6;
-    font-size: 20px;
-    line-height: 1;
-    text-shadow: none;
-    cursor: pointer;
-}
-
-.oh-date__nav:hover {
-    background: #3d5f78;
-    color: #fff;
-}
-
-.oh-date__week,
-.oh-date__grid {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-}
-
-/* Cascade gives every div a clearfix pseudo-element, and a grid counts it as
-   an item, which pushed the first cell into an empty column. */
-.oh-date__week:before,
-.oh-date__week:after,
-.oh-date__grid:before,
-.oh-date__grid:after {
-    content: none;
-    display: none;
-}
-
-.oh-date__weekday {
-    padding: 4px 0;
-    color: #9fb6c2;
-    font-size: 10px;
-    letter-spacing: .02em;
-    text-align: center;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-.oh-date__blank,
-.oh-date__day {
-    height: 32px;
-}
-
-.oh-date__day {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 3px;
-    background: transparent;
-    box-shadow: none;
-    color: #c9d2d6;
-    font-family: "latolight", "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-size: 13px;
-    line-height: 1;
-    text-shadow: none;
-    cursor: pointer;
-}
-
-.oh-date__day:hover {
-    background: #3d5f78;
-    color: #fff;
-}
-
-.oh-date__day.is-today {
-    box-shadow: inset 0 0 0 1px #5a6a73;
-}
-
-.oh-date__day.is-selected {
-    background: #42acdf;
-    color: #fff;
-}
-
-.oh-date__foot {
-    display: flex;
-    justify-content: space-between;
-    margin: 8px 0 0 0;
-}
-
-.oh-date__action {
-    margin: 0;
-    padding: 4px 6px;
-    border: 0;
-    border-radius: 3px;
-    background: transparent;
-    box-shadow: none;
-    color: #74c2e1;
-    font-family: "latolight", "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-size: 12px;
-    text-shadow: none;
-    cursor: pointer;
-}
-
-.oh-date__action:hover {
-    background: #3d5f78;
-    color: #fff;
-}
-
-.oh-date__toggle:focus,
-.oh-date__nav:focus,
-.oh-date__day:focus,
-.oh-date__action:focus {
-    outline: 1px solid #74c2e1;
-    outline-offset: 1px;
 }
 
 textarea.oh-form__input {

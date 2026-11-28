@@ -3,8 +3,9 @@
  *
  * One self-contained bundle for the deferred `<script>`: the three behaviours
  * GriffeTheme::pageWrap() used to inline per surface (header, reveal,
- * highlight) are self-gating inits here — each returns early when its markup
- * is absent, so a blog page that renders no header runs nothing. Keep the
+ * highlight) are self-gating inits here, and the shared date picker is the
+ * fourth, and each returns early when its markup is absent, so a blog page that
+ * renders no header runs nothing. Keep the
  * bundle independent from the other theme stylesheets; the PHP layout selects
  * it through AssetManager('griffe').
  *
@@ -58,6 +59,8 @@ import './griffe/index.css'
 import { initGrHeader } from './gr-header'
 import { initGrReveal } from './gr-reveal'
 import { initGrCodeHighlight } from './gr-code-highlight'
+import '../../../shared/date-picker.css'
+import { initDatePickers } from '../../../shared/date-picker'
 
 // header, reveal, highlight — the order the inline scripts used to run in.
 // The highlighter mutates code blocks (and force-adds `.gr-in` on the blocks
@@ -67,6 +70,7 @@ const onDomReady = (): void => {
   initGrHeader()
   initGrReveal()
   initGrCodeHighlight()
+  initDatePickers()
 }
 
 if (document.readyState === 'loading') {

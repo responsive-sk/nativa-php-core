@@ -29,3 +29,7 @@ import '../../../../modules/Themes/Boson/assets/scripts/boson.js'
    lives here, next to the build that ships it, and the module stays a
    byte-verified copy of nativa-themes. */
 import './form.css'
+import '../../../shared/date-picker.css'
+import { initDatePickers } from '../../../shared/date-picker'
+
+initDatePickers()

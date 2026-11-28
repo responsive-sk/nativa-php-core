@@ -2,10 +2,11 @@
  * nativa.ts — nativa theme frontend entry.
  *
  * One self-contained bundle for the deferred `<script>`. The theme was built
- * build-free on purpose, so this entry carries exactly one behaviour: the TOC
- * scrollspy that marks the section a reader is inside. Everything else the
- * theme does — the sticky header, the phone menu, the dark/light switch — is
- * CSS or a kernel-inlined handler, so none of it belongs here.
+ * build-free on purpose, so this entry carries two behaviours: the TOC
+ * scrollspy that marks the section a reader is inside, and the shared date
+ * picker every theme now bundles. Everything else the theme does is CSS or a
+ * kernel-inlined handler: the sticky header, the phone menu and the
+ * dark/light switch, so none of it belongs here.
  *
  * The stylesheet imported below IS `modules/Themes/Nativa/assets/critical/nativa.css`,
  * not a copy: one design, one file, and the build cannot fall behind the
@@ -15,9 +16,12 @@
 
 import '../../../../modules/Themes/Nativa/assets/critical/nativa.css'
 import { initNaTocScrollspy } from './na-toc-scrollspy'
+import '../../../shared/date-picker.css'
+import { initDatePickers } from '../../../shared/date-picker'
 
 const onDomReady = (): void => {
   initNaTocScrollspy()
+  initDatePickers()
 }
 
 if (document.readyState === 'loading') {

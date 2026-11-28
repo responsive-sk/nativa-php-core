@@ -24,6 +24,8 @@ import './inline-edit.css';
 import { containerQueryManager } from './container-query';
 import { initTocScrollspy } from './toc-scrollspy';
 import { initCodeHighlight } from './code-highlight';
+import '../../../shared/date-picker.css';
+import { initDatePickers } from '../../../shared/date-picker';
 
 // The author's Markdown editor is NOT here: `main-article.ts` holds it,
 // beside the stylesheet of the only surface that renders its textarea.
@@ -57,6 +59,7 @@ const onDomReady = (): void => {
   collapseTocOnNarrowScreens()
   initTocScrollspy()
   initCodeHighlight()
+  initDatePickers()
 }
 
 if (document.readyState === 'loading') {

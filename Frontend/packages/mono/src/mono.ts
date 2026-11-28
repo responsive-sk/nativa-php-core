@@ -3,7 +3,8 @@
  *
  * One self-contained bundle for the deferred `<script>`: the four
  * behaviours MonoTheme::pageWrap() used to inline per surface (variant
- * switcher, slider, TOC scrollspy, highlight) are self-gating inits here —
+ * switcher, slider, TOC scrollspy, highlight) are self-gating inits here,
+ * and the shared date picker rides beside them.
  * each returns early when its markup is absent, so pages without a slider,
  * fences or a TOC ship the bytes but run nothing. Keep the bundle
  * independent from the other theme stylesheets; the PHP layout selects it
@@ -20,6 +21,8 @@ import { initMoSteps } from './mo-steps'
 import { initMoQuotes } from './mo-quotes'
 import { initMoTocScrollspy } from './mo-toc-scrollspy'
 import { initMoCodeHighlight } from './mo-code-highlight'
+import '../../../shared/date-picker.css'
+import { initDatePickers } from '../../../shared/date-picker'
 
 // Same order the inline scripts used to run in: the switcher first (its
 // buttons precede every page and it syncs their pressed state on load),
@@ -35,6 +38,7 @@ const onDomReady = (): void => {
   initMoQuotes()
   initMoTocScrollspy()
   initMoCodeHighlight()
+  initDatePickers()
 }
 
 if (document.readyState === 'loading') {

@@ -39,6 +39,18 @@
     color-scheme: dark;
 }
 
+/* The shared date picker reads the generated-form names, so the house theme
+   maps them to its own tokens; both modes resolve through the two blocks above. */
+.na-form {
+    --form-surface: var(--na-surface);
+    --form-ink: var(--na-ink);
+    --form-hint: var(--na-muted);
+    --form-border: var(--na-line);
+    --form-accent: var(--na-accent);
+    --form-accent-ink: var(--na-accent-ink);
+    --form-radius: var(--na-radius);
+}
+
 *,
 *::before,
 *::after {

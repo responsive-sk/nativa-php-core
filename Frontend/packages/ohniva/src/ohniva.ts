@@ -6,11 +6,17 @@
  * no-build fallback. The form block lives here because its markup carries the
  * theme prefix. The IE6 sheet is inlined for every browser and matches nothing
  * outside `.oh-ie6`, which is what the kernel's single document can do without
- * a conditional comment. The entry emits no behaviour; the shiv and the slide
- * rotation live in the inline script `themeInitScript()` serves.
+ * a conditional comment. The shiv and the slide rotation stay in the inline
+ * script `themeInitScript()` serves, because both have to run before the body;
+ * the date picker is behaviour a parsed form needs, so it rides this deferred
+ * bundle with every other theme's copy of the same module.
  */
 
 import '../../../../modules/Themes/Ohniva/assets/critical/cascade-ohniva.css'
 import '../../../../modules/Themes/Ohniva/assets/critical/ohniva.css'
 import '../../../../modules/Themes/Ohniva/assets/critical/ohniva-ie6.css'
 import './form.css'
+import '../../../shared/date-picker.css'
+import { initDatePickers } from '../../../shared/date-picker'
+
+initDatePickers()
