@@ -424,9 +424,14 @@ final class OhnivaThemeTest extends TestCase
             'The control has its own padding, not the browser default.',
         );
         self::assertMatchesRegularExpression(
-            '/select\.oh-form__input\s*\{[^}]*color-scheme\s*:\s*dark/s',
+            '/select\.oh-form__input\s*\{[^}]*appearance\s*:\s*none/s',
             $css,
-            'A select keeps its options legible on the dark panel.',
+            'The select drops the native theme that clipped the chosen value.',
+        );
+        self::assertMatchesRegularExpression(
+            '/select\.oh-form__input\s*\{[^}]*color\s*:\s*#f4f1e8/s',
+            $css,
+            'A select keeps its chosen value legible on the dark panel.',
         );
         self::assertMatchesRegularExpression(
             '/input\.oh-form__input\[type="date"\]\s*\{[^}]*color-scheme\s*:\s*dark/s',

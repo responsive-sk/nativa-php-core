@@ -74,9 +74,14 @@ fieldset.oh-form__field > .oh-form__label {
 }
 
 select.oh-form__input {
-    color-scheme: dark;
-    padding-right: 28px;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 42px;
+    padding: 8px 32px 8px 10px;
     background-color: #171b1e;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f4f1e8' stroke-width='2'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
     color: #f4f1e8;
     cursor: pointer;
 }
@@ -88,7 +93,7 @@ select.oh-form__input option {
 
 input.oh-form__input[type="date"] {
     color-scheme: dark;
-    min-height: 38px;
+    height: 42px;
 }
 
 input.oh-form__input[type="date"]::-webkit-datetime-edit {
@@ -98,7 +103,7 @@ input.oh-form__input[type="date"]::-webkit-datetime-edit {
 input.oh-form__input[type="date"]::-webkit-calendar-picker-indicator {
     cursor: pointer;
     filter: invert(1);
-    opacity: .7;
+    opacity: .9;
 }
 
 textarea.oh-form__input {
