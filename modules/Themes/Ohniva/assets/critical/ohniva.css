@@ -14,38 +14,46 @@
 
 @font-face {
     font-family: "latolight";
+    font-display: swap;
     src: url("/themes/ohniva/fonts/lato-light-responsive.eot");
     src: local("Lato Light"),
-        url("/themes/ohniva/fonts/lato-light-responsive.eot?#iefix") format("embedded-opentype"),
+        url("/themes/ohniva/fonts/lato-light-responsive.woff2") format("woff2"),
         url("/themes/ohniva/fonts/lato-light-responsive.woff") format("woff"),
-        url("/themes/ohniva/fonts/lato-light-responsive.ttf") format("truetype");
+        url("/themes/ohniva/fonts/lato-light-responsive.ttf") format("truetype"),
+        url("/themes/ohniva/fonts/lato-light-responsive.eot?#iefix") format("embedded-opentype");
 }
 
 @font-face {
     font-family: "latobold";
+    font-display: swap;
     src: url("/themes/ohniva/fonts/lato-bold-responsive.eot");
     src: local("Lato Bold"),
-        url("/themes/ohniva/fonts/lato-bold-responsive.eot?#iefix") format("embedded-opentype"),
+        url("/themes/ohniva/fonts/lato-bold-responsive.woff2") format("woff2"),
         url("/themes/ohniva/fonts/lato-bold-responsive.woff") format("woff"),
-        url("/themes/ohniva/fonts/lato-bold-responsive.ttf") format("truetype");
+        url("/themes/ohniva/fonts/lato-bold-responsive.ttf") format("truetype"),
+        url("/themes/ohniva/fonts/lato-bold-responsive.eot?#iefix") format("embedded-opentype");
 }
 
 @font-face {
     font-family: "latin_modern_roman_dunhil10Rg";
+    font-display: swap;
     src: url("/themes/ohniva/fonts/lmromandunh10-regular-resp.eot");
     src: local("Latin Modern Roman Dunhill"),
-        url("/themes/ohniva/fonts/lmromandunh10-regular-resp.eot?#iefix") format("embedded-opentype"),
+        url("/themes/ohniva/fonts/lmromandunh10-regular-resp.woff2") format("woff2"),
         url("/themes/ohniva/fonts/lmromandunh10-regular-resp.woff") format("woff"),
-        url("/themes/ohniva/fonts/lmromandunh10-regular-resp.ttf") format("truetype");
+        url("/themes/ohniva/fonts/lmromandunh10-regular-resp.ttf") format("truetype"),
+        url("/themes/ohniva/fonts/lmromandunh10-regular-resp.eot?#iefix") format("embedded-opentype");
 }
 
 @font-face {
     font-family: "engebrechtreregular";
+    font-display: swap;
     src: url("/themes/ohniva/fonts/engebrechtre.eot");
     src: local("Engebrechtre"),
-        url("/themes/ohniva/fonts/engebrechtre.eot?#iefix") format("embedded-opentype"),
+        url("/themes/ohniva/fonts/engebrechtre.woff2") format("woff2"),
         url("/themes/ohniva/fonts/engebrechtre.woff") format("woff"),
-        url("/themes/ohniva/fonts/engebrechtre.ttf") format("truetype");
+        url("/themes/ohniva/fonts/engebrechtre.ttf") format("truetype"),
+        url("/themes/ohniva/fonts/engebrechtre.eot?#iefix") format("embedded-opentype");
 }
 
 html {

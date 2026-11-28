@@ -103,6 +103,31 @@ artifact's databases, applies `config/deploy.php` and imports `config/seed`, so
 the menus and the five forms are present before the smoke test runs. The
 artifact carries no `vendor/` and the runtime stays dependency-free.
 
+## Page cache and deploy warm
+
+The deployment `.env` turns the page cache on and chooses its lifetime:
+
+```sh
+PAGE_CACHE=true
+PAGE_CACHE_TTL=3600
+```
+
+`PAGE_CACHE_TTL` is bounded to 60 through 86,400 seconds and defaults to 300.
+Content writes still invalidate the paths they changed, so a longer lifetime
+only affects pages nobody edited. After a deploy, warm the public paths so the
+first visitor does not pay the cold render:
+
+```sh
+bin/build/warm-page-cache.sh https://nativa.ohniva-show.sk
+```
+
+The script requests `/`, `/blog`, `/en` and `/en/blog` by default and prints
+the status plus `X-Cache` for each path. Add paths after the base URL to warm a
+different set. Each path is requested twice: the first request stores a cold
+page, the second confirms it. A `HIT` means the page is now cached; a `MISS`
+after both requests means the page is not cacheable, for example because it
+carries a form, and does not fail the run.
+
 ## Gates
 
 ```sh

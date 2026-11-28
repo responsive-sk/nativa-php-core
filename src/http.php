@@ -179,6 +179,10 @@ function http_kernel(): Kernel
     $pageCacheMiddleware = null;
 
     if (Env::bool('PAGE_CACHE', false)) {
+        // The 300 default mirrors PageCacheService::DEFAULT_TTL; the module is
+        // the one owner of the 60..86400 clamp, so this wiring only reads the
+        // deployment's choice and passes it through.
+        $pageCacheTtl = Env::int('PAGE_CACHE_TTL', 300);
         $pageCacheServiceClass = $keepString('Modules\\PageCache\\Application\\Services\\PageCacheService');
         /** @var class-string $pageCacheMiddlewareClass */
         $pageCacheMiddlewareClass = $keepString('Modules\\PageCache\\Interfaces\\HTTP\\Middleware\\PageCacheMiddleware');
@@ -190,7 +194,7 @@ function http_kernel(): Kernel
                 // The module owns DEFAULT_DIR; this kernel-side wiring keeps the
                 // same base-relative path and PageCacheDirectoryTest pins it.
                 $pageCacheDir = APP_BASE_PATH . '/storage/cache/pages';
-                $service = (new \ReflectionClass($pageCacheServiceClass))->newInstance($pageCacheDir);
+                $service = (new \ReflectionClass($pageCacheServiceClass))->newInstance($pageCacheDir, $pageCacheTtl);
                 $pageCache = $service instanceof PageCacheReader ? $service : null;
                 $middleware = (new \ReflectionClass($pageCacheMiddlewareClass))->newInstance($service);
                 $pageCacheMiddleware = $middleware instanceof MiddlewareInterface ? $middleware : null;
@@ -227,7 +231,10 @@ function http_kernel(): Kernel
     // the service's own policy, so this file states no rule of its own here.
     if (null !== $pageCacheMiddleware) {
         $kernel->addMiddleware($pageCacheMiddleware);
-        error_log('[cache] wired PageCache (anonymous HTML, 5 min TTL, admin and signed-in bypass)');
+        error_log(sprintf(
+            '[cache] wired PageCache (anonymous HTML, %d s TTL, admin and signed-in bypass)',
+            $pageCacheTtl,
+        ));
     }
 
     // The admin gate belongs to the Auth module. Neither its provider registry
