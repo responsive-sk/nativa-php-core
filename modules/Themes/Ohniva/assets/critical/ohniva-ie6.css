@@ -96,6 +96,38 @@
     float: left;
     display: inline;
     margin: 0 0 0 14px;
+    position: relative;
+    _position: static;
+}
+
+/* IE6 has no usable :hover on a plain element, so the submenu
+   opens on the parent item's hover, floated under it, the way
+   the template's own menus did. */
+.oh-ie6 .oh-nav__sub {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    display: none;
+    min-width: 190px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: #100c08;
+}
+
+.oh-ie6 .oh-nav__item:hover .oh-nav__sub {
+    display: block;
+}
+
+.oh-ie6 .oh-nav__sub .oh-nav__item {
+    float: none;
+    display: block;
+    margin: 0;
+}
+
+.oh-ie6 .oh-nav__sub .oh-nav__link {
+    padding: 2px 10px;
+    white-space: nowrap;
 }
 
 .oh-ie6 .oh-nav__link {

@@ -553,17 +553,47 @@ final class OhnivaTheme implements AuthPageTheme, ThemeModule
             . '</section>';
     }
 
+    /**
+     * One header item, with its children as a nested list.
+     *
+     * The header used to render the parent link and drop
+     * `$item->children` on the floor, so a menu richer than one
+     * level lost every second-level link with no error. The
+     * child list is a plain `<ul>` a phone can show under the
+     * parent, and IE6 lays it out with the floats it already
+     * uses elsewhere in this theme.
+     */
     private function navItem(ShellNavItem $item, string $currentPath): string
     {
         $current = $item->href === $currentPath
             || ('/' !== $item->href && str_starts_with($currentPath, rtrim($item->href, '/') . '/'));
 
-        return '<li class="oh-nav__item' . ($current ? ' oh-nav__item--current' : '') . '">'
+        $children = '';
+        $childCurrent = false;
+
+        foreach ($item->children as $child) {
+            $children .= $this->navItem($child, $currentPath);
+            $childCurrent = $childCurrent || $this->isCurrent($child, $currentPath);
+        }
+
+        $classes = 'oh-nav__item'
+            . ($current ? ' oh-nav__item--current' : '')
+            . ([] !== $item->children ? ' oh-nav__item--has-children' : '')
+            . ($childCurrent && !$current ? ' oh-nav__item--child-current' : '');
+
+        return '<li class="' . $classes . '">'
             . '<a class="oh-nav__link" href="' . self::e($item->href) . '"'
             . ($item->external ? ' rel="noopener noreferrer"' : '')
             . ($current ? ' aria-current="page"' : '')
             . '>' . self::e($item->label) . '</a>'
+            . ([] === $item->children ? '' : '<ul class="oh-nav__sub">' . $children . '</ul>')
             . '</li>';
+    }
+
+    private function isCurrent(ShellNavItem $item, string $currentPath): bool
+    {
+        return $item->href === $currentPath
+            || ('/' !== $item->href && str_starts_with($currentPath, rtrim($item->href, '/') . '/'));
     }
 
     private function localeLinks(ShellContext $context): string

@@ -328,9 +328,50 @@ button:hover, .oh-button:hover {
     text-shadow: 1px 0 0 #300;
 }
 
-.oh-nav__item--current .oh-nav__link {
+.oh-nav__item--current .oh-nav__link,
+.oh-nav__item--child-current > .oh-nav__link {
     color: #e7cc7e;
     text-shadow: 0 0 15px #b7fbff;
+}
+
+.oh-nav__item--has-children {
+    position: relative;
+}
+
+.oh-nav__sub {
+    position: absolute;
+    left: 0;
+    top: 100%;
+    z-index: 40;
+    min-width: 190px;
+    margin: 0;
+    padding: 6px 0;
+    list-style: none;
+    background: #100c08;
+    border: 1px solid #c6a460;
+    display: none;
+}
+
+.oh-nav__item--has-children:hover > .oh-nav__sub,
+.oh-nav__item--has-children:focus-within > .oh-nav__sub {
+    display: block;
+}
+
+.oh-nav__sub .oh-nav__item {
+    float: none;
+    display: block;
+    margin: 0;
+}
+
+.oh-nav__sub .oh-nav__link {
+    padding: 4px 12px;
+    font-size: 19px;
+    white-space: nowrap;
+}
+
+.oh-nav__sub .oh-nav__sub {
+    top: 0;
+    left: 100%;
 }
 
 .oh-actions {

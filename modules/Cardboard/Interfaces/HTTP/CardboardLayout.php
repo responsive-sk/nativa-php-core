@@ -776,7 +776,33 @@ final class CardboardLayout
      */
     private static function navBadgeHtml(string $navHref): string
     {
-        $count = NavBadgeRegistry::for($navHref);
+        return self::badgeSpan(NavBadgeRegistry::for($navHref));
+    }
+
+    /**
+     * The badge for a group button: the sum of every visible
+     * descendant's badge, asked after `hierarchicalItems()` has
+     * dropped what the session may not reach, exactly like a
+     * leaf badge. A group with no waiting work renders nothing.
+     *
+     * @param array{id: string, label: string, href: string, children: list<array{href: string, children: array}>} $item
+     */
+    private static function navGroupBadgeHtml(array $item): string
+    {
+        $counts = [];
+        $collect = function (array $node) use (&$collect, &$counts): void {
+            foreach ($node['children'] ?? [] as $child) {
+                $counts[] = NavBadgeRegistry::for($child['href']);
+                $collect($child);
+            }
+        };
+        $collect($item);
+
+        return self::badgeSpan(NavBadgeRegistry::sumBadges($counts));
+    }
+
+    private static function badgeSpan(?int $count): string
+    {
         if (null === $count) {
             return '';
         }
@@ -808,6 +834,7 @@ final class CardboardLayout
         $html .= '<button type="button" class="layout-sidebar__link layout-sidebar__link--group" data-toggle-group="' . $groupId . '" aria-expanded="' . ($isExpanded ? 'true' : 'false') . '">';
         $html .= $icon;
         $html .= '<span class="layout-sidebar__link-label">' . self::e($item['label']) . '</span>';
+        $html .= self::navGroupBadgeHtml($item);
         $html .= $chevron;
         $html .= '</button>';
         $html .= '<div class="layout-sidebar__children"><div class="layout-sidebar__children-inner">';

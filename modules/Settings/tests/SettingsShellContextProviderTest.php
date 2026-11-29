@@ -237,6 +237,22 @@ final class SettingsShellContextProviderTest extends TestCase
     }
 
     #[Test]
+    public function aFourLevelMenuIsTrimmedToThreeLevels(): void
+    {
+        $this->insertMenuItem('LevelOne', '/level-one', 'header', 40);
+        $this->insertMenuItem('LevelTwo', '/level-one/two', 'header', 10, 'LevelOne');
+        $this->insertMenuItem('LevelThree', '/level-one/two/three', 'header', 10, 'LevelTwo');
+        $this->insertMenuItem('LevelFour', '/level-one/two/three/four', 'header', 10, 'LevelThree');
+
+        $byLabel = self::byLabel((new SettingsShellContextProvider())->navigation('header', '/'));
+
+        $this->assertArrayHasKey('LevelOne', $byLabel);
+        $three = $byLabel['LevelOne']->children[0]->children[0];
+        $this->assertSame('LevelThree', $three->label);
+        $this->assertSame([], $three->children, 'The public menu caps at three levels; the fourth must not render.');
+    }
+
+    #[Test]
     public function aMarkLinkStaysForASignedInEditor(): void
     {
         $this->assertNotContains('Mark', self::labels((new SettingsShellContextProvider())->navigation('header', '/')));

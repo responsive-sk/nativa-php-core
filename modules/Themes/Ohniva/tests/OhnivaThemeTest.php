@@ -614,6 +614,37 @@ final class OhnivaThemeTest extends TestCase
         );
     }
 
+    /**
+     * A public menu one level deeper than the header used to
+     * render: the child link was dropped without a word.
+     */
+    #[Test]
+    public function aTwoLevelPublicSubmenuRendersInTheHeader(): void
+    {
+        $shell = ShellContext::from(
+            'Ohnivá show',
+            [
+                new ShellNavItem('Show', '/show', children: [
+                    new ShellNavItem('Cirkus naopak', '/cirkus-naopak'),
+                ]),
+            ],
+            [],
+            '/',
+            null,
+            'sk',
+            ['sk'],
+            false,
+        );
+
+        $header = (new OhnivaTheme())->header($shell);
+
+        $this->assertStringContainsString(
+            'href="/cirkus-naopak"',
+            $header,
+            'A child of a header item must render inside the parent item.',
+        );
+    }
+
     private static function shell(): ShellContext
     {
         return ShellContext::from(

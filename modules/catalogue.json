@@ -274,7 +274,9 @@
         },
         "Settings": {
             "source": "modules/Settings",
-            "requires": []
+            "requires": [
+                "Navigation"
+            ]
         },
         "Site": {
             "source": "modules/Site",
