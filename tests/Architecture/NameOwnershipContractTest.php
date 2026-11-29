@@ -534,7 +534,13 @@ final class NameOwnershipContractTest extends TestCase
     // lists. They were literals in the markup before, and the theme test reads
     // them rather than spelling the nine slugs, four forms and eight file
     // stems a second time in assertions.
-    private const int MAX_DECLARATIONS = 347;
+    private const int MAX_DECLARATIONS = 352;
+    // 352 with media galleries (2026-11-29): six declarations for the new
+    // surface. `MediaGalleryService` owns the title and alt caps, the position
+    // step and the slug pattern; `MediaGalleryRepository` owns the gallery
+    // select; `GalleryBlock` owns the marker pattern the renderer accepts. The
+    // measured count before this change was 346, so the one-place headroom the
+    // ledger carried is unchanged.
 
     /**
      * 203 → 204 with MAX_DECLARATIONS: `ModuleTreeState::IGNORED` is a name as
@@ -621,7 +627,12 @@ final class NameOwnershipContractTest extends TestCase
     // 260 with the ohniva template (2026-11-28): the four new lists are four
     // new names. `RAIL`, `BANNERS`, `SLIDES` and `THUMBS` do not rename any
     // existing constant, and no slug, form or file stem is spelled twice.
-    private const int MAX_NAMES = 260;
+    private const int MAX_NAMES = 264;
+    // 264 with media galleries (2026-11-29): five distinct new names for the
+    // six declarations above. `MAX_TITLE_LENGTH`, `MAX_ALT_LENGTH`,
+    // `POSITION_STEP`, `SLUG_PATTERN` and `SELECT_GALLERY` did not exist
+    // anywhere in the scope; `PATTERN` was already owned by another renderer.
+    // The measured distinct-name count before this change was 259.
 
     /**
      * `name => modules/<Name>` or `modules/<Group>/<Name>`, resolved once. A

@@ -738,7 +738,7 @@ want 'admin POST /mark/settings/panel-nav/{id}/toggle (group)' 302 "$got"
 
 check 'admin GET /mark (group hidden)' '/mark' 200 -b "$ADMIN_JAR" -c "$ADMIN_JAR"
 sidebar
-if grep -qF 'data-toggle-group=' "$TMP/sidebar.html"; then
+if grep -qF "data-group=\"$GROUP_ROW\"" "$TMP/sidebar.html"; then
     bad 'the hidden group still renders as a group'
 else
     ok 'the hidden group left the sidebar'
@@ -1013,7 +1013,9 @@ for row in "$SMOKE_CHILD" "$SMOKE_DEEP" "$SMOKE_ONE" "$SMOKE_TWO"; do
 done
 check 'admin GET /mark (custom rows deleted)' '/mark' 200 -b "$ADMIN_JAR" -c "$ADMIN_JAR"
 sidebar
-want 'the sidebar is back to the Blog group alone' 1 "$(sidebar_groups)"
+# Two declared groups are installed: Blog and Media. The custom rows are
+# gone, so the count returns to the declared two, not to one.
+want 'the sidebar is back to its declared groups' 2 "$(sidebar_groups)"
 if grep -qF 'Smoke Group' "$TMP/sidebar.html"; then
     bad 'a custom group survived its delete'
 else

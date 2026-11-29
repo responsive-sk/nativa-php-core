@@ -82,6 +82,54 @@
                     "rows": 5
                 }
             ]
+        },
+        {
+            "name": "media",
+            "driver": "sqlite",
+            "file": "media.ndjson",
+            "sha256": "73e35fa46dd62b5eda0cf3380e3ed347b55f694a22c6ae6032ad69d6ee96309e",
+            "tables": [
+                {
+                    "name": "media_galleries",
+                    "columns": [
+                        "id",
+                        "slug",
+                        "title",
+                        "created_at",
+                        "updated_at"
+                    ],
+                    "types": {
+                        "id": "VARCHAR(32)",
+                        "slug": "VARCHAR(80)",
+                        "title": "VARCHAR(160)",
+                        "created_at": "DATETIME",
+                        "updated_at": "DATETIME"
+                    },
+                    "dependencies": [],
+                    "rows": 4
+                },
+                {
+                    "name": "media_gallery_items",
+                    "columns": [
+                        "id",
+                        "gallery_id",
+                        "url",
+                        "alt",
+                        "position",
+                        "created_at"
+                    ],
+                    "types": {
+                        "id": "VARCHAR(32)",
+                        "gallery_id": "VARCHAR(32)",
+                        "url": "VARCHAR(512)",
+                        "alt": "VARCHAR(512)",
+                        "position": "INTEGER",
+                        "created_at": "DATETIME"
+                    },
+                    "dependencies": [],
+                    "rows": 23
+                }
+            ]
         }
     ]
 }

@@ -154,6 +154,7 @@
             "requires": [
                 "Audit",
                 "Cardboard",
+                "Markdown",
                 "PageCache",
                 "Uploads"
             ]

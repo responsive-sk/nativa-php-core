@@ -46,7 +46,8 @@ jester, the party and chodule show, and the battle show. `settings:profile`
 applies `config/deploy.php` once, so a fresh clone boots as `ohniva-show.sk`
 with Ohniva and the `Europe/Bratislava` timezone. Do not run `db:import
 --force` or `settings:profile` on an update: they would overwrite the menu,
-forms and settings an operator changed in `/mark`.
+forms, galleries and settings an operator changed in `/mark`. A gallery import
+does not touch the media library itself.
 
 The header menu is Domov, Info, Blog, Akcie, Časté otázky, Galéria and Kontakt.
 The footer repeats Info, Akcie, Blog and Časté otázky. Service pages are linked
@@ -67,13 +68,19 @@ runtime state and are never committed.
 ## Content and uploads
 
 The repository carries a content seed and a portable database seed, not the
-live database. `config/seed` is the one-time menu and form bootstrap: a small
-NDJSON snapshot with a manifest, imported by `db:import`. It carries the
-contact form and the order forms `objednavka-ohnova`, `objednavka-saso`,
-`objednavka-party` and `objednavka-bojova`. `storage/` on a
-server is where the site lives: `storage/pages/`, `storage/blog/`,
-`storage/blog-images/`, `storage/uploads/` and one database file per module
-under `storage/data/`. An update replaces the code and never `storage/`.
+live database. `config/seed` is the one-time menu, form and gallery bootstrap:
+a small NDJSON snapshot with a manifest, imported by `db:import`. It carries
+the contact form and the order forms `objednavka-ohnova`, `objednavka-saso`,
+`objednavka-party` and `objednavka-bojova`, plus four galleries holding the 23
+photos on `/galeria`. The media part carries only `media_galleries` and
+`media_gallery_items`, so a forced import replaces the galleries and leaves
+`assets`, `media_folders` and `media_tags` untouched. The source repository's
+`bin/export/ohniva-show/curate-media-seed.php` is the only path from a full
+media export to this seed: a full entry would delete the library rows.
+`storage/` on a server is where the site lives: `storage/pages/`,
+`storage/blog/`, `storage/blog-images/`, `storage/uploads/` and one database
+file per module under `storage/data/`. An update replaces the code and never
+`storage/`.
 
 Page and article images use `/storage/blog-images/...`, so they are served by
 the Blog module's read-only route and survive a deployment without a separate
@@ -101,8 +108,9 @@ bin/build/build-dist.sh
 
 The artifact lands in `dist/`. It builds the Ohniva bundle, migrates the
 artifact's databases, applies `config/deploy.php` and imports `config/seed`, so
-the menus and the five forms are present before the smoke test runs. The
-artifact carries no `vendor/` and the runtime stays dependency-free.
+the menus, the five forms and the four galleries are present before the smoke
+test runs. The artifact carries no `vendor/` and the runtime stays
+dependency-free.
 
 ## Page cache and deploy warm
 

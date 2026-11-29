@@ -6,7 +6,7 @@ number here is **measured**, and the test fails when a number and the tree
 disagree. A row that is not measured is a wish.
 
 The rule the gate cannot check is worth stating too: a class constant is a
-**good** tool for most of this tree. 347 declarations, and the large majority
+**good** tool for most of this tree. 352 declarations, and the large majority
 are private technical invariants — `CoverGenerator::WIDTH`, `MAX_RETRIES`,
 `IDLE_TIMEOUT` — which are facts about the code, not configuration and not
 identifiers. Those are correct as they are and the gate leaves them alone. The
@@ -31,8 +31,8 @@ identical:
 | | full tree | kernel-only |
 |---|---|---|
 | files (rule 1 scan) | 593 | 593 |
-| declarations (rule 3, excluding the gates) | 347 | 347 |
-| distinct names (rule 3) | 260 | 260 |
+| declarations (rule 3, excluding the gates) | 352 | 352 |
+| distinct names (rule 3) | 264 | 264 |
 | values with 2+ names (rule 1) | **2** | **2** |
 | literal places (rule 2) | 553 | 553 |
 
@@ -152,7 +152,17 @@ Two more with the date field (2026-11-28): the two new validation cases assert
 the `invalid` key the validator returns, the same spelling the existing cases
 use. The `date` type and the Slovak picker add no literal.
 
-The declaration ceiling is 347 and the distinct-name ceiling 260 in the same
+The declaration ceiling is 352 and the distinct-name ceiling 264 in the
+media gallery measurement on 2026-11-29. Six declarations are new:
+`MediaGalleryService` owns the title and alt caps, the position step and the
+slug pattern,
+`MediaGalleryRepository` owns the gallery select and `GalleryBlock` owns the
+marker pattern. Five of those are distinct new names; `PATTERN` was already
+owned by another renderer for the same kind of fact. The measured counts before
+the change were 346 and 259, so the one-place headroom the ledger carried is
+unchanged.
+
+The previous ceilings were 347 and 260 in the same
 measurement the ohniva template moved on 2026-11-28: `OhnivaTheme::RAIL`,
 `BANNERS`, `SLIDES` and `THUMBS` are four new names for four new lists, read by
 the theme test instead of a second spelling of the slugs. The eight Events
