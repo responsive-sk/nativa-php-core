@@ -557,23 +557,18 @@ jobs:
             --profile bin/export/ohniva-show \
             --to "$RUNNER_TEMP/ohniva-show-export"
 
-      - name: Build the exported theme assets
-        run: make assets
-        working-directory: ${{ runner.temp }}/ohniva-show-export
-
-      - name: Seed the exported site
-        run: |
-          set -euo pipefail
-          php bin/cms migrate
-          php bin/cms db:import config/seed --force
-          php bin/cms settings:profile
-        working-directory: ${{ runner.temp }}/ohniva-show-export
-
       # The export's suite is a gate, not a copy of the source run: the
       # profile prunes tests whose subject is this tree's docs, and the
       # exclusion list is part of what gets shipped. `make test` is the
       # exported target, so the step also proves that recipe on the tree a
       # deployment would clone.
+      #
+      # It runs BEFORE the bundle is built, which is the condition the client
+      # tree's own gate runs in: `public/dist/` is gitignored and never
+      # shipped, and PageAssetBudgetTest skips when no theme has a build while
+      # demanding a per-surface split as soon as one does. Building the Ohniva
+      # bundle first measures a split that theme does not declare, so the step
+      # would fail on the export rather than on a change.
       #
       # The export carries no vendor/ of its own (the runtime has no packages),
       # so this tree's dev tooling is copied in. A symlink would not work:
@@ -585,6 +580,18 @@ jobs:
           mkdir -p vendor
           cp -a "$GITHUB_WORKSPACE/vendor/." vendor/
           make test
+        working-directory: ${{ runner.temp }}/ohniva-show-export
+
+      - name: Build the exported theme assets
+        run: make assets
+        working-directory: ${{ runner.temp }}/ohniva-show-export
+
+      - name: Seed the exported site
+        run: |
+          set -euo pipefail
+          php bin/cms migrate
+          php bin/cms db:import config/seed --force
+          php bin/cms settings:profile
         working-directory: ${{ runner.temp }}/ohniva-show-export
 
       - name: Check the gallery lightbox in the export
