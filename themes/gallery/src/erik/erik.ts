@@ -14,6 +14,8 @@ import { initTocScrollspy } from './toc-scrollspy';
 import { initCodeHighlight } from './code-highlight';
 import '../../../shared/date-picker.css';
 import { initDatePickers } from '../../../shared/date-picker';
+import '../../../shared/gallery-lightbox.css';
+import { initGalleryLightbox } from '../../../shared/gallery-lightbox';
 
 // The author's Markdown editor is NOT here: it lives in `erik-article.ts`,
 // beside the stylesheet of the only surface that renders its textarea. It
@@ -33,6 +35,7 @@ const onDomReady = (): void => {
   initTocScrollspy()
   initCodeHighlight()
   initDatePickers()
+  initGalleryLightbox()
 }
 
 if (document.readyState === 'loading') {
