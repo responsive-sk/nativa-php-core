@@ -61,7 +61,7 @@ use Modules\Security\Application\Services\RateLimiter as SecurityRateLimiter;
 
 // EARLY ERROR LOGGING — capture crashes before bootstrap runs. Writes to
 // storage/logs/ (created below if missing).
-error_reporting(E_ALL & ~E_DEPRECATED & ~E_STRICT);
+error_reporting(E_ALL & ~E_DEPRECATED);
 $_earlyLogDir = dirname(__DIR__) . '/storage/logs';
 if (!is_dir($_earlyLogDir)) {
     @mkdir($_earlyLogDir, 0o755, true);
