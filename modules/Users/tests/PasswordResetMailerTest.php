@@ -82,13 +82,18 @@ final class PasswordResetMailerTest extends TestCase
     /** The mail-transport keys before the test, by key, null when unset. */
     private array $mailEnvBefore = [];
 
-    /** The keys the HTTP transport is configured from (`PasswordResetMailerFactory::http()`). */
-    private const array MAIL_ENV_KEYS = [
-        MailConfiguration::ENV_API_URL,
-        MailConfiguration::ENV_API_KEY,
-        MailConfiguration::ENV_FROM,
-        'APP_URL',
-    ];
+    /**
+     * The keys the HTTP transport is configured from
+     * (`PasswordResetMailerFactory::http()`).
+     *
+     * A const would name `MailConfiguration` at class load, so PHPUnit
+     * resolved a Settings class before setUp() could skip a tree where the
+     * module is not installed. The exported suite discovered zero tests that
+     * way; the list is built after the guard instead.
+     *
+     * @var list<string>
+     */
+    private array $mailEnvKeys = [];
 
     protected function setUp(): void
     {
@@ -100,6 +105,13 @@ final class PasswordResetMailerTest extends TestCase
             if (!is_dir(APP_BASE_PATH . '/src/Modules/' . $module)) {
                 $this->markTestSkipped($module . ' is not installed.');
             }
+        }
+
+        // `class_exists` rather than a fourth directory literal: the module
+        // name is owned by the Settings test's `MODULE` constant, and this
+        // file has no business spelling it a second time.
+        if (!class_exists(MailConfiguration::class)) {
+            $this->markTestSkipped('Settings is not installed.');
         }
 
         $this->tmpDir = sys_get_temp_dir() . '/nativa-reset-mailer-' . bin2hex(random_bytes(6));
@@ -123,7 +135,14 @@ final class PasswordResetMailerTest extends TestCase
         $appEnv = getenv('APP_ENV');
         $this->appEnvBefore = false === $appEnv ? null : $appEnv;
 
-        foreach (self::MAIL_ENV_KEYS as $key) {
+        $this->mailEnvKeys = [
+            MailConfiguration::ENV_API_URL,
+            MailConfiguration::ENV_API_KEY,
+            MailConfiguration::ENV_FROM,
+            'APP_URL',
+        ];
+
+        foreach ($this->mailEnvKeys as $key) {
             $value = getenv($key);
             $this->mailEnvBefore[$key] = false === $value ? null : $value;
         }
@@ -147,7 +166,7 @@ final class PasswordResetMailerTest extends TestCase
                 self::appEnv($this->appEnvBefore);
             }
 
-            foreach (self::MAIL_ENV_KEYS as $key) {
+            foreach ($this->mailEnvKeys as $key) {
                 $before = $this->mailEnvBefore[$key] ?? null;
                 putenv(null === $before ? $key : $key . '=' . $before);
             }

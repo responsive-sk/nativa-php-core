@@ -49,12 +49,17 @@ final class MailConfigurationTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (self::envKeys() as $key) {
-            $before = $this->previous[$key] ?? false;
-            false === $before ? putenv($key) : putenv($key . '=' . $before);
-        }
+        // PHPUnit runs tearDown() after a skipped setUp(), and envKeys() names
+        // Settings constants. `$previous` is filled only once the guard passed,
+        // so an empty list says there is nothing to restore or evaluate.
+        if ([] !== $this->previous) {
+            foreach (self::envKeys() as $key) {
+                $before = $this->previous[$key] ?? false;
+                false === $before ? putenv($key) : putenv($key . '=' . $before);
+            }
 
-        Env::reset();
+            Env::reset();
+        }
 
         parent::tearDown();
     }

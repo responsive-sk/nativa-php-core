@@ -59,9 +59,16 @@ final class MailerTest extends TestCase
 
         // Kernel-only checkouts carry no Users slice: the kernel suite runs the
         // module tests too, and a missing class must skip the file rather than
-        // fail it. Same guard as PasswordResetMailerTest.
+        // fail it. Settings owns the mail configuration this file drives, so
+        // it is part of the same guard. Same pattern as
+        // PasswordResetMailerTest, including the class check that avoids
+        // spelling the module name a second time.
         if (!is_dir(APP_BASE_PATH . '/src/Modules/Users')) {
             $this->markTestSkipped('Users is not installed.');
+        }
+
+        if (!class_exists(SettingsServices::class)) {
+            $this->markTestSkipped('Settings is not installed.');
         }
 
         $this->pinSqliteDatabase();
@@ -84,6 +91,16 @@ final class MailerTest extends TestCase
     protected function tearDown(): void
     {
         $this->restoreDatabaseEnvironment();
+
+        // PHPUnit runs tearDown() even after a skipped setUp(): then there is
+        // no temp site, and `SettingsServices` and envKeys() name a module this
+        // tree does not have.
+        if ('' === $this->tmpDir) {
+            parent::tearDown();
+
+            return;
+        }
+
         SettingsServices::reset();
         DatabaseConnectionManager::resetInstance();
 
