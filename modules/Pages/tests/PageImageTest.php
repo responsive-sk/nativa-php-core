@@ -29,8 +29,6 @@ final class PageImageTest extends TestCase
 {
     use SqliteDatabase;
 
-    private const string IMAGE = '/storage/blog-images/pages/test/photo.jpg';
-
     private string $tmpDir = '';
 
     private string $slug = '';
@@ -61,7 +59,7 @@ final class PageImageTest extends TestCase
         (new PageCrudService())->save($this->slug, [
             'title' => 'Gallery page',
             'published' => true,
-        ], '## Photos' . "\n\n" . '![A photo](' . self::IMAGE . ')' . "\n\n" . 'Text after.' . "\n", $this->locale);
+        ], '## Photos' . "\n\n" . '![A photo](/storage/blog-images/pages/test/photo.jpg)' . "\n\n" . 'Text after.' . "\n", $this->locale);
     }
 
     protected function tearDown(): void
@@ -94,7 +92,7 @@ final class PageImageTest extends TestCase
         $html = $this->renderPage();
 
         self::assertStringContainsString(
-            '<img src="' . self::IMAGE . '" alt="A photo" loading="lazy">',
+            '<img src="/storage/blog-images/pages/test/photo.jpg" alt="A photo" loading="lazy">',
             $html,
             'The page body must carry the photo, not its Markdown source.',
         );

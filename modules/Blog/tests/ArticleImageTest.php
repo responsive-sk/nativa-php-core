@@ -35,8 +35,6 @@ final class ArticleImageTest extends TestCase
 {
     use SqliteDatabase;
 
-    private const string IMAGE = '/storage/blog-images/pages/test/photo.jpg';
-
     private string $slug = '';
 
     private string $locale = '';
@@ -108,7 +106,7 @@ final class ArticleImageTest extends TestCase
         $html = $this->renderArticle();
 
         self::assertStringContainsString(
-            '<img src="' . self::IMAGE . '" alt="A photo" loading="lazy">',
+            '<img src="/storage/blog-images/pages/test/photo.jpg" alt="A photo" loading="lazy">',
             $html,
             'The article body must carry the photo, not its Markdown source.',
         );
@@ -133,7 +131,7 @@ final class ArticleImageTest extends TestCase
 
     private function articleBody(): string
     {
-        return '## Photos' . "\n\n" . '![A photo](' . self::IMAGE . ')' . "\n\n" . 'Text after.' . "\n";
+        return '## Photos' . "\n\n" . '![A photo](/storage/blog-images/pages/test/photo.jpg)' . "\n\n" . 'Text after.' . "\n";
     }
 
     private function renderArticle(): string
