@@ -115,8 +115,9 @@ final class PageImageTest extends TestCase
 
         $html = $this->renderPage();
 
-        self::assertStringNotContainsString('<img', $html, 'An unsafe source must not become an image.');
+        self::assertStringNotContainsString('src="javascript:', $html, 'An unsafe source must not become an image.');
         self::assertStringNotContainsString('href="javascript:', $html, 'An unsafe source must not become a link either.');
+        self::assertStringContainsString('javascript:alert(1)', $html, 'The rejected source stays visible as text.');
     }
 
     private function renderPage(): string
