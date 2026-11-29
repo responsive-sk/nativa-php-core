@@ -41,6 +41,10 @@ Start before changing code, with a unique run ID and explicit writable files or 
 
 Send this payload to `ai-factory aifhub-execution start --json`. `role` is `implement` or `fix`. Owner and worker are bounded correlation labels; local execution may use the same label for both. They are not authentication credentials. The helper returns `kind: single`, `status: started`, `lifecycle: active`, `execution_state: running`, `version: 1`, and revision digests. Task/run/actor identifiers are portable tokens of at most 80 characters. Canonical source IDs retain safe sequential forms and may be up to 240 characters; they are never silently shortened. Avoid case-only IDs on case-insensitive filesystems.
 
+A single `implement` task that only produces runtime evidence can explicitly pass `"scope": []`. Its `changed_files` must be empty. Record observations under the authorized runtime path and include their paths in `result.evidence`. Checks, freshness, reservations for the same task and owner acceptance still apply. Batch and fix assignments require a nonempty scope. All protected-path checks continue to apply to nonempty scopes.
+
+When a checkout or another helper writes an evidence-only run into a project with AIFHub installed, the installed reader must also validate the proposed run before it is journaled. `incompatible-installed-execution-reader` means the installed reader could not validate it. Bring that installation to a compatible build before retrying. Previously applied execution journals remain part of the project-wide scan.
+
 Run records live at `.ai-factory/state/<change-id>/execution/runs/<run-id>.json`. The same execution folder contains `source.json`, one canonical `fix-attempts.json`, and recoverable `transactions/*.json`. A stable namespace binds source kind, identifier, entrypoint, checklist and primary source binding separately from changing context content. Reusing a namespace for another source fails with `state-source-collision`; a source/config revision cannot erase history.
 
 The identity includes HEAD, branch, index, and content/executable mode of tracked and nonignored untracked files. Explicit scope directories also include ignored files inside them. Existing unrelated dirty files are part of the baseline and must remain unchanged. Runtime `.ai-factory/**` files have separate identities: canonical change/base specs, config, root `AGENTS.md`, rules, skill-context, and the selected change's QA inventory are pinned as context. Added and removed context files invalidate the run. Extra policy files, configured context outside those roots, ignored fixtures, or an already compiled SessionBrief must be listed in `context_paths` if the assignment depends on them. A context file inside the writable scope is consequently read-only for that run.
@@ -118,6 +122,12 @@ The parent inspects the diff and evidence, then calls `accept`:
 Only the current completed result can transition to `accepted`, closing that single dispatch. Any later file or evidence change blocks acceptance. Exact result/accept retries use the original submitted version, remain subject to freshness, and do not advance the version again. The result/accept helpers do not update task checkboxes; the parent rechecks current evidence before doing so. The separate `lifecycle-progress` action applies the closed run's exact accepted set to the canonical checklist mechanically (journal-first, quiescence-checked) and never a caller-supplied task set. Coupled/shared-file tasks run serially through fresh assignments. Canonical updates intentionally invalidate the old context.
 
 `accepted` means the parent accepted the worker report. It does not write QA, grant approval, or imply `/aif-done`. Existing [Handoff validation](handoff-validation-profile.md), `/aif-verify`, coverage, rules, and done ownership stay authoritative.
+
+### Prepared lifecycle publications
+
+Fresh `start`, `batch-start`, and local `isolation-start` check remaining writes in prepared `progress` and classic `finalize` journals under the checkout lock. A write that changes a pinned input returns `pending-lifecycle-publication` before any run, reservation, or execution journal is published. The exact retry of an existing prepared execution transaction still completes its recorded admission. A later lifecycle retry checks its reservation and inputs before any remaining writes.
+
+For available recovery paths, stable refusal codes, and compatibility with journals written by older helpers, see [Host lifecycle recovery](host-lifecycle.md#допуск-и-повтор-progress-и-finalize).
 
 ## No-progress guard for fixes
 

@@ -44,6 +44,15 @@ export const MAX_REPLAY_ARGS = 40;
 export const MAX_RUN_CASES = 200;
 export const MAX_IDENTITY_SOURCE_CHARS = 64 * 1024;
 export const HONESTY_NOTE = 'run проверяет текущую реализацию на fixture, а не provider-качество';
+// Version of the replay-outcome signature FORMAT (which sections the extracted
+// signature carries, e.g. the `codes` section that entered without
+// versioning). Stored at the record level — never inside `payload` — so the
+// payload digest, logical identity, and idempotent re-save matrix stay
+// untouched; lifecycle transitions preserve it through the record spread.
+// Bumping this constant turns every older-format record stale at replay time
+// (`signature-format-version`) instead of misreporting the format change as a
+// label_change.
+export const SIGNATURE_FORMAT_VERSION = 1;
 
 const STATUSES = Object.freeze(['draft', 'confirmed', 'rejected', 'superseded']);
 const PARTITIONS = Object.freeze(['development', 'calibration', 'held_out']);
@@ -614,19 +623,111 @@ async function prepareNamespace(root) {
 }
 
 // Pre-mutation git guard for the atomic write's transient sibling: the store
-// generates `<dest>.<uuid>.tmp` internally (workflow-state-store.mjs), so the
-// exact name cannot be pre-guarded. `git check-ignore` evaluates ignore rules
-// for non-existent paths, so probing a representative sibling of the same
-// shape proves the whole temp pattern `<dest>.*.tmp` is effectively ignored —
-// including the case where a PRE-EXISTING namespace .gitignore with narrow
-// rules was preserved by ensureRuntimeGitignore and leaves `*.tmp` visible.
+// generates `<dest>.<random-uuid>.tmp` internally (workflow-state-store.mjs),
+// so the exact name cannot be pre-guarded. Instead of one unpredictable
+// probe, the guard evaluates a DETERMINISTIC set of 16 probes covering the
+// ENTIRE first hex character of the UUID space (`0`…`9`, `a`…`f`; the
+// remaining positions are fixed, keeping the real `<8>-<4>-<4>-<4>-<12>.tmp`
+// structural shape). Any saved rule whose match depends on the first hex
+// position — the `[0-7]` / `[8-f]` classes a narrow `.gitignore` can express
+// — is proven against every admissible first character, so a rule keyed to
+// only half of the class (e.g. `*.json.[0-7]*.tmp`) is refused
+// deterministically on the probe whose first character it excludes. The
+// guard refuses on the FIRST non-ignored probe, which also bounds the cost
+// of a refusal. Documented guarantee boundary: the set proves rules that
+// depend on the FIRST hex position only; adversarial rules keyed to other
+// UUID positions are NOT proven by this set (enumerating that space is
+// combinatorial and out of scope for a bounded guard) — this boundary is
+// restated in the policy. The probes are NEVER materialized on disk:
+// `git check-ignore` evaluates ignore rules for non-existent paths, which
+// still covers the case where a PRE-EXISTING namespace .gitignore with
+// narrow rules was preserved by ensureRuntimeGitignore and leaves `*.tmp`
+// siblings visible.
+const TEMP_PROBE_HEX = '0123456789abcdef';
+// The fixed tail keeps the real UUID group widths (<8>-<4>-<4>-<4>-<12>): the
+// first group is `<hex>` + 7 fixed hex characters = 8. A 7-character first
+// group would let a saved rule keyed to that WIDTH (e.g. `*.json.???????-*.tmp`
+// — seven wildcards before the dash) ignore every probe while leaving the real
+// 8-character temp sibling visible, and group width is a first-position
+// property the set claims to cover, not part of the documented
+// other-positions boundary.
+const TEMP_PROBE_TAIL = 'e45d85f-7f6c-4a1b-9c2d-5b8a3f6e1d07';
 async function assertTempAreaIgnored(root, destinationFile, options = {}) {
-  const probe = `${destinationFile}.write-probe.tmp`;
-  const verdict = await (options.gitGuard ?? verifyObservationIgnored)(root, probe, options);
-  if (!verdict.ok || verdict.tracked) {
-    return { ok: false, code: verdict.ok ? 'observation-path-tracked' : verdict.code, detail: verdict.detail ?? probe };
+  const gitGuard = options.gitGuard ?? verifyObservationIgnored;
+  for (const hex of TEMP_PROBE_HEX) {
+    const probe = `${destinationFile}.${hex}${TEMP_PROBE_TAIL}.tmp`;
+    const verdict = await gitGuard(root, probe, options);
+    if (!verdict.ok || verdict.tracked) {
+      return { ok: false, code: verdict.ok ? 'observation-path-tracked' : verdict.code, detail: verdict.detail ?? probe };
+    }
   }
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// Request-scoped namespace cleanup (two-phase): failures during materialization
+// must not leave artifacts THIS request created. Phase (a) re-acquires the
+// scope write lock — the store's finally released and unlinked the previous
+// acquisition before the catch runs, so re-acquiring is safe and never a
+// deadlock (`state-locked` fails instantly when another same-scope writer is
+// mid-flight) — and under that lock a FRESH readdir proves the namespace
+// holds only what this request may own before the namespace .gitignore is
+// removed (solely when this request's prepareNamespace created it) and the
+// empty leaf directories are removed. Phase (b), after the lock is released
+// again, removes the now-empty scope and namespace directories.
+// Known boundary, documented deliberately at its ACTUAL width: the window
+// this cleanup protects against is the same-scope prepared writer — writer B
+// passes its pre-lock prepareNamespace + temp guard, request A fails and its
+// catch-cleanup removes the .gitignore B's proof was built on, and B then
+// writes through the opened window. Writers now close that window themselves
+// by re-ensuring and re-checking under the scope lock before the first
+// record byte (see the in-lock blocks in the save/lifecycle/run paths),
+// which shrinks the residual interval to "between a writer's in-lock
+// re-check and its first record byte" — that interval is serialized for
+// same-scope writers and cleanups by the very lock both sides hold, so it
+// is not races the cleanup can open. What remains unsynchronized is the
+// pre-existing documented boundary: a concurrent FIRST save of a DIFFERENT
+// scope is not serialized by this scope's lock, so a microscopic window
+// between the re-check and the removal remains on that axis
+// (namespace-wide serialization was rejected as a new mechanism outside
+// this change's scope).
+// The re-acquisition materializes `${scopeDir}/write.lock` through the
+// store's parent mkdir even when the failed request never reached its own
+// lock acquisition; that transient artifact is absorbed by the store's
+// finally (close + unlink) and the phase-(b) rmdir — cleanup
+// creates-and-deletes the lock file.
+// Every path is fail-safe toward PRESERVING a foreign ignore file or shared
+// directory: `state-locked`, ENOENT, a composition-invariant mismatch, or
+// any other error skips the removal instead of forcing it.
+// ---------------------------------------------------------------------------
+async function cleanupRequestNamespace(store, rootDir, { scope, namespaceAction, leafDirs }) {
+  const { rmdir, readdir, rm: remove } = await import('node:fs/promises');
+  const scopeDir = `${NAMESPACE_ROOT}/${scope}`;
+  const scopeDirAbsolute = path.join(rootDir, ...scopeDir.split('/'));
+  const namespaceAbsolute = path.join(rootDir, ...NAMESPACE_ROOT.split('/'));
+  try {
+    await store.lock(`${scopeDir}/write.lock`, async () => {
+      const namespaceEntries = await readdir(namespaceAbsolute);
+      const allowedNamespace = namespaceAction === 'create' ? [scope, '.gitignore'] : [scope];
+      if (!namespaceEntries.every((name) => allowedNamespace.includes(name))) return;
+      const scopeEntries = await readdir(scopeDirAbsolute, { withFileTypes: true });
+      for (const entry of scopeEntries) {
+        if (entry.name === 'write.lock') continue;
+        if (!(leafDirs.includes(entry.name) && entry.isDirectory())) return;
+        if ((await readdir(path.join(scopeDirAbsolute, entry.name))).length > 0) return;
+      }
+      if (namespaceAction === 'create' && namespaceEntries.includes('.gitignore')) {
+        await remove(path.join(namespaceAbsolute, '.gitignore'), { force: true }).catch(() => {});
+      }
+      for (const leaf of leafDirs) {
+        await rmdir(path.join(scopeDirAbsolute, leaf)).catch(() => {});
+      }
+    });
+  } catch {
+    // `state-locked` / ENOENT / anything else: leave every artifact in place.
+  }
+  await rmdir(scopeDirAbsolute).catch(() => {});
+  await rmdir(namespaceAbsolute).catch(() => {});
 }
 
 async function assertGuard(guard) {
@@ -866,12 +967,32 @@ export async function saveDecisionCorrection(input, options = {}) {
     // QA `actual_diff` channel the moment the atomic write runs.
     await assertGuard(await assertTempAreaIgnored(rootDir, caseFile, options));
     return await store.lock(lockPath, async () => {
+      // In-lock re-ensure/re-check (M3): the pre-lock proof above can go
+      // stale when a concurrent same-scope request's catch-cleanup removes
+      // the namespace .gitignore between this writer's temp guard and its
+      // lock acquisition. Under the scope lock — which same-scope cleanup
+      // must also re-acquire — the writer authoritatively re-ensures the
+      // ignore file (idempotent recreate) and re-checks the temp zone with
+      // the fresh state, so a prepared same-scope writer can no longer write
+      // through a window opened by another request's cleanup. A failed
+      // re-check refuses with the existing `observation-path-not-ignored`
+      // code (no new codes); a re-ensure throw keeps the wrapped
+      // `runtime-gitignore-failed` shape.
+      const reensured = await prepareNamespace(rootDir);
+      await assertGuard(reensured.ok === true ? null : reensured);
+      // A recreated ignore file upgrades this request's cleanup action to
+      // `create` (never a downgrade): the catch-cleanup must be able to
+      // remove a .gitignore THIS request recreated, or a late failure would
+      // leak the recreated file out of a `preserve`-scoped cleanup.
+      if (reensured.ok && reensured.action === 'create') namespaceAction = 'create';
+      await assertGuard(await assertTempAreaIgnored(rootDir, caseFile, options));
       // Dedup-check and write are serialized by the scope write lock: the
       // idempotent/revision/collision matrix is race-free within this
       // helper's serialization model. Windows case-only collisions (case and
       // scope directory aliases) are refused deterministically before any
       // payload resolution. The atomic write's transient `<dest>.<uuid>.tmp`
-      // shape was proven effectively ignored by the probe guard above.
+      // shape was proven effectively ignored by the probe guards above (the
+      // pre-lock pass and the in-lock re-check).
       await assertNoScopeCollision(store, scope);
       await assertNoCaseCollision(store, scopeDir, `${caseId}.json`);
       const identityMaterial = await normalizeIdentityInput(scope, input.partition, input.identity, store);
@@ -892,6 +1013,7 @@ export async function saveDecisionCorrection(input, options = {}) {
       }
       const record = {
         schema: DECISION_CORRECTIONS_SCHEMA,
+        signature_format_version: SIGNATURE_FORMAT_VERSION,
         diagnostic_only: true,
         authorizes: [],
         status: 'draft',
@@ -905,24 +1027,14 @@ export async function saveDecisionCorrection(input, options = {}) {
       return { ok: true, action: 'save', idempotent: false, created: true, case: record };
     });
   } catch (error) {
-    // Cleanup of artifacts THIS request created during materialization: empty
-    // scope directories are removed deepest-first, and the namespace
-    // .gitignore is removed only when OUR prepareNamespace call created it
-    // (action 'create') AND it is the sole remaining namespace entry — so a
-    // pre-existing or concurrently-created ignore file (with whatever rule
-    // scope its owner chose) is never deleted out from under another writer.
-    const { rmdir, readdir } = await import('node:fs/promises');
-    for (const dir of [`${NAMESPACE_ROOT}/${scope}/cases`, `${NAMESPACE_ROOT}/${scope}`]) {
-      await rmdir(path.join(rootDir, ...dir.split('/'))).catch(() => {});
-    }
-    const namespaceAbsolute = path.join(rootDir, ...NAMESPACE_ROOT.split('/'));
-    let remaining = [];
-    try { remaining = await readdir(namespaceAbsolute); } catch { remaining = []; }
-    if (namespaceAction === 'create' && remaining.length === 1 && remaining[0] === '.gitignore') {
-      const { rm: remove } = await import('node:fs/promises');
-      await remove(path.join(namespaceAbsolute, '.gitignore'), { force: true }).catch(() => {});
-      await rmdir(namespaceAbsolute).catch(() => {});
-    }
+    // Cleanup of artifacts THIS request created during materialization, under
+    // the re-acquired scope write lock (see cleanupRequestNamespace): the
+    // namespace .gitignore is removed only when OUR prepareNamespace call
+    // created it (action 'create') AND a fresh readdir proves the namespace
+    // holds nothing else — a pre-existing or concurrently-created ignore
+    // file (with whatever rule scope its owner chose) is never deleted out
+    // from under another writer.
+    await cleanupRequestNamespace(store, rootDir, { scope, namespaceAction, leafDirs: ['cases', 'runs'] });
     throw error;
   }
 }
@@ -964,29 +1076,55 @@ async function lifecycleCommand(action, input, options) {
     requireValue(existing.payload.partition !== 'held_out', 'held-out-tuning', true);
   }
   await assertGuard(await guardOwnedSurfaces(rootDir, [caseFile, `${NAMESPACE_ROOT}/.gitignore`, lockPath], options));
-  const lifecycleNamespace = await prepareNamespace(rootDir);
-  await assertGuard(lifecycleNamespace.ok === true ? null : lifecycleNamespace);
-  await assertGuard(await assertTempAreaIgnored(rootDir, caseFile, options));
-  return store.lock(lockPath, async () => {
-    const record = await loadCaseRecord(store, rootDir, scope, caseId);
-    // Held-out immunity is enforced before any mutation logic: report-only
-    // partitions never accept outcome-affecting mutations (confirm would
-    // author a held-out outcome; save-revision and lifecycle are the tuning
-    // surfaces). Retention (delete) stays available.
-    requireValue(record.payload.partition !== 'held_out', 'held-out-tuning', true);
-    let next;
-    if (action === 'confirm') {
-      requireValue(input.payload_digest === record.payload_digest, 'payload-mismatch', true);
-      requireValue(input.expected_label === record.payload.expected_label, 'label-mismatch', true);
-      next = lifecycleTransition(record, 'confirmed');
-    } else if (action === 'reject') {
-      next = lifecycleTransition(record, 'rejected', input.reason);
-    } else {
-      next = lifecycleTransition(record, 'superseded', input.reason);
-    }
-    await store.save(caseFile, next);
-    return { ok: true, action, case: next };
-  });
+  // Request-scoped lifecycle materialization mirrors the save path: the
+  // owned-surface guards stay outside the try, namespace preparation and the
+  // temp guard run inside it, and any failure from preparation onwards cleans
+  // the artifacts THIS request created under the re-acquired scope lock.
+  // leafDirs stays conservatively narrow (`cases` only): a lifecycle never
+  // writes into `runs`, so the cleanup must not consider that leaf removable
+  // on this request's behalf. The existing case survives every failure here —
+  // the cleanup removes only empty leaf directories and, solely when this
+  // request's prepareNamespace created it, the namespace .gitignore.
+  let lifecycleNamespaceAction = 'preserve';
+  try {
+    const lifecycleNamespace = await prepareNamespace(rootDir);
+    lifecycleNamespaceAction = lifecycleNamespace.ok ? lifecycleNamespace.action : 'preserve';
+    await assertGuard(lifecycleNamespace.ok === true ? null : lifecycleNamespace);
+    await assertGuard(await assertTempAreaIgnored(rootDir, caseFile, options));
+    return await store.lock(lockPath, async () => {
+      // In-lock re-ensure/re-check (M3), identical to the save path: the
+      // pre-lock proof must not go stale through a concurrent same-scope
+      // cleanup, and a recreated ignore file upgrades the cleanup action so
+      // a late failure cannot leak the recreated file.
+      const reensured = await prepareNamespace(rootDir);
+      await assertGuard(reensured.ok === true ? null : reensured);
+      if (reensured.ok && reensured.action === 'create') lifecycleNamespaceAction = 'create';
+      await assertGuard(await assertTempAreaIgnored(rootDir, caseFile, options));
+      const record = await loadCaseRecord(store, rootDir, scope, caseId);
+      // Held-out immunity is enforced before any mutation logic: report-only
+      // partitions never accept outcome-affecting mutations (confirm would
+      // author a held-out outcome; save-revision and lifecycle are the tuning
+      // surfaces). Retention (delete) stays available.
+      requireValue(record.payload.partition !== 'held_out', 'held-out-tuning', true);
+      let next;
+      if (action === 'confirm') {
+        requireValue(input.payload_digest === record.payload_digest, 'payload-mismatch', true);
+        requireValue(input.expected_label === record.payload.expected_label, 'label-mismatch', true);
+        next = lifecycleTransition(record, 'confirmed');
+      } else if (action === 'reject') {
+        next = lifecycleTransition(record, 'rejected', input.reason);
+      } else {
+        next = lifecycleTransition(record, 'superseded', input.reason);
+      }
+      await store.save(caseFile, next);
+      return { ok: true, action, case: next };
+    });
+  } catch (error) {
+    // The `await` is deliberate: a cleanup rejection must surface through
+    // this request's error channel, never as an unhandled rejection.
+    await cleanupRequestNamespace(store, rootDir, { scope, namespaceAction: lifecycleNamespaceAction, leafDirs: ['cases'] });
+    throw error;
+  }
 }
 
 export async function deleteDecisionCorrection(input, options = {}) {
@@ -1378,6 +1516,14 @@ export async function runDecisionCorrectionReplay(input, options = {}) {
     for (const file of payload.fixture.files) {
       if (digest(Buffer.from(file.bytes, 'utf8')) !== file.sha256) drifted = 'fixture-digest-mismatch';
     }
+    // Signature format versioning: the field reads as version 1 when absent
+    // (legacy records), compared here at replay time without mutating the
+    // loaded record. The `signature` outcome slot is single-valued, so a more
+    // specific drift already detected above keeps its honest signature and
+    // this branch stays inert for it.
+    if (drifted === null && (record.signature_format_version ?? 1) !== SIGNATURE_FORMAT_VERSION) {
+      drifted = 'signature-format-version';
+    }
     if (drifted !== null) {
       partitionCounts.stale += 1;
       results.push({ ...outcomeBase, outcome: 'stale', signature: drifted });
@@ -1490,22 +1636,44 @@ export async function runDecisionCorrectionReplay(input, options = {}) {
     return { ok: true, action: 'run', preview: true, run: runRecord };
   }
   const runFile = `${scopeDir}/runs/${runRecord.run_id}.json`;
+  // Owned-surface guards run OUTSIDE the try, exactly like the save path: an
+  // early git-guard refusal must not reach cleanupRequestNamespace, which
+  // would materialize `write.lock` and the namespace directories around
+  // surfaces that were never verified. The write path materializes namespace
+  // artifacts exactly like the save path, so its later failures share the
+  // same request-scoped cleanup (the save path previously cleaned up; the
+  // run path never did — same fail-safe semantics, now one helper).
   await assertGuard(await guardOwnedSurfaces(rootDir, [runFile, `${NAMESPACE_ROOT}/.gitignore`, `${scopeDir}/write.lock`], options));
-  const runNamespace = await prepareNamespace(rootDir);
-  await assertGuard(runNamespace.ok === true ? null : runNamespace);
-  await assertGuard(await assertTempAreaIgnored(rootDir, runFile, options));
-  return store.lock(`${scopeDir}/write.lock`, async () => {
-    // Run-record leaf ownership: a run id collision (however unlikely for a
-    // fresh random id) must never silently overwrite an existing run record.
-    const existingRun = await store.load(runFile).catch((error) => {
-      if (error instanceof WorkflowError) return { invalid: true };
-      throw error;
+  let runNamespaceAction = 'preserve';
+  try {
+    const runNamespace = await prepareNamespace(rootDir);
+    runNamespaceAction = runNamespace.ok ? runNamespace.action : 'preserve';
+    await assertGuard(runNamespace.ok === true ? null : runNamespace);
+    await assertGuard(await assertTempAreaIgnored(rootDir, runFile, options));
+    return await store.lock(`${scopeDir}/write.lock`, async () => {
+      // In-lock re-ensure/re-check (M3), identical to the save path: the
+      // pre-lock proof must not go stale through a concurrent same-scope
+      // cleanup, and a recreated ignore file upgrades the cleanup action so
+      // a late failure cannot leak the recreated file.
+      const reensured = await prepareNamespace(rootDir);
+      await assertGuard(reensured.ok === true ? null : reensured);
+      if (reensured.ok && reensured.action === 'create') runNamespaceAction = 'create';
+      await assertGuard(await assertTempAreaIgnored(rootDir, runFile, options));
+      // Run-record leaf ownership: a run id collision (however unlikely for a
+      // fresh random id) must never silently overwrite an existing run record.
+      const existingRun = await store.load(runFile).catch((error) => {
+        if (error instanceof WorkflowError) return { invalid: true };
+        throw error;
+      });
+      requireValue(!existingRun, 'run-record-conflict', true);
+      const persisted = { ...runRecord, written: true };
+      await store.save(runFile, persisted);
+      return { ok: true, action: 'run', preview: false, run: persisted };
     });
-    requireValue(!existingRun, 'run-record-conflict', true);
-    const persisted = { ...runRecord, written: true };
-    await store.save(runFile, persisted);
-    return { ok: true, action: 'run', preview: false, run: persisted };
-  });
+  } catch (error) {
+    await cleanupRequestNamespace(store, rootDir, { scope, namespaceAction: runNamespaceAction, leafDirs: ['cases', 'runs'] });
+    throw error;
+  }
 }
 
 // ---------------------------------------------------------------------------

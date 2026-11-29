@@ -66,9 +66,13 @@ Consumer commands load these project context files when present:
 
 Consumer commands must not use bridge files such as `AGENTS.md`, `CLAUDE.md`, `QWEN.md`, or `AIFACTORY.md` as substitutes for configured context paths.
 
-## AI Factory 2.20 Context Boundaries
+## AI Factory 2.23 Context Boundaries
 
-Current reviewed baseline: `2.20.0`, with exact v220 consumer smoke alongside v218/v219. Workflow defaults resolve before ultra gating, including config-only ultra and leading explore regular override. Hypothesis cards remain upstream-owned opt-in and coexist with separate Confirmed brief outside Active Summary before Sessions. `workflow.improve_check` / `--no-check`, review auto-+check, upstream review-validator and pinned PR tree remain upstream-owned; Codex may return blocking `review-validation-failed`. This differs from AIFHub fresh-context export-package review. Codex installed paths come from ledger `agents[].skillsDir`, including shared `.agents/skills`; migration preflight owns unknown/modified/linked-file rejection. See [2.20 audit](openspec-compatibility.md#ai-factory-220-reviewed-release).
+Current reviewed baseline: `2.23.0`, with exact v223 consumer smoke alongside the retained v218/v219/v220/v222 slots. The 2.22.0→2.23.0 contract layer is byte-identical, so v223 keeps the reference-path binding: the requirement consistency gate is read from the pinned `skills/aif-implement/references/IMPLEMENT-TASK.md`, the conflict token stays on SKILL.md, and the installed reference copy is verified in every flow. Upstream 2.23 cross-agent phase dispatch (`ai-factory dispatch`, project `dispatch`/`phases`/`dispatchAgents` keys) is upstream-owned and undeclared by AIFHub: without dispatch configuration `/aif-loop` keeps in-process execution, and upstream phase `completed` receives no authority over AIFHub acceptance or done gates. The new `chatgpt`/`openrouter` runtimes stay outside the codex+claude scope; `init` preserving user dispatch keys and the `update` interactive checkbox defaulting to unchecked are upstream-owned. See [2.23 audit](openspec-compatibility.md#ai-factory-223-reviewed-release), the retained [2.22 audit](openspec-compatibility.md#ai-factory-222-reviewed-release) and the historical [2.20 audit](openspec-compatibility.md#ai-factory-220-reviewed-release).
+
+## AI Factory 2.22 Context Boundaries
+
+Current reviewed baseline: `2.22.0`, with exact v222 consumer smoke alongside the retained v218/v219/v220 slots (the historical 2.20 v220 binding keeps its strict SKILL.md sentinels; v222 reads the requirement consistency gate from the pinned `skills/aif-implement/references/IMPLEMENT-TASK.md`). Workflow defaults resolve before ultra gating, including config-only ultra and leading explore regular override; upstream 2.22 `plan_structure`/`fix_mode`/`fix_patch` and runtime-aware questions stay upstream-owned with plain-text fallback. Hypothesis cards remain upstream-owned opt-in and coexist with separate Confirmed brief outside Active Summary before Sessions. `workflow.improve_check` / `--no-check`, review auto-+check, upstream review-validator and pinned PR tree remain upstream-owned; Codex may return blocking `review-validation-failed`. This differs from AIFHub fresh-context export-package review. Codex installed paths come from ledger `agents[].skillsDir`, including shared `.agents/skills`; migration preflight owns unknown/modified/linked-file rejection. See [2.22 audit](openspec-compatibility.md#ai-factory-222-reviewed-release) and the historical [2.20 audit](openspec-compatibility.md#ai-factory-220-reviewed-release).
 
 ## AI Factory 2.19 Session Warmup
 
@@ -105,6 +109,24 @@ They may also load derived/runtime artifacts:
 Generated rules and generated trace metadata are derived guidance only. If generated rules conflict with canonical OpenSpec artifacts, canonical OpenSpec artifacts win.
 
 Runner output from OpenSpec CLI commands is runtime guidance or evidence. It does not replace the canonical filesystem artifacts under `openspec/`.
+
+### Read the context of one OpenSpec task
+
+Run this command from the consumer project root with an active local change ID and the exact task ID from its checklist. Omit `--json` for text output.
+
+```bash
+ai-factory aifhub-plan-context task --change add-oauth-login --task 2.1 --json
+```
+
+The command returns the original `tasks.md` section, including its checkboxes and line endings. It reports the selected task's line and checked state, the context revision, and separate references for project rules and trace-verified generated rules. An OpenSpec change without SDD uses the canonical context with `context.status: disabled`, including existing base specs that match the change's delta specs. Project rules resolve an explicit `rules.base` first and otherwise look for `base.md` under `paths.rules` (default `.ai-factory/rules`).
+
+| Exit code | Meaning |
+|---|---|
+| `0` | The requested section was read with a valid SessionBrief or the canonical fallback for a change without SDD. Check `rules.generated.status` for any generated-rules diagnostic. |
+| `1` | The task was identified and the current context needs attention. The response gives the reason and `owner_handoff`, omitting obsolete context and its digest. |
+| `2` | Arguments, change selection, task selection, or reading failed. Argument errors for `task` use `invalid_task_arguments`. |
+
+The command is read-only. Follow `owner_handoff` to address a stale brief or regenerate rules. In `$aif-implement`, the selected task is read after the existing context checks and before assignment. For the exact valid invocation above, exit `2` with the single stdout line `Plan resolver: invalid_arguments` identifies the legacy CLI fallback to canonical reads. Current command errors retain the workflow's blockers.
 
 ## AI Factory 2.18 Research Context
 

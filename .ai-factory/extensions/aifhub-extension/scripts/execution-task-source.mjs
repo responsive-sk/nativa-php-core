@@ -54,7 +54,7 @@ export function assertAuxiliaryPaths(paths) {
 
 // Preserve inline code in titles. Exclude examples without changing the shared
 // marker parser used by other workflow owners.
-export function parseExecutionTasks(content, { locations = false } = {}) {
+export function parseExecutionTasks(content, { locations = false, headingLines } = {}) {
   const lines = String(content).replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
   let frontmatter = lines[0] === '---', fence = null, comment = false, ordinal = 0;
   const tasks = [], seen = new Set();
@@ -88,6 +88,9 @@ export function parseExecutionTasks(content, { locations = false } = {}) {
     line = visible;
     const marker = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
     if (marker) { fence = { char: marker[1][0], length: marker[1].length }; continue; }
+    if (headingLines && /^ {0,3}##(?:[ \t]|$)/.test(lines[index]) && /^ {0,3}##(?:[ \t]|$)/.test(line)) {
+      headingLines.push(index);
+    }
     const match = line.match(/^( *)-\s+\[([ xX])\]\s+(.+?)\s*$/);
     if (!match) { if (line.trim() && /^\S/.test(line)) parentIndent = null; continue; }
     const indent = match[1].length;
@@ -109,8 +112,7 @@ export function parseExecutionTasks(content, { locations = false } = {}) {
   return tasks;
 }
 
-async function statusProjection(store, filename, id, parent) {
-  const text = await store.textFile(filename);
+export function classicStatusProjection(text, id, parent) {
   requireValue(text !== null, 'missing-classic-plan', true);
   const parsed = parseSimpleYaml(text);
   requireValue(!own(parsed, 'plan_id') || parsed.plan_id === id, 'plan-id-mismatch', true);
@@ -171,7 +173,7 @@ export async function resolveExecutionSource(store, id, role, extraPaths = []) {
     roots.push(`${base}/explore.md`);
     tasks = parseExecutionTasks(await store.textFile(checklist));
     requireValue(canonical(tasks) === canonical(parseExecutionTasks(parent)), 'classic-checklist-mismatch', true);
-    const status = await statusProjection(store, `${base}/status.yaml`, id, parent);
+    const status = classicStatusProjection(await store.textFile(`${base}/status.yaml`), id, parent);
     binding = status.binding; projections[`${base}/status.yaml`] = digest(status.projection);
   }
   roots.push(paths.specs, '.ai-factory/config.yaml', 'AGENTS.md', paths.rules_file, paths.rules,
@@ -192,8 +194,8 @@ export function selectExecutionTask(source, id, role, contextPaths) {
   return task;
 }
 
-export async function validateExecutionScope(store, paths, source, exact = false) {
-  requireValue(stringList(paths).length > 0);
+export async function validateExecutionScope(store, paths, source, exact = false, allowEmpty = false) {
+  requireValue(stringList(paths).length > 0 || allowEmpty);
   for (const value of paths) {
     const p = portablePath(value).toLowerCase();
     requireValue(!p.split('/').includes('.git'), 'protected-scope');

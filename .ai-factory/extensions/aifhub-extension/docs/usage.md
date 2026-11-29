@@ -60,7 +60,6 @@ verification:
 finalization:
   /aif-mode doctor --change <change-id>             # recommended before archive
   /aif-done <change-id>                             # required after passing verify
-  /aif-mode sync                                    # recommended after archive
   /aif-commit                                       # recommended AI Factory commit gate
   /aif-evolve                                       # optional, separately authorized learning step
 ```
@@ -374,7 +373,7 @@ Research is supporting context in both artifact modes. Regular `/aif-explore <to
 `extension.json` follows the upstream AI Factory extension manifest schema and should not contain AIFHub-private fields. Its `$schema` value points at:
 
 ```text
-https://raw.githubusercontent.com/lee-to/ai-factory/2.20.0/schemas/extension.schema.json
+https://raw.githubusercontent.com/lee-to/ai-factory/2.23.0/schemas/extension.schema.json
 ```
 
 The private AIFHub metadata contract lives in `aifhub-extension.json` and is described by `schemas/aifhub-extension.schema.json`. `compat.ai-factory` and `sources.*` belong there, not in `extension.json`.
@@ -412,7 +411,7 @@ When switching away from a custom legacy `paths.plans` root with unresolved work
 
 `/aif-mode sync --change <change-id>` is recommended after `/aif-plan full` or `/aif-improve` and whenever canonical specs or tasks changed during implementation or fixes. It ensures OpenSpec skeleton paths, compiles `.ai-factory/rules/generated/openspec-base.md`, `.ai-factory/rules/generated/openspec-change-<change-id>.md`, `.ai-factory/rules/generated/openspec-merged-<change-id>.md`, `.ai-factory/rules/generated/openspec-rules-trace-<change-id>.json`, and `.ai-factory/rules/generated/index.json`, requests OpenSpec validation/status when the CLI is available and `validateOnSync` is enabled, detects legacy plans in OpenSpec mode, and writes a sync report under `.ai-factory/state/mode-switches/`.
 
-`/aif-mode sync` without `--change` is recommended after `/aif-done`. After archive, there may be no active change. Sync still refreshes `.ai-factory/rules/generated/openspec-base.md` and `.ai-factory/rules/generated/index.json` from `openspec/specs/**`, skips change-specific generated rules and change validation when no active changes exist, and writes a sync report. OpenSpec skills are not installed.
+After archive, `/aif-done` refreshes base generated rules and the active-change overlays through the shared compiler. It also removes generated entries for archived changes. If the refresh fails, the archive stays in place and `/aif-done` reports `/aif-mode sync --all` as recovery. A manual sync with no active changes refreshes the base rules and index without validating a change.
 
 `/aif-mode sync --all` is a maintenance sweep. It refreshes generated rules for active changes and validates selected changes that contain `openspec/changes/<change-id>/specs/**/spec.md` delta specs or declare native `skip_specs: true` in `openspec/changes/<change-id>/.openspec.yaml`. It reports older unmarked no-delta changes as `no-delta-specs` warnings. Invalid native markers are validated fail-closed instead of being silently skipped. `/aif-verify <change-id>` remains the stricter verification gate for a specific change.
 
@@ -503,7 +502,7 @@ If localization questions run first, `/aif-analyze` carries those answers forwar
 
 The OpenSpec boolean selects the artifact profile; HLV and Lekalo are independent additional tools. Legacy `tools.openspec: false` configs do not include `aifhub.openspec` settings or OpenSpec runtime path defaults; OpenSpec-native `tools.openspec: true` configs include those settings and paths explicitly.
 
-After saving tool choices, `/aif-analyze` runs `ai-factory aifhub-mode init --json`; mode switching and sync perform the same initialization. Run that command after direct flag edits, or add `--dry-run` for a preview. Enabled OpenSpec gets missing directories/config; enabled HLV reuses root `project.yaml` or `.hlv/project.yaml` without changing paths, contracts or milestones. If neither exists, installed HLV 1.1.0 initializes the existing repository with `--adopt`, keeping source in place. Existing root HLV projects do not need a `.hlv/` directory. Enabled Lekalo reuses lekalo/project.yaml or initializes it with exact CLI 1.1.0 init --adopt; conflicts cause refusal, and dry-run launches no process. The provider negotiates workflow-provider@0.8.0, always validates with --no-cache, and normalizes report verdicts before gates. Implement receives bounded impact/context; native execution remains upstream-owned. See [provider lifecycle](validation-providers.md#lifecycle) for native scaffold effects and explicit setup failures.
+After saving tool choices, `/aif-analyze` runs `ai-factory aifhub-mode init --json`; mode switching and sync perform the same initialization. Run that command after direct flag edits, or add `--dry-run` for a preview. Enabled OpenSpec gets missing directories/config; enabled HLV reuses root `project.yaml` or `.hlv/project.yaml` without changing paths, contracts or milestones. If neither exists, installed HLV 1.1.0 initializes the existing repository with `--adopt`, keeping source in place. Existing root HLV projects do not need a `.hlv/` directory. Enabled Lekalo reuses lekalo/project.yaml or initializes it with exact CLI 1.2.0 init --adopt; conflicts cause refusal, and dry-run launches no process. The provider negotiates workflow-provider@0.8.0, always validates with --no-cache, and normalizes report verdicts before gates. Implement receives bounded impact/context; native execution remains upstream-owned. See [provider lifecycle](validation-providers.md#lifecycle) for native scaffold effects and explicit setup failures.
 
 Config creation and mode changes structurally patch only explicit AIFHub-owned keys. They preserve upstream/core fields, unknown top-level fields, unknown nested `aifhub` fields, custom paths, and unknown user-authored fields inside a dormant profile. Known AIFHub-owned `aifhub.openspec` settings are omitted from the legacy profile, including known `allowWarnOnDone` children; the dormant block remains only when unknown fields must survive a later switch back. Diagnostics report bounded changed/preserved key paths and counts only; they do not log values, environment data, provider configuration, or credentials. Ultra research derives its root from `paths.research`; `research_bundles_dir` is not a config key.
 
@@ -513,11 +512,37 @@ The config records the aif-analyze skill version that last bootstrapped or updat
 ai-factory aifhub-analyze-config-diff --json
 ```
 
-The command is read-only, compares `.ai-factory/config.yaml` against the extension-local `skills/aif-analyze/references/config-keys.json` manifest and the installed skill's frontmatter version, and reports `missing` keys with their purpose text, deprecated keys still present (`obsolete`), `version_drift`, and `up_to_date`. Manifest entries with `modes` apply only to the effective artifact mode derived from `aifhub.tools.openspec`, so OpenSpec-only paths do not create false drift in legacy `ai-factory` mode. Unknown user-owned keys are never reported. A config that is up to date takes the fast path and skips re-analysis; missing keys are presented to the user with their purposes before being written.
+The command compares `.ai-factory/config.yaml` with the extension-local `skills/aif-analyze/references/config-keys.json` manifest and the installed skill's frontmatter version. Its read-only report includes `missing` keys with their purpose text, `obsolete` keys, `version_drift`, and `up_to_date`. Mode-specific entries use the effective artifact mode. User-owned keys stay outside the manifest check.
+
+Analyze reports the separate `migration` result before the `up_to_date` fast path. When the legacy marker is the only tool selector, Analyze leaves `aifhub.tools.*` to the explicit migration, including when preview is blocked. Other eligible missing settings still follow the usual Analyze workflow.
 
 In OpenSpec-native mode, `/aif-analyze` also compares the selected compatible CLI with AIFHub's latest reviewed stable version. An older supported CLI remains usable for validation/archive capabilities, but the handoff recommends a user-owned update and identifies whether the selected source is `project-local`, `path`, or `explicit`. The skill never guesses a package manager, installs or updates OpenSpec, or recommends downgrading a supported version that is already equal to or newer than the reviewed baseline.
 
 Shared protocol-neutral settings such as `utilities.context_tools.enabled`, `utilities.graphify.enabled`, and `utilities.codegraph.enabled` may appear in either profile. They record optional tooling preferences and do not make that tool an AIFHub dependency. Optional memory/context tool recommendations are resolved from local installed metadata with `ai-factory aifhub-memory-tools recommend --from-project --json`; runtime tool selection uses `ai-factory aifhub-memory-tools select --from-project --command <skill> --json`. Missing metadata is degraded context and leaves `rg` as the baseline.
+
+### Config migration
+
+From the root of an existing AIFHub project, request a read-only preview.
+
+```bash
+ai-factory aifhub-mode migrate-config --json
+```
+
+- `ready` lists the affected keys and paths and returns `revision_sha256`.
+- `noop` means the config has no legacy marker to migrate.
+- `blocked` includes a bounded reason. Resolve the conflict or unsupported configuration before requesting a fresh preview.
+
+Keep a private copy of the original `.ai-factory/config.yaml` before applying. Pause other writers while applying. Replace `<revision_sha256>` below with the token from the preview for this project.
+
+```bash
+ai-factory aifhub-mode migrate-config --apply <revision_sha256> --json
+```
+
+Apply preserves the effective OpenSpec mode, HLV and Lekalo selections, and artifact paths. It updates only `.ai-factory/config.yaml` and returns `applied`. Stale revisions require a fresh preview. Preview, refusal, and `noop` preserve the original config bytes and the SessionBrief inputs.
+
+After applying, check the active SessionBrief with `ai-factory aifhub-session-brief status --change <change-id> --json`. If the config change made it stale, refresh it through the current change's workflow before using it. To roll back, restore your saved config with other writers paused and recheck the brief again.
+
+Install and refresh extension skills through the upstream AI Factory CLI. Config migration runs only on explicit apply. Project-local rules such as `.ai-factory/rules/base.md` belong to the project's Analyze workflow. In the AIFHub extension source, `npm run validate` checks artifact boundaries and documentation links, and `npm test` exercises the migration and skill delivery contracts.
 
 ### `/aif-architecture`
 
@@ -868,7 +893,7 @@ After implementation, optional read-only gates are available before final verifi
 
 The authoritative final verification remains `/aif-verify <change-id>`.
 
-Next-step routing between the gates and verification is one-way with terminal states: when `/aif-verify <change-id>` passes, the suggested next step is `/aif-done <change-id>` — a rerun of `/aif-rules-check` or `/aif-verify` is not suggested after a passing verification; when verification fails, the route is `/aif-fix <change-id>` — except when the blocking failure is missing, stale, or invalid durable rules gate evidence, where the recovery step is rerunning `/aif-rules-check <change-id>` and persisting its final gate block through `ai-factory aifhub-write-gate-evidence`. A passing `/aif-rules-check` suggests `/aif-verify <change-id>` only when verification has not already passed for the current change state; a failing `/aif-rules-check` routes to `/aif-mode sync --change <change-id>` and a rerun, never to `/aif-verify`. A passing gate keeps `suggested_next` `null` when `status` is `pass` in its `aif-gate-result` block; terminal and forward routing is prose guidance only, never encoded in the machine-readable field.
+Next-step routing between the gates and verification is one-way with terminal states. After `/aif-verify <change-id>` passes and policy-required rules evidence is recorded, the next step is `/aif-done <change-id>`. Implementation findings route to `/aif-fix <change-id>`. If the verifier cannot obtain required rules evidence, it reports the scoped blocker and its recovery. A standalone passing `/aif-rules-check` suggests `/aif-verify <change-id>` only when verification has yet to pass for the current change state. Missing or stale generated rules route to `/aif-mode sync --change <change-id>`. A passing gate keeps `suggested_next` `null` when `status` is `pass` in its `aif-gate-result` block; terminal and forward routing is prose guidance only.
 
 ### `/aif-rules-check`
 
@@ -889,7 +914,7 @@ Writes:
 
 `/aif-rules-check` is optional after implementation or fixes and useful for strict/high-risk changes. In OpenSpec-native mode it uses generated rules first, loads trace JSON when present, returns a final `aif-gate-result` with `gate: "rules"`, and does not regenerate generated rules.
 
-When `requireRulesPassForDone` is true, save the final `/aif-rules-check` output, or at least its final `aif-gate-result` block, to `.ai-factory/qa/<change-id>/rules.md`. Generated rules freshness and rules gate pass are separate signals.
+When verify or done policy requires current rules evidence, `/aif-verify` obtains the scoped audit and saves its final result to `.ai-factory/qa/<change-id>/rules.md`. If rules evidence is the only blocker for an already verified change, `/aif-done` can obtain and save it during finalization. A standalone `/aif-rules-check` is read-only. Use the writer below when persisting a standalone audit or recovering outside the owning skill. Generated rules freshness and rules gate pass are separate signals.
 
 ```bash
 ai-factory aifhub-write-gate-evidence \
@@ -1063,7 +1088,7 @@ For a linked change, `/aif-done` reads the pre-archive canonical `## Roadmap Lin
 
 Next steps after `/aif-done`:
 
-1. Run `/aif-mode sync` to refresh derived artifacts after OpenSpec archive.
+1. Check the generated-rules refresh result reported by `/aif-done`. Run `/aif-mode sync --all` if it failed.
 2. Run `/aif-commit` to commit implementation, OpenSpec archive/spec changes, QA evidence, and final summaries.
 3. Present compact evolution proposals backed by existing durable learning evidence without starting optional learning; optional evolution never blocks verified finalization. `/aif-done` never runs evolution as part of finalization and does not dispatch an evolution intake worker or write skill-context/rules/patch cursors for optional proposals. Explicit user-requested evolution or an applicable mandatory project policy uses a separately authorized owner workflow, or an exact `/aif-evolve @.ai-factory/qa/<change-id>` handoff when execution is unavailable.
 
@@ -1232,21 +1257,22 @@ See [Legacy Plan Migration](legacy-plan-migration.md).
 
 ## AI Factory 2.20 Workflow Defaults and Consumer Smoke
 
-Reviewed baseline — AI Factory `2.20.0`; cumulative [surface audit](openspec-compatibility.md#ai-factory-220-reviewed-release) сохраняет 2.19/2.18 decisions. Leading plan `fast|full|ultra` и explore `regular|ultra` побеждают `workflow.plan_mode` / `workflow.explore_mode`; omitted defaults — `ask` / `regular`, `workflow.improve_check: false`. Invalid defaults дают WARN + fallback; interactive ask предлагает full/fast, Handoff разрешает config до fast fallback. Config-only ultra проходит тот же stable `>=2.18.0` gate до записи. Leading `regular` отменяет configured ultra и восстанавливает save prompt. `--no-check` и improve_check остаются upstream-owned.
+Исторический базовый ввод секции — AI Factory `2.20.0`; cumulative [surface audit](openspec-compatibility.md#ai-factory-220-reviewed-release) сохраняет 2.19/2.18 decisions. Тела ниже документируют накопленные слоты v222 и v223 поверх базового ввода — новейший reviewed-сегмент (2.23.0) см. в [compatibility](openspec-compatibility.md). Leading plan `fast|full|ultra` и explore `regular|ultra` побеждают `workflow.plan_mode` / `workflow.explore_mode`; omitted defaults — `ask` / `regular`, `workflow.improve_check: false`. Invalid defaults дают WARN + fallback; interactive ask предлагает full/fast, Handoff разрешает config до fast fallback. Config-only ultra проходит тот же stable `>=2.18.0` gate до записи. Leading `regular` отменяет configured ultra и восстанавливает save prompt. `--no-check` и improve_check остаются upstream-owned.
 
 При существующей `.agents/` upstream 2.20 мигрирует Codex `.codex/skills` → `.agents/skills`; фактические пути берутся из `.ai-factory.json` → `agents[].skillsDir`. Unknown/modified files и linked entries блокируют preflight fail-closed; сначала разрешите ownership конфликт, не обходите guard. AIFHub не управляет миграцией. Hypothesis cards остаются opt-in upstream; отдельный Confirmed brief не заменяет их.
 
 Upstream `review-validator`, auto-`+check` по confidence markers и pinned PR tree не заменяют `aifhub-fresh-context-review` export-package. На Codex результат `review-validation-failed` означает blocking gate с `suggested_next: null`, а не успешную validation; runtime tool-allowlist boundary upstream разрешает auto-dispatch только Claude.
 
-Offline harness поддерживает v218=2.18.1, v219=2.19.0 и v220=2.20.0; source v217=2.17.0. Ровно один target за запуск. v219/v220 сохраняют идентичные strict SKILL.md sentinels, настоящий ``Language: `en` (English)``, byte-equal upstream tail и marker pair exactly 1. Все installed skill paths, включая dummy extension и transfer, разрешаются через ledger.
+Offline harness поддерживает v218=2.18.1, v219=2.19.0, v220=2.20.0, v222=2.22.0 и v223=2.23.0; source v217=2.17.0. Ровно один target за запуск; слот v221 не биндится. v219/v220 сохраняют идентичные strict SKILL.md sentinels, настоящий ``Language: `en` (English)``, byte-equal upstream tail и marker pair exactly 1. v222 использует version-specific sentinel path: consistency gate ровно 1 читается из закреплённого `skills/aif-implement/references/IMPLEMENT-TASK.md` (архитектура implement references 2.22), а conflict token `ERROR [requirement-conflict]`, byte-equal upstream tail и marker pair остаются на SKILL.md. v223=2.23.0 сохраняет тот же reference-path контракт (контрактный слой 2.22.0→2.23.0 byte-идентичен, включая закреплённый reference): consistency gate ровно 1 из `skills/aif-implement/references/IMPLEMENT-TASK.md`, conflict token/byte-equal tail/marker pair — на SKILL.md, установленная копия reference проверяется в каждом flow. Все installed skill paths, включая dummy extension и transfer, разрешаются через ledger.
 
 Opt-in live-driver (без скачивания, при явном разрешении live-run):
 
 ```bash
-npm run smoke:ai-factory-2-18 -- --v217-command <absolute-node> --v217-arg <local-2.17.0-bin> --v217-root <local-2.17.0-root> --v220-command <absolute-node> --v220-arg <local-2.20.0-bin> --v220-root <local-2.20.0-root> --extension-root <local-extension-root>
+npm run smoke:ai-factory-2-18 -- --v217-command <absolute-node> --v217-arg <local-2.17.0-bin> --v217-root <local-2.17.0-root> --v222-command <absolute-node> --v222-arg <local-2.22.0-bin> --v222-root <local-2.22.0-root> --extension-root <local-extension-root>
+npm run smoke:ai-factory-2-18 -- --v217-command <absolute-node> --v217-arg <local-2.17.0-bin> --v217-root <local-2.17.0-root> --v223-command <absolute-node> --v223-arg <local-2.23.0-bin> --v223-root <local-2.23.0-root> --extension-root <local-extension-root>
 ```
 
-`--v220-arg` повторяется для каждого argv token, как v218/v219. Ноль или несколько target groups дают NOT_RUN до записи. Live smoke в этом change: NOTRUN (opt-in); deterministic pass не доказывает published install, release, deployment или пользовательскую migration. Команда `upgrade` сознательно вне harness; `update --force` и targeted `extension update aifhub-extension --force` сохраняют свои роли.
+`--v222-arg`/`--v223-arg` повторяются для каждого argv token, как v218/v219/v220. Ноль или несколько target groups дают NOT_RUN до записи. Live smoke в этом change выполнен opt-in (built exact-tag 2.17.0 root + локальный 2.22.0 toolchain): preflight и clean-install init/extension-add PASS, затем FAIL на пред-существующих дрейфах live-ассертов, не связанных с 2.22 (legacy canonical-config маркер против tools mapping; raw-bytes против transformer-rendered install) — PASS не заявляется. Для v223 выполнен отдельный opt-in прогон (тот же built exact-tag 2.17.0 root + локальный 2.23.0 toolchain): preflight/flow-статусы фиксируются отдельно от v222 и подчиняются тем же пред-существующим дрейфам live-ассертов — PASS не заявляется; детальный статус в ledger `aifhub-extension.json`. Deterministic pass не доказывает published install, release, deployment или пользовательскую migration. Команда `upgrade` сознательно вне harness; `update --force` и targeted `extension update aifhub-extension --force` сохраняют свои роли.
 
 ## Mode Switching and Sync
 
@@ -1303,7 +1329,7 @@ Refresh derived artifacts without changing mode:
 /aif-mode doctor
 ```
 
-Use `/aif-mode sync --change <change-id>` before implementation and after refinement. Use `/aif-mode sync` after `/aif-done` to refresh base generated rules from accepted specs after archive.
+Use `/aif-mode sync --change <change-id>` before implementation and after refinement when generated rules need a refresh. `/aif-done` refreshes generated rules after archive.
 
 ## Recommended Codex App Flow
 
@@ -1338,7 +1364,8 @@ See [Codex Plan Mode](codex-plan-mode.md) for question-format guidance.
 | Problem | Meaning | Action |
 |---|---|---|
 | OpenSpec CLI missing | `openspec` is not available on `PATH`. | Continue degraded planning or install a compatible CLI before validation/archive-required finalization. |
-| OpenSpec CLI supported but outdated | `/aif-analyze` reports `versionOutdated: true` against `latestReviewedVersion`. | Keep working if needed, then update the user-owned project-local, PATH/global, or explicit installation with its existing package manager and rerun `ai-factory aifhub-mode status --json`. |
+| OpenSpec CLI supported but outdated | `/aif-analyze` reports `versionOutdated: true` against `latestReviewedVersion`. | Keep working if needed, then update the user-owned project-local, PATH/global, or explicit installation with its existing package manager and rerun `ai-factory aifhub-mode status --json`. On a Node 20.x/21.x runtime the npm-channel floor of the target release still applies even when the marker fields are `null` (installed CLI `<=1.15.x`): prefer Node `>=22.12.0` for the npm channel, the standalone binary channel, or staying on the compatible npm `1.15.x` line over a plain npm update to a `1.16.0+` release. |
+| npm channel needs newer Node | `/aif-analyze` reports `packageRequiresNode: ">=22.12.0"` with `packageNodeSupported: false` (npm channel requires Node `>=22.12.0` since OpenSpec 1.16.0; the marker is derived from the CLI version and does not detect the install channel). | Never recommend a plain npm update on that Node runtime: use Node `>=22.12.0` for the npm channel, the standalone binary channel (its own custody chain, outside the npm matrix), or stay on the compatible npm `1.15.x` line. |
 | Node too old | OpenSpec validate/archive requires Node `>=20.19.0`. | Use Node `>=20.19.0` for OpenSpec commands. |
 | Invalid delta spec | OpenSpec validation failed for `specs/**/spec.md`. | Fix the delta spec and rerun `/aif-verify <change-id>`. |
 | Ambiguous active change | More than one active change can be selected. | Pass `<change-id>` explicitly or update `.ai-factory/state/current.yaml`. |
@@ -1362,15 +1389,16 @@ The checked-in deterministic harness always runs offline through the default tes
 npm test
 ```
 
-It injects fake exact `2.17.0` update-source executors plus one selectable `2.18.1` (`v218`) or `2.19.0` (`v219`) target executor into the production orchestration layer and covers version/provenance preflight, clean install, global update, dummy-extension isolation, stale managed-agent replacement, injection cardinality, artifact/config/unmanaged preservation, and exact transfer inventory. For the `v219` target it additionally asserts upstream release-surface sentinels: the `aif-implement` requirement consistency gate and `ERROR [requirement-conflict]` token, `aif-qa-check` `browser-replay` content, and the packaged `aif-warmup` skill. `2.18.0` remains a separate stable feature boundary for ultra and upstream transfer inventory (`>=2.18.0`).
+It injects fake exact `2.17.0` update-source executors plus one selectable `2.18.1` (`v218`), `2.19.0` (`v219`), `2.20.0` (`v220`), `2.22.0` (`v222`) or `2.23.0` (`v223`) target executor into the production orchestration layer and covers version/provenance preflight, clean install, global update, dummy-extension isolation, stale managed-agent replacement, injection cardinality, artifact/config/unmanaged preservation, and exact transfer inventory. For the `v219`/`v220` targets it additionally asserts upstream release-surface sentinels: the `aif-implement` requirement consistency gate and `ERROR [requirement-conflict]` token on SKILL.md, `aif-qa-check` `browser-replay` content, and the packaged `aif-warmup` skill. The `v222` target reads the requirement consistency gate (exactly 1) from the pinned `skills/aif-implement/references/IMPLEMENT-TASK.md` while keeping the `ERROR [requirement-conflict]` token, byte-equal upstream tail, and single marker pair on SKILL.md; a gate outside the pinned reference (SKILL.md, another reference, or an injected copy), a missing reference file, or a duplicated gate fails closed. The `v223` target keeps the same reference-path contract: the 2.22.0 to 2.23.0 contract layer is byte-identical, so the gate (exactly 1) is still read from the pinned reference while the conflict token, byte-equal upstream tail, single marker pair, and the installed reference copy check stay in place. `2.18.0` remains a separate stable feature boundary for ultra and upstream transfer inventory (`>=2.18.0`).
 
-The live driver is opt-in and non-globbed. It accepts only caller-supplied local command-plus-argv toolchains and package roots. Exactly one target group is required per run — `--v218-*` binds the exact `2.18.1` target and `--v219-*` binds the exact `2.19.0` target; binding both fails closed:
+The live driver is opt-in and non-globbed. It accepts only caller-supplied local command-plus-argv toolchains and package roots. Exactly one target group is required per run — `--v218-*` binds the exact `2.18.1` target, `--v219-*` binds the exact `2.19.0` target, `--v220-*` binds the exact `2.20.0` target, `--v222-*` binds the exact `2.22.0` target, and `--v223-*` binds the exact `2.23.0` target; binding more than one fails closed:
 
 ```bash
-npm run smoke:ai-factory-2-18 -- --v217-command <absolute-executable> --v217-arg <absolute-2.17.0-bin-entrypoint> --v217-root <absolute-2.17.0-package-root> --v219-command <absolute-executable> --v219-arg <absolute-2.19.0-bin-entrypoint> --v219-root <absolute-2.19.0-package-root> --extension-root <absolute-local-extension-root>
+npm run smoke:ai-factory-2-18 -- --v217-command <absolute-executable> --v217-arg <absolute-2.17.0-bin-entrypoint> --v217-root <absolute-2.17.0-package-root> --v222-command <absolute-executable> --v222-arg <absolute-2.22.0-bin-entrypoint> --v222-root <absolute-2.22.0-package-root> --extension-root <absolute-local-extension-root>
+npm run smoke:ai-factory-2-18 -- --v217-command <absolute-executable> --v217-arg <absolute-2.17.0-bin-entrypoint> --v217-root <absolute-2.17.0-package-root> --v223-command <absolute-executable> --v223-arg <absolute-2.23.0-bin-entrypoint> --v223-root <absolute-2.23.0-package-root> --extension-root <absolute-local-extension-root>
 ```
 
-Exact `package.json` provenance and reported `2.17.0` plus the bound target version (`2.18.1` or `2.19.0`) are checked before a temporary consumer project is created. The `--v217-*` and `--v218-*` flag names are retained for the update source and the 2.18.1 target; `--v219-*` names the published 2.19.0 target. The process boundary uses bounded `execFile` with `shell: false`; Windows `.cmd` uses an explicit existing ComSpec adapter. No toolchain is downloaded or resolved through `npx`. Missing command/package/extension prerequisites are `NOT_RUN`, not PASS. Add `--allow-network` only when the caller intentionally accepts a network-backed upstream update check; transport failure is reported separately from extension contract failure.
+Exact `package.json` provenance and reported `2.17.0` plus the bound target version (`2.18.1`, `2.19.0`, `2.20.0`, `2.22.0`, or `2.23.0`) are checked before a temporary consumer project is created. The `--v217-*` and `--v218-*` flag names are retained for the update source and the 2.18.1 target; `--v219-*`, `--v220-*`, `--v222-*`, and `--v223-*` name the published 2.19.0, 2.20.0, 2.22.0, and 2.23.0 targets. The process boundary uses bounded `execFile` with `shell: false`; Windows `.cmd` uses an explicit existing ComSpec adapter. No toolchain is downloaded or resolved through `npx`. Missing command/package/extension prerequisites are `NOT_RUN`, not PASS. Add `--allow-network` only when the caller intentionally accepts a network-backed upstream update check; transport failure is reported separately from extension contract failure.
 
 The live flow runs three separately attributed checks against the bound target:
 
@@ -1382,7 +1410,7 @@ The live flow runs three separately attributed checks against the bound target:
 
 Local deterministic or live PASS proves only the isolated consumer contract. It does not prove package publication, registry availability, deployment, release readiness, or successful end-user migration.
 
-The AI Factory 2.19.0 review is now recorded against the published release (`v2.19.0` tag commit `e144f95c89de0d0cb6c9b38dbe8c2907b00dc5ce`, matching the npm `gitHead`). Binding `--v219-*` makes the same driver the exact published-executable compatibility smoke for 2.19.0; `--v218-*` retains 2.18.1 coverage. Default tests separately lock fresh `warmup.paths: []`, no-backfill behavior, user-owned path and comment preservation, and upstream ownership.
+The AI Factory 2.19.0 review is now recorded against the published release (`v2.19.0` tag commit `e144f95c89de0d0cb6c9b38dbe8c2907b00dc5ce`, matching the npm `gitHead`). Binding `--v219-*` makes the same driver the exact published-executable compatibility smoke for 2.19.0; `--v218-*` retains 2.18.1 coverage. Retrospectively, `--v220-*` (2.20.0, tag commit `c38ff6ffe183ccf39b01774be892fcf64d9169c1`) added shared ledger-derived skills targets and resolved-mode ultra gates, and `--v222-*` (2.22.0, tag commit `4723d0bbc3b2fae0306d9934545fdd2d193c9578`) added version-specific reference-path sentinel bindings; the smoke also verifies the installed consumer copy of the pinned gate reference (existence plus byte equality) in every flow, and the fake installer/updater exercise the shared `.agents/skills` route for 2.22.0 and 2.23.0 like real `resolveSkillTargets`; `--v223-*` (2.23.0, annotated tag object `38190bbc253cf99bf70d612941eb9020e1b3bb3e` dereferencing to commit `eabdfe9c8015e07ac7334bb9a66c262d94034d08`, the first annotated tag of the line) reuses the identical reference-path binding. Default tests separately lock fresh `warmup.paths: []`, no-backfill behavior, user-owned path and comment preservation, and upstream ownership.
 
 Run repository validation separately:
 

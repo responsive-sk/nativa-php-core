@@ -13,11 +13,14 @@ import { resolvePlanContext, resolvePlanTarget } from './common-plan-resolver.mj
 import { buildCompositionBaseline, compositionStore, prepareCompositionAttempt } from './instruction-composition.mjs';
 import { parseStrictJson } from './json-strict.mjs';
 import {
-  SDD_POLICY_PATH, selectSddProfile, sddError, validateSddPolicy
+  SDD_POLICY_PATH, missingSddInputs, selectSddProfile, sddError, validateSddPolicy
 } from './sdd-profiles.mjs';
 
 const COMPILER = 'aifhub.session_brief.compiler.v1';
 const CONFIG = '.ai-factory/config.yaml';
+const DEFAULT_RULES_ROOT = '.ai-factory/rules';
+const DEFAULT_RULES_FILE = '.ai-factory/RULES.md';
+const GENERATED_RULES_ROOT = '.ai-factory/rules/generated';
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 32 * 1024 * 1024;
 const MAX_FILES = 1024;
@@ -69,7 +72,14 @@ export async function inspectSessionBrief(options = {}) {
     if (!stored || !decision || !markdown) staleReasons.push('missing_runtime_artifact');
     let previous = null;
     if (stored) {
-      try { previous = parseStrictJson(stored.content); } catch { staleReasons.push('invalid_brief'); }
+      try {
+        previous = parseStrictJson(stored.content);
+        const { digest, ...payload } = previous;
+        if (payload.schema !== 'aifhub.session_brief.v1' || digest !== hash(json(payload))) throw sddError('invalid_brief');
+      } catch {
+        previous = null;
+        staleReasons.push('invalid_brief');
+      }
       if (previous && json(previous.sources) !== json(snapshot.brief.sources)) staleReasons.push('source_revision_changed');
       if (previous && json(previous) !== json(snapshot.brief)) staleReasons.push('brief_revision_mismatch');
     }
@@ -84,12 +94,50 @@ export async function inspectSessionBrief(options = {}) {
   } catch (error) { return failure(error); }
 }
 
+function canPrepareBrief({ status, stale_reasons: reasons }) {
+  return status === 'missing' || (status === 'stale' && !reasons.includes('invalid_brief') &&
+    (reasons.includes('source_revision_changed') || reasons.includes('missing_runtime_artifact')));
+}
+
+export async function prepareSessionBrief(options = {}) {
+  const status = await inspectSessionBrief(options);
+  if (!canPrepareBrief(status)) return status;
+
+  const scoped = { ...options, changeId: status.change_id };
+  try {
+    const { executionCommand } = await import('./execution-state.mjs');
+    const { storeFor } = await import('./workflow-state-store.mjs');
+    const store = await storeFor(scoped.rootDir);
+    return await store.lock('.ai-factory/state/execution-write.lock', async () => {
+      const current = await inspectSessionBrief(scoped);
+      if (!canPrepareBrief(current)) return current;
+      const history = await executionCommand('inspect', { change_id: scoped.changeId }, scoped);
+      if (history.reserved > 0 || history.pending_transactions.length > 0) {
+        return { ...current, blocked_reasons: ['execution_context_in_use'] };
+      }
+      const compiled = await compileSessionBrief(scoped);
+      if (!compiled.ok) return compiled;
+      return { ...await inspectSessionBrief(scoped), written: compiled.written };
+    });
+  } catch (error) {
+    return failure(sddError(error.code === 'state-locked' ? 'execution_context_in_use' : 'execution_context_preparation_failed'));
+  }
+}
+
 export async function assertSessionBriefBinding(changeId, digest, options = {}) {
   const status = await inspectSessionBrief({ ...options, changeId });
   if (status.status === 'disabled' && digest === undefined) return status;
   if (!status.ok || status.status !== 'valid') throw sddError('session_brief_not_current');
   if (typeof digest !== 'string' || !HASH.test(digest) || digest !== status.digest) throw sddError('session_brief_digest_mismatch');
   return status;
+}
+
+export function openSpecProjectRulePaths(config) {
+  return [
+    config.paths?.rules_file ?? DEFAULT_RULES_FILE,
+    config.rules?.base ?? `${config.paths?.rules ?? DEFAULT_RULES_ROOT}/base.md`,
+    config.rules?.skills
+  ];
 }
 
 async function buildSnapshot(options, explicitCompile) {
@@ -189,7 +237,7 @@ async function buildSnapshot(options, explicitCompile) {
       if (!await add(safeReference(file), 'protected')) throw sddError('missing_context_reference');
     }
   }
-  const rulesRoot = safeReference(config.paths?.rules ?? '.ai-factory/rules');
+  const rulesRoot = safeReference(config.paths?.rules ?? DEFAULT_RULES_ROOT);
   const generatedFiles = [
     'openspec-base.md', `openspec-merged-${changeId}.md`, `openspec-change-${changeId}.md`,
     `openspec-rules-trace-${changeId}.json`
@@ -204,14 +252,25 @@ async function buildSnapshot(options, explicitCompile) {
   }
   // Generated OpenSpec outputs retain their fixed owner path even when the
   // configured project rules directory is elsewhere.
-  if (methodology === 'openspec') for (const file of generatedFiles) await add(`.ai-factory/rules/generated/${file}`, 'protected');
+  if (methodology === 'openspec') for (const file of generatedFiles) await add(`${GENERATED_RULES_ROOT}/${file}`, 'protected');
+  if (methodology === 'openspec') {
+    // The task helper consumes these rules independently of the directory walk.
+    for (const file of openSpecProjectRulePaths(config)) {
+      if (!file) continue;
+      const rulePath = safeReference(file);
+      const normalized = rulePath.toLowerCase();
+      if (normalized === GENERATED_RULES_ROOT || normalized.startsWith(`${GENERATED_RULES_ROOT}/`)) throw sddError('invalid_context_reference');
+      await add(rulePath, 'protected');
+    }
+  } else {
+    await add(safeReference(config.paths?.rules_file ?? DEFAULT_RULES_FILE), 'protected');
+  }
   const contextRefs = new Set([
     safeReference(config.paths?.architecture ?? '.ai-factory/ARCHITECTURE.md'),
     safeReference(config.paths?.context ?? 'CONTEXT.md'),
     safeReference(config.reviews?.policy_file ?? 'REVIEW.md'),
     'AGENTS.md', 'CLAUDE.md', ...policy.context_refs.map(safeReference)
   ]);
-  if (methodology === 'aifactory' || config.paths?.rules_file) await add(safeReference(config.paths?.rules_file ?? '.ai-factory/RULES.md'), 'protected');
   for (const file of [...contextRefs].sort()) {
     if (!file.endsWith('.md')) throw sddError('invalid_context_reference');
     const item = await add(file, 'protected');
@@ -226,7 +285,13 @@ async function buildSnapshot(options, explicitCompile) {
     ? await resolveAiFactoryVersion({ rootDir: root }) : { supportsUltra: false };
   const design = files.get(`${base}/${methodology === 'openspec' ? 'design' : 'context'}.md`);
   const openQuestions = planContext.requirements.open_questions;
-  const selection = selectSddProfile(inputs && openQuestions.length ? { ...inputs, requirements_clear: false } : inputs, policy, { ...version, methodology });
+  const hasOpenQuestions = openQuestions.length > 0;
+  const selection = selectSddProfile(inputs, policy, { ...version, methodology, hasOpenQuestions });
+  const researchBlockers = selection.profile === 'research' && {
+    missing_inputs: missingSddInputs(inputs),
+    requirements_unclear: inputs?.requirements_clear === false,
+    has_open_questions: hasOpenQuestions
+  };
   if (methodology === 'aifactory' && planContext.public_mode === 'fast') {
     selection.implementation_allowed = false;
     selection.blocked_reason = inputs?.planning_mode && inputs.planning_mode !== 'fast' ? 'planning_mode_mismatch' : 'upstream_fast_handoff';
@@ -312,7 +377,7 @@ async function buildSnapshot(options, explicitCompile) {
     decision.implementation_allowed = false;
     decision.blocked_reason = 'canonical_context_incomplete';
   }
-  return { root, changeId, paths, decision, brief, blocked, sources };
+  return { root, changeId, paths, decision, brief, blocked, sources, researchBlockers };
 }
 
 function summarize(snapshot) {
@@ -321,6 +386,7 @@ function summarize(snapshot) {
     paths: snapshot.paths, decision: snapshot.decision, digest: snapshot.brief?.digest ?? null,
     sources: snapshot.sources, stale_reasons: [],
     blocked_reasons: snapshot.blocked.length ? snapshot.blocked : snapshot.decision.blocked_reason ? [snapshot.decision.blocked_reason] : [],
+    ...(snapshot.researchBlockers ? { research_blockers: snapshot.researchBlockers } : {}),
     owner_handoff: snapshot.ownerHandoff ?? (snapshot.decision.profile === 'research' ? 'aif-explore' : snapshot.brief ? null : 'aif-plan')
   };
 }
@@ -441,20 +507,27 @@ export function renderSessionBrief(brief) {
 
 function hash(value) { return createHash('sha256').update(value).digest('hex'); }
 function json(value) { return `${JSON.stringify(value, null, 2)}\n`; }
+// Narrow static mapping keyed by errors[].code: the machine hands the plan
+// owner the exact repair route with the failure (no schema change — plan
+// context errors stay {code, path}). Keep values owner-facing, never raw input.
+const SDD_FAILURE_HINTS = {
+  sdd_inputs_trailing_prose: 'После JSON fence в `## SDD Profile Inputs` найден поясняющий текст — вынесите пояснение в соседнюю H2-секцию.'
+};
 function failure(error) {
   const code = error.sddCode ?? error.planResolverCode ?? 'session_brief_io_error';
   const errors = (error.planResolverErrors ?? [{ code }]).map(({ code: value }) => ({ code: typeof value === 'string' && /^[a-z0-9_-]+$/.test(value) ? value : 'plan_context_unresolved' }));
+  const hints = [...new Set(errors.flatMap(({ code: value }) => SDD_FAILURE_HINTS[value] ? [SDD_FAILURE_HINTS[value]] : []))];
   return { ok: false, status: 'blocked', errors, blocked_reasons: [...new Set([
     ...errors.map(({ code }) => code.replaceAll('-', '_')),
     ...(errors.some(({ code }) => /^(?:ultra-|classic-ultra-)/.test(code)) ? ['unsupported_plan_shape'] : [])
-  ])], stale_reasons: [], owner_handoff: 'aif-plan' };
+  ])], hints, stale_reasons: [], owner_handoff: 'aif-plan' };
 }
 
 export async function runSessionBriefCommand(argv = process.argv.slice(2), options = {}) {
   const [command, ...args] = argv;
   const parsed = { ...options };
   let jsonOutput = false;
-  let invalid = !['compile', 'status', 'show'].includes(command);
+  let invalid = !['compile', 'prepare', 'status', 'show'].includes(command);
   const seen = new Set();
   for (let i = 0; i < args.length; i++) {
     const flag = args[i];
@@ -467,14 +540,24 @@ export async function runSessionBriefCommand(argv = process.argv.slice(2), optio
   let result;
   if (invalid) result = failure(sddError('invalid_arguments'));
   else if (command === 'compile') result = await compileSessionBrief(parsed);
+  else if (command === 'prepare') result = await prepareSessionBrief(parsed);
   else result = await inspectSessionBrief({ ...parsed, includeBrief: command === 'show' });
   const exitCode = invalid || result.errors?.length ? 2 : result.ok ? 0 : 1;
+  const research = result.research_blockers;
+  const diagnostics = [
+    ...(result.errors ?? []).map(error => error.code),
+    ...(research?.missing_inputs.length ? [`Missing SDD Profile Inputs: ${research.missing_inputs.join(', ')}`] : []),
+    ...(research?.requirements_unclear ? ['SDD Profile Inputs: requirements_clear is false'] : []),
+    ...(research?.has_open_questions ? ['Unresolved questions in Open Questions'] : []),
+    ...(result.hints ?? []).map(hint => `Hint: ${hint}`)
+  ];
   const output = jsonOutput ? json(result) : command === 'show' && result.brief ? renderSessionBrief(result.brief)
-    : `SessionBrief: ${result.status}${result.digest ? ` digest=${result.digest}` : ''}\n${(result.errors ?? []).map((error) => error.code).join('\n')}`;
+    : [`SessionBrief: ${result.status}${result.digest ? ` digest=${result.digest}` : ''}`, ...diagnostics].join('\n');
   (options.stdout ?? process.stdout).write(output.endsWith('\n') ? output : `${output}\n`);
   return exitCode;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  process.exitCode = await runSessionBriefCommand();
+  // Preparation may load the execution graph, which imports this module.
+  runSessionBriefCommand().then(exitCode => { process.exitCode = exitCode; });
 }

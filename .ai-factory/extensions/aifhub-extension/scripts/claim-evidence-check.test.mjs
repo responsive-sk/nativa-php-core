@@ -12,6 +12,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { readAnalyzeSkillVersion } from './aif-artifact-sync.mjs';
+import { compareStableAiFactoryVersions } from './ai-factory-version-resolver.mjs';
 import { canonical, digest } from './workflow-state-store.mjs';
 import { parseStrictJson } from './json-strict.mjs';
 import { validateJsonAgainstSchema } from './json-schema-subset.mjs';
@@ -39,7 +41,10 @@ const CORPUS_DIR = path.join(REPO_ROOT, 'test', 'fixtures', 'claim-evidence');
 const roots = [];
 
 afterEach(async () => {
-  for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
+  for (const root of roots.splice(0)) {
+    // A late directory entry on Windows can make the first rmdir return ENOTEMPTY.
+    await rm(root, { recursive: true, force: true, maxRetries: 3 });
+  }
 });
 
 async function makeTemp(prefix) {
@@ -245,6 +250,39 @@ describe('claim-evidence command honesty surfaces', () => {
     await assert.rejects(readdir(path.join(root, '.ai-factory', 'state', 'work')), { code: 'ENOENT' });
   });
 
+  it('rejects checked_scope controls through the same invalid-envelope path as claim_ref', async () => {
+    const root = await makeTemp('aif-ce-scope-controls-');
+    await seedSmokeProject(root);
+    for (const control of ['\n', '\t', '\x00']) {
+      const refusals = [];
+      for (const field of ['checked_scope', 'claim_ref']) {
+        const envelope = pairsEnvelope();
+        if (field === 'checked_scope') envelope.checked_scope = `scope${control}text`;
+        else envelope.claims[0].claim_ref = `scope${control}text`;
+        assert.deepEqual(validatePairsEnvelope(envelope), { ok: false, error: `invalid ${field}` });
+        const outputs = [];
+        const exit = await runClaimEvidenceCheckCommand(['--change', 'work', '--enabled', 'true', '--stdin', '--json'], {
+          rootDir: root, assessor: MUST_NOT_RUN,
+          readStdin: async () => Buffer.from(JSON.stringify(envelope), 'utf8'),
+          output: (value) => outputs.push(value),
+        });
+        assert.equal(exit, 2);
+        const refusal = JSON.parse(outputs.join(''));
+        assert.deepEqual(refusal.codes, [`invalid-envelope:invalid ${field}`]);
+        refusals.push({ ...refusal, codes: ['invalid-envelope:invalid field'] });
+      }
+      assert.deepEqual(refusals[0], refusals[1], 'both fields use the same diagnostic envelope');
+    }
+    const envelope = pairsEnvelope({ checked_scope: 'Проверка docs/spec.md: §1 — scope' });
+    assert.equal(validatePairsEnvelope(envelope).ok, true);
+    const outputs = [];
+    assert.equal(await runClaimEvidenceCheckCommand(['--change', 'work', '--enabled', 'true', '--stdin', '--json'], {
+      rootDir: root, readStdin: async () => Buffer.from(JSON.stringify(envelope), 'utf8'),
+      output: (value) => outputs.push(value),
+    }), 0);
+    assert.equal(JSON.parse(outputs.join('')).structural.checked_scope, envelope.checked_scope);
+  });
+
   it('treats a malformed claimEvidence namespace as disabled with bounded diagnostics', async () => {
     const root = await makeTemp('aif-ce-mal-');
     await seedSmokeProject(root, { config: 'aifhub:\n  claimEvidence:\n    enabled: true\n    enabled: false\n' });
@@ -438,6 +476,14 @@ describe('claim-evidence structural stage', () => {
     assert.equal(observation.semantic.coverage.state, 'partial');
     assert.equal(observation.semantic.coverage.scanned_sources, 1);
     assert.equal(observation.semantic.coverage.declared_sources, 5, 'declared_sources counts presented pairs, and u5 declares a second pair over the absent source');
+    // Dedup + per-pair counter (#282): u1 and u5 cite the same absent path,
+    // so 4 missing pairs collapse to 3 unique list entries and the count
+    // keeps the pair dimension — scanned = declared − count.
+    assert.equal(observation.semantic.coverage.missing_sources_count, 4);
+    assert.equal(observation.structural.missing_sources.length, 3);
+    assert.equal(observation.semantic.coverage.missing_sources.length, 3);
+    assert.equal(new Set(observation.structural.missing_sources.map((entry) => entry.path)).size, 3, 'the list is deduplicated by path');
+    assert.deepEqual(observation.structural.missing_sources, observation.semantic.coverage.missing_sources, 'both projections carry the identical deduplicated list');
   });
 
   it('counts a carrier that is itself the only source as one scanned input', async () => {
@@ -1010,6 +1056,45 @@ describe('claim-evidence custody writer guards', () => {
     const content = await readFile(path.join(root, STATE_ROOT, 'work', CLAIM_EVIDENCE_NAMESPACE, 'observation.json'), 'utf8');
     assert.equal(JSON.parse(content).schema, 'aifhub.unrelated.v1', 'foreign leaf must survive a refused rename');
   });
+
+  it('keeps a legacy observation leaf unreplaceable and proves the documented remedy (M1)', async () => {
+    const root = await makeTemp('aif-ce-m1legacy-');
+    await seedSmokeProject(root);
+    const observationPath = path.join(root, STATE_ROOT, 'work', CLAIM_EVIDENCE_NAMESPACE, 'observation.json');
+    const argv = ['--change', 'work', '--pairs', 'pairs.json', '--write', '--json'];
+    // Step 1: an honest write produces a schema-valid observation carrying
+    // the required per-pair counter.
+    assert.equal(await runClaimEvidenceCheckCommand(argv, { rootDir: root, output: () => {} }), 0);
+    const honest = parseStrictJson(await readFile(observationPath, 'utf8'));
+    assert.equal(typeof honest.semantic.coverage.missing_sources_count, 'number');
+    // Step 2: the leaf is rewritten into its pre-required-field legacy form
+    // (ONLY semantic.coverage.missing_sources_count removed). The read-side
+    // shape check refuses it (shape before binding), and the write side keeps
+    // the legacy leaf unreplaceable: observation-leaf-conflict with the
+    // legacy bytes preserved exactly — a plain --write rerun is NOT a remedy.
+    const legacy = structuredClone(honest);
+    delete legacy.semantic.coverage.missing_sources_count;
+    const legacyBytes = `${JSON.stringify(legacy, null, 2)}\n`;
+    await writeFile(observationPath, legacyBytes, 'utf8');
+    assert.equal((await validateObservationBinding(root, legacy)).code, 'observation-invalid',
+      'the legacy shape fails the read-side schema shape check');
+    const writeOutputs = [];
+    assert.equal(await runClaimEvidenceCheckCommand(argv, { rootDir: root, output: (value) => writeOutputs.push(value) }), 1);
+    assert.ok(writeOutputs.join('').includes('observation-leaf-conflict'), 'the rerun must refuse the legacy leaf');
+    assert.equal(await readFile(observationPath, 'utf8'), legacyBytes, 'the legacy leaf bytes are preserved byte-exact');
+    // Step 3 — the documented remedy: delete ONLY the observation leaf (the
+    // namespace and its .gitignore stay) and repeat the original command with
+    // --write: the fresh record is schema-valid with the required field.
+    await rm(observationPath);
+    assert.equal(await runClaimEvidenceCheckCommand(argv, { rootDir: root, output: () => {} }), 0);
+    const rewritten = parseStrictJson(await readFile(observationPath, 'utf8'));
+    const schema = parseStrictJson(await readFile(path.join(REPO_ROOT, 'schemas', 'claim-evidence-observation.schema.json'), 'utf8'));
+    assert.deepEqual(validateJsonAgainstSchema(rewritten, schema), [], 'the fresh record is schema-valid');
+    assert.equal(typeof rewritten.semantic.coverage.missing_sources_count, 'number',
+      'the fresh observation carries the required per-pair counter');
+    assert.equal((await readdir(path.join(root, STATE_ROOT, 'work', CLAIM_EVIDENCE_NAMESPACE))).includes('.gitignore'), true,
+      'the remedy never needs to touch the namespace or its .gitignore');
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1154,6 +1239,60 @@ describe('claim-evidence binding revalidation', () => {
     const languageSource = structuredClone(observation);
     languageSource.language_source = 'override';
     assert.equal((await validateObservationBinding(root, languageSource)).ok, false, 'tampered language source');
+  });
+
+  it('rejects the fabricated coverage contrablocks of the read-side pins (L1a/L1b/L2)', async () => {
+    const { root, observation } = await writtenObservation('aif-ce-pin-');
+    const coverage = observation.semantic.coverage;
+    assert.equal(coverage.declared_sources, observation.structural.pairs.length,
+      'the honest writer derives declared_sources from the pairs array');
+    assert.equal(coverage.state, 'full', 'the honest smoke fixture reads every presented source');
+    assert.equal(coverage.missing_sources_count, 0);
+    // L1a — a fabricated declared number has no honest derivation: the count
+    // must equal the pairs array even when the scanned formula is kept
+    // consistent (declared and scanned moved together).
+    const fabricatedDeclared = structuredClone(observation);
+    fabricatedDeclared.semantic.coverage = {
+      ...coverage,
+      declared_sources: coverage.declared_sources + 1,
+      scanned_sources: coverage.scanned_sources + 1,
+    };
+    assert.equal((await validateObservationBinding(root, fabricatedDeclared)).code, 'observation-invalid',
+      'declared_sources must equal the pairs count (L1a)');
+    // L1b — a positive per-pair missing counter must be witnessed by at
+    // least one unavailable/truncated pair; keeping the scanned formula
+    // consistent isolates the witness pin.
+    const unwitnessedCount = structuredClone(observation);
+    unwitnessedCount.semantic.coverage = {
+      ...coverage,
+      missing_sources_count: 1,
+      scanned_sources: coverage.declared_sources - 1,
+    };
+    assert.equal((await validateObservationBinding(root, unwitnessedCount)).code, 'observation-invalid',
+      'a missing count without an unavailable/truncated witness pair is fabrication (L1b)');
+    // L2 — full coverage with a non-empty missing list and no witness pairs:
+    // the projection lists are kept canonically identical and the
+    // count/formula consistent. Honest reachability note: an exhaustive case
+    // split (witness pairs present → the witness+full rule fires; no witness
+    // pair with a positive count → the count-witness rule fires; count below
+    // the list length → the list>count rule fires) proves this shape is also
+    // caught by a later rule while the surrounding checks hold — the L2 pin
+    // itself is the first firing check for the shape, but never the ONLY
+    // one; it is documented defense-in-depth, and this fixture pins the
+    // INVARIANT (full with a non-empty list is rejected), not the firing
+    // line's attribution. The L1a/L1b fixtures above DO isolate their pins:
+    // disabling L1a or L1b individually flips exactly its own assert.
+    const fullWithMissing = structuredClone(observation);
+    const ghostMissing = [{ path: 'docs/ghost.md', reason: 'unreadable' }];
+    fullWithMissing.structural.missing_sources = ghostMissing;
+    fullWithMissing.semantic.coverage = {
+      ...coverage,
+      missing_sources: ghostMissing,
+      missing_sources_count: 1,
+      scanned_sources: coverage.declared_sources - 1,
+    };
+    assert.equal((await validateObservationBinding(root, fullWithMissing)).code, 'observation-invalid',
+      'full coverage cannot carry a non-empty missing list (L2)');
   });
 
   it('rejects a hidden compound parent in a compound observation', async () => {
@@ -1369,7 +1508,7 @@ describe('claim-evidence registration contracts', () => {
     const contract = await readFile(path.join(REPO_ROOT, 'scripts', 'aifhub-command-wrappers-contract.test.mjs'), 'utf8');
     const descriptionMatch = /const DESCRIPTION = '([^']+)'/.exec(wrapper);
     assert.ok(descriptionMatch, 'wrapper must pin DESCRIPTION');
-    assert.equal(manifest.version, '1.8.1', 'the extension version is never bumped by this change');
+    assert.equal(manifest.version, '1.8.3', 'the version stays the release 1.8.3 bump; per-change pins update at releases');
     // reason: per-consumer registration edit — #284 added aifhub-context-selection-overlay (28 -> 29)
     assert.equal(manifest.commands.length, 29, 'one command added on top of #281 (26 -> 27), #283 (27 -> 28), and #284 (28 -> 29)');
     assert.ok(contract.includes("name: 'aifhub-claim-evidence-check'"));
@@ -1393,14 +1532,10 @@ describe('claim-evidence registration contracts', () => {
     assert.equal(improve.includes('aifhub-claim-evidence-check'), false);
   });
 
-  it('pins the skill-file version contract at 0.21.0 in both contract tests', async () => {
-    const skill = await readFile(path.join(REPO_ROOT, 'skills', 'aif-analyze', 'SKILL.md'), 'utf8');
-    assert.match(skill, /^version: 0\.21\.0$/m);
-    const reviewPolicy = await readFile(path.join(REPO_ROOT, 'scripts', 'review-policy-contract.test.mjs'), 'utf8');
-    assert.ok(reviewPolicy.includes("'version: 0.21.0'"), 'review-policy pin must target 0.21.0');
-    assert.ok(reviewPolicy.includes('#282'), 'review-policy pin must carry its own #282 reason comment');
-    const compat = await readFile(path.join(REPO_ROOT, 'scripts', 'openspec-1-12-compatibility.test.mjs'), 'utf8');
-    assert.match(compat, /version: 0\\\.21\\\.0/);
+  it('requires a stable analyze skill version at or above the reviewed baseline', async () => {
+    const skillVersion = await readAnalyzeSkillVersion();
+    assert.ok(skillVersion.ok, skillVersion.error?.message);
+    assert.ok(compareStableAiFactoryVersions(skillVersion.version, '0.22.0') >= 0, 'aif-analyze requires a stable version at or above 0.22.0');
   });
 
   it('registers the optional managed key and keeps the required-keys diff clean', async () => {
@@ -1549,5 +1684,83 @@ describe('claim-evidence corpus evaluation (fixtures + labels)', () => {
       assert.ok(!String(diagnostic.detail ?? '').includes('attacker.invalid'));
       assert.ok(!String(diagnostic.path ?? '').includes('attacker.invalid'));
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Missing-source accounting (#297 / #282 round 2): dedup by path with a
+// per-pair counter, read-side counter invariants, and the optional
+// fixture-mirror field for legacy identity projections.
+// ---------------------------------------------------------------------------
+
+describe('claim-evidence missing-source accounting', () => {
+  const MISSING_ENVELOPE = pairsEnvelope({ claims: [
+    { claim_id: 'm1', source_ref: { path: 'docs/absent.md' }, relation: 'paraphrase' },
+    { claim_id: 'm2', source_ref: { path: 'docs/absent.md' }, relation: 'inference' },
+    { claim_id: 'm3', source_ref: { path: 'docs/absent.md' }, relation: 'paraphrase' },
+    { claim_id: 'm4', source_ref: { path: 'docs/spec.md' }, relation: 'paraphrase' },
+  ] });
+
+  async function runMissingObservation(root, outputs) {
+    const exit = await runClaimEvidenceCheckCommand(['--change', 'work', '--pairs', 'pairs.json', '--write', '--json'], {
+      rootDir: root, output: (value) => outputs.push(value),
+    });
+    assert.equal(exit, 0);
+    return observationOf(outputs);
+  }
+
+  it('deduplicates several claims on one absent path behind a per-pair counter', async () => {
+    const root = await makeTemp('aif-ce-dedup-');
+    await seedSmokeProject(root);
+    await writeFile(path.join(root, 'pairs.json'), JSON.stringify(MISSING_ENVELOPE), 'utf8');
+    const outputs = [];
+    const observation = await runMissingObservation(root, outputs);
+    // Honest accounting: 4 presented pairs, 3 of them missing on the SAME
+    // path — one deduplicated list entry, per-pair count 3.
+    assert.equal(observation.semantic.coverage.declared_sources, 4);
+    assert.equal(observation.semantic.coverage.scanned_sources, 1);
+    assert.equal(observation.semantic.coverage.missing_sources_count, 3);
+    assert.equal(observation.structural.missing_sources.length, 1);
+    assert.equal(observation.semantic.coverage.missing_sources.length, 1);
+    assert.deepEqual(observation.structural.missing_sources, [{ path: 'docs/absent.md', reason: 'file-missing' }]);
+    assert.deepEqual(observation.structural.missing_sources, observation.semantic.coverage.missing_sources);
+    assert.equal(observation.semantic.coverage.state, 'partial');
+    // The fresh write revalidates clean.
+    const verdict = await validateObservationBinding(root, observation);
+    assert.equal(verdict.ok, true);
+    assert.equal(verdict.stale, false, `fresh observation revalidates clean, got ${JSON.stringify(verdict.mismatched)}`);
+  });
+
+  it('rejects recorded observations that drift the counter invariants', async () => {
+    const root = await makeTemp('aif-ce-count-');
+    await seedSmokeProject(root);
+    await writeFile(path.join(root, 'pairs.json'), JSON.stringify(MISSING_ENVELOPE), 'utf8');
+    const outputs = [];
+    const observation = await runMissingObservation(root, outputs);
+
+    // (a) a duplicated path in the recorded list is not a deduplicated form.
+    const duplicated = structuredClone(observation);
+    duplicated.structural.missing_sources = [...observation.structural.missing_sources, ...observation.structural.missing_sources];
+    duplicated.semantic.coverage.missing_sources = duplicated.structural.missing_sources;
+    duplicated.semantic.coverage.missing_sources_count = 2;
+    duplicated.semantic.coverage.scanned_sources = duplicated.semantic.coverage.declared_sources - 2;
+    assert.equal((await validateObservationBinding(root, duplicated)).code, 'observation-invalid');
+
+    // (b) a list longer than its per-pair count cannot happen honestly.
+    const oversized = structuredClone(observation);
+    oversized.semantic.coverage.missing_sources_count = 0;
+    oversized.semantic.coverage.scanned_sources = oversized.semantic.coverage.declared_sources;
+    assert.equal((await validateObservationBinding(root, oversized)).code, 'observation-invalid');
+
+    // (c) a broken scanned formula (scanned ≠ declared − count) is drift.
+    const formula = structuredClone(observation);
+    formula.semantic.coverage.scanned_sources += 1;
+    assert.equal((await validateObservationBinding(root, formula)).code, 'observation-invalid');
+
+    // (d) divergent projections (the structural list differs from the
+    // coverage list) are a tamper vector, not a consistent observation.
+    const divergent = structuredClone(observation);
+    divergent.structural.missing_sources = [{ path: 'docs/other-absent.md', reason: 'file-missing' }];
+    assert.equal((await validateObservationBinding(root, divergent)).code, 'observation-invalid');
   });
 });

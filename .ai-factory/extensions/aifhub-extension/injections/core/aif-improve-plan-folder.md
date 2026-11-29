@@ -1,6 +1,6 @@
 ## AIFHub Improve OpenSpec-native Override
 
-Read [tool selection and artifact ownership](../../skills/shared/TOOLS.md) before choosing artifact paths or lifecycle instructions.
+Before choosing artifact paths or lifecycle instructions, read `.ai-factory/extensions/aifhub-extension/skills/shared/TOOLS.md` from the consumer project root. When working directly in a verified AIFHub source checkout, read `skills/shared/TOOLS.md` from that checkout's extension root.
 
 Apply this block before the upstream `aif-improve` body. When any rule below conflicts with the base skill text, this block wins.
 
@@ -92,11 +92,11 @@ When refining an OpenSpec-native change, audit normalized task quality across th
 - `tasks.md` for an executable checklist whose task descriptions state how completion is verified
 - `specs/**/spec.md` for behavior deltas
 
-For OpenSpec 1.14.x/1.15.0 strict validation, keep ADDED requirement body text at most 500 characters (heading excluded); put examples and edge cases in scenarios, explanatory prose in proposal.md or design.md, and use durable requirement/scenario names. MODIFIED delta bodies and `## Purpose` have separate upstream rules. Do not add unsupported `.openspec.yaml` keys such as `skip_design`; preserve user metadata and explain unknown-key findings instead of stripping it. Keep delta prose inside recognized sections; valid lowercase `x-` metadata extensions are exempt since 1.14.2.
+For OpenSpec 1.14.x–1.17.0 strict validation, keep ADDED requirement body text at most 500 characters (heading excluded); put examples and edge cases in scenarios, explanatory prose in proposal.md or design.md, and use durable requirement/scenario names. MODIFIED delta bodies and `## Purpose` have separate upstream rules. Do not add unsupported `.openspec.yaml` keys such as `skip_design`; preserve user metadata and explain unknown-key findings instead of stripping it. Keep delta prose inside recognized sections; valid lowercase `x-` metadata extensions are exempt since 1.14.2. Since 1.16.x strict validation, every `#### Scenario:` must author a `- **WHEN**` or `- **GIVEN**` trigger step and a `- **THEN**` outcome step (a GIVEN step satisfies the trigger side), delta content must stay inside the recognized sections ADDED/MODIFIED/REMOVED/RENAMED Requirements plus `## Purpose` (a real requirement under an unrecognized *Requirements-style delta section fails validation and archive refuses since 1.16.1, while a prose-only unknown section only warns as not-carried text), `openspec/config.yaml` must stay valid YAML (an unreadable config fails `validate` closed since 1.16.0), and requirement headers are always authored with a space (`### Requirement:`); closed `## Heading ##` forms remain accepted, not authoring bans.
 
 For a new capability, refine its delta's `## Purpose` into a meaningful description before first sync/archive. An existing main spec's Purpose is not replaced by a delta's Purpose: if strict validation reports a placeholder, record the affected accepted-spec path and bounded direct remediation instead of manufacturing a requirement delta. Do not rewrite archived changes to clear historical placeholders.
 
-Classify open questions as `blocker`, `warn`, or `info` when useful, without requiring classification in trivial changes or forcing a specific table format.
+For SDD-managed changes, reserve `## Open Questions` for unresolved blockers. Record advisory findings under the relevant risks or assumptions instead. The compiler treats a nonempty `## Open Questions` as blocking even when its entries carry advisory labels.
 
 Also flag as task-quality findings: missing or incorrect requirement citations, unresolved source conflicts, a missing `## Requirements Reconciliation` section when the reconciliation signals apply, and missing verification of a supported behavior combination or a representative real repository artifact. Respect the plan's testing setting: add a test only when testing is enabled, otherwise add a runnable/manual verification step.
 
@@ -174,6 +174,8 @@ Validation and runtime state:
 - Validation should correspond to `openspec validate <change-id> --type change --strict --json --no-interactive --no-color`.
 - Missing or unsupported OpenSpec CLI is degraded validation unless the effective policy has `requireCliForImprove: true`; when required, treat the missing CLI as a refinement blocker and do not report the change as validation-ready.
 - Summarize effective policy, validation success, failure, degraded status, or policy-blocked status in the normal response.
+- For SDD-managed changes, reconcile `## SDD Profile Inputs` and active `## Open Questions` with the evidence used for refinement. Update reviewed facts and remove questions only after their answers are grounded. Record checks with a known target and explicit stop conditions in the tasks that own them. Keep unresolved prerequisites that prevent starting any task in `## Open Questions`.
+- After applying the authorized canonical edits, run the read-only `ai-factory aifhub-session-brief status --change <change-id> --json`. Report `research_blockers`, other `blocked_reasons`, and the owner handoff if blocked. For a missing or stale brief, report the pending sync or compile step as applicable. An OpenSpec validation pass alone is not an implementation-ready handoff.
 - Runtime state notes may be written only under `.ai-factory/state/<change-id>/`.
 - QA evidence belongs under `.ai-factory/qa/<change-id>/` and should not be written into canonical OpenSpec change artifacts.
 - Prefer `ensureRuntimeLayout(changeId)` when runtime directories are needed.

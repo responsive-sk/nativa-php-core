@@ -8,7 +8,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { SDD_PROFILE_MODES, selectSddProfile, validateSddPolicy } from './sdd-profiles.mjs';
-import { compileSessionBrief, inspectSessionBrief, parseStrictJson, sessionBriefPaths } from './session-brief.mjs';
+import { resolvePlanContext } from './common-plan-resolver.mjs';
+import { executionCommand } from './execution-state.mjs';
+import { compileSessionBrief, inspectSessionBrief, prepareSessionBrief, parseStrictJson, runSessionBriefCommand, sessionBriefPaths } from './session-brief.mjs';
 import { buildImplementationContext, writeExecutionTrace } from './openspec-execution-context.mjs';
 
 const roots = [];
@@ -113,6 +115,42 @@ describe('SDD planning depth and gate separation', () => {
 });
 
 describe('SessionBrief compiler and exact revision custody', () => {
+  it('prepares missing and superseded briefs without masking research or invalid runtime artifacts', async () => {
+    const root = await fixture();
+    const { stdout } = await run(process.execPath, [script, 'prepare', '--change', change, '--json'], { cwd: root });
+    const first = JSON.parse(stdout);
+    assert.equal(first.status, 'valid');
+    assert.equal(first.written, true);
+    await put(root, `${base}/tasks.md`, '- [ ] 1.1 Refined task; verify focused regression.\n');
+    const refreshed = await prepareSessionBrief(options(root));
+    assert.equal(refreshed.status, 'valid');
+    assert.notEqual(refreshed.digest, first.digest);
+    await put(root, paths.json, 'null');
+    assert.ok((await prepareSessionBrief(options(root))).stale_reasons.includes('invalid_brief'));
+    assert.equal(await readFile(path.join(root, paths.json), 'utf8'), 'null');
+    await put(root, `${base}/proposal.md`, proposal({ ...signals, modules: null }));
+    assert.deepEqual((await prepareSessionBrief(options(root))).blocked_reasons, ['research_required']);
+    assert.equal(await readFile(path.join(root, paths.json), 'utf8'), 'null');
+  });
+
+  it('keeps a superseded brief while it is bound to a reserved execution', async () => {
+    const root = await fixture();
+    await put(root, '.gitignore', '.ai-factory/\n');
+    const git = (...args) => run('git', args, { cwd: root, windowsHide: true });
+    await git('init', '-q');
+    await git('add', '.');
+    await git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'fixture');
+    await prepareSessionBrief(options(root));
+    const original = await readFile(path.join(root, paths.json), 'utf8');
+    await executionCommand('start', {
+      change_id: change, run_id: 'active', task_id: '1.1', role: 'implement',
+      owner: 'parent', worker: 'worker', scope: [], context_paths: [paths.json]
+    }, { rootDir: root });
+    await put(root, `${base}/tasks.md`, '- [ ] 1.1 Refined task; verify focused regression.\n');
+    const blocked = await prepareSessionBrief(options(root));
+    assert.deepEqual(blocked.blocked_reasons, ['execution_context_in_use']);
+    assert.equal(await readFile(path.join(root, paths.json), 'utf8'), original);
+  });
   it('accepts new-style tool configs where tools.openspec replaces legacy artifactProtocol', async () => {
     for (const config of [
       'aifhub:\n  tools:\n    openspec: true\n',
@@ -205,14 +243,38 @@ describe('SessionBrief compiler and exact revision custody', () => {
     assert.equal(result.decision.required_artifacts.includes('delta_specs'), false);
   });
   it('blocks unresolved questions and missing facts with a research handoff', async () => {
-    const root = await fixture({ ...signals, public_api: null });
-    let result = await compileSessionBrief(options(root));
-    assert.equal(result.decision.profile, 'research');
-    assert.equal(result.owner_handoff, 'aif-explore');
+    const root = await fixture();
+    const question = '\n## Open Questions\n\nWho owns the integration?\n';
+    await put(root, `${base}/proposal.md`, proposal({ ...signals, modules: null, expected_files: null }) + question);
+    const compiled = await compileSessionBrief(options(root));
+    assert.equal(compiled.decision.profile, 'research');
+    assert.equal(compiled.owner_handoff, 'aif-explore');
+    assert.deepEqual(compiled.blocked_reasons, ['research_required']);
+    assert.deepEqual(compiled.research_blockers, {
+      missing_inputs: ['modules', 'expected_files'], requirements_unclear: false, has_open_questions: true
+    });
+    assert.deepEqual((await inspectSessionBrief(options(root))).research_blockers, compiled.research_blockers);
     assert.equal(await exists(root, paths.json), false);
-    await put(root, `${base}/proposal.md`, `${proposal()}\n## Open Questions\n\nWho owns the integration?\n`);
-    result = await compileSessionBrief(options(root));
-    assert.equal(result.decision.profile, 'research');
+    let output = '';
+    const code = await runSessionBriefCommand(['status', '--change', change], {
+      rootDir: root, stdout: { write: text => { output += text; } }
+    });
+    assert.equal(code, 1);
+    assert.match(output, /Missing SDD Profile Inputs: modules, expected_files/);
+    assert.match(output, /Unresolved questions in Open Questions/);
+    assert.doesNotMatch(output, /Who owns the integration/);
+
+    await put(root, `${base}/proposal.md`, proposal() + question);
+    const status = await inspectSessionBrief(options(root));
+    assert.equal(status.decision.profile, 'research');
+    assert.deepEqual(status.research_blockers, {
+      missing_inputs: [], requirements_unclear: false, has_open_questions: true
+    });
+    assert.equal((await resolvePlanContext(options(root))).sdd_profile, 'research');
+
+    await put(root, `${base}/proposal.md`, proposal());
+    assert.equal((await compileSessionBrief(options(root))).status, 'valid');
+    assert.equal((await inspectSessionBrief(options(root))).research_blockers, undefined);
   });
   it('detects changed, added, and deleted canonical and policy inputs without status writes', async () => {
     for (const mutation of ['tasks', 'added_spec', 'base_spec', 'policy', 'rules', 'metadata']) {
@@ -337,6 +399,58 @@ describe('SessionBrief safety and installed CLI contract', () => {
     assert.equal((await compileSessionBrief(options(root))).decision.profile, 'research');
     await put(root, `${base}/proposal.md`, proposal() + '\n## Why\n\nDuplicate\n');
     assert.equal((await compileSessionBrief(options(root))).errors[0].code, 'duplicate_source_section');
+  });
+  it('classifies trailing prose with the addressable code, hint, and zero runtime writes', async () => {
+    for (const [name, tail] of [
+      ['plain prose', 'Пояснение к сигналам.'],
+      ['prose under an H3 subsection', '### Пояснение\n\nТекст.']
+    ]) {
+      const root = await fixture();
+      await put(root, `${base}/proposal.md`, proposal().replace('\n## Non-goals', `\n${tail}\n\n## Non-goals`));
+      const result = await compileSessionBrief(options(root));
+      assert.equal(result.ok, false, name);
+      assert.deepEqual(result.errors, [{ code: 'sdd_inputs_trailing_prose' }], name);
+      assert.deepEqual(result.blocked_reasons, ['sdd_inputs_trailing_prose'], name);
+      assert.equal(result.owner_handoff, 'aif-plan', name);
+      assert.deepEqual(result.hints, ['После JSON fence в `## SDD Profile Inputs` найден поясняющий текст — вынесите пояснение в соседнюю H2-секцию.'], name);
+      assert.equal(await exists(root, '.ai-factory/state'), false, name);
+    }
+  });
+  it('keeps hints empty for failure codes without a static mapping', async () => {
+    const root = await fixture({ ...signals, modules: -1 });
+    const result = await compileSessionBrief(options(root));
+    assert.equal(result.errors[0].code, 'invalid-sdd-inputs');
+    assert.deepEqual(result.hints, []);
+  });
+  it('session-brief CLI carries the hint in text and --json output with exit code 2', async () => {
+    const root = await fixture();
+    await put(root, `${base}/proposal.md`, proposal().replace('\n## Non-goals', '\nПояснение к сигналам.\n\n## Non-goals'));
+    const textStdout = { written: '', write(value) { this.written += value; } };
+    const textExit = await runSessionBriefCommand(['compile', '--change', change], { rootDir: root, stdout: textStdout });
+    assert.equal(textExit, 2);
+    assert.match(textStdout.written, /^SessionBrief: blocked\nsdd_inputs_trailing_prose\n/);
+    assert.match(textStdout.written, /Hint: После JSON fence в `## SDD Profile Inputs` найден поясняющий текст — вынесите пояснение в соседнюю H2-секцию\./);
+    const jsonStdout = { written: '', write(value) { this.written += value; } };
+    const jsonExit = await runSessionBriefCommand(['compile', '--change', change, '--json'], { rootDir: root, stdout: jsonStdout });
+    assert.equal(jsonExit, 2);
+    const parsed = JSON.parse(jsonStdout.written);
+    assert.deepEqual(parsed.errors, [{ code: 'sdd_inputs_trailing_prose' }]);
+    assert.deepEqual(parsed.blocked_reasons, ['sdd_inputs_trailing_prose']);
+    assert.deepEqual(parsed.hints, ['После JSON fence в `## SDD Profile Inputs` найден поясняющий текст — вынесите пояснение в соседнюю H2-секцию.']);
+    assert.equal(parsed.owner_handoff, 'aif-plan');
+  });
+  it('a previously compiled brief keeps blocking implement after sources turn invalid', async () => {
+    const root = await fixture();
+    const compiled = await compileSessionBrief(options(root));
+    assert.equal(compiled.ok, true, JSON.stringify(compiled));
+    const source = await readFile(path.join(root, `${base}/proposal.md`), 'utf8');
+    const mutated = source.replace('\n## Non-goals', '\nПояснение к сигналам.\n\n## Non-goals');
+    await put(root, `${base}/proposal.md`, mutated);
+    const context = await buildImplementationContext(options(root));
+    assert.equal(context.ok, false);
+    assert.equal(context.errors[0].code, 'session-brief-not-current');
+    assert.equal(await exists(root, `.ai-factory/state/${change}/implementation`), false);
+    assert.equal(await readFile(path.join(root, `${base}/proposal.md`), 'utf8'), mutated, 'gate leaves source bytes untouched');
   });
   it('rejects linked source and destination files without changing their targets', async () => {
     for (const destination of [false, true]) {

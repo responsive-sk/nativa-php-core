@@ -13,6 +13,7 @@ import { selectSddProfile, validateSddInputs, validateSddPolicy } from './sdd-pr
 import { parseSimpleYaml } from './aif-artifact-sync.mjs';
 import { parseToolConfig } from './tool-config.mjs';
 import { discoverLegacyPlans } from './legacy-plan-migration.mjs';
+import { runTaskContextCommand } from './task-context.mjs';
 
 const ADAPTER_DIR = new URL('../adapters/', import.meta.url);
 
@@ -160,7 +161,10 @@ async function normalizePlanContext(raw, identity, changeId, methodology) {
     try {
       const inputs = validateSddInputs(raw.sdd_inputs);
       const policy = validateSddPolicy(raw.sdd_policy ?? {});
-      const selection = selectSddProfile(inputs, policy, { supportsUltra: raw.public_mode === 'ultra', methodology });
+      const selection = selectSddProfile(inputs, policy, {
+        supportsUltra: raw.public_mode === 'ultra', methodology,
+        hasOpenQuestions: defaults.requirements.open_questions.length > 0
+      });
       defaults.sdd_profile = selection.profile;
       defaults.recommended_planning_mode = selection.recommended_planning_mode;
     } catch (error) {
@@ -198,6 +202,9 @@ function computeSourceRevision(documents) {
 function sha256(value) { return createHash('sha256').update(value).digest('hex'); }
 
 export async function resolvePlanContextCommand(argv = process.argv.slice(2), options = {}) {
+  if (argv[0] === 'task') {
+    return runTaskContextCommand(argv.slice(1), options);
+  }
   let jsonOutput = false;
   let changeId;
   let methodology;

@@ -20,18 +20,41 @@ AI Factory = execution runtime
 | Capability | Requirement |
 |---|---|
 | AI Factory extension install/use | `ai-factory >=2.11.0 <3.0.0` |
-| OpenSpec-native validation/archive | OpenSpec CLI `>=1.3.1 <2.0.0` |
+| OpenSpec-native validation/archive | OpenSpec CLI `>=1.3.1 <2.2.0` |
 | OpenSpec CLI runtime | Node `>=20.19.0` |
 | OpenSpec skills/commands | Not installed by this extension |
 
 AI Factory-only workflows follow AI Factory's runtime support. OpenSpec validation/archive follows the OpenSpec CLI runtime requirement.
 
+## Local 2.x Range Adaptation
+
+The supported range is widened locally to `2.2.0` for the consumer tree that
+vendors this extension. The upper bound is measured, not reviewed: OpenSpec
+`2.0.0` through `2.1.1` answer `validate`, `status` and `archive` with the JSON
+shapes and the flags this adapter parses, so the commands keep working, while
+the reviewed baseline stays `1.17.0` and no 2.x behaviour has been audited.
+Releases from `2.2.0` upward are refused until that review exists. This is a
+local delta to a vendored tree: `ai-factory extension update` replaces the
+tree wholesale and reverts it.
+
+## OpenSpec 1.17.0 Reviewed Baseline
+
+AIFHub metadata records OpenSpec `1.17.0` as the latest reviewed upstream baseline while keeping the supported stable CLI range `>=1.3.1 <2.2.0` and the runner Node floor `>=20.19.0`. The cumulative review covers 1.16.0, 1.16.1 and 1.17.0 (compare `v1.15.0...v1.17.0`: 32 commits, 280 files); 1.16.0 and 1.16.1 are cumulative source custody checkpoints whose replay fixtures target 1.17.0 (the full live replay run stays NOTRUN until the orchestrator receipt), so the exact npm executable matrix binds 1.17.0 only.
+
+Since OpenSpec 1.16.0 the npm delivery channel requires Node `>=22.12.0` while the runner remains an `.mjs` process on Node `>=20.19.0`; on Node 20-21 hosts the compatible choices are the standalone binary channel (its own custody chain, outside the npm matrix) or staying on the compatible npm `1.15.x` line. Detection reports the npm engines as diagnostics-only `packageRequiresNode`/`packageNodeSupported` derived from the CLI version, without changing `errors[]`, `reason`, capabilities or `versionOutdated`. The marker fields are deliberately not mirrored into advisory warnings or readiness checks — read them directly from the detection result or the mode-status summary; see [the freshness guidance](#version-freshness-in-aif-analyze).
+
+New strict surface in 1.16.x: missing WHEN/GIVEN or THEN scenario steps became per-side WARNINGs under `--strict` (1.16.0), a real requirement under an unrecognized `*Requirements`-style delta section became ERROR so non-strict validate fails and archive refuses while prose-only unknown sections keep the 1.14.2 not-carried WARNING with a succeeding archive (1.16.1), an unreadable `openspec/config.yaml` fails validate closed while other commands warn-and-carry-on (1.16.0), and closed section headings, unspaced requirement headers and inline fences gained parser fixes. See [strict checks guidance](openspec-validation.md#strict-checks-in-openspec-116x) and the [1.17.0 audit](openspec-1.17.0-audit.md). The OpenSpec 2.0 notice that command files `/opsx:*` go away while skills stay is recorded docs-only; the supported-range decision for 2.0.0 remains a future issue.
+
+### Exact 1.17.0 Custody and Evidence Boundary
+
+The [1.17.0 audit](openspec-1.17.0-audit.md) records the three independent Git/npm checkpoints for 1.16.0-1.17.0 (v-style release tags resolve directly to commits; scoped tags resolve elsewhere and are not custody) and the checksum-bound exact npm 1.17.0 CLI matrix: tarball sha1/sha512 verified before executing package code, installed with `--ignore-scripts` outside the checkout, SHA-256 inventory of all 449 installed files identical to the tarball, `openspec --version` = 1.17.0. npm `gitHead` is absent from the packument for all three versions, so the release `target_commitish` is the committed source pin. npm publication trails the GitHub release by ~2-3 minutes for all three releases. `version --check` and telemetry (`OPENSPEC_NO_UPDATE_CHECK`), `openspec update` from 0.12, the openspec.dev installer, zsh completion, store suggestion, Windows PS5.1 fix and safer cleanup remain upstream-owned without repo surfaces. AIFHub runner still requires Node `>=20.19.0` because it is an `.mjs` process; the npm channel floor and the standalone channel boundary are delivery-channel facts recorded in the audit, and the install channel itself is not detected.
+
 ## OpenSpec 1.15.0 Reviewed Baseline
 
-AIFHub metadata records OpenSpec `1.15.0` as the latest reviewed upstream baseline while keeping the supported stable CLI range `>=1.3.1 <2.0.0`.
+AIFHub metadata records OpenSpec `1.15.0` as the previous reviewed upstream baseline while keeping the supported stable CLI range `>=1.3.1 <2.2.0`.
 
 - Baseline `1.3.1` is the first supported and reviewed release.
-- Reviewed stable releases: `1.3.1`, `1.4.0`, `1.4.1`, `1.5.0`, `1.6.0`, `1.7.0`, `1.8.0`, `1.9.0`, `1.10.0`, `1.11.0`, `1.12.0`, `1.13.0`, `1.13.1`, `1.13.2`, `1.14.0`, `1.14.1`, `1.14.2`, `1.14.3`, `1.15.0`.
+- Reviewed stable releases: `1.3.1`, `1.4.0`, `1.4.1`, `1.5.0`, `1.6.0`, `1.7.0`, `1.8.0`, `1.9.0`, `1.10.0`, `1.11.0`, `1.12.0`, `1.13.0`, `1.13.1`, `1.13.2`, `1.14.0`, `1.14.1`, `1.14.2`, `1.14.3`, `1.15.0`, `1.16.0`, `1.16.1`, `1.17.0`.
 - Reviewed prereleases: `1.6.0-beta.1`. A prerelease review does not imply production support; prerelease detection remains unavailable for production capabilities.
 
 | Release | Channel | Adapter result | Checked AIFHub surfaces | Required adaptation |
@@ -56,6 +79,9 @@ AIFHub metadata records OpenSpec `1.15.0` as the latest reviewed upstream baseli
 | `1.14.2` | stable | supported | cumulative source checkpoint; source-reviewed, executable regressions replayed on 1.15.0 | see cumulative 1.15.0 audit |
 | `1.14.3` | stable | supported | cumulative source checkpoint; source-reviewed, executable regressions replayed on 1.15.0 | see cumulative 1.15.0 audit |
 | `1.15.0` | stable | supported reviewed baseline | cumulative source checkpoint; checksum-bound exact npm CLI matrix | see cumulative 1.15.0 audit |
+| `1.16.0` | stable | supported | cumulative source checkpoint; replay fixtures target 1.17.0 (full live run NOTRUN until receipt) | npm engines >=22.12.0 channel split, scenario-step strict WARNING, config fail-closed validate, parser fixes; see cumulative 1.17.0 audit |
+| `1.16.1` | stable | supported | cumulative source checkpoint; replay fixtures target 1.17.0 (full live run NOTRUN until receipt) | unrecognized delta sections ERROR with archive refusal; closed headings recognized; see cumulative 1.17.0 audit |
+| `1.17.0` | stable | supported reviewed baseline | cumulative source checkpoint; checksum-bound exact npm CLI matrix | see cumulative 1.17.0 audit |
 
 ### Exact 1.15.0 Custody and Evidence Boundary
 
@@ -379,6 +405,79 @@ AI Factory 2.19 adds upstream-owned browser replay evidence under the same branc
 
 Branch-scoped `qa-check.md` and `browser-replay/` artifacts are not change-scoped AIFHub evidence. They cannot by themselves satisfy `/aif-verify`, `/aif-done`, `coverage.json`, rules evidence, `done-readiness.json`, `done.md`, or `openspec-archive.json`; no implicit bridge is registered.
 
+## AI Factory 2.23 Reviewed Release
+
+Reviewed baseline: опубликованный тег [`2.23.0`](https://github.com/lee-to/ai-factory/releases/tag/2.23.0) — **первый аннотированный тег линейки**: tag object `38190bbc253cf99bf70d612941eb9020e1b3bb3e` разыменовывается в commit `eabdfe9c8015e07ac7334bb9a66c262d94034d08`, matching the npm `ai-factory@2.23.0` `gitHead` (2.20.0/2.21.0/2.22.0 — lightweight-теги на коммитах). Range `2.22.0...2.23.0`: **8 commits and 46 changed files** (+1573/−30, per-file `git diff` на exact tag, без суммирования с 275 файлами фазы 2.22). Дата review: 2026-11-11. Ре-аудит выполнен на чистом built exact-tag дереве (`upstream-roots/ai-factory-2.23.0`, checkout = разыменованный annotated tag). Историческая фраза «Upstream already publishes tag 2.23.0, which stays out of scope» относилась к первоначальному 2.22-review и в этой фазе квалифицирована в ledger минимальной вставкой; настоящая секция — review published 2.23.0. Диапазон `>=2.11.0 <3.0.0` и ultra boundary `>=2.18.0` не изменены.
+
+### AI Factory 2.23 surface audit
+
+Контрактный слой дельты byte-идентичен 2.22.0 (per-blob сверка между тегами): schema blob `a3d42681f43f644c4f01d2daf80e56a01d1893aa`, `src/core/injections.ts` `7a209115ab4ae283738c43ad243c218e12559356`, `installer.ts`/`extension-ops.ts`/`skill-targets.ts`/`skills-migration.ts`/`extensions.ts`/`instruction-manifest.ts`/`instruction-inventory.ts`/`schemas/instruction-manifest.schema.json`/`completion-hook.ts`, все 13 target SKILL.md и закреплённый `skills/aif-implement/references/IMPLEMENT-TASK.md` — SAME; меняется только исполняемый install/update-путь. Фактическая дельта `package.json`: version bump, новый script `test:dispatch` и 5 keywords; `deps`/`engines`/`bin` не менялись (проверено diff'ом, не формулой).
+
+| Material surface | Факты | Вердикт |
+|---|---|---|
+| `src/core/dispatch.ts` (нов., +125), `dispatch-registry.ts` (нов., +55), `src/cli/commands/dispatch.ts` (нов., +64), регистрация `ai-factory dispatch <phase>` в `cli/index.ts` | resolve фазы через пользовательский `.ai-factory.json`; spot-check на built дереве: `resolvePhaseDispatch(null,'plan')` → `{kind:'no-config'}`, CLI без конфигурации — тихий exit 0; `isDispatchPhase` экспортируется; `dist/core/dispatch.js`, `dist/cli/commands/dispatch.js`, `skills/aif-loop/references/DISPATCH.md` присутствуют | **retain/no-op** (AIFHub не объявляет `dispatch`/`phases`/`dispatchAgents`/`agents`-runtimes — тихий no-op без конфигурации; upstream phase `completed` не получает authority над AIFHub acceptance/verify/done) |
+| Проектные ключи `dispatch`/`phases`/`dispatchAgents` в `.ai-factory.json` | `config.ts` (+80): `DISPATCH_PHASES`, `PhaseDispatch`, `normalizeDispatchFields` (unknown phase keys игнорируются, invalid mode → `manual` при наличии конфигурации) | **runtime no-op + docs adapter** (ключи не объявляются extension'ом; bounded-комментарий в `config-template.yaml`; upstream-owned) |
+| `src/cli/commands/init.ts` (+5) | сохранение пользовательских `dispatch`/`phases`/`dispatchAgents` при re-init | **no-op** (upstream-owned; наш `.ai-factory.json` эти ключи не пишет) |
+| `src/cli/commands/update.ts` (+8/−5) | `promptForNewSkills`: interactive checkbox теперь `checked: false` (ничего не добавляется по умолчанию); non-interactive skip-семантика сохранена (переформулирована) | **upstream-owned no-op с behavior-верификацией в v223** (deterministic fake-update прогоняет v223; interactive checkbox вне harness — ledger-строка без runtime-претензий) |
+| `src/core/agents.ts` (+20): runtime `chatgpt` и runtime `openrouter` | два отдельных builtin-runtime (`chatgpt` `.chatgpt/skills`, `openrouter` `.openrouter/skills`, `supportsMcp: false`) | **no-op** (две отдельные строки по прецеденту Antigravity; скоуп agentFiles остаётся codex+claude) |
+| `skills/aif-loop/SKILL.md` (+31/−3): Step 4.0 «Phase dispatch (optional, backwards-compatible)», `references/DISPATCH.md` (нов., +101), `manual_dispatch`, budget-поля | upstream loop internals; `manual_dispatch` — 1 hit в DISPATCH.md | **no-op upstream-owned** (aif-loop не injection target: 13 targets не содержат aif-loop; coupling `aif-loop`/`manual_dispatch`/`phase_started_epoch_seconds` в consumer-smoke и матрицах 2.20/2.22 — 0 совпадений; upstream phase dispatch ≠ worker-dispatch терминология AIFHub в `TASK-COORDINATION.md`/`REVIEW-DELEGATION.md`/`aif-done`) |
+| `skills/aif-quality-setup/tests/*` → 18 `*.stub`-переименований (R100, per-blob byte-equal) + `prepare-fixture.mjs` (нов., +112), `test-quality-setup.mjs` (+163/−3) | upstream test-infra: фикстуры переименованы в `*.stub`, готовятся скриптом перед прогоном | **no-op** (upstream test-infra; **не** «новый skill 2.23» — aif-quality-setup уже в 2.22 inventory) |
+| `.github/workflows/ci.yml`, `AGENTS.md`, `README.md`, `docs/*`, `scripts/test-dispatch*.{mjs,sh}`, `test-update.sh`, `cleanup-blocked-skill.py`, `package-lock.json` | upstream repo infra/docs | **no-op** |
+
+Schema scope: локальная `schemas/extension.schema.json` остаётся byte-equal blob `a3d42681…` (upstream `$id` с moving `2.x` не перепинивается); перепинены только URL в `extension.json`, `validate-extension.mjs` и fixture. Consumer smoke: слот v223 (exact 2.23.0) рядом с историческими v218/v219/v220/v222, reference-path sentinel binding 2.22 сохраняется (contract layer byte-identical); deterministic v223-позитивы/негативы и shared `.agents/skills` маршрут покрыты, exactly-one за запуск. Opt-in core223-матрица (`AIFHUB_TEST_AI_FACTORY_223_ROOT`) на built exact-tag дереве: version/blob/byte-equality, sentinels, compose 13×3 marker-once + rendered byte-equality, rollback, migration custody — pass (9/9). Live v223 opt-in прогон (built exact-tag 2.17.0 root + локальный 2.23.0 toolchain): preflight PASS, clean-install FAIL на пред-существующем дрейфе `noncanonical-openspec-config` (наследие фазы 2.22, вне этого change), далее NOT_RUN — PASS не заявляется. Терминологическая граница: upstream cross-agent phase dispatch ≠ worker-dispatch AIFHub.
+
+## AI Factory 2.22 Reviewed Release
+
+Reviewed baseline: опубликованный тег [`2.22.0`](https://github.com/lee-to/ai-factory/releases/tag/2.22.0), commit `4723d0bbc3b2fae0306d9934545fdd2d193c9578`, matching the npm `ai-factory@2.22.0` `gitHead`. Полный кумулятивный range `2.20.0...2.22.0` (включая промежуточный `2.21.0`, tag/npm `gitHead` `a528cd49b214ae250fc9bda02721e48a8d8fee9a`): **144 commits and 275 changed files** (`compare` без усечения, `truncated: null`). Дата review: 2026-11-11. Ре-аудит выполнен на чистом built exact-tag дереве; предыдущий cumulative ledger 2.20/2.19/2.18 сохранён ниже и в prose `sources.ai-factory.notes`; диапазон `>=2.11.0 <3.0.0` и ultra boundary `>=2.18.0` не изменены. Upstream уже существует тег `2.23.0` — вне скоупа этого review, `compat` его покрывает.
+
+### AI Factory 2.22 surface audit
+
+Compare API возвращает усечённую статистику (`+0/-0 modified`) для большинства файлов — факты дельт сняты per-file `git diff` на exact tag; нулевые/отсутствующие stats ≠ unchanged.
+
+| Material surface | Факты | Вердикт |
+|---|---|---|
+| `schemas/extension.schema.json` | blob `a82b8a0b…` → `a3d42681f43f644c4f01d2daf80e56a01d1893aa` (8394 bytes); дельта аддитивна: optional `toolPermissions` (Claude Code-only), optional `agents[].homeSkillsDir`; текущий extension.json валиден против новой схемы | **adapter** (byte-sync + перепин; поле в манифесте не объявляется) |
+| `src/core/config.ts` (+11/−2) | `useSymlinks`, `skillSymlinks`; windsurf `.windsurf/skills` legacy default | **no-op** (наш runtime-скоуп codex+claude) |
+| `src/core/extension-ops.ts` (+23) | `applyExtensionToolPermissions`/`removeExtensionToolPermissions`; `resolveSkillTargets` select-option | **no-op** (нет деклараций `toolPermissions`) |
+| `src/core/extensions.ts` (+30) | парсинг/валидация `toolPermissions`, `homeSkillsDir` | **no-op** (поле не объявляется) |
+| `src/core/installer.ts` (+104) | `includeRequiredSkills`, `assertRequiredSkillTargetsSafe` (required-skill safety) | **retain** (поведенческая ре-проверка через smoke/core-matrix) |
+| `src/core/skill-targets.ts` (+37) | `usesSharedDevinProfile` (devin+windsurf), render context v2 | **no-op** (наш runtime-скоуп codex+claude) |
+| `src/core/skills-migration.ts` (+62) | receipt-proven outdated-relaxation: outdated proofs, retained файлы, mode-conflict guard | **retain** — migration boundary: unknown/modified/linked по-прежнему fail-closed |
+| `src/core/injections.ts` | blob `7a209115ab4ae283738c43ad243c218e12559356` идентичен на 2.20.0/2.21.0/2.22.0 | **no-op** (механика prepend/strip не изменилась) |
+| `skills/aif/references/config-template.yaml` (+43) | writing-профиль; `workflow.fix_mode: ask`, `workflow.fix_patch: true` (defaults подтверждены на теге); `roadmap_next_mode`/`roadmap_next_capacity`; `plan_structure: classic` | **adapter** (bounded-комментарий в нашем `skills/aif-analyze/references/config-template.yaml`; ultra-гейт не меняется) |
+| `skills/aif/references/update-config.mjs` (+1/−1) | регистрация `workflow.plan_structure` в config schema | **no-op** |
+| `skills/aif-implement/SKILL.md` (+105/−912) + `references/IMPLEMENT-*.md` (12 файлов) | extraction references-архитектуры: consistency gate переехал в `references/IMPLEMENT-TASK.md` (1×), conflict token остался в SKILL.md (1×, `:209`) | **adapter** (path-aware sentinel binding v222: gate из закреплённого reference, conflict/byte-equality/marker на SKILL.md) |
+| `skills/aif-verify/SKILL.md` (+40/−408), `skills/aif-fix/SKILL.md` (+71/−422) | extraction references; fix_mode/fix_patch defaults | **retain** (upstream-owned тела; prepend-граница не затронута) |
+| `skills/aif-plan/SKILL.md` (+302/−20) | `workflow.plan_structure` (classic\|task-based), commit strategy / TDD granularity вопросы, `+coupling`, Selected roadmap scope с `/aif-roadmap-next` handoff, Runtime-aware questions | **retain** (legacy plan-creation семантика; наша OpenSpec-native planning-workflow не пересекается — решение в design) |
+| `skills/aif-commit/SKILL.md` (+158/−14), `skills/aif-evolve/SKILL.md` (+205/−112), `skills/aif-improve/SKILL.md` (+54/−3), `skills/aif-explore/SKILL.md` (+30/−1), `skills/aif-review/SKILL.md` (+44/−2) | commit-стратегии, evolve ownership, вопросный контракт, sentinel-совместимые правки | **retain** (sentinels explore/review на 2.22 подтверждены: coherence/ultra/ordering по 1×, `Task` 1×, `Language: \`en\` (English)` 1×) |
+| `skills/aif-roadmap/SKILL.md`, `aif-architecture/SKILL.md`, `aif-archive/SKILL.md`, `aif-rules-check/SKILL.md` (+24/0) | shared skill-context слои | **no-op** |
+| Новые CLI-команды: `commands`, `instructions`, `completion-hook`, `worktree-check` | каталог проектных команд без исполнения; запись instruction composition; opt-in Claude Code Stop verifier-адаптер; диагностика worktree readiness | **no-op** (per-command ledger-строки; completion-hook — см. boundary ниже) |
+| Новые upstream-скиллы: `aif-plan-overview`, `aif-quality-setup`, `aif-roadmap-next`, `aif-skills-audit` | upstream-owned | **no-copy/no-op** (коллизий имён нет; `aif-roadmap-next` ≠ наша maturity-audit-инъекция) |
+| `HANDOFF`-поверхность (`mcp__handoff__*` в allowed-tools aif-plan/aif-implement/aif-fix) | upstream 2.22 | **no-op** (пересечений с нашими скриптами/инъекциями нет — grep 0 hits; в чужие проверки не «просачивается») |
+| `package.json`, docs/*, `.github/*`, subagents, transformers | version bump (2.22.0), docs, infra | **no-op** |
+
+### Workflow defaults и ownership
+
+Runtime-aware questions: `AskUserQuestion`/`Questions` описывают интент, а не требуемое имя тулзы; разрешён только фактически exposed и permitted вопросный инструмент с его схемой, иначе plain text с нумерованными опциями. Наши `skills/shared/QUESTION-TOOL.md` и план-folder overlays остаются когерентными: QUESTION-TOOL явно уступает фактическим runtime-ограничениям («Actual runtime tool restrictions win over historical examples»), overlays в Codex Default mode предписывают plain text — строгость overlays валидна, правка текста не требуется. `workflow.plan_structure` (default `classic`), `workflow.fix_mode` (default `ask`), `workflow.fix_patch` (default `true`), `+coupling`, `/aif-roadmap-next` handoff и TDD-granularity вопросы — upstream-owned legacy plan-creation семантика; AIFHub не расширяет резолвер (`AI_FACTORY_ULTRA_MIN_VERSION = '2.18.0'` без потолка) и не объявляет новые ключи в своём шаблоне.
+
+Instruction manifests: upstream 2.22 несёт `instruction-manifest.ts`, `instruction-inventory.ts`, `schemas/instruction-manifest.schema.json` и хранилище `.ai-factory/instruction-runs/`. Граница владения — «разделение владения механизмами и форматами», а не «отсутствие общих файлов»: инвентарь AIFHub-композиции шире инъекций (entrypoints/references), SessionBrief digest считается только от producer. Upstream manifest не получает authority над SessionBrief digest; adapter «manifest → composition digest» не реализуется. Completion-hook: opt-in Claude Code Stop verifier-адаптер — его Stop-событие не становится AIFHub accepted evidence (`aifhub.observed-check.v1` остаётся независимым producer с собственной custody); свой Stop-адаптер не ставится. Tool permissions: схема синхронизирована, поле не объявляется, `EXTENSION_TOP_LEVEL_KEYS` не расширяется.
+
+### Implement references и migration boundary
+
+На 2.22.0 sentinel «Run the requirement consistency gate» находится ровно 1× в `skills/aif-implement/references/IMPLEMENT-TASK.md` (0× в SKILL.md), а `ERROR [requirement-conflict]` — 1× в `skills/aif-implement/SKILL.md` (и в reference). Consumer smoke v222 читает gate из version-specific пути (`implementGateUpstreamPath`); release-sentinel bindings (gate/conflict) остаются строго в SKILL.md только для v219/v220 — v218 не входит в sentinel-map (сохранены его byte-equality/marker-проверки), негативный тест «reference не спасает отсутствующий SKILL-sentinel» сохранён. Gate вне закреплённого reference (SKILL.md, другой reference, инъекция в marker-блок потребителя), отсутствующий reference-файл и duplicate gate дают FAIL. Проверка двухсторонняя: в каждом потоке закреплённый reference проверяется также в установленном дереве потребителя (existence + byte-equality с upstream — `missing-installed-implement-gate-source`/`installed-implement-gate-bytes-changed` fail-closed), а fake installer/updater v222 прогоняют и shared `.agents/skills` маршрут (как реальный `resolveSkillTargets` 2.22: codex→`.agents/skills` при наличии `.agents/`).
+
+Upstream миграция получила receipt-proven outdated-relaxation (доказательство outdated-состояния позволяет перенести пользовательские файлы), но unknown/modified файлы и linked entries по-прежнему блокируют preflight fail-closed; подтверждено core-матрицей 2.22. Ownership audit: `aif-analyze`/`aif-done`/`aif-mode` — не bundled имена, `replaces` отсутствует, 18 agentFiles (9 codex + 9 claude) и 13 injection targets не коллидируют; installer collision safety доказана на actual-tag матрице.
+
+### Schema и release scope
+
+`extension.json.$schema` перепинен к `https://raw.githubusercontent.com/lee-to/ai-factory/2.22.0/schemas/extension.schema.json`; локальная `schemas/extension.schema.json` byte-sync'нута до blob `a3d42681f43f644c4f01d2daf80e56a01d1893aa` (детерминированный git-blob sha1-ассерт в default suite, byte-equality в reviewed-target матрице). Дельта схемы аддитивна (optional `toolPermissions`, optional `agents[].homeSkillsDir`); extension version, MCP, commands, Node >=18 и зависимости не меняются.
+
+### Закрытие deferred-карты ledger 2.20
+
+Пять отложенных поверхностей получают явные dispositions: selective references (#199) — закрыта sentinel-переносом и reference-проверками 2.22-матрицы (собственный selected-reference routing сохранён); instruction manifests (#190) — retain (граница владения выше); tool permissions (#198/#208) — no-op; question contract (#195/#210) — coherence review выполнен, правка текста не требуется (вопросный контракт когерентен); aif-skills-audit (#188) — retain no-op. Неопределённые follow-up не создаются. Lekalo adapter (готов), OpenSpec 1.14–1.15 и hlv v1.1.0 — отдельные follow-up issues вне этого change.
+
+Отдельная offline core matrix для 2.22 запускается без CLI/network: тест `scripts/ai-factory-2-22-core-contract.test.mjs` с переменной `AIFHUB_TEST_AI_FACTORY_222_ROOT=<built-exact-tag-tree>` (runtime — `node --test`). Она проверяет реальный `composeInstalledExtensionSkills` (13 инъекций × 3 прохода, marker-once, byte-equality rendered baseline без нормализации), strip roots, rollback injection-only targets, migration blockers и наличие/байты upstream references implement references-архитектуры. Историческая 2.20-матрица (`scripts/ai-factory-2-20-core-contract.test.mjs`, `AIFHUB_TEST_AI_FACTORY_220_ROOT`) сохранена как meaningful regression и больше не сравнивает живую локальную схему — byte-equality принадлежит reviewed-target матрице 2.22. Smoke v222 использует version-specific reference-path sentinels; строгие release sentinels (consistency gate/conflict) читают SKILL.md только для v219/v220 — v218 не имеет release-sentinel binding (как и прежде, для него сохранены byte-equality/marker-проверки). Live smoke opt-in выполнен в этом change: preflight и clean-install init/extension-add PASS, затем FAIL на пред-существующих дрейфах live-ассертов, не связанных с 2.22 (PASS не заявляется); deterministic fixtures не доказывают live install, CI или production. См. [Usage](usage.md#ai-factory-220-workflow-defaults-and-consumer-smoke).
+
 ## AI Factory 2.20 Reviewed Release
 
 Reviewed baseline: опубликованный тег `2.20.0`, commit `c38ff6ffe183ccf39b01774be892fcf64d9169c1`, matching the npm `ai-factory@2.20.0` `gitHead`. Полный range `2.19.0...2.20.0`: **64 commits and 124 changed files**. Дата review: 2026-10-30. Предыдущий cumulative ledger 2.19/2.18 сохранён ниже и в prose `sources.ai-factory.notes`; диапазон `>=2.11.0 <3.0.0` и ultra boundary `>=2.18.0` не изменены.
@@ -436,7 +535,7 @@ Ownership audit: `aif-analyze`, `aif-done`, `aif-mode` не bundled имена; 
 
 `extension.json.$schema` pinned к `https://raw.githubusercontent.com/lee-to/ai-factory/2.20.0/schemas/extension.schema.json`. Blob `a82b8a0b834df2047e71857476f72ed66c6472d7` byte-identical 2.19.0: локальная схема и её `$id` остаются неизменными. Floating `2.x` уже имеет другую схему; pin обновляется отдельным осознанным sync, не moving target. Extension version, MCP, commands, Node >=18 и зависимости не меняются.
 
-На этапе адаптации HLV Lekalo v1.0.0/v1.1.0 уже публиковал workflow + `lekalo install prompt` и LPAC-sandbox, а extension сохранял stub до отдельного адаптера. Теперь [Lekalo 1.1.0 adapter](validation-providers.md) реализует exact workflow-provider@0.8.0 для read-only операций; prompt installation и native/LPAC execution остаются upstream-owned. См. [custody audit](lekalo-1.1.0-audit.md).
+На этапе адаптации HLV Lekalo v1.0.0/v1.1.0 уже публиковал workflow + `lekalo install prompt` и LPAC-sandbox, а extension сохранял stub до отдельного адаптера. Теперь [Lekalo 1.2.0 adapter](validation-providers.md) реализует exact workflow-provider@0.8.0 для read-only операций; prompt installation и native/LPAC execution остаются upstream-owned. См. [custody audit](lekalo-1.2.0-audit.md).
 
 ### Deferred post-#199 — следующий отдельный change после релиз-тега
 
@@ -659,8 +758,8 @@ openspec:
   canValidate: boolean
   canArchive: boolean
   version: string | null
-  supportedRange: ">=1.3.1 <2.0.0"
-  latestReviewedVersion: "1.15.0"
+  supportedRange: ">=1.3.1 <2.2.0"
+  latestReviewedVersion: "1.17.0"
   versionOutdated: boolean | null
   requiresNode: ">=20.19.0"
 ```
@@ -671,6 +770,8 @@ The current runner also reports operational detail fields:
 openspec:
   nodeVersion: string
   nodeSupported: boolean
+  packageRequiresNode: ">=22.12.0" | null
+  packageNodeSupported: boolean | null
   versionSupported: boolean
   command: string
   commandSource: "explicit" | "project-local" | "path"
@@ -688,6 +789,8 @@ Commands should treat the stable minimum as the contract and the operational det
 
 The recommendation follows the selected user-owned source: update the project dependency for `project-local`, the existing PATH/global installation for `path`, or the caller-owned executable for `explicit`. Do not guess a package manager, and do not install, update, replace, or re-resolve OpenSpec automatically. A supported version equal to or newer than `latestReviewedVersion` does not receive an update or downgrade recommendation.
 
+Since OpenSpec `1.16.0`, the npm delivery channel requires Node `>=22.12.0`. Detection reports this as diagnostics-only `packageRequiresNode` and `packageNodeSupported`, derived from the CLI version rather than from the installed package manifest; the delivery channel itself is not detected (`commandSource` identifies the selected CLI source, not the delivery channel), and the standalone binary does not consume npm engines. When `packageNodeSupported` is `false` on a Node 20-21 host, never recommend a plain npm update to the latest reviewed version there: the bounded recommendations are Node `>=22.12.0` for the npm channel, the standalone binary channel (its own custody chain, outside the npm matrix), or staying on the compatible npm `1.15.x` line. The runner floor stays Node `>=20.19.0` because the runner is an `.mjs` process. The same runtime constraint applies when the marker fields are `null` (an installed CLI `<=1.15.x` never sets them): the npm-channel floor of the TARGET `1.16.0+` release still applies on Node 20-21 hosts, so scope an update recommendation to the bounded choices above instead of a plain npm update.
+
 ## Degraded Mode
 
 When the OpenSpec CLI is missing or unsupported:
@@ -702,7 +805,7 @@ Filesystem-based artifact discovery, planning, and context loading continue with
 
 When Node is below `>=20.19.0`, the CLI is treated as unavailable for validate/archive capabilities even if an `openspec` command exists.
 
-When `detectOpenSpec()` reports `reason: unsupported-version`, update or reinstall OpenSpec CLI to `>=1.3.1 <2.0.0`. This remains degraded capability for bootstrap and planning unless a command-specific policy requires CLI availability.
+When `detectOpenSpec()` reports `reason: unsupported-version`, update or reinstall OpenSpec CLI to `>=1.3.1 <2.2.0`. This remains degraded capability for bootstrap and planning unless a command-specific policy requires CLI availability.
 
 ## Prompt Assets and Runtime Integration
 
