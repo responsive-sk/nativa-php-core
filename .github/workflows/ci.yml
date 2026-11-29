@@ -48,7 +48,9 @@
 #   6. Assets           — the pnpm workspace is committed, so the bundles that
 #                         /mark's stylesheet comes from are built HERE and the
 #                         manifest the PHP reader probes is asserted, not
-#                         assumed.
+#                         assumed. The theme gallery is typechecked and built
+#                         from those same sources, so a broken import fails
+#                         here rather than in the publish workflow.
 #   7. Boot             — the kernel surfaces over real HTTP, a module
 #                         installed → served → removed → 404, and `bin/cms
 #                         migrate`. No `composer install` in this job,
@@ -930,7 +932,9 @@ jobs:
         with:
           node-version: "24"
           cache: pnpm
-          cache-dependency-path: Frontend/packages/pnpm-lock.yaml
+          cache-dependency-path: |
+            Frontend/packages/pnpm-lock.yaml
+            themes/gallery/pnpm-lock.yaml
 
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
@@ -947,6 +951,13 @@ jobs:
       # names the missing package instead of reporting a green build.
       - name: Assert every kernel theme has its bundle
         run: bin/build/check-theme-bundles.sh
+
+      # The gallery mirrors `Frontend/packages` and `modules/Themes` into
+      # `themes/gallery`, and the publish workflow was the first place its
+      # imports were resolved. `sync:check` proves the mirror is current;
+      # `typecheck` and `build` are what caught the last broken path.
+      - name: Typecheck and build the theme gallery
+        run: make gallery-build
 
       # The build output is gitignored, so nothing below can pass by finding a
       # committed artifact. `mark`, `mark-switch` and `moonshine` are the entries

@@ -302,6 +302,18 @@
       ]
     },
     {
+      "target": "gallery-build",
+      "tier": "dist",
+      "can_fail": true,
+      "answers": "does the theme gallery find its sources, typecheck, build and name every page in its dist after the mirrored tree moved",
+      "ci": [
+        {
+          "job": "assets",
+          "note": "beside the theme bundles, in the job that already installs pnpm"
+        }
+      ]
+    },
+    {
       "target": "security-audit",
       "tier": "repo",
       "can_fail": true,

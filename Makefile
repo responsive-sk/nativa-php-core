@@ -257,6 +257,24 @@ assets: ## Build the theme bundles in-tree (pnpm workspace under Frontend/packag
 	@bin/build/check-theme-bundles.sh
 	@echo "Built public/dist/<theme> from Frontend/packages (gitignored — a build artifact, not source)."
 
+# `themes/gallery` is published into `evan70/nativa-themes` by
+# `bin/build/publish-themes.sh`, and its checks ran only in the publish
+# workflow, after the change had already reached master. An import that no
+# longer resolved took that path once: the mirror moved and the publisher was
+# the first thing to read it. This target runs the checks the publisher runs,
+# on the sources the publisher stages, so the failure is a red pull request.
+gallery-build: ## Gate: the theme gallery typechecks and builds from this tree's sources
+	@command -v pnpm >/dev/null 2>&1 || { \
+		echo "pnpm not found: install it to build the theme gallery." >&2; \
+		exit 1; \
+	}
+	cd themes/gallery && pnpm install --frozen-lockfile \
+		&& pnpm run sync:check \
+		&& pnpm run typecheck \
+		&& pnpm run build \
+		&& pnpm run check:dist \
+		&& pnpm run check:fonts
+
 
 ##@ Lekalo
 # Gates assert and exit 1 on drift. Reports are informational: the advisory
