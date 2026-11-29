@@ -645,6 +645,143 @@ final class OhnivaThemeTest extends TestCase
         );
     }
 
+    /**
+     * Twenty-four programme links are taller than a laptop viewport,
+     * and a panel that runs off the screen hides its last entries
+     * behind the fold. The panel scrolls instead.
+     */
+    #[Test]
+    public function aLongSubmenuScrollsInsideTheViewport(): void
+    {
+        $css = (string) file_get_contents(APP_BASE_PATH . '/modules/Themes/Ohniva/assets/critical/ohniva.css');
+
+        self::assertSame(
+            1,
+            preg_match('/\.oh-nav__sub\s*\{([^}]*)\}/', $css, $block),
+            'The submenu rule is one block the cap can be read from.',
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/max-height\s*:\s*calc\(\s*100vh\s*-/',
+            $block[1],
+            'The submenu is capped against the viewport height.',
+        );
+        $this->assertMatchesRegularExpression(
+            '/overflow-y\s*:\s*auto/',
+            $block[1],
+            'The capped submenu scrolls its remaining entries.',
+        );
+    }
+
+    /**
+     * A touch screen never sends hover. The group carries a real
+     * button, so the children stay reachable by tap and by keyboard.
+     */
+    #[Test]
+    public function aGroupOffersATapToggleForItsChildren(): void
+    {
+        $shell = ShellContext::from(
+            'Ohnivá show',
+            [
+                new ShellNavItem('Show', '/show', children: [
+                    new ShellNavItem('Cirkus naopak', '/cirkus-naopak'),
+                ]),
+            ],
+            [],
+            '/',
+            null,
+            'sk',
+            ['sk'],
+            false,
+        );
+
+        $header = (new OhnivaTheme())->header($shell);
+
+        $this->assertMatchesRegularExpression(
+            '/<button type="button" class="oh-nav__toggle" aria-expanded="false" aria-label="Podmenu: Show">/',
+            $header,
+            'A group carries the toggle a phone can tap.',
+        );
+
+        $leaf = ShellContext::from(
+            'Ohnivá show',
+            [new ShellNavItem('Info', '/info')],
+            [],
+            '/',
+            null,
+            'sk',
+            ['sk'],
+            false,
+        );
+
+        $this->assertStringNotContainsString(
+            'oh-nav__toggle',
+            (new OhnivaTheme())->header($leaf),
+            'A leaf needs no toggle.',
+        );
+    }
+
+    /**
+     * On a phone the desktop hover rule is suppressed and the open
+     * class, set by the script, is the only thing that shows the list.
+     */
+    #[Test]
+    public function theMobileSubmenuOpensOnlyFromTheToggle(): void
+    {
+        $css = (string) file_get_contents(APP_BASE_PATH . '/modules/Themes/Ohniva/assets/critical/ohniva.css');
+        $js = (string) file_get_contents(APP_BASE_PATH . '/modules/Themes/Ohniva/assets/scripts/ohniva.js');
+
+        $this->assertMatchesRegularExpression(
+            '/\.oh-nav__item--has-children:focus-within\s*>\s*\.oh-nav__sub\s*\{\s*display\s*:\s*none/s',
+            $css,
+            'The mobile block drops the desktop focus rule.',
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.oh-nav__item--has-children\.oh-nav__item--open\s*>\s*\.oh-nav__sub\s*\{[^}]*display\s*:\s*block/s',
+            $css,
+            'The open class shows the submenu on a phone.',
+        );
+        $this->assertStringContainsString('oh-nav__item--open', $js, 'The script sets the open class.');
+        $this->assertStringContainsString('aria-expanded', $js, 'The script keeps the button state in step.');
+    }
+
+    /**
+     * The tap toggle is not a phone-only answer: a tablet has the same
+     * hoverless nav, so the breakpoint carries the button and the open
+     * class up to 768 px and the desktop flyout stays suppressed.
+     */
+    #[Test]
+    public function aTabletGetsTheSameTapToggleAsAPhone(): void
+    {
+        $css = (string) file_get_contents(APP_BASE_PATH . '/modules/Themes/Ohniva/assets/critical/ohniva.css');
+
+        $start = strpos($css, '@media (max-width: 768px) {');
+        self::assertNotFalse($start, 'The tablet breakpoint is declared.');
+
+        $end = strpos($css, '@media (max-width: 600px) {', $start);
+        self::assertNotFalse($end, 'The phone breakpoint follows the tablet one.');
+
+        $tablet = substr($css, $start, $end - $start);
+
+        $this->assertMatchesRegularExpression(
+            '/\.oh-nav__toggle\s*\{[^}]*display\s*:\s*inline-block/s',
+            $tablet,
+            'A tablet group shows the same toggle button.',
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.oh-nav__item--has-children:hover\s*>\s*\.oh-nav__sub,\s*'
+            . '\s*\.oh-nav__item--has-children:focus-within\s*>\s*\.oh-nav__sub\s*\{\s*'
+            . 'display\s*:\s*none/s',
+            $tablet,
+            'A tablet does not open the group from hover or focus.',
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.oh-nav__item--has-children\.oh-nav__item--open\s*>\s*\.oh-nav__sub\s*\{[^}]*display\s*:\s*block/s',
+            $tablet,
+            'The open class is what shows the children on a tablet.',
+        );
+    }
+
     private static function shell(): ShellContext
     {
         return ShellContext::from(

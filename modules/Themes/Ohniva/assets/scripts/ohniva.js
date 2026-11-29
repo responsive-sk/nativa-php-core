@@ -25,6 +25,48 @@
         d.documentElement.className += ' oh-ie6';
     }
 
+    /*
+     * The submenu toggle a phone reaches by tap. Delegated from the
+     * document because the script sits in <head>, before the nav
+     * exists, and the target is the button or the glyph inside it.
+     */
+    function navToggle(e) {
+        var t = e.target || e.srcElement;
+        var item;
+        var open;
+
+        while (t && t !== d) {
+            if (t.className && (' ' + t.className + ' ').indexOf(' oh-nav__toggle ') !== -1) {
+                break;
+            }
+
+            t = t.parentNode;
+        }
+
+        if (!t || t === d) {
+            return;
+        }
+
+        item = t.parentNode;
+        open = (' ' + item.className + ' ').indexOf(' oh-nav__item--open ') === -1;
+
+        item.className = open
+            ? item.className + ' oh-nav__item--open'
+            : item.className.replace(' oh-nav__item--open', '');
+
+        t.setAttribute('aria-expanded', open ? 'true' : 'false');
+
+        if (e.preventDefault) {
+            e.preventDefault();
+        }
+    }
+
+    if (d.addEventListener) {
+        d.addEventListener('click', navToggle, false);
+    } else if (d.attachEvent) {
+        d.attachEvent('onclick', navToggle);
+    }
+
     function slides() {
         var found = [];
         var all;

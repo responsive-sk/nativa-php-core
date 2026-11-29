@@ -586,8 +586,26 @@ final class OhnivaTheme implements AuthPageTheme, ThemeModule
             . ($item->external ? ' rel="noopener noreferrer"' : '')
             . ($current ? ' aria-current="page"' : '')
             . '>' . self::e($item->label) . '</a>'
+            . ([] === $item->children ? '' : self::toggle($item))
             . ([] === $item->children ? '' : '<ul class="oh-nav__sub">' . $children . '</ul>')
             . '</li>';
+    }
+
+    /**
+     * The tap target a phone needs to open a submenu.
+     *
+     * The desktop panel opens on hover, which a touch screen never
+     * sends; focusing the link only flashes the panel before the
+     * browser follows the href. The button is hidden on wider
+     * screens, where the hover and focus rules stay the only way in.
+     * `aria-expanded` is the state the script flips.
+     */
+    private static function toggle(ShellNavItem $item): string
+    {
+        return '<button type="button" class="oh-nav__toggle" aria-expanded="false" aria-label="'
+            . self::e('Podmenu: ' . $item->label) . '">'
+            . '<span class="oh-nav__toggle-glyph" aria-hidden="true">&#9662;</span>'
+            . '</button>';
     }
 
     private function isCurrent(ShellNavItem $item, string $currentPath): bool
