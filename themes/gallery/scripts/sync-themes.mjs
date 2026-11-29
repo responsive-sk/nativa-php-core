@@ -44,6 +44,12 @@ const COPIES = [
   'Frontend/packages/erik/src',
   'Frontend/packages/magazine/src',
   'Frontend/packages/moonshine/src',
+  // The date picker every form theme imports as `../../../shared/date-picker`.
+  // The kernel reaches it three directories up from
+  // `Frontend/packages/<theme>/src/`; three up from `src/<theme>/` here is
+  // `themes/`, so the copy lands beside the gallery. Copied rather than
+  // rewritten: the import above is the bytes the kernel ships.
+  'Frontend/shared',
   // `public/images/erik-hero-underlay.webp` is not copied: the kernel does not
   // ship it, and the gallery's copy is the only one that exists.
   // The renderer preloads the faces the kernel's asset manifest names, and a
@@ -77,6 +83,9 @@ if (!existsSync(join(appRoot, 'Frontend', 'packages', 'starter', 'src'))) {
 const destination = (relativePath) => {
   if (relativePath.startsWith('Frontend/packages/build/')) {
     return join(repoRoot, 'build', relativePath.slice('Frontend/packages/build/'.length));
+  }
+  if (relativePath === 'Frontend/shared') {
+    return join(repoRoot, '..', 'shared');
   }
   if (relativePath.startsWith('Frontend/packages/')) {
     return join(

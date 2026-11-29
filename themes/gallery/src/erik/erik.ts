@@ -12,6 +12,8 @@ import './erik/index.css';
 import { containerQueryManager } from './container-query';
 import { initTocScrollspy } from './toc-scrollspy';
 import { initCodeHighlight } from './code-highlight';
+import '../../../shared/date-picker.css';
+import { initDatePickers } from '../../../shared/date-picker';
 
 // The author's Markdown editor is NOT here: it lives in `erik-article.ts`,
 // beside the stylesheet of the only surface that renders its textarea. It
@@ -19,7 +21,7 @@ import { initCodeHighlight } from './code-highlight';
 // in the script every page tags.
 
 // The erik bundle carries the same three runtime helpers as the starter
-// bundle, byte-identical copies (FrontendPackageParityTest). Two of them have
+// bundle, byte-identical copies, plus the shared date picker. Two of them have
 // markup to act on: initCodeHighlight on fenced blocks, and initTocScrollspy
 // on the article rail's links (ErikTheme emits data-toc-link/data-heading with
 // the "On this page" aside). No erik surface emits data-cq yet, so the
@@ -30,6 +32,7 @@ const onDomReady = (): void => {
   containerQueryManager.init()
   initTocScrollspy()
   initCodeHighlight()
+  initDatePickers()
 }
 
 if (document.readyState === 'loading') {
