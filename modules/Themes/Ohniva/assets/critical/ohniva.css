@@ -300,6 +300,10 @@ button:hover, .oh-button:hover {
     display: none;
 }
 
+.oh-nav__menu-close {
+    display: none;
+}
+
 .oh-nav {
     float: right;
     width: auto;
@@ -1064,6 +1068,17 @@ button:hover, .oh-button:hover {
     }
 
     .oh-js .oh-nav__menu-glyph {
+        display: block;
+    }
+
+    /* The button shows the glyph that names what the next tap does:
+       the hamburger opens the list and the cross closes it. The state
+       is the aria-expanded the script already flips. */
+    .oh-js .oh-nav__menu[aria-expanded="true"] .oh-nav__menu-glyph {
+        display: none;
+    }
+
+    .oh-js .oh-nav__menu[aria-expanded="true"] .oh-nav__menu-close {
         display: block;
     }
 

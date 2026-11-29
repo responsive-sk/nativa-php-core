@@ -766,6 +766,39 @@ final class OhnivaThemeTest extends TestCase
     }
 
     /**
+     * The menu button says what the next tap does. The hamburger opens
+     * the list and the cross closes it, swapped by the aria-expanded
+     * state the script already keeps in step with the panel.
+     */
+    #[Test]
+    public function theOpenMenuButtonShowsACloseGlyph(): void
+    {
+        $header = (new OhnivaTheme())->header(self::shell());
+        $css = (string) file_get_contents(APP_BASE_PATH . '/modules/Themes/Ohniva/assets/critical/ohniva.css');
+
+        $this->assertStringContainsString(
+            '<span class="oh-nav__menu-close" aria-hidden="true">&#10005;</span>',
+            $header,
+            'The button carries the glyph it swaps to when the list is open.',
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.oh-nav__menu-close\s*\{\s*display\s*:\s*none/s',
+            $css,
+            'The cross stays out of the closed button.',
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.oh-js \.oh-nav__menu\[aria-expanded="true"\] \.oh-nav__menu-glyph\s*\{\s*display\s*:\s*none/s',
+            $css,
+            'The open button drops the hamburger.',
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.oh-js \.oh-nav__menu\[aria-expanded="true"\] \.oh-nav__menu-close\s*\{\s*display\s*:\s*block/s',
+            $css,
+            'The open button shows the cross.',
+        );
+    }
+
+    /**
      * On a phone the desktop hover rule is suppressed and the open
      * class, set by the script, is the only thing that shows the list.
      */

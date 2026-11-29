@@ -225,6 +225,7 @@ final class OhnivaTheme implements AuthPageTheme, ThemeModule
             . '</a>' . "\n"
             . '<button type="button" class="oh-nav__menu" aria-expanded="false" aria-controls="oh-nav-list" aria-label="Menu">'
             . '<span class="oh-nav__menu-glyph" aria-hidden="true">&#9776;</span>'
+            . '<span class="oh-nav__menu-close" aria-hidden="true">&#10005;</span>'
             . '</button>' . "\n"
             . '<nav class="oh-nav" aria-label="Hlavná navigácia">'
             . '<ul class="oh-nav__list" id="oh-nav-list">' . $nav . '</ul>'
