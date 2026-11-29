@@ -61,7 +61,7 @@ final class PageImageTest extends TestCase
         (new PageCrudService())->save($this->slug, [
             'title' => 'Gallery page',
             'published' => true,
-        ], '## Photos' . "\n\n" . '![' . 'A photo' . '](' . self::IMAGE . ')' . "\n\n" . 'Text after.' . "\n", $this->locale);
+        ], '## Photos' . "\n\n" . '![A photo](' . self::IMAGE . ')' . "\n\n" . 'Text after.' . "\n", $this->locale);
     }
 
     protected function tearDown(): void

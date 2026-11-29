@@ -133,7 +133,7 @@ final class ArticleImageTest extends TestCase
 
     private function articleBody(): string
     {
-        return '## Photos' . "\n\n" . '![' . 'A photo' . '](' . self::IMAGE . ')' . "\n\n" . 'Text after.' . "\n";
+        return '## Photos' . "\n\n" . '![A photo](' . self::IMAGE . ')' . "\n\n" . 'Text after.' . "\n";
     }
 
     private function renderArticle(): string
