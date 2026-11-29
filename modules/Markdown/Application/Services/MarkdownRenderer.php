@@ -13,8 +13,8 @@ use Modules\Markdown\Interfaces\HTTP\Markdown\MarkdownBlockRegistry;
  * Covers the starter-kit article subset on purpose (no full CommonMark):
  * YAML front matter, headings, paragraphs, fenced code blocks, blockquotes,
  * horizontal rules, unordered/ordered lists, pipe tables, bold/italic, code
- * spans and links. All text is HTML-escaped first and markup is applied on
- * top, so article content can never inject raw HTML.
+ * spans, links and images. All text is HTML-escaped first and markup is applied
+ * on top, so article content can never inject raw HTML.
  */
 final class MarkdownRenderer
 {
@@ -465,7 +465,7 @@ final class MarkdownRenderer
     /**
      * Inline formatting for a single escaped text run.
      *
-     * Order matters: HTML-escape → code spans → bold → italic → links.
+     * Order matters: HTML-escape → code spans → images → bold → italic → links.
      */
     private function inline(string $text): string
     {
@@ -475,6 +475,26 @@ final class MarkdownRenderer
         $text = (string) (preg_replace_callback(
             '/`([^`]+)`/',
             static fn (array $m): string => '<code>' . $m[1] . '</code>',
+            $text,
+        ) ?? $text);
+
+        // Images ![alt](url): before links, so the leading `!` is consumed
+        // instead of surviving as literal text, and before emphasis, so alt
+        // text never carries markup. Only http(s) and root-relative sources
+        // are rendered; anything else stays visible as its Markdown source.
+        $text = (string) (preg_replace_callback(
+            '/!\[([^\]]*)\]\(([^)\s]+)\)/',
+            function (array $m): string {
+                $url = html_entity_decode($m[2], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+                if (!self::imageUrl($url)) {
+                    // Entity brackets keep the failed image from being picked up
+                    // by the link pass below; the reader still sees the source.
+                    return '!&#91;' . $m[1] . '&#93;(' . $m[2] . ')';
+                }
+
+                return '<img src="' . htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" alt="' . $m[1] . '" loading="lazy">';
+            },
             $text,
         ) ?? $text);
 
@@ -505,5 +525,21 @@ final class MarkdownRenderer
         ) ?? $text);
 
         return $text;
+    }
+
+    /**
+     * An image source is an absolute http(s) URL or a root-relative path.
+     *
+     * A protocol-relative `//host/image` is refused: it inherits the page
+     * scheme and points outside this site, which is not an article image.
+     * `data:`, `javascript:` and relative files stay literal Markdown.
+     */
+    private static function imageUrl(string $url): bool
+    {
+        if (str_starts_with($url, '/')) {
+            return !str_starts_with($url, '//');
+        }
+
+        return 1 === preg_match('#^https?://#i', $url);
     }
 }
