@@ -9,12 +9,12 @@
     "isEntry": true
   },
   "src/mono.ts": {
-    "file": "assets/mono-BDzjfGtP.js",
+    "file": "assets/mono-D9WI_KyL.js",
     "name": "mono",
     "src": "src/mono.ts",
     "isEntry": true,
     "css": [
-      "assets/mono-6DkcbDD9.css"
+      "assets/mono-BNQrCDX3.css"
     ]
   }
 }

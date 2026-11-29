@@ -33,6 +33,7 @@
 
 .ngl-lightbox__image {
     display: block;
+    box-sizing: border-box;
     width: auto;
     height: auto;
     max-width: 100%;
@@ -53,6 +54,11 @@
 .ngl-lightbox__nav {
     position: absolute;
     z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
     margin: 0;
     padding: 0 12px;
     border: 0;
@@ -101,6 +107,8 @@ body.ngl-lightbox-open {
 
 @media (max-width: 640px) {
     .ngl-lightbox__close {
+        top: 2px;
+        right: 6px;
         font-size: 36px;
     }
 
