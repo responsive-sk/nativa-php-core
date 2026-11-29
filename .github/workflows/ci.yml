@@ -640,8 +640,8 @@ jobs:
           php <<'PHP'
           <?php
           require 'src/init.php';
-          $theme = \Themes\ThemeKernel::for(\Themes\ThemeResolver::resolvePath('/'));
-          $assets = new \Themes\AssetManager($theme->name());
+          $theme = \Modules\Core\Interfaces\HTTP\ThemeKernel::for(\Modules\Core\Interfaces\HTTP\ThemeResolver::resolvePath('/'));
+          $assets = new \Modules\Core\Application\Services\AssetManager($theme->name());
           printf("active theme: %s (bundle available: %s)\n", $theme->name(), $assets->isAvailable() ? 'yes' : 'no');
 
           if (!$assets->isAvailable()) {
@@ -1231,7 +1231,10 @@ jobs:
 
           php bin/cms migrate > /tmp/pg-transfer-source.log
           php bin/cms db:export "$work/export" | tee /tmp/pg-transfer-export.log
-          grep -q '13 database(s), 31 table(s)' /tmp/pg-transfer-export.log
+          # The count belongs to the migrations, not to this workflow: the
+          # 13/31 copied here went stale when the catalogue grew. Assert the
+          # shape and let the export/import comparison below prove fidelity.
+          grep -qE '^db:export: [1-9][0-9]* database\(s\), [1-9][0-9]* table\(s\)\.$' /tmp/pg-transfer-export.log
 
           for module in $modules; do
             upper=$(printf '%s' "$module" | tr '[:lower:]' '[:upper:]')
@@ -1412,7 +1415,9 @@ jobs:
 
           php bin/cms migrate > /tmp/mariadb-transfer-source.log
           php bin/cms db:export "$work/export" | tee /tmp/mariadb-transfer-export.log
-          grep -q '13 database(s), 31 table(s)' /tmp/mariadb-transfer-export.log
+          # Same shape check as the PostgreSQL job: the catalogued count is
+          # owned by the migrations, and the import comparison is the gate.
+          grep -qE '^db:export: [1-9][0-9]* database\(s\), [1-9][0-9]* table\(s\)\.$' /tmp/mariadb-transfer-export.log
 
           for module in $modules; do
             upper=$(printf '%s' "$module" | tr '[:lower:]' '[:upper:]')

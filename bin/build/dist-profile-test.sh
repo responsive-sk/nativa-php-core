@@ -110,10 +110,14 @@ pass "--no-profile → skipped, kernel defaults"
 settings="$WORK/with-settings"
 clone_into "$settings"
 
-if ! php "$settings/bin/cms" module:add Settings > "$settings/install.log" 2>&1; then
-    cat "$settings/install.log" >&2
-    fail "module:add Settings failed in the clone — the case below would be vacuous"
-fi
+# Settings' closure is Navigation, and module:add installs one slice at a
+# time. The clone carries neither, so name the dependency first.
+for module in Navigation Settings; do
+    if ! php "$settings/bin/cms" module:add "$module" > "$settings/install.log" 2>&1; then
+        cat "$settings/install.log" >&2
+        fail "module:add $module failed in the clone — the case below would be vacuous"
+    fi
+done
 
 if [ ! -d "$settings/src/Modules/Settings" ]; then
     fail "module:add Settings exited 0 without installing the module"

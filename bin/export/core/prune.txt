@@ -26,7 +26,9 @@ archive
 # needs (Audit, Markdown, Media, Queue). Cardboard and Users are what make
 # /mark a gated admin area at all; RestApi and Blog cannot install without
 # them. Docs is a module with no guides in this export, so it is pruned with
-# the other optional modules.
+# the other optional modules. Reservations is pruned with them: it builds on
+# the Forms contracts, and Forms is not part of this export, so leaving it in
+# makes the exported catalogue index name a module whose dependency is absent.
 #
 # Measured (`bin/lab/core-surfaces.sh` and the file counts of the slices): the
 # theme renders with Settings + ContentLocale; the admin surface (RestApi
@@ -40,6 +42,7 @@ modules/Forms
 modules/Health
 modules/Pages
 modules/Questions
+modules/Reservations
 modules/Scheduler
 modules/Scratch
 modules/Themes/Boson
