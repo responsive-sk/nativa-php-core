@@ -523,10 +523,63 @@ jobs:
       - name: Check the nativa-resp export
         run: make resp-export-check
 
-      # No pnpm, no build: nothing the kernel-only suite renders reads a bundle
-      # (the kernel theme ships no CSS — see docs/kernel-status.md). The suite
-      # asserts that `/mark` answers 404 here, which is the admin-is-a-module
-      # contract, and skips the catalogue tests it cannot run (Blog's).
+      # The gallery lightbox is behaviour no PHP test can see: the block and
+      # the bundle each pass their own check while the exported page still
+      # links to a photo instead of opening one. The steps below build the
+      # actual client export, seed it through the shipped profile, and drive
+      # `/galeria` in headless Chrome. They grow this job rather than add a
+      # seventeenth: the job already owns the export gates, and the job count
+      # is a ratchet.
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.0.10
+        with:
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: Frontend/packages/pnpm-lock.yaml
+
+      - name: Setup Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+          install-dependencies: true
+
+      - name: Export the ohniva-show client
+        run: |
+          set -euo pipefail
+          rm -rf "$RUNNER_TEMP/ohniva-show-export"
+          bin/build/export-core.sh \
+            --profile bin/export/ohniva-show \
+            --to "$RUNNER_TEMP/ohniva-show-export"
+
+      - name: Build the exported theme assets
+        run: make assets
+        working-directory: ${{ runner.temp }}/ohniva-show-export
+
+      - name: Seed the exported site
+        run: |
+          set -euo pipefail
+          php bin/cms migrate
+          php bin/cms db:import config/seed --force
+          php bin/cms settings:profile
+        working-directory: ${{ runner.temp }}/ohniva-show-export
+
+      - name: Check the gallery lightbox in the export
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: node bin/lab/ohniva-gallery-lightbox.mjs "$RUNNER_TEMP/ohniva-show-export"
+
+      # The suite itself needs no pnpm and no build: nothing the kernel-only
+      # suite renders reads a bundle (the kernel theme ships no CSS — see
+      # docs/kernel-status.md). The suite asserts that `/mark` answers 404 here,
+      # which is the admin-is-a-module contract, and skips the catalogue tests
+      # it cannot run (Blog's). The pnpm steps above belong to the exported
+      # client check, not to this run.
       - name: Run PHPUnit
         run: composer test
 

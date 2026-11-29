@@ -287,7 +287,13 @@
       "target": "assets",
       "tier": "dist",
       "can_fail": false,
-      "answers": "builds the theme bundles in-tree (pnpm workspace under Frontend/packages)"
+      "answers": "builds the theme bundles in-tree (pnpm workspace under Frontend/packages)",
+      "ci": [
+        {
+          "job": "tests",
+          "note": "the exported ohniva-show tree needs its bundle before the browser check"
+        }
+      ]
     },
     {
       "target": "security-audit",
