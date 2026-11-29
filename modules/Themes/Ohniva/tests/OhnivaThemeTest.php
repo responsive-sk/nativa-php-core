@@ -782,6 +782,32 @@ final class OhnivaThemeTest extends TestCase
         );
     }
 
+    /**
+     * Escape closes the group focus is inside and puts focus back on
+     * its toggle, so the keyboard path out is one key instead of a
+     * walk back through every child link.
+     */
+    #[Test]
+    public function escapeClosesTheOpenSubmenuAndReturnsFocusToItsToggle(): void
+    {
+        $js = (string) file_get_contents(APP_BASE_PATH . '/modules/Themes/Ohniva/assets/scripts/ohniva.js');
+
+        $this->assertMatchesRegularExpression(
+            '/function navEscape\(/',
+            $js,
+            'The script owns the Escape behaviour.',
+        );
+        $this->assertStringContainsString("key !== 'Escape'", $js);
+        $this->assertStringContainsString('code !== 27', $js);
+        $this->assertStringContainsString("addEventListener('keydown', navEscape", $js);
+        $this->assertMatchesRegularExpression(
+            '/setOpen\(item, toggle, false\)/',
+            $js,
+            'Escape reuses the same state flip as the toggle.',
+        );
+        $this->assertStringContainsString('toggle.focus()', $js);
+    }
+
     private static function shell(): ShellContext
     {
         return ShellContext::from(

@@ -26,6 +26,22 @@
     }
 
     /*
+     * Flip one group's class and its button state together, so the
+     * stylesheet and a screen reader read the same open state.
+     */
+    function setOpen(item, toggle, open) {
+        item.className = open
+            ? item.className + ' oh-nav__item--open'
+            : item.className.replace(' oh-nav__item--open', '');
+
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    function hasClass(node, name) {
+        return !!node.className && (' ' + node.className + ' ').indexOf(' ' + name + ' ') !== -1;
+    }
+
+    /*
      * The submenu toggle a phone reaches by tap. Delegated from the
      * document because the script sits in <head>, before the nav
      * exists, and the target is the button or the glyph inside it.
@@ -36,7 +52,7 @@
         var open;
 
         while (t && t !== d) {
-            if (t.className && (' ' + t.className + ' ').indexOf(' oh-nav__toggle ') !== -1) {
+            if (hasClass(t, 'oh-nav__toggle')) {
                 break;
             }
 
@@ -48,13 +64,67 @@
         }
 
         item = t.parentNode;
-        open = (' ' + item.className + ' ').indexOf(' oh-nav__item--open ') === -1;
+        open = !hasClass(item, 'oh-nav__item--open');
+        setOpen(item, t, open);
 
-        item.className = open
-            ? item.className + ' oh-nav__item--open'
-            : item.className.replace(' oh-nav__item--open', '');
+        if (e.preventDefault) {
+            e.preventDefault();
+        }
+    }
 
-        t.setAttribute('aria-expanded', open ? 'true' : 'false');
+    /*
+     * Escape closes the group focus is inside and puts focus back on
+     * its toggle, so a keyboard user does not walk back through the
+     * list. Focus elsewhere is left alone: Escape in the page body
+     * must not pull focus into the nav.
+     */
+    function navEscape(e) {
+        var key = e.key;
+        var code = e.keyCode || e.which;
+        var item;
+        var toggle;
+        var node;
+
+        if (key !== 'Escape' && key !== 'Esc' && code !== 27) {
+            return;
+        }
+
+        node = d.activeElement;
+
+        while (node && node !== d) {
+            if (hasClass(node, 'oh-nav__item--has-children')
+                && hasClass(node, 'oh-nav__item--open')) {
+                item = node;
+                break;
+            }
+
+            node = node.parentNode;
+        }
+
+        if (!item) {
+            return;
+        }
+
+        node = item.firstChild;
+
+        while (node) {
+            if (hasClass(node, 'oh-nav__toggle')) {
+                toggle = node;
+                break;
+            }
+
+            node = node.nextSibling;
+        }
+
+        if (!toggle) {
+            return;
+        }
+
+        setOpen(item, toggle, false);
+
+        if (toggle.focus) {
+            toggle.focus();
+        }
 
         if (e.preventDefault) {
             e.preventDefault();
@@ -63,8 +133,10 @@
 
     if (d.addEventListener) {
         d.addEventListener('click', navToggle, false);
+        d.addEventListener('keydown', navEscape, false);
     } else if (d.attachEvent) {
         d.attachEvent('onclick', navToggle);
+        d.attachEvent('onkeydown', navEscape);
     }
 
     function slides() {
