@@ -33,7 +33,9 @@ use Modules\Core\Interfaces\HTTP\ShellContext;
  * the gallery, the type scale and the palette. The old CMS is not. There is no
  * jQuery, no Supersized slideshow, no Font Awesome and no remote request at
  * runtime; the eight slides are local JPEGs and the rotation is a few lines of
- * classic DOM script in `ohniva.js`.
+ * classic DOM script in `ohniva.js`. The gallery lightbox is deferred
+ * TypeScript in the Vite entry: the anchors work without it, so the behaviour
+ * can wait for the parsed document instead of living in the pre-body script.
  *
  * ## Two stylesheets, one document
  *

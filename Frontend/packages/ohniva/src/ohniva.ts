@@ -18,5 +18,7 @@ import '../../../../modules/Themes/Ohniva/assets/critical/ohniva-ie6.css'
 import './form.css'
 import '../../../shared/date-picker.css'
 import { initDatePickers } from '../../../shared/date-picker'
+import { initGallery } from './gallery'
 
 initDatePickers()
+initGallery()
