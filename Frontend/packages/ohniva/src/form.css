@@ -14,6 +14,12 @@
  */
 
 .oh-form {
+    /* The Cascade baseline floats every `section` and gives it width:100%.
+       With this panel's own 22px padding that makes the border box 46px wider
+       than `.oh-article__body`, so the form hangs past the body's right edge.
+       Reset both on the one section that is a panel inside another panel. */
+    float: none;
+    width: auto;
     margin: 0 0 20px 0;
     padding: 18px 22px;
     border: 1px solid #1b1b1b;
@@ -35,6 +41,18 @@
     --ndp-shadow: 0 8px 22px rgba(0, 0, 0, .65);
     --ndp-radius: 3px;
     --ndp-font: "latolight", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+/* Cascade's phone reset (< 768px) sets padding:0, float:left and width:100%
+ * with !important on every `section`. The form is a component panel, not a
+ * layout section, so it keeps its own box on a phone as well; the !important
+ * flags are the only way to beat that baseline's own `!important` flags. */
+@media (max-width: 767px) {
+    .oh-form {
+        float: none !important;
+        width: auto !important;
+        padding: 18px 22px !important;
+    }
 }
 
 .oh-form__title {
