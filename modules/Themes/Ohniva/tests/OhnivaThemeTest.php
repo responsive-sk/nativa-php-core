@@ -783,6 +783,34 @@ final class OhnivaThemeTest extends TestCase
     }
 
     /**
+     * A tap outside the open group leaves the panel on screen while the
+     * reader scrolls, with no second tap on the toggle in sight. The
+     * delegated click closes every open group the tap missed.
+     */
+    #[Test]
+    public function anOutsideTapClosesTheOpenSubmenu(): void
+    {
+        $js = (string) file_get_contents(APP_BASE_PATH . '/modules/Themes/Ohniva/assets/scripts/ohniva.js');
+
+        $this->assertMatchesRegularExpression(
+            '/function navOutside\(/',
+            $js,
+            'The script owns the outside tap behaviour.',
+        );
+        $this->assertStringContainsString(
+            "querySelectorAll('.oh-nav__item--open')",
+            $js,
+            'The handler finds the groups the tap left open.',
+        );
+        $this->assertStringContainsString(
+            'item.contains(t)',
+            $js,
+            'A tap inside the group is not an outside tap.',
+        );
+        $this->assertStringContainsString("addEventListener('click', navOutside", $js);
+    }
+
+    /**
      * Escape closes the group focus is inside and puts focus back on
      * its toggle, so the keyboard path out is one key instead of a
      * walk back through every child link.

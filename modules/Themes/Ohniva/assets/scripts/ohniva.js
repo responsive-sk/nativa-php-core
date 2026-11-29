@@ -41,6 +41,20 @@
         return !!node.className && (' ' + node.className + ' ').indexOf(' ' + name + ' ') !== -1;
     }
 
+    function findToggle(item) {
+        var node = item.firstChild;
+
+        while (node) {
+            if (hasClass(node, 'oh-nav__toggle')) {
+                return node;
+            }
+
+            node = node.nextSibling;
+        }
+
+        return null;
+    }
+
     /*
      * The submenu toggle a phone reaches by tap. Delegated from the
      * document because the script sits in <head>, before the nav
@@ -69,6 +83,39 @@
 
         if (e.preventDefault) {
             e.preventDefault();
+        }
+    }
+
+    /*
+     * A tap outside an open group closes it, so the panel does not
+     * stay on screen while the reader scrolls the page. A click inside
+     * the group belongs to its link or its toggle and is left alone.
+     */
+    function navOutside(e) {
+        var t = e.target || e.srcElement;
+        var opens;
+        var n;
+        var item;
+        var toggle;
+
+        if (!d.querySelectorAll) {
+            return;
+        }
+
+        opens = d.querySelectorAll('.oh-nav__item--open');
+
+        for (n = 0; n < opens.length; n++) {
+            item = opens[n];
+
+            if (item === t || (item.contains && item.contains(t))) {
+                continue;
+            }
+
+            toggle = findToggle(item);
+
+            if (toggle) {
+                setOpen(item, toggle, false);
+            }
         }
     }
 
@@ -105,16 +152,7 @@
             return;
         }
 
-        node = item.firstChild;
-
-        while (node) {
-            if (hasClass(node, 'oh-nav__toggle')) {
-                toggle = node;
-                break;
-            }
-
-            node = node.nextSibling;
-        }
+        toggle = findToggle(item);
 
         if (!toggle) {
             return;
@@ -133,9 +171,11 @@
 
     if (d.addEventListener) {
         d.addEventListener('click', navToggle, false);
+        d.addEventListener('click', navOutside, false);
         d.addEventListener('keydown', navEscape, false);
     } else if (d.attachEvent) {
         d.attachEvent('onclick', navToggle);
+        d.attachEvent('onclick', navOutside);
         d.attachEvent('onkeydown', navEscape);
     }
 
