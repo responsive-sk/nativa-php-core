@@ -223,8 +223,11 @@ final class OhnivaTheme implements AuthPageTheme, ThemeModule
             . '<a class="oh-brand" href="/">'
             . '<img class="oh-brand__logo" src="/themes/ohniva/logo.gif" alt="' . self::e($context->siteName) . '" width="125" height="125">'
             . '</a>' . "\n"
+            . '<button type="button" class="oh-nav__menu" aria-expanded="false" aria-controls="oh-nav-list" aria-label="Menu">'
+            . '<span class="oh-nav__menu-glyph" aria-hidden="true">&#9776;</span>'
+            . '</button>' . "\n"
             . '<nav class="oh-nav" aria-label="Hlavná navigácia">'
-            . '<ul class="oh-nav__list">' . $nav . '</ul>'
+            . '<ul class="oh-nav__list" id="oh-nav-list">' . $nav . '</ul>'
             . '</nav>' . "\n"
             . '<div class="oh-actions">'
             . $this->localeLinks($context)

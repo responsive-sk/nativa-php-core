@@ -45,10 +45,10 @@
       "article": { "css": 14919, "js": 7312 }
     },
     "ohniva": {
-      "page": { "css": 62651, "js": 6136 },
-      "home": { "css": 62651, "js": 6136 },
-      "listing": { "css": 62651, "js": 6136 },
-      "article": { "css": 62651, "js": 6136 }
+      "page": { "css": 64449, "js": 6136 },
+      "home": { "css": 64449, "js": 6136 },
+      "listing": { "css": 64449, "js": 6136 },
+      "article": { "css": 64449, "js": 6136 }
     }
   },
   "decisions": {

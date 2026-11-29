@@ -296,6 +296,10 @@ button:hover, .oh-button:hover {
     height: 125px;
 }
 
+.oh-nav__menu {
+    display: none;
+}
+
 .oh-nav {
     float: right;
     width: auto;
@@ -1039,6 +1043,40 @@ button:hover, .oh-button:hover {
    the phone gets. The nav already reads as a stacked list at this width;
    the children open in place under their group instead of floating. */
 @media (max-width: 768px) {
+    /* The whole list collapses behind one button. The oh-js class is
+       set only when the document can toggle it, so a browser without
+       the script keeps the stacked list and sees no dead control. */
+    .oh-js .oh-nav__menu {
+        display: inline-block;
+        float: right;
+        min-width: 44px;
+        min-height: 44px;
+        margin: 0;
+        padding: 0 10px;
+        font: inherit;
+        font-size: 22px;
+        line-height: 42px;
+        text-align: center;
+        color: #fcedc0;
+        background: transparent;
+        border: 1px solid #2a3034;
+        cursor: pointer;
+    }
+
+    .oh-js .oh-nav__menu-glyph {
+        display: block;
+    }
+
+    /* Cascade's phone reset shows every nav block with !important, so
+       the collapsed state has to answer in the same register. */
+    .oh-js .oh-nav {
+        display: none !important;
+    }
+
+    .oh-js .oh-nav.oh-nav--open {
+        display: block !important;
+    }
+
     .oh-nav {
         float: none;
         clear: both;
