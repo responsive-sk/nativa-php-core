@@ -926,14 +926,29 @@ jobs:
       # Chrome 70 (< 99) drops @layer blocks entirely, which is why the build
       # strips them (build/strip-at-layer.ts). A reintroduced one parses,
       # matches nothing, and unstyled is indistinguishable from a design.
+      #
+      # Comments are stripped before the match: several source stylesheets say
+      # "no @layer" in their header, and the strip plugin leaves comments
+      # alone. Grepping the raw bytes failed on that sentence even when no
+      # at-rule had survived.
       - name: Assert no @layer survived the build
         run: |
           set -euo pipefail
-          if grep -l '@layer' public/dist/*/assets/*.css; then
-            echo "::error::@layer found in a built stylesheet — Chrome 70 drops the whole block."
-            exit 1
-          fi
-          echo "no @layer in any built stylesheet"
+          node -e '
+            const fs = require("fs");
+            let bad = false;
+            for (const file of process.argv.slice(1)) {
+              const css = fs.readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+              if (/@layer\b/i.test(css)) {
+                console.error("::error file=" + file + "::@layer found in a built stylesheet; Chrome 70 drops the whole block.");
+                bad = true;
+              }
+            }
+            if (bad) {
+              process.exit(1);
+            }
+            console.log("no @layer in any built stylesheet");
+          ' public/dist/*/assets/*.css
 
   # ---------------------------------------------------------------------------
   # BOOT — the kernel-only tree over real HTTP, with no vendor/
