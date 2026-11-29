@@ -31,5 +31,8 @@ import '../../../../modules/Themes/Boson/assets/scripts/boson.js'
 import './form.css'
 import '../../../shared/date-picker.css'
 import { initDatePickers } from '../../../shared/date-picker'
+import '../../../shared/gallery-lightbox.css'
+import { initGalleryLightbox } from '../../../shared/gallery-lightbox'
 
 initDatePickers()
+initGalleryLightbox()

@@ -86,8 +86,11 @@ final class GriffeBuildFreezeTest extends TestCase
      * while this growth is a fixed module the theme owes its readers. ~1.1 KB is
      * enough for rule growth and still far below what a library creeping back
      * would need.
+     *
+     * The shared gallery lightbox adds 1 348 B (27 872 -> 29 264), so the
+     * ceiling moves to 30 000 with the same kind of small headroom.
      */
-    private const int CSS_BUDGET = 29_000;
+    private const int CSS_BUDGET = 30_000;
 
     protected function setUp(): void
     {

@@ -37,11 +37,12 @@ final class NativaBuildFreezeTest extends TestCase
 
     /**
      * Budgets with headroom over the freezing build: two small behaviours (the
-     * TOC scrollspy and the shared date picker), no framework runtime, no
-     * highlighter. Measured 7 213 B after the picker; the ceiling is here to
-     * fail when a library is imported into the entry, not to pin bytes.
+     * TOC scrollspy, the shared date picker and the shared gallery lightbox),
+     * no framework runtime, no highlighter. Measured 10 136 B after the
+     * lightbox; the ceiling is here to fail when a library is imported into the
+     * entry, not to pin bytes.
      */
-    private const int JS_BUDGET = 8_500;
+    private const int JS_BUDGET = 10_500;
 
     /** The stylesheet is the module's own file plus minification headroom. */
     private const int CSS_BUDGET = 24_000;

@@ -84,8 +84,9 @@ final class GalleryBlockTest extends TestCase
             new MarkdownBlockContext('sk', 'oh'),
         );
 
-        self::assertStringContainsString('class="oh-gallery"', $html);
-        self::assertStringContainsString('class="oh-gallery__link"', $html);
+        self::assertStringContainsString('class="oh-gallery" data-gallery', $html);
+        self::assertStringContainsString('class="oh-gallery__link" data-gallery-link', $html);
+        self::assertSame(2, substr_count($html, 'data-gallery-link'));
         self::assertStringContainsString('class="oh-gallery__thumb"', $html);
         self::assertSame(2, substr_count($html, 'oh-gallery__link'));
         self::assertStringContainsString('https://res.cloudinary.com/demo/image/upload/b.jpg', $html);

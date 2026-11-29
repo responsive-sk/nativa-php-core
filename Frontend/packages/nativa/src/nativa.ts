@@ -18,10 +18,13 @@ import '../../../../modules/Themes/Nativa/assets/critical/nativa.css'
 import { initNaTocScrollspy } from './na-toc-scrollspy'
 import '../../../shared/date-picker.css'
 import { initDatePickers } from '../../../shared/date-picker'
+import '../../../shared/gallery-lightbox.css'
+import { initGalleryLightbox } from '../../../shared/gallery-lightbox'
 
 const onDomReady = (): void => {
   initNaTocScrollspy()
   initDatePickers()
+  initGalleryLightbox()
 }
 
 if (document.readyState === 'loading') {

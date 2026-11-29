@@ -40,9 +40,10 @@ final class MonoBuildFreezeTest extends TestCase
      * then CSS 41 500 when the switch landed with 259 B spare, then CSS 42 000
      * at 41 725, then JS 18 000 at 16 777. Each raise is a deliberate feature
      * landing, never slack for edits; this one is the picker every theme now
-     * bundles.
+     * bundles. The shared gallery lightbox adds 2 860 B of JS (23 930 ->
+     * 26 889), so the ceiling moves to 28 000 with the same small headroom.
      */
-    private const int JS_BUDGET = 25_000;
+    private const int JS_BUDGET = 28_000;
 
     private const int CSS_BUDGET = 42_500;
 

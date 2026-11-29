@@ -23,6 +23,8 @@ import { initMoTocScrollspy } from './mo-toc-scrollspy'
 import { initMoCodeHighlight } from './mo-code-highlight'
 import '../../../shared/date-picker.css'
 import { initDatePickers } from '../../../shared/date-picker'
+import '../../../shared/gallery-lightbox.css'
+import { initGalleryLightbox } from '../../../shared/gallery-lightbox'
 
 // Same order the inline scripts used to run in: the switcher first (its
 // buttons precede every page and it syncs their pressed state on load),
@@ -39,6 +41,7 @@ const onDomReady = (): void => {
   initMoTocScrollspy()
   initMoCodeHighlight()
   initDatePickers()
+  initGalleryLightbox()
 }
 
 if (document.readyState === 'loading') {

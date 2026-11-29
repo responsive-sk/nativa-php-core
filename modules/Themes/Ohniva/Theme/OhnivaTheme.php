@@ -34,8 +34,9 @@ use Modules\Core\Interfaces\HTTP\ShellContext;
  * jQuery, no Supersized slideshow, no Font Awesome and no remote request at
  * runtime; the eight slides are local JPEGs and the rotation is a few lines of
  * classic DOM script in `ohniva.js`. The gallery lightbox is deferred
- * TypeScript in the Vite entry: the anchors work without it, so the behaviour
- * can wait for the parsed document instead of living in the pre-body script.
+ * TypeScript in the shared Vite module every theme imports: the anchors work
+ * without it, so the behaviour can wait for the parsed document instead of
+ * living in the pre-body script.
  *
  * ## Two stylesheets, one document
  *
@@ -669,13 +670,13 @@ final class OhnivaTheme implements AuthPageTheme, ThemeModule
         $links = '';
 
         foreach (self::THUMBS as $stem) {
-            $links .= '<a class="oh-gallery__link" href="/themes/ohniva/slides/' . self::e($stem) . '.jpg">'
+            $links .= '<a class="oh-gallery__link" data-gallery-link href="/themes/ohniva/slides/' . self::e($stem) . '.jpg">'
                 . '<img class="oh-gallery__thumb" src="/themes/ohniva/thumbs/' . self::e($stem) . '.jpg"'
                 . ' alt="" width="140" height="105">'
                 . '</a>';
         }
 
-        return '<div class="oh-gallery">' . $links . '</div>';
+        return '<div class="oh-gallery" data-gallery>' . $links . '</div>';
     }
 
     private static function rail(): string

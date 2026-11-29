@@ -61,6 +61,8 @@ import { initGrReveal } from './gr-reveal'
 import { initGrCodeHighlight } from './gr-code-highlight'
 import '../../../shared/date-picker.css'
 import { initDatePickers } from '../../../shared/date-picker'
+import '../../../shared/gallery-lightbox.css'
+import { initGalleryLightbox } from '../../../shared/gallery-lightbox'
 
 // header, reveal, highlight — the order the inline scripts used to run in.
 // The highlighter mutates code blocks (and force-adds `.gr-in` on the blocks
@@ -71,6 +73,7 @@ const onDomReady = (): void => {
   initGrReveal()
   initGrCodeHighlight()
   initDatePickers()
+  initGalleryLightbox()
 }
 
 if (document.readyState === 'loading') {

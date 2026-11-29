@@ -1,14 +1,17 @@
 /**
- * gallery.ts: turn `.oh-gallery` links into a lightbox when JS is available.
+ * gallery-lightbox.ts: one lightbox for every theme's gallery block.
  *
- * The markup is server-rendered and each thumbnail is a real anchor to the full
- * image. That stays the fallback: this module only intercepts the click, so a
- * reader without the bundle still gets the photo, and a theme prefix other than
- * `oh-` never matches the selector.
+ * The gallery block renders real anchors to the full image, with
+ * `data-gallery` on the container and `data-gallery-link` on each thumbnail.
+ * That is the no-JS fallback and the whole contract: this module does not read
+ * a theme prefix, so every theme that renders the block gets the same
+ * behaviour from one copy. A theme changes colours through the `--ngl-*`
+ * variables rather than through a second implementation.
  *
- * The overlay is created once, on first open, so a page with no gallery pays
- * for neither the DOM nor the listeners. Arrow keys, Escape and Tab are handled
- * while it is open, and focus returns to the thumbnail that opened it.
+ * The TypeScript target is ES2015, so optional chaining and nullish
+ * coalescing compile away and the emitted bundle keeps the Chrome 70 baseline.
+ * The classes carry the `ngl-` prefix (Nativa gallery lightbox) because they
+ * are shared between this file and its stylesheet, not a theme's vocabulary.
  */
 
 type Lightbox = {
@@ -20,8 +23,15 @@ type Lightbox = {
     next: HTMLButtonElement
 }
 
-const OPEN_CLASS = 'is-open'
-const BODY_CLASS = 'oh-lightbox-open'
+const BODY_CLASS = 'ngl-lightbox-open'
+const locale = (document.documentElement.lang || 'sk').toLowerCase()
+const slovak = 0 === locale.indexOf('sk')
+const labels = {
+    close: slovak ? 'Zavrieť galériu' : 'Close gallery',
+    previous: slovak ? 'Predchádzajúci obrázok' : 'Previous image',
+    next: slovak ? 'Nasledujúci obrázok' : 'Next image',
+    gallery: slovak ? 'Galéria obrázkov' : 'Image gallery',
+}
 
 let lightbox: Lightbox | null = null
 let links: HTMLAnchorElement[] = []
@@ -44,20 +54,20 @@ function createLightbox(): Lightbox {
     const figure = document.createElement('figure')
     const image = document.createElement('img')
     const caption = document.createElement('figcaption')
-    const close = createButton('oh-lightbox__close', 'Zavrieť galériu', '\u00d7')
-    const previous = createButton('oh-lightbox__nav oh-lightbox__nav--prev', 'Predchádzajúci obrázok', '\u2039')
-    const next = createButton('oh-lightbox__nav oh-lightbox__nav--next', 'Nasledujúci obrázok', '\u203a')
+    const close = createButton('ngl-lightbox__close', labels.close, '\u00d7')
+    const previous = createButton('ngl-lightbox__nav ngl-lightbox__nav--prev', labels.previous, '\u2039')
+    const next = createButton('ngl-lightbox__nav ngl-lightbox__nav--next', labels.next, '\u203a')
 
-    root.className = 'oh-lightbox'
+    root.className = 'ngl-lightbox'
     root.setAttribute('role', 'dialog')
     root.setAttribute('aria-modal', 'true')
-    root.setAttribute('aria-label', 'Galéria obrázkov')
+    root.setAttribute('aria-label', labels.gallery)
     root.hidden = true
 
-    figure.className = 'oh-lightbox__figure'
-    image.className = 'oh-lightbox__image'
+    figure.className = 'ngl-lightbox__figure'
+    image.className = 'ngl-lightbox__image'
     image.alt = ''
-    caption.className = 'oh-lightbox__caption'
+    caption.className = 'ngl-lightbox__caption'
 
     figure.append(image, caption)
     root.append(close, previous, figure, next)
@@ -109,7 +119,7 @@ function step(offset: number): void {
 }
 
 function openLightbox(gallery: HTMLElement, link: HTMLAnchorElement): void {
-    const galleryLinks = Array.from(gallery.querySelectorAll<HTMLAnchorElement>('a.oh-gallery__link'))
+    const galleryLinks = Array.from(gallery.querySelectorAll<HTMLAnchorElement>('a[data-gallery-link]'))
         .filter((candidate): boolean => null !== candidate.querySelector('img'))
     const at = galleryLinks.indexOf(link)
 
@@ -125,7 +135,6 @@ function openLightbox(gallery: HTMLElement, link: HTMLAnchorElement): void {
     render()
 
     lightbox.root.hidden = false
-    lightbox.root.classList.add(OPEN_CLASS)
     document.body.classList.add(BODY_CLASS)
     lightbox.close.focus()
 }
@@ -136,7 +145,6 @@ function closeLightbox(): void {
     }
 
     lightbox.root.hidden = true
-    lightbox.root.classList.remove(OPEN_CLASS)
     document.body.classList.remove(BODY_CLASS)
 
     if (null !== lastFocused && lastFocused.isConnected) {
@@ -195,22 +203,22 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 /**
- * Attach the delegated click handler once. The bundle is deferred, so the
- * document is already parsed; delegation still covers a gallery injected later.
+ * Attach the delegated handlers once. The bundle is deferred, so the document
+ * is already parsed; delegation still covers a gallery injected later.
  */
-export function initGallery(): void {
+export function initGalleryLightbox(): void {
     document.addEventListener('click', (event: MouseEvent): void => {
         if (!(event.target instanceof Element)) {
             return
         }
 
-        const link = event.target.closest<HTMLAnchorElement>('a.oh-gallery__link')
+        const link = event.target.closest<HTMLAnchorElement>('a[data-gallery-link]')
 
         if (null === link) {
             return
         }
 
-        const gallery = link.closest<HTMLElement>('.oh-gallery')
+        const gallery = link.closest<HTMLElement>('[data-gallery]')
 
         if (null === gallery || null === link.querySelector('img') || '' === link.href) {
             return
