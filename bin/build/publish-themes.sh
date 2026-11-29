@@ -16,7 +16,9 @@
 #   5. commit only when the tree differs, naming the source commit, and push.
 #
 # Its `.github/`, `.gitignore`, `.npmrc` and any path this tree does not own
-# stay untouched, so the published repository keeps its own workflow.
+# stay untouched, so the published repository keeps its own workflow. A path
+# this tree used to own and no longer stages is listed in RETIRED and deleted,
+# because the replace loop only touches names the stage still carries.
 #
 # Usage:
 #   bin/build/publish-themes.sh --dry-run   # stage + render, print, no network
@@ -130,6 +132,14 @@ for entry in "$STAGE"/* "$STAGE"/.[!.]*; do
     esac
     rm -rf "$WORK/repo/$name"
     cp -a "$entry" "$WORK/repo/$name"
+done
+
+# `src/` was the gallery's theme mirror until it moved to `packages/<theme>/src`
+# so a copied `../../../shared/...` import resolves here and at the repository
+# root alike. Leaving the old tree behind would keep its broken imports in the
+# typecheck.
+for name in src; do
+    rm -rf "$WORK/repo/$name"
 done
 
 if [ -d "$ROOT/modules/Themes" ]; then

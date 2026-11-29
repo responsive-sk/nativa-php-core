@@ -35,11 +35,11 @@ next render, which is exactly the drift `render --check` refuses to ship.
   components, so a static render is empty. Do not “fix” that by hand-writing pages here —
   either render it once the composition works, or leave it out.
 
-## `src/` and `build/` are gallery copies, not sources
+## `packages/`, `shared/` and `build/` are gallery copies, not sources
 
-`scripts/sync-themes.mjs` **deletes and recopies** `src/<theme>/` and
-`build/`. An edit there does not survive the next `pnpm run sync`. This is about the
-gallery only — it never touches `modules/`.
+`scripts/sync-themes.mjs` **deletes and recopies** `packages/<theme>/src/`,
+`shared/` and `build/`. An edit there does not survive the next `pnpm run sync`.
+This is about the gallery only, it never touches `modules/`.
 
 - To change a gallery theme, change it in `nativa-php-core`'s
   `Frontend/packages/<theme>/src` and run `pnpm run sync`. `NATIVA_APP` points at another
@@ -47,7 +47,7 @@ gallery only — it never touches `modules/`.
 - To add code for this repository, put it in `entries/` or `scripts/` (or a theme module).
 
 `sync --check` compares a SHA-256 of every file's contents, so an edit two
-directories deep is still caught. Committing a hand-edit to `src/` will fail
+directories deep is still caught. Committing a hand-edit to `packages/` will fail
 `pnpm run verify` on the next run.
 
 ### What `sync:check` does and does not guard
@@ -57,7 +57,7 @@ nothing more. The copies in this repository have different owners:
 
 | copy | source | replaced by |
 |---|---|---|
-| `src/<theme>/`, `build/` | `nativa-php-core`'s `Frontend/packages/…` | `pnpm run sync` |
+| `packages/<theme>/src/`, `shared/`, `build/` | `nativa-php-core`'s `Frontend/packages/…` and `Frontend/shared/` | `pnpm run sync` |
 | `modules/Themes/<Name>/` | `nativa-php-core`'s `modules/Themes/…` | `bin/build/publish-themes.sh` |
 
 So a green `pnpm run sync:check` says the gallery still paints the kernel's

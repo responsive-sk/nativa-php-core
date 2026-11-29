@@ -30,9 +30,12 @@ const check = process.argv.includes('--check');
 const appRoot = process.env.NATIVA_APP ?? resolve(repoRoot, '..', '..');
 
 /**
- * Every copy is a directory or a single file, addressed from the app root.
- * `themes/<name>` mirrors `Frontend/packages/<name>/src`, so the demo pages
- * import the same relative paths the upstream build does.
+ * Every copy is a directory or a single file, addressed from the app root, and
+ * it lands at the same relative depth under the gallery: `Frontend/packages/
+ * <theme>/src` becomes `packages/<theme>/src`, and `Frontend/shared` becomes
+ * `shared`. Dropping one segment rather than two is what keeps a copied
+ * `import '../../../shared/date-picker'` resolvable here AND in the published
+ * repository, where the gallery is the repository root.
  */
 const COPIES = [
   // Only what this repo actually uses. `vite-theme-factory.ts` is the app's
@@ -44,10 +47,10 @@ const COPIES = [
   'Frontend/packages/erik/src',
   'Frontend/packages/magazine/src',
   'Frontend/packages/moonshine/src',
-  // The date picker every form theme imports as `../../../shared/date-picker`.
-  // The kernel reaches it three directories up from
-  // `Frontend/packages/<theme>/src/`; three up from `src/<theme>/` here is
-  // `themes/`, so the copy lands beside the gallery. Copied rather than
+  // The date picker and the gallery lightbox, which every form theme imports
+  // as `../../../shared/<name>`. The kernel reaches them three directories up
+  // from `Frontend/packages/<theme>/src/`; three up from
+  // `packages/<theme>/src/` here is the gallery root. Copied rather than
   // rewritten: the import above is the bytes the kernel ships.
   'Frontend/shared',
   // `public/images/erik-hero-underlay.webp` is not copied: the kernel does not
@@ -79,28 +82,21 @@ if (!existsSync(join(appRoot, 'Frontend', 'packages', 'starter', 'src'))) {
   );
 }
 
-/** Destination for one app-relative path, mirroring the app layout under `src/`. */
+/** Destination for one app-relative path: the app layout minus `Frontend/`. */
 const destination = (relativePath) => {
   if (relativePath.startsWith('Frontend/packages/build/')) {
     return join(repoRoot, 'build', relativePath.slice('Frontend/packages/build/'.length));
   }
-  if (relativePath === 'Frontend/shared') {
-    return join(repoRoot, '..', 'shared');
-  }
-  if (relativePath.startsWith('Frontend/packages/')) {
-    return join(
-      repoRoot,
-      'src',
-      relativePath.slice('Frontend/packages/'.length).replace('/src', ''),
-    );
+  if (relativePath.startsWith('Frontend/')) {
+    return join(repoRoot, relativePath.slice('Frontend/'.length));
   }
   return join(repoRoot, 'public', relativePath.slice('public/'.length));
 };
 
 /**
  * Content hash of a file or directory tree. `--check` has to notice an edit
- * inside `src/erik/erik/tokens.css`, so the fingerprint walks every file and
- * hashes the bytes plus each path — not just the top-level listing.
+ * inside `packages/erik/src/erik/tokens.css`, so the fingerprint walks every
+ * file and hashes the bytes plus each path, not just the top-level listing.
  */
 const fingerprint = (path) => {
   const hash = createHash('sha256');

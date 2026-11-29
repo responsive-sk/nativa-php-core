@@ -23,8 +23,8 @@ Two things live here.
 
 2. **A static gallery of the four themes in
    [Nativa Minimal](https://github.com/evan70/nativa-minimal)** — a zero-dependency PHP 8.5
-   starter kit — published on GitHub Pages. The gallery is a *consumer*: its `src/` is copied
-   from the app, not edited here.
+   starter kit — published on GitHub Pages. The gallery is a *consumer*: its
+   `packages/` and `shared/` are copied from the app, not edited here.
 
 No screenshots. Every page below is the theme's **real stylesheet and real
 scripts** over **hand-written markup** that uses the same BEM class names the
@@ -52,14 +52,15 @@ entry, so it has no page here.
 `nativa-php-core` is the source. Its `modules/Themes/<Name>/` is the theme module (PHP,
 vendored `assets/`, tests), and its `Frontend/packages/<theme>/src/` is the build source
 this gallery copies. A theme change is made there, once; nothing is typed into the
-gallery's `src/`, which `scripts/sync-themes.mjs` deletes and recopies.
+gallery's `packages/`, which `scripts/sync-themes.mjs` deletes and recopies.
 
 `evan70/nativa-themes`, where the gallery is published, is generated output: the
 `bin/build/publish-themes.sh` script in `nativa-php-core` replaces this gallery and its
 `modules/Themes/` on every master change to a theme. A hand edit here survives only until
 the next publish, and its history names the source commit.
 
-`pnpm run sync:check` compares `src/` with the kernel's frontend packages and can run on
+`pnpm run sync:check` compares `packages/` and `shared/` with the kernel's frontend
+packages and can run on
 CI, because both live in the same project now. The demo pages for `boson`, `jednotka` and
 `mono` are re-rendered by the publisher, so a stale static page cannot outlive a theme
 change either.
@@ -127,15 +128,17 @@ moonshine/article/         the article editor
 moonshine/users/           the users list
 boson/…/index.html       GENERATED — 7 surfaces + 7 under sk/, same for jednotka, mono
 entries/                 hand-written code: gallery CSS, the admin entry
-src/<theme>/             SYNCED from the app — do not edit
-build/                   SYNCED from the app — the @layer stripping plugin
+packages/<theme>/src/    SYNCED from the app (do not edit)
+shared/                  SYNCED from the app, reached as `../../../shared`
+build/                   SYNCED from the app (the @layer stripping plugin)
 public/                  assets: fonts, images, article covers, page scripts
 scripts/                 sync, page check, interaction check, CDP client
 ```
 
-### `src/` is not yours
+### `packages/` is not yours
 
-`scripts/sync-themes.mjs` **deletes and recopies** `src/<theme>/` on every
+`scripts/sync-themes.mjs` **deletes and recopies** `packages/<theme>/src/` and
+`shared/` on every
 run. Anything you hand-write there is erased by the next sync, so demo-only
 entries live in `entries/` instead. This applies to the gallery only:
 `modules/Themes/` is authored in the kernel and is replaced by the publish,
@@ -160,7 +163,7 @@ pnpm run verify        # everything below, in order
 
 | Command | What it proves |
 |---------|----------------|
-| `pnpm run sync:check` | the gallery's `src/` still matches the kernel's frontend packages (theme modules are **not** checked here) |
+| `pnpm run sync:check` | the gallery's `packages/` and `shared/` still match the kernel's frontend packages (theme modules are **not** checked here) |
 | `pnpm run typecheck` | `tsc --noEmit` over the entries, the build plugins and the synced sources |
 | `pnpm run build` | Vite builds the multi-page site |
 | `pnpm run check:dist` | `dist/` contains exactly the pages in `scripts/pages.mjs`, and every internal `href`/`src`/`action` on those pages resolves to a file the build produced |
@@ -261,7 +264,7 @@ showcase that dropped them would be a lie:
 - `target: 'es2015'` — the Chrome 70 / Android 9+ baseline.
 - `stripAtLayerPlugin` — Chrome 70 drops `@layer` blocks entirely.
 - WCAG AA contrast contracts live in the theme CSS itself; the tokens that
-  satisfy them are the ones shipped in `src/`.
+  satisfy them are the ones shipped in `packages/`.
 
 ## Licence
 

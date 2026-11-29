@@ -9,7 +9,8 @@
  *     from `https://<user>.github.io/<repo>/`, so absolute asset URLs would
  *     404. A relative base makes the build work under any repository name.
  *   - Multi-page input instead of one bundle per theme. Each demo page links
- *     its own theme's real entry (`src/starter/main.ts`, `src/erik/erik.ts`,
+ *     its own theme's real entry (`packages/starter/src/main.ts`,
+ *     `packages/erik/src/erik.ts`,
  *     …), so Vite emits one shared chunk per theme and the pages stay small.
  *   - `target: 'es2015'` and `stripAtLayerPlugin` — the same Chrome 70
  *     baseline the app ships. A showcase of the themes that dropped it would

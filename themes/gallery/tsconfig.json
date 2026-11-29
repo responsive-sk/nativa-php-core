@@ -13,5 +13,11 @@
     "forceConsistentCasingInFileNames": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["vite.config.ts", "entries/**/*.ts", "scripts/**/*.ts", "src/**/*.ts"]
+  "include": [
+    "vite.config.ts",
+    "entries/**/*.ts",
+    "scripts/**/*.ts",
+    "packages/*/src/**/*.ts",
+    "shared/**/*.ts"
+  ]
 }

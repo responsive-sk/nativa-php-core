@@ -15,8 +15,8 @@
  * `stripCommercialFontsPlugin` — see its header for why overriding them with a
  * substitute was not reliable enough.
  */
-import '../src/moonshine/mark/index.css';
-import '../src/moonshine/mark-switch.css';
+import '../packages/moonshine/src/mark/index.css';
+import '../packages/moonshine/src/mark-switch.css';
 import './mark-extra.css';
 
 /** Flip `data-theme` on <html> and remember the choice. */
