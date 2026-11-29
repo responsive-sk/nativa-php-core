@@ -185,14 +185,23 @@ it installs the catalogue in a clean clone, builds the artifact, and requires
 the artifact to carry the same installed module count and no second `modules/`
 catalogue. Use it before deploying a module-backed site.
 
-`dist/` carries no `vendor/`, no `Frontend/` sources, no dev configs, no
-`fixtures/` (the theme-gallery inputs a build-time script reads) and **one**
-`Modules` tree — the installed copies, not a second copy of the catalogue
-(`--with-catalogue` ships that too, for a target that must install modules
-itself). It keeps `bin/cms`: that is the production tool for `migrate` and
-`module:remove`, and it is plain PHP by design. The script migrates the artifact
-in place and then boots it over HTTP, so a broken build fails where it is built
-rather than on the server.
+`dist/` is an allow-list, not the tree minus what must not ship. It carries
+`public/`, `src/`, `storage/` and `config/`, plus `.env.example` (the operator's
+configuration), `.build-info` (the provenance stamp) and `LICENSE`. So it
+carries no `vendor/`, no `Frontend/` sources, no dev configs, no `fixtures/`
+(the theme-gallery inputs a build-time script reads), no `tests/`, no `docs/` or
+`openspec/`, no root markdown, no `adapters/` (the lekalo PHP adapter phpstan
+scans), no `deploy/` samples, and **one** `Modules` tree: the installed copies,
+not a second copy of the catalogue (`--with-catalogue` ships that too, for a
+target that must install modules itself). A path added to the tree later is
+build input until the allow-list names it.
+
+`bin/cms` is the build's tool, not the artifact's. `bin/build/build-dist.sh`
+uses it inside the artifact for `migrate`, the seed import and
+`settings:profile`, then removes it before the smoke test and the provenance
+stamp; `--with-catalogue` keeps it, because that flag promises `module:add` on
+the target. The script migrates the artifact in place and then boots it over
+HTTP, so a broken build fails where it is built rather than on the server.
 
 The artifact's identity comes from `config/deploy.php` — the settings a build
 STARTS as (`theme`, `site_name`, …), applied by `bin/cms settings:profile` right
@@ -222,21 +231,28 @@ cat releases/2026-11-19/.build-info                             # VERSION, COMMI
 ( cd releases && find 2026-11-19 -type f -print0 | sort -z | xargs -0 sha256sum > 2026-11-19.sha256 )
 ( cd releases && sha256sum -c 2026-11-19.sha256 --quiet )
 
-# 2. Snapshot first, on the server, before anything moves.
-php bin/cms db:export storage/backups/2026-11-19
+# 2. Snapshot first, before anything moves. The artifact ships no console, so
+#    copy one in for the maintenance window: it resolves the target's own src/
+#    and storage/ from its location.
+install -D -m 755 /path/to/nativa-php-core/bin/cms /var/www/responsive.sk/bin/cms
+php /var/www/responsive.sk/bin/cms db:export storage/backups/2026-11-19
 tar czf storage/backups/2026-11-19-files.tgz \
     storage/pages storage/blog storage/blog-images storage/uploads
 
 # 3. Optionally take the site out of service (/mark → Settings → maintenance_mode).
 
-# 4. Code only — rsync with an exclude, never `cp -R`.
+# 4. Code only, rsync with an exclude, never `cp -R`. `--delete` also takes the
+#    maintenance console and any older `bin/` with it.
 rsync -a --delete --exclude 'storage/' --exclude '.build-info' \
     releases/2026-11-19/ /var/www/responsive.sk/
 install -m 644 releases/2026-11-19/.build-info /var/www/responsive.sk/.build-info
-
-# 5. Schema on the target (idempotent; the first request would run it anyway).
-php bin/cms migrate
 ```
+
+The target's schema is not migrated by this copy: the first request runs the
+same idempotent migration the build ran against the artifact's skeleton, so
+there is no console step after the rsync. When an operator wants the schema
+forced before traffic, the maintenance window copies the console in as in step
+2, runs `php bin/cms migrate`, and removes it again.
 
 Then hand `storage/` to the PHP user the web server runs as — `chgrp -R www-data
 storage` (or `nginx`, `_www`). An rsync user that owns `storage/` and a SAPI user
@@ -255,10 +271,12 @@ operator set in `/mark` → Settings. It belongs to `bin/build/build-dist.sh`
 (which runs it inside the artifact, before the site exists), and nowhere else.
 
 Rollback is the previous release directory plus the snapshot: rsync the older
-`releases/<date>/` back the same way (code only), then
-`php bin/cms db:import storage/backups/<date> --force` if the schema moved. That
-is why the release directory is kept and why it is gitignored rather than
-rebuilt on demand (`/releases/`, next to `/dist/`).## The generated trees
+`releases/<date>/` back the same way (code only), then copy the console in as
+in step 2 and run `php bin/cms db:import storage/backups/<date> --force` if the
+schema moved. That is why the release directory is kept and why it is
+gitignored rather than rebuilt on demand (`/releases/`, next to `/dist/`).
+
+## The generated trees
 
 `responsive-sk/nativa-core` is **generated** from a commit of this tree: the
 kernel, the module catalogue and the Frontend sources, without the boot log,

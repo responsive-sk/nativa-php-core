@@ -7,10 +7,11 @@
 # not a git checkout you have to prune on the server), with three differences
 # that are the kernel's, not a style choice:
 #
-#   1. `bin/cms` STAYS. Upstream deletes its console from the dist because the
-#      console extends symfony/console, a dev dependency. Here it is the
-#      production tool — `module:add/remove`, `migrate` — and it is plain PHP by
-#      design, so a dist that drops it cannot manage its own modules.
+#   1. `bin/cms` is the BUILD's tool, not the artifact's. Upstream deletes its
+#      console from the dist because the console extends symfony/console, a dev
+#      dependency; here it is plain PHP, runs `migrate`, the seed import and
+#      `settings:profile` inside the dist, and then leaves it. `--with-catalogue`
+#      keeps it, because that flag promises `module:add` on the target.
 #   2. The frontend is NOT rebuilt here. The pnpm workspace is committed and
 #      `make assets` is the one build path, so this script delegates to it
 #      rather than keeping a second copy of the pnpm invocation. `--skip-assets`
@@ -74,6 +75,21 @@ BUILD_TIME="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 VERSION="$(git -C "$ROOT" describe --tags --always --dirty 2>/dev/null || echo 'dev')"
 COMMIT="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo 'unknown')"
 
+# A generated tree (a client export) is not a git checkout, and the artifact no
+# longer carries its export marker, so `.build-info` is the only provenance
+# stamp a deployment gets. Read the marker in the source tree when git cannot
+# answer, instead of stamping every client release as `unknown`.
+if [ "$COMMIT" = "unknown" ]; then
+    export_marker="$(find "$ROOT" -maxdepth 1 -type f -name '.*-export.json' -print -quit)"
+    if [ -n "$export_marker" ]; then
+        COMMIT="$(php -r '
+            $marker = json_decode((string) file_get_contents($argv[1]), true);
+            echo substr((string) ($marker["commit"] ?? ""), 0, 7);
+        ' "$export_marker")"
+        [ -n "$COMMIT" ] || COMMIT="unknown"
+    fi
+fi
+
 SKIP_ASSETS=false
 PROFILE_APPLIED=false
 SKIP_MIGRATE=false
@@ -82,97 +98,31 @@ WITH_ENV=false
 WITH_CATALOGUE=false
 APPLY_PROFILE=true
 
-# Paths tar must not carry. Deliberately a deny-list with a reason per line,
-# because each of these would be a bug in the artifact rather than clutter:
+# The artifact is an ALLOW-LIST, not the tree minus a deny-list. What a request
+# reads is `public/`, `src/`, `config/` and `storage/`; the two files beside
+# them are how a deployment is configured (`.env.example`) and identified
+# (`.build-info`, written below), and `LICENSE` travels because MIT requires
+# the notice in every copy.
 #
-#   ./dist             the output directory itself
-#   ./releases         release artifacts (`--to releases/<UTC-date>`): the
-#                       directory a deployment is uploaded from and rolled back
-#                       to, never an input of the next build. Without this line
-#                       a 2026-11-20 build copies the whole 2026-11-19 release
-#                       into itself.
-#   ./.git ./.github   history and CI are not deployable
-#   ./tests             the harness is not the application
-#   ./fixtures          the theme-gallery inputs, read by
-#                       `bin/build/render-theme-pages.php` — which is itself
-#                       excluded below, so nothing in the artifact reads them;
-#                       `public/demo/`, when present, keeps the images a
-#                       deployment serves
-#   ./themes            the theme GALLERY: a static site that renders the
-#                       theme class names, not code the artifact runs
-#   ./Frontend          theme SOURCES: the artifact ships built bundles only
-#   ./vendor            the kernel runtime has zero Composer packages — this is
-#                       the claim the smoke test below is about to check
-#   ./bin/build         the tools that BUILT this artifact, including itself
-#   dev tool configs    phpstan/phpunit/rector/cs-fixer/mago/toolchain/Makefile/composer.*
-#                       say how to develop and CHECK here, and shipping them
-#                       invites someone on the server to run `composer install`
-#                       against a tree that does not need it. `mago.toml` is in
-#                       that list for the same reason: nothing outside the dev
-#                       tooling reads it, and the artifact ships how the tree
-#                       RUNS, not how it is measured.
-#   .env and friends    local secrets. NOTE: `.env.*` also matches the
-#                       `.env.example` this artifact DOES need — it arrives via
-#                       the explicit copy below, not through this tar pass.
-#   ./storage/config/database.json
-#                       the operator's saved engine choice, including a DSN
-#                       password when one is set. A fresh install has no file
-#                       to carry and an update must not replace the target's
-#                       choice, so the artifact never ships this one.
-#   ./storage/data|logs|cache|sessions|uploads
-#                       runtime state (SQLite files, sessions, article views).
-#                       The skeleton is recreated below; the databases are
-#                       rebuilt by migrate inside the dist.
-#   ./.lekalo ./.freebuff  local tool caches
-#   ./.agents ./.ai-factory ./.ai-factory.json ./openspec
-#                       agent tooling and the plan/spec tree: plans,
-#                       references, requirements and the factory config are how
-#                       this tree is BUILT, not how it runs. The factory runtime
-#                       and the skills are gitignored, `openspec/specs/` is
-#                       tracked, and both are excluded here on the `mago.toml`
-#                       argument — nothing in the artifact reads them
-#   ./lekalo* ./.gitignore  the Lekalo IR model and the repo's ignore rules are
-#                       how this tree is DEVELOPED, not how it runs
-EXCLUDES=(
-    "./dist"
-    "./releases"
-    "./.git"
-    "./.github"
-    "./tests"
-    "./fixtures"
-    "./themes"
-    "./Frontend"
-    "./vendor"
-    "./bin/build"
-    "./.env"
-    "./.env.*"
-    "./.lekalo"
-    "./.freebuff"
-    "./.agents"
-    "./.ai-factory"
-    "./.ai-factory.json"
-    "./openspec"
-    "./lekalo"
-    "./lekalo.lock"
-    "./.gitignore"
-    "./.php-cs-fixer.cache"
-    "./.php-cs-fixer.dist.php"
-    "./mago.toml"
-    "./toolchain.json"
-    "./.phpunit.result.cache"
-    "./.rector.cache"
-    "./Makefile"
-    "./composer.json"
-    "./composer.lock"
-    "./phpstan.neon"
-    "./phpunit.xml"
-    "./rector.php"
-    "./storage/config/database.json"
-    "./storage/data"
-    "./storage/logs"
-    "./storage/cache"
-    "./storage/sessions"
-    "./storage/uploads"
+# Everything else in the tree is build input: `adapters/` (the lekalo PHP
+# adapter phpstan scans), `deploy/` (server-config samples), `bin/` (the console
+# and hooks), `tests/`, `fixtures/`, `themes/`, `Frontend/` sources, `vendor/`,
+# `modules/` (the catalogue, unless --with-catalogue), `docs/`, `openspec/`, the
+# dev configs and every root markdown. None of it is read by a request, and a
+# deny-list had to name each one to keep it out; a path added to the tree later
+# shipped by default. The allow-list makes "not runtime" the default answer for
+# a new path.
+#
+# `bin/cms` is still needed BY THE BUILD: it runs `migrate`, the seed import,
+# `settings:profile` and (--with-catalogue) `module:list` inside the artifact.
+# It is staged below and removed before the artifact is stamped and smoked,
+# except when --with-catalogue promises `module:add` on the target.
+COPY_PATHS=(
+    "public"
+    "src"
+    "config"
+    "LICENSE"
+    ".env.example"
 )
 
 # The runtime skeleton a fresh deployment needs (the same five directories
@@ -225,10 +175,11 @@ while [ $# -gt 0 ]; do
 done
 
 # `--to` arrives relative to the caller and everything below compares it to
-# $ROOT, so resolve it once here. Same reason the tar exclude needs it: the
-# target can live INSIDE the tree (`--to releases/<date>` does), and tar then
-# reads the directory it is writing to — measured 2026-11-19, that copy ended
-# with "file changed as we read it" and a half-assembled artifact.
+# $ROOT, so resolve it once here. The target can live INSIDE the tree
+# (`--to releases/<date>` does), which is why the assembly copies named paths
+# instead of walking the tree: a build that reads the directory it writes to
+# is how a 2026-11-19 tar copy ended with "file changed as we read it" and a
+# half-assembled artifact.
 case "$DIST_DIR" in
     /*) ;;
     *) DIST_DIR="$ROOT/$DIST_DIR" ;;
@@ -267,22 +218,36 @@ rm -rf "$DIST_DIR"
 mkdir -p "$DIST_DIR"
 
 # --- Assemble ----------------------------------------------------------------
-# tar rather than rsync: it is already required by nothing else here, and its
-# --exclude semantics are the ones the list above is written against. Paths are
-# relative to the repo root so the exclude patterns read like the tree.
-step "Copying the tree (without: history, tests, Frontend sources, vendor, dev configs)"
-tar_args=( -C "$ROOT" )
-for path in "${EXCLUDES[@]}"; do
-    tar_args+=( --exclude="$path" )
+# A copy of the named paths, not tar over the whole tree: a path the tree grows
+# later is build input until someone adds it here. `cp -R` also keeps this
+# script's dependency set (bash + coreutils), and every file lands as a real
+# copy, which is what the deploy line below promises.
+step "Copying the runtime tree: ${COPY_PATHS[*]}"
+for path in "${COPY_PATHS[@]}"; do
+    [ -e "$ROOT/$path" ] || fail "the runtime path is missing from the source tree: $path" 1
+    cp -R "$ROOT/$path" "$DIST_DIR/$path"
 done
-[ "$WITH_CATALOGUE" = false ] && tar_args+=( --exclude="./modules" )
-# The target, for any `--to` that points inside the tree. `./dist` and
-# `./releases` are in the list above; this covers the rest (`--to build/x`).
-case "$DIST_DIR" in
-    "$ROOT"/*) tar_args+=( --exclude="./${DIST_DIR#"$ROOT"/}" ) ;;
-esac
 
-( cd "$ROOT" && tar "${tar_args[@]}" -cf - . ) | ( cd "$DIST_DIR" && tar -xf - )
+if [ "$WITH_CATALOGUE" = true ]; then
+    step "Copying the module catalogue (--with-catalogue)"
+    cp -R "$ROOT/modules" "$DIST_DIR/modules"
+fi
+
+step "Staging bin/cms for the build (it leaves the artifact before it is finished)"
+mkdir -p "$DIST_DIR/bin"
+cp "$ROOT/bin/cms" "$DIST_DIR/bin/cms"
+chmod 755 "$DIST_DIR/bin/cms"
+
+# Reported, not inferred from a missing directory: the source size of what the
+# allow-list keeps out, and the entries that actually arrived. `bin/` is not in
+# this sum because it is staged and removed rather than simply dropped.
+build_input=0
+for path in adapters deploy tests fixtures themes Frontend vendor modules docs openspec; do
+    [ -d "$ROOT/$path" ] || continue
+    build_input=$((build_input + $(du -sk "$ROOT/$path" | cut -f1)))
+done
+echo "    staged:    $(ls -A "$DIST_DIR" | sort | tr '\n' ' ') (bin/ is the build console)"
+echo "    left out:  ${build_input} KiB of build input (adapters, deploy, tests, fixtures, themes, Frontend, vendor, modules, docs, openspec)"
 
 # --- The two Modules trees ---------------------------------------------------
 # Reported, not assumed: how much of the catalogue is a second copy of what is
@@ -332,10 +297,11 @@ for dir in "${CONTENT_DIRS[@]}"; do
 done
 
 # --- Environment -------------------------------------------------------------
-step "Writing the environment template"
-cp "$ROOT/.env.example" "$DIST_DIR/.env.example"
+# `.env.example` arrived with the allow-list; this step only turns it into a
+# `.env` on request, so the path has one owner.
+step "Finishing the environment template"
 if [ "$WITH_ENV" = true ]; then
-    cp "$ROOT/.env.example" "$DIST_DIR/.env"
+    cp "$DIST_DIR/.env.example" "$DIST_DIR/.env"
     echo "    .env written from .env.example — set APP_KEY and the database paths there"
 fi
 
@@ -395,6 +361,18 @@ elif [ -f "$DIST_DIR/config/deploy.php" ]; then
     PROFILE_APPLIED=true
 else
     step "No config/deploy.php — the artifact keeps the kernel defaults"
+fi
+
+# --- The build console leaves the artifact ----------------------------------
+# `bin/cms` ran the steps above. The artifact is runtime-only, so it goes, and
+# an update on the target relies on the bootstrapper's idempotent first-request
+# migration instead of a console the artifact no longer carries. The one
+# exception is --with-catalogue, whose whole promise is `module:add` here.
+if [ "$WITH_CATALOGUE" = true ]; then
+    step "Keeping bin/cms: --with-catalogue promises module:add on the target"
+else
+    step "Removing the build console: the artifact is runtime-only"
+    rm -rf "$DIST_DIR/bin"
 fi
 
 # --- Build metadata ----------------------------------------------------------
@@ -604,11 +582,12 @@ done
 step "Setting permissions"
 find "$DIST_DIR" -type d -exec chmod 755 {} \;
 find "$DIST_DIR" -type f -exec chmod 644 {} \;
-# bin/ is the executable half of the artifact and the blanket 644 above just
-# stripped it: bin/cms manages modules on the server, bin/git-hooks/* are
-# hooks a checkout installs. Restoring one file (the old shape) left the hooks
-# non-executable — every file under bin/ is a program by definition.
-find "$DIST_DIR/bin" -type f -exec chmod 755 {} \;
+# bin/ exists only for --with-catalogue, and the blanket 644 above just stripped
+# it: bin/cms is a program, and without the executable bit `php bin/cms` still
+# works but `./bin/cms` does not.
+if [ -d "$DIST_DIR/bin" ]; then
+    find "$DIST_DIR/bin" -type f -exec chmod 755 {} \;
+fi
 
 # storage/ must be WRITABLE BY THE WEB SERVER, and the blanket 755 above is
 # what made the deployed artifact 500: a deploy runs as one user (rsync as
@@ -648,10 +627,13 @@ else
     echo "  identity:   kernel defaults (theme=kernel, site_name=Nativa PHP Core)"
 fi
 if [ "$WITH_CATALOGUE" = true ]; then
-    echo "  modules/:   catalogue INCLUDED (--with-catalogue) — slices exist twice, see above"
+    echo "  modules/:   catalogue INCLUDED (--with-catalogue), slices exist twice, see above"
+    echo "  console:    bin/cms KEPT (--with-catalogue: module:add works here)"
 else
-    echo "  modules/:   not shipped — the artifact runs what is installed; no second copy"
+    echo "  modules/:   not shipped, the artifact runs what is installed; no second copy"
+    echo "  console:    absent, bin/cms was the build's tool (no php bin/cms on the target)"
 fi
+echo "  top level:  $(ls -A "$DIST_DIR" | sort | tr '\n' ' ')"
 echo ""
 echo "  Deploy with:"
 echo "    rsync -az --delete $DIST_DIR/ user@host:/var/www/nativa-php-core/"
