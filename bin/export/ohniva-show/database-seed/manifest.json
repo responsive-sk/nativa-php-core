@@ -7,7 +7,7 @@
             "name": "config",
             "driver": "sqlite",
             "file": "config.ndjson",
-            "sha256": "4686ee02b78ed64760ac170fbd0b8d83ec9e5e4b0a508209cdc027b2b7cb97e2",
+            "sha256": "8cf0d42784c9d2049e2373c6f2e49d0615baabc9bb07abab0d353349bad8e445",
             "tables": [
                 {
                     "name": "menu_items",
@@ -42,7 +42,7 @@
                         "label_key": "VARCHAR(100)"
                     },
                     "dependencies": [],
-                    "rows": 11
+                    "rows": 36
                 }
             ]
         },
