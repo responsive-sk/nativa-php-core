@@ -526,10 +526,10 @@ jobs:
       # The gallery lightbox is behaviour no PHP test can see: the block and
       # the bundle each pass their own check while the exported page still
       # links to a photo instead of opening one. The steps below build the
-      # actual client export, seed it through the shipped profile, and drive
-      # `/galeria` in headless Chrome. They grow this job rather than add a
-      # seventeenth: the job already owns the export gates, and the job count
-      # is a ratchet.
+      # actual client export, seed it through the shipped profile, run the
+      # export's own PHPUnit suite and drive `/galeria` in headless Chrome.
+      # They grow this job rather than add a seventeenth: the job already owns
+      # the export gates, and the job count is a ratchet.
       - name: Setup pnpm
         uses: pnpm/action-setup@v6.0.10
         with:
@@ -567,6 +567,24 @@ jobs:
           php bin/cms migrate
           php bin/cms db:import config/seed --force
           php bin/cms settings:profile
+        working-directory: ${{ runner.temp }}/ohniva-show-export
+
+      # The export's suite is a gate, not a copy of the source run: the
+      # profile prunes tests whose subject is this tree's docs, and the
+      # exclusion list is part of what gets shipped. `make test` is the
+      # exported target, so the step also proves that recipe on the tree a
+      # deployment would clone.
+      #
+      # The export carries no vendor/ of its own (the runtime has no packages),
+      # so this tree's dev tooling is copied in. A symlink would not work:
+      # PHP resolves __FILE__ through it and the autoloader would point back at
+      # this checkout, the same reason `export-core.sh --check` copies.
+      - name: Run the exported ohniva-show suite
+        run: |
+          set -euo pipefail
+          mkdir -p vendor
+          cp -a "$GITHUB_WORKSPACE/vendor/." vendor/
+          make test
         working-directory: ${{ runner.temp }}/ohniva-show-export
 
       - name: Check the gallery lightbox in the export

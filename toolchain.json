@@ -77,7 +77,13 @@
       "target": "test",
       "tier": "kernel",
       "can_fail": true,
-      "answers": "does the tree behave (PHPUnit: tests/ plus modules/*/tests/)"
+      "answers": "does the tree behave (PHPUnit: tests/ plus modules/*/tests/)",
+      "ci": [
+        {
+          "job": "tests",
+          "note": "the same target in the exported ohniva-show tree, after the profile seeded it: the exclusion list and the pruning are part of what ships"
+        }
+      ]
     },
     {
       "target": "test-postgres",
