@@ -1,5 +1,5 @@
 {
-  "measured": "2026-11-29",
+  "measured": "2026-11-30",
   "why": "One ceiling per theme and surface, in bytes of inlined CSS and tagged JS. A page at or under its ceiling is the theme as it ships; a page above it is a rule that arrived from another surface. A lower number records an improvement, a higher one is a decision that shows in the diff. Byte counts are read from the built bundle under public/dist, so a tree without a build is not measured here.",
   "ceilings": {
     "kernel": {
@@ -9,46 +9,46 @@
       "article": { "css": 2483, "js": 0 }
     },
     "boson": {
-      "page": { "css": 27869, "js": 20215 },
-      "home": { "css": 40645, "js": 20215 },
-      "listing": { "css": 30289, "js": 20215 },
-      "article": { "css": 35897, "js": 20215 }
+      "page": { "css": 27927, "js": 20645 },
+      "home": { "css": 40703, "js": 20645 },
+      "listing": { "css": 30347, "js": 20645 },
+      "article": { "css": 35955, "js": 20645 }
     },
     "jednotka": {
-      "page": { "css": 41745, "js": 19503 },
-      "home": { "css": 41745, "js": 19503 },
-      "listing": { "css": 41745, "js": 19503 },
-      "article": { "css": 48690, "js": 31739 }
+      "page": { "css": 41803, "js": 19941 },
+      "home": { "css": 41803, "js": 19941 },
+      "listing": { "css": 41803, "js": 19941 },
+      "article": { "css": 48748, "js": 32177 }
     },
     "mono": {
-      "page": { "css": 42176, "js": 26889 },
-      "home": { "css": 42176, "js": 26889 },
-      "listing": { "css": 42176, "js": 26889 },
-      "article": { "css": 47025, "js": 26889 }
+      "page": { "css": 42234, "js": 27329 },
+      "home": { "css": 42234, "js": 27329 },
+      "listing": { "css": 42234, "js": 27329 },
+      "article": { "css": 47083, "js": 27329 }
     },
     "griffe": {
-      "page": { "css": 29391, "js": 18405 },
-      "home": { "css": 29391, "js": 37855 },
-      "listing": { "css": 29391, "js": 18405 },
-      "article": { "css": 30209, "js": 18405 }
+      "page": { "css": 29449, "js": 18843 },
+      "home": { "css": 29449, "js": 38293 },
+      "listing": { "css": 29449, "js": 18843 },
+      "article": { "css": 30267, "js": 18843 }
     },
     "erik": {
-      "page": { "css": 35896, "js": 19138 },
-      "home": { "css": 35896, "js": 19138 },
-      "listing": { "css": 35896, "js": 19138 },
-      "article": { "css": 41280, "js": 31374 }
+      "page": { "css": 35954, "js": 19576 },
+      "home": { "css": 35954, "js": 19576 },
+      "listing": { "css": 35954, "js": 19576 },
+      "article": { "css": 41338, "js": 31812 }
     },
     "nativa": {
-      "page": { "css": 14162, "js": 10136 },
-      "home": { "css": 14771, "js": 10136 },
-      "listing": { "css": 14510, "js": 10136 },
-      "article": { "css": 16393, "js": 10136 }
+      "page": { "css": 14220, "js": 10566 },
+      "home": { "css": 14829, "js": 10566 },
+      "listing": { "css": 14568, "js": 10566 },
+      "article": { "css": 16451, "js": 10566 }
     },
     "ohniva": {
-      "page": { "css": 67262, "js": 8960 },
-      "home": { "css": 67262, "js": 8960 },
-      "listing": { "css": 67262, "js": 8960 },
-      "article": { "css": 67262, "js": 8960 }
+      "page": { "css": 67545, "js": 9390 },
+      "home": { "css": 67545, "js": 9390 },
+      "listing": { "css": 67545, "js": 9390 },
+      "article": { "css": 67545, "js": 9390 }
     }
   },
   "decisions": {
@@ -58,6 +58,6 @@
     "jednotka": "2026-11-29: the mobile lightbox adds 126 bytes to every surface (page 41619 -> 41745): the 44 px touch targets and border-box image live in the shared stylesheet. 2026-11-29: the shared gallery lightbox adds 1348 bytes of CSS and 2830 bytes of JS (page 40271/16673 -> 41619/19503). The block can appear in any page body, so the behaviour and its `ngl-*` styles ride the base entry of every theme; see `Frontend/shared/gallery-lightbox.ts`. 2026-11-28: the shared date picker adds 3260 bytes of CSS and 6037 bytes of JS (page 36967/10537 -> 40227/16574). The generated form already supplies the --form-* palette the calendar reads, so jednotka needed no extra rule. The anchor wrapper adds 44 bytes of CSS and 99 bytes of JS (40227/16574 -> 40271/16673), so the toggle sits on the input instead of the label above it.",
     "mono": "2026-11-29: the mobile lightbox adds 126 bytes to every surface (page 42050 -> 42176): the 44 px touch targets and border-box image live in the shared stylesheet. 2026-11-29: the shared gallery lightbox adds 1348 bytes of CSS and 2860 bytes of JS (page 40702/24029 -> 42050/26889). The block can appear in any page body, so the behaviour and its `ngl-*` styles ride the base entry of every theme; see `Frontend/shared/gallery-lightbox.ts`. 2026-11-28: the shared date picker adds 3500 bytes of CSS and 6055 bytes of JS (page 37158/17875 -> 40658/23930). Mono has no form block of its own, so its only addition is the small .mo-form mapping that points the calendar at the theme tokens. The anchor wrapper adds 44 bytes of CSS and 99 bytes of JS (40658/23930 -> 40702/24029), so the toggle sits on the input instead of the label above it.",
     "nativa": "2026-11-29: the mobile lightbox adds 126 bytes to every surface (page 14036 -> 14162): the 44 px touch targets and border-box image live in the shared stylesheet. 2026-11-29: the shared gallery lightbox adds 1348 bytes of CSS and 2824 bytes of JS (page 12688/7312 -> 14036/10136). The block can appear in any page body, so the behaviour and its `ngl-*` styles ride the base entry of every theme; see `Frontend/shared/gallery-lightbox.ts`. 2026-11-28: the shared date picker adds 3485 bytes of CSS and 6037 bytes of JS (page 9159/1176 -> 12644/7213). The theme maps the form palette at .na-form, so the calendar follows the light and dark token blocks. The anchor wrapper adds 44 bytes of CSS and 99 bytes of JS (12644/7213 -> 12688/7312), so the toggle sits on the input instead of the label above it.",
-    "ohniva": "2026-11-29: the mobile lightbox adds 126 bytes to every surface (page 67080 -> 67262): the 44 px touch targets and border-box image live in the shared stylesheet. 2026-11-29: the shared gallery lightbox adds 2191 bytes of CSS and 2824 bytes of JS (page 64889/6136 -> 67080/8960). The shared module replaces the ohniva-only copy and keeps the same `data-gallery` markup contract, so the theme no longer owns a second lightbox. 2026-11-28: 36928 -> 47455 bytes. The IE6 sheet is 4245 bytes and is inlined for every reader, because the kernel owns <head> and cannot wrap the file in a conditional comment; every rule is scoped under .oh-ie6, so a modern browser downloads it and matches nothing. The other 6282 bytes are the template's rail, four banners, gallery, the four @font-face blocks and the fixed backdrop. The backdrop veil adds 605 bytes (47455 -> 48060): the translucent layer, the two repeating grid gradients and the top gradient. The four colour washes add 354 bytes (48060 -> 48414): four radial gradients in cyan, gold, orange and blue at 16 to 26 percent alpha, under the grid, so the wash is irregular without turning the header unreadable. The grain layer and the finer grid add 316 bytes (48414 -> 48730): the cell falls from 48 to 24 pixels and a 160 pixel feTurbulence tile sits between the grid and the washes. The embedded form stylesheet adds 3315 bytes (48730 -> 52045): field spacing, full-width inputs with 9px 10px padding, dark selects and the native date picker. The select and date text colours add 218 bytes (52045 -> 52263), because Chrome otherwise paints the closed select black on the dark panel. The select's own arrow and 42px height add 335 bytes (52263 -> 52598), replacing the native control that the Cascade reset clipped to 28px. The date field's own calendar icon adds 418 bytes (52598 -> 53016), because the native indicator stayed black on the dark panel. The Slovak calendar popover adds 3079 bytes (53016 -> 56096): month navigation, the seven-column day grid and the reset rules that keep the Cascade button styles off it. The weekday labels stop wrapping and lose the letter spacing (56096 -> 56121), because the \"NE\" heading broke onto a second line. The reset that removes Cascade's clearfix pseudo-element from the week and day grids adds 275 bytes (56121 -> 56396), because a pseudo-element is a grid item and pushed every label and day one column right. The shared picker moves the page from 56396/0 to 58699/6037: the theme sheet loses its own calendar rules and keeps only the --ndp-* palette, while the same module every theme imports adds 6037 bytes of JS. The anchor wrapper adds 44 bytes of CSS and 99 bytes of JS (58699/6037 -> 58910/6136), so the toggle sits on the input instead of the label above it. The WOFF2 sources and font-display: swap add 415 bytes to every surface (58910 -> 59325): each of the four @font-face blocks gains a WOFF2 URL and a font-display declaration. The header-shadow re-encode does not change the inlined CSS. The nav tap toggle adds 3326 bytes to every surface (59325 -> 62651): the 44 px button, the hover and focus-within suppression at 768 px, the static indented submenu in place of the flyout, and the desktop panel cap with its scroll. The menu button adds 1798 bytes (62651 -> 64449): the header control, the aria-expanded state and the collapse rules at 768 px and below. The close glyph adds 440 bytes (64449 -> 64889): the hidden cross and the two aria-expanded rules that swap it with the hamburger."
+    "ohniva": "2026-11-29: the mobile lightbox adds 126 bytes to every surface (page 67080 -> 67262): the 44 px touch targets and border-box image live in the shared stylesheet. 2026-11-29: the shared gallery lightbox adds 2191 bytes of CSS and 2824 bytes of JS (page 64889/6136 -> 67080/8960). The shared module replaces the ohniva-only copy and keeps the same `data-gallery` markup contract, so the theme no longer owns a second lightbox. 2026-11-28: 36928 -> 47455 bytes. The IE6 sheet is 4245 bytes and is inlined for every reader, because the kernel owns <head> and cannot wrap the file in a conditional comment; every rule is scoped under .oh-ie6, so a modern browser downloads it and matches nothing. The other 6282 bytes are the template's rail, four banners, gallery, the four @font-face blocks and the fixed backdrop. The backdrop veil adds 605 bytes (47455 -> 48060): the translucent layer, the two repeating grid gradients and the top gradient. The four colour washes add 354 bytes (48060 -> 48414): four radial gradients in cyan, gold, orange and blue at 16 to 26 percent alpha, under the grid, so the wash is irregular without turning the header unreadable. The grain layer and the finer grid add 316 bytes (48414 -> 48730): the cell falls from 48 to 24 pixels and a 160 pixel feTurbulence tile sits between the grid and the washes. The embedded form stylesheet adds 3315 bytes (48730 -> 52045): field spacing, full-width inputs with 9px 10px padding, dark selects and the native date picker. The select and date text colours add 218 bytes (52045 -> 52263), because Chrome otherwise paints the closed select black on the dark panel. The select's own arrow and 42px height add 335 bytes (52263 -> 52598), replacing the native control that the Cascade reset clipped to 28px. The date field's own calendar icon adds 418 bytes (52598 -> 53016), because the native indicator stayed black on the dark panel. The Slovak calendar popover adds 3079 bytes (53016 -> 56096): month navigation, the seven-column day grid and the reset rules that keep the Cascade button styles off it. The weekday labels stop wrapping and lose the letter spacing (56096 -> 56121), because the \"NE\" heading broke onto a second line. The reset that removes Cascade's clearfix pseudo-element from the week and day grids adds 275 bytes (56121 -> 56396), because a pseudo-element is a grid item and pushed every label and day one column right. The shared picker moves the page from 56396/0 to 58699/6037: the theme sheet loses its own calendar rules and keeps only the --ndp-* palette, while the same module every theme imports adds 6037 bytes of JS. The anchor wrapper adds 44 bytes of CSS and 99 bytes of JS (58699/6037 -> 58910/6136), so the toggle sits on the input instead of the label above it. The WOFF2 sources and font-display: swap add 415 bytes to every surface (58910 -> 59325): each of the four @font-face blocks gains a WOFF2 URL and a font-display declaration. The header-shadow re-encode does not change the inlined CSS. The nav tap toggle adds 3326 bytes to every surface (59325 -> 62651): the 44 px button, the hover and focus-within suppression at 768 px, the static indented submenu in place of the flyout, and the desktop panel cap with its scroll. The menu button adds 1798 bytes (62651 -> 64449): the header control, the aria-expanded state and the collapse rules at 768 px and below. The close glyph adds 440 bytes (64449 -> 64889): the hidden cross and the two aria-expanded rules that swap it with the hamburger. 2026-11-30: the shared lightbox adds 58 bytes of CSS and 430 bytes of JS (page 27927/20645) for standalone content images: MarkdownRenderer wraps each image in a data-lightbox-link anchor, so an article's images and its cover enlarge without a per-theme copy. 2026-11-30: the shared lightbox adds 58 bytes of CSS and 438 bytes of JS (page 35954/19576) for standalone content images: MarkdownRenderer wraps each image in a data-lightbox-link anchor, so an article's images and its cover enlarge without a per-theme copy. 2026-11-30: the shared lightbox adds 58 bytes of CSS and 438 bytes of JS (page 29449/18843) for standalone content images: MarkdownRenderer wraps each image in a data-lightbox-link anchor, so an article's images and its cover enlarge without a per-theme copy. 2026-11-30: the shared lightbox adds 58 bytes of CSS and 438 bytes of JS (page 41803/19941) for standalone content images: MarkdownRenderer wraps each image in a data-lightbox-link anchor, so an article's images and its cover enlarge without a per-theme copy. 2026-11-30: the shared lightbox adds 58 bytes of CSS and 440 bytes of JS (page 42234/27329) for standalone content images: MarkdownRenderer wraps each image in a data-lightbox-link anchor, so an article's images and its cover enlarge without a per-theme copy. 2026-11-30: the shared lightbox adds 58 bytes of CSS and 430 bytes of JS (page 14220/10566) for standalone content images: MarkdownRenderer wraps each image in a data-lightbox-link anchor, so an article's images and its cover enlarge without a per-theme copy. 2026-11-30: the shared lightbox adds 58 bytes of CSS and 430 bytes of JS (page 67545/9390) for standalone content images: MarkdownRenderer wraps each image in a data-lightbox-link anchor, so an article's images and its cover enlarge without a per-theme copy."
   }
 }

@@ -27,12 +27,12 @@
     "isEntry": true
   },
   "src/nativa.ts": {
-    "file": "assets/nativa-LA5GKz1s.js",
+    "file": "assets/nativa-DqOa8nY_.js",
     "name": "nativa",
     "src": "src/nativa.ts",
     "isEntry": true,
     "css": [
-      "assets/nativa-1GtMpLTA.css"
+      "assets/nativa-DsnV4rOM.css"
     ]
   }
 }

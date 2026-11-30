@@ -482,6 +482,11 @@ final class MarkdownRenderer
         // instead of surviving as literal text, and before emphasis, so alt
         // text never carries markup. Only http(s) and root-relative sources
         // are rendered; anything else stays visible as its Markdown source.
+        //
+        // The image is wrapped in an anchor carrying `data-lightbox-link`, the
+        // same contract the gallery block uses: without JavaScript the click
+        // opens the full file, and the shared lightbox upgrades it to an
+        // overlay. The renderer owns the markup, so no theme repeats the rule.
         $text = (string) (preg_replace_callback(
             '/!\[([^\]]*)\]\(([^)\s]+)\)/',
             function (array $m): string {
@@ -493,7 +498,9 @@ final class MarkdownRenderer
                     return '!&#91;' . $m[1] . '&#93;(' . $m[2] . ')';
                 }
 
-                return '<img src="' . htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" alt="' . $m[1] . '" loading="lazy">';
+                $src = htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+                return '<a data-lightbox-link href="' . $src . '"><img src="' . $src . '" alt="' . $m[1] . '" loading="lazy"></a>';
             },
             $text,
         ) ?? $text);

@@ -399,7 +399,7 @@ final class OhnivaTheme implements AuthPageTheme, ThemeModule
                 : '<p class="oh-article__meta">' . $context->metaLine . $views . '</p>')
             . ('' === $cover
                 ? ''
-                : '<img class="oh-article__cover" src="' . self::e($cover) . '" alt="' . self::e($context->coverAlt) . '">')
+                : '<a data-lightbox-link href="' . self::e($cover) . '"><img class="oh-article__cover" src="' . self::e($cover) . '" alt="' . self::e($context->coverAlt) . '"></a>')
             . $context->inlineEditHtml
             . '<div class="oh-article__body">' . $context->bodyHtml . '</div>'
             . ('' === $context->tagChips ? '' : '<div class="oh-article__tags">' . $context->tagChips . '</div>')

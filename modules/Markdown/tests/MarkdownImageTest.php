@@ -30,7 +30,7 @@ final class MarkdownImageTest extends TestCase
         $html = (new MarkdownRenderer())->render('![Najvyšší remeselníci](/storage/a.jpg)' . "\n");
 
         $this->assertSame(
-            '<p><img src="/storage/a.jpg" alt="Najvyšší remeselníci" loading="lazy"></p>' . "\n",
+            '<p><a data-lightbox-link href="/storage/a.jpg"><img src="/storage/a.jpg" alt="Najvyšší remeselníci" loading="lazy"></a></p>' . "\n",
             $html,
         );
     }
@@ -41,7 +41,7 @@ final class MarkdownImageTest extends TestCase
         $html = (new MarkdownRenderer())->render('![Cloud](https://example.test/a.jpg)' . "\n");
 
         $this->assertStringContainsString(
-            '<img src="https://example.test/a.jpg" alt="Cloud" loading="lazy">',
+            '<a data-lightbox-link href="https://example.test/a.jpg"><img src="https://example.test/a.jpg" alt="Cloud" loading="lazy"></a>',
             $html,
         );
     }
@@ -52,7 +52,7 @@ final class MarkdownImageTest extends TestCase
         $html = (new MarkdownRenderer())->render('Pred ![Alt](/a.jpg) po.' . "\n");
 
         $this->assertSame(
-            '<p>Pred <img src="/a.jpg" alt="Alt" loading="lazy"> po.</p>' . "\n",
+            '<p>Pred <a data-lightbox-link href="/a.jpg"><img src="/a.jpg" alt="Alt" loading="lazy"></a> po.</p>' . "\n",
             $html,
         );
     }
@@ -65,6 +65,7 @@ final class MarkdownImageTest extends TestCase
 
             $this->assertStringNotContainsString('<img', $html, $url . ' must not become an image.');
             $this->assertStringNotContainsString('<a ', $html, $url . ' must not become a link either.');
+            $this->assertStringNotContainsString('data-lightbox-link', $html, $url . ' must not become a lightbox link.');
         }
     }
 
