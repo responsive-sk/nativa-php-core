@@ -139,6 +139,27 @@ final class FormsInboxTest extends TestCase
         return $form;
     }
 
+    private static function optionalForm(): Form
+    {
+        $form = Form::create(
+            'booking',
+            'sk_SK',
+            'Booking',
+            '',
+            'Thank you',
+            FormSchema::fromRows([
+                ['key' => 'name', 'label' => 'Meno', 'type' => 'text', 'required' => '', 'max' => '120'],
+                ['key' => 'event_date', 'label' => 'Dátum akcie', 'type' => 'text', 'required' => '', 'max' => '40'],
+                ['key' => 'consent', 'label' => 'Súhlas', 'type' => 'checkbox', 'required' => '', 'max' => ''],
+            ]),
+            true,
+        );
+
+        FormsServices::forms()->insert($form);
+
+        return $form;
+    }
+
     private function spamRow(Form $form): FormSubmission
     {
         $submission = FormSubmission::create(
@@ -174,6 +195,52 @@ final class FormsInboxTest extends TestCase
         FormsServices::setSubmissionHandlers(FormSubmissionHandlerRegistry::fromHandlers([$seen]));
 
         return [new SubmissionRestoreAction(self::router()), $seen];
+    }
+
+    #[Test]
+    public function theInboxRendersOnlyAnsweredFields(): void
+    {
+        $form = self::optionalForm();
+        FormsServices::submissions()->insert(FormSubmission::create(
+            $form->id,
+            $form->slug,
+            $form->locale,
+            ['name' => 'Eva', 'event_date' => '', 'consent' => ''],
+            '127.0.0.1',
+        ));
+
+        $request = Request::create('GET', '/mark/forms/booking/submissions', ['locale' => 'sk']);
+        $request->setRouteParams(['slug' => 'booking']);
+
+        $content = (new SubmissionsIndexAction(self::router()))->handle($request)->getContent();
+
+        self::assertStringContainsString('Meno', $content);
+        self::assertStringContainsString('Eva', $content);
+        self::assertStringNotContainsString('Dátum akcie', $content);
+        self::assertStringNotContainsString('Súhlas', $content);
+    }
+
+    #[Test]
+    public function aCheckedAnswerIsStillRendered(): void
+    {
+        $form = self::optionalForm();
+        FormsServices::submissions()->insert(FormSubmission::create(
+            $form->id,
+            $form->slug,
+            $form->locale,
+            ['name' => 'Eva', 'event_date' => '2027-01-15', 'consent' => '1'],
+            '127.0.0.1',
+        ));
+
+        $request = Request::create('GET', '/mark/forms/booking/submissions', ['locale' => 'sk']);
+        $request->setRouteParams(['slug' => 'booking']);
+
+        $content = (new SubmissionsIndexAction(self::router()))->handle($request)->getContent();
+
+        self::assertStringContainsString('Súhlas', $content);
+        self::assertStringContainsString(': 1</div>', $content);
+        self::assertStringContainsString('Dátum akcie', $content);
+        self::assertStringContainsString('2027-01-15', $content);
     }
 
     #[Test]

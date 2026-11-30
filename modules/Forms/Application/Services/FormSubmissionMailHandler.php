@@ -11,6 +11,7 @@ use Modules\Outbox\Application\Services\OutboxDrain;
 use Modules\Outbox\Application\Services\OutboxProcessor;
 use Modules\Outbox\Domain\Model\OutboxMessage;
 use Modules\Outbox\Interfaces\HTTP\OutboxServices;
+use Modules\Settings\Application\Mail\MailTransport;
 use Modules\Settings\Interfaces\HTTP\SettingsServices;
 use Modules\Users\Domain\Contracts\Mailer;
 use Modules\Users\Infrastructure\Mail\MailerFactory;
@@ -49,6 +50,7 @@ final readonly class FormSubmissionMailHandler
         private Mailer $mailer,
         private string $organizer,
         private string $baseUrl = '',
+        private bool $transportConfigured = true,
     ) {
     }
 
@@ -70,11 +72,13 @@ final readonly class FormSubmissionMailHandler
     public static function fromSettings(): self
     {
         $stored = SettingsServices::settings()->get('admin_email', '');
+        $configuration = MailerFactory::configuration();
 
         return new self(
-            MailerFactory::create(),
+            MailerFactory::createFor($configuration),
             is_string($stored) ? trim($stored) : '',
             rtrim(trim((string) (Env::get('APP_URL') ?? '')), '/'),
+            MailTransport::Disabled !== $configuration->resolved,
         );
     }
 
@@ -117,10 +121,11 @@ final readonly class FormSubmissionMailHandler
     public static function payload(Form $form, FormSubmission $submission, string $baseUrl = ''): array
     {
         $answers = [];
+        $answered = $submission->answeredPayload();
 
         foreach ($form->schema->fields() as $field) {
-            if (array_key_exists($field->key, $submission->payload)) {
-                $answers[$field->label] = $submission->payload[$field->key];
+            if (array_key_exists($field->key, $answered)) {
+                $answers[$field->label] = $answered[$field->key];
             }
         }
 
@@ -156,6 +161,13 @@ final readonly class FormSubmissionMailHandler
         $link = is_string($payload['link'] ?? null) ? $payload['link'] : '';
         $customer = is_string($payload['customer'] ?? null) ? $payload['customer'] : '';
         $slovak = str_starts_with($locale, 'sk');
+
+        // No transport and somewhere to send it is a configuration answer, not
+        // a transport refusal: name the screen an operator can fix instead of
+        // blaming a message that was never handed to a transport.
+        if (('' !== $this->organizer || '' !== $customer) && !$this->transportConfigured) {
+            throw new RuntimeException('no mail transport is configured; set one at /mark/settings?tab=mail');
+        }
 
         $delivered = false;
         $body = self::answers($answers);

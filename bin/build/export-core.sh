@@ -404,7 +404,18 @@ php -r '
         exit(1);
     }
 
-    $keys = ["theme", "site_name", "site_description", "timezone"];
+    $keys = [
+        "theme", "site_name", "site_description", "timezone",
+        "admin_email", "mail_transport", "mail_from", "mail_sendmail_path", "mail_api_url",
+    ];
+
+    // mail_api_key is a credential, and a profile is committed to the exported
+    // repository: the key is set in Mark Settings after the build, never shipped.
+    if (array_key_exists("mail_api_key", $deploy)) {
+        fwrite(STDERR, "export-core: mail_api_key is a credential and is not a deploy key; set it in Mark Settings after the build\n");
+        exit(1);
+    }
+
     $unknown = array_diff(array_keys($deploy), $keys);
 
     if ([] !== $unknown) {

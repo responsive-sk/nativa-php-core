@@ -35,6 +35,37 @@ cannot turn a mail send into a 500. The class owns the five settings keys, the
 four environment names, the default sendmail path and the development
 whitelist; callers import them instead of spelling them again.
 
+## Build profiles and the seeded keys
+
+`php bin/cms migrate` seeds the five settings keys before an operator opens the
+Mail tab: `mail_transport` (`auto`), `mail_from`, `mail_sendmail_path`,
+`mail_api_url` and `mail_api_key` (empty). `settings:profile` accepts a key only
+when the seed already has it, so those five rows are what lets a build profile
+name a transport.
+
+An export profile may set `admin_email`, `mail_transport`, `mail_from`,
+`mail_sendmail_path` and `mail_api_url` in its `deploy` object. `mail_api_key`
+is refused: a profile is committed to the exported repository, and a credential
+belongs in Mark Settings after the build. The ohniva-show profile
+(`bin/export/ohniva-show/profile.json`) starts a fresh site with sendmail,
+`no-reply@ohniva-show.sk` as the sender and `kaukliar@kaukliar.sk` as the
+organizer. It leaves `mail_sendmail_path` out on purpose, so the built-in
+default keeps its only owner.
+
+The `MAIL_*` variables in `.env.example` remain a fallback only: a stored value
+wins, and the panel is the operator's screen.
+
+## A submission with no transport
+
+`FormSubmissionMailHandler` throws before sending when a submission has a
+recipient but the resolved transport is `disabled`:
+`no mail transport is configured; set one at /mark/settings?tab=mail`. The
+outbox row stays `failed`, because the message really was not delivered, and
+`php bin/cms outbox:process` (or `php bin/cms forms:retry`) retries it after the
+operator saves a transport. A configured transport that refuses a message keeps
+its own text, and a submission with no organizer and no customer address
+completes without an error.
+
 ## Sendmail
 
 `SendmailMailer` starts the configured binary with `proc_open` and an argument

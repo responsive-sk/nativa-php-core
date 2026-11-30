@@ -21,6 +21,7 @@ use Modules\Settings\Infrastructure\Persistence\Migrations\SettingsDatabaseMigra
 use Modules\Users\Domain\Contracts\Mailer;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Tests\Support\SqliteDatabase;
 
 /**
@@ -109,6 +110,7 @@ final class FormSubmissionMailTest extends TestCase
                 ['key' => 'name', 'label' => 'Meno', 'type' => 'text', 'required' => '', 'max' => '120'],
                 ['key' => 'email', 'label' => 'E-mail', 'type' => 'email', 'required' => '', 'max' => '200'],
                 ['key' => 'message', 'label' => 'Správa', 'type' => 'textarea', 'required' => '', 'max' => '1000'],
+                ['key' => 'event_date', 'label' => 'Dátum akcie', 'type' => 'text', 'required' => '', 'max' => '40'],
             ]),
             true,
         );
@@ -155,6 +157,144 @@ final class FormSubmissionMailTest extends TestCase
         self::assertSame('eva@example.test', $payload['customer']);
         self::assertSame('Kontakt', $payload['title']);
         self::assertSame(['Meno' => 'Eva', 'E-mail' => 'eva@example.test', 'Správa' => 'Chcem termín v júli.'], $payload['answers']);
+    }
+
+    #[Test]
+    public function anEmptyAnswerIsNotMailed(): void
+    {
+        $form = self::form();
+        $submission = FormSubmission::create(
+            $form->id,
+            $form->slug,
+            $form->locale,
+            ['name' => 'Eva', 'email' => 'eva@example.test', 'message' => '', 'event_date' => ''],
+            '127.0.0.1',
+        );
+
+        $payload = FormSubmissionMailHandler::payload($form, $submission);
+
+        self::assertSame(['Meno' => 'Eva', 'E-mail' => 'eva@example.test'], $payload['answers']);
+
+        $mailer = new class implements Mailer {
+            /** @var list<string> */
+            public array $bodies = [];
+
+            public function send(string $to, string $subject, string $text): bool
+            {
+                $this->bodies[] = $text;
+
+                return true;
+            }
+        };
+
+        (new FormSubmissionMailHandler($mailer, 'organizer@example.test'))->handle(OutboxMessage::create(
+            FormSubmissionMailHandler::TYPE,
+            $payload,
+        ));
+
+        self::assertNotSame([], $mailer->bodies);
+
+        foreach ($mailer->bodies as $body) {
+            self::assertStringNotContainsString('Správa', $body);
+            self::assertStringNotContainsString('Dátum akcie', $body);
+        }
+    }
+
+    #[Test]
+    public function aMissingTransportIsNamedInsteadOfTheTransport(): void
+    {
+        $form = self::form();
+        $submission = FormSubmission::create(
+            $form->id,
+            $form->slug,
+            $form->locale,
+            ['name' => 'Eva', 'email' => 'eva@example.test'],
+            '127.0.0.1',
+        );
+
+        $mailer = new class implements Mailer {
+            public int $sends = 0;
+
+            public function send(string $to, string $subject, string $text): bool
+            {
+                ++$this->sends;
+
+                return true;
+            }
+        };
+
+        $handler = new FormSubmissionMailHandler($mailer, 'organizer@example.test', '', false);
+
+        try {
+            $handler->handle(OutboxMessage::create(
+                FormSubmissionMailHandler::TYPE,
+                FormSubmissionMailHandler::payload($form, $submission),
+            ));
+            self::fail('A missing transport must throw.');
+        } catch (RuntimeException $exception) {
+            self::assertStringContainsString('/mark/settings?tab=mail', $exception->getMessage());
+        }
+
+        self::assertSame(0, $mailer->sends);
+    }
+
+    #[Test]
+    public function aRefusedTransportStillFails(): void
+    {
+        $form = self::form();
+        $submission = FormSubmission::create(
+            $form->id,
+            $form->slug,
+            $form->locale,
+            ['name' => 'Eva'],
+            '127.0.0.1',
+        );
+
+        $mailer = new class implements Mailer {
+            public function send(string $to, string $subject, string $text): bool
+            {
+                return false;
+            }
+        };
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('the organizer mail was not accepted by the transport');
+
+        (new FormSubmissionMailHandler($mailer, 'organizer@example.test'))->handle(OutboxMessage::create(
+            FormSubmissionMailHandler::TYPE,
+            FormSubmissionMailHandler::payload($form, $submission),
+        ));
+    }
+
+    #[Test]
+    public function nothingToSendIsNotAFailure(): void
+    {
+        $form = self::form();
+        $submission = FormSubmission::create(
+            $form->id,
+            $form->slug,
+            $form->locale,
+            ['name' => 'Eva'],
+            '127.0.0.1',
+        );
+
+        $mailer = new class implements Mailer {
+            public int $sends = 0;
+
+            public function send(string $to, string $subject, string $text): bool
+            {
+                ++$this->sends;
+
+                return true;
+            }
+        };
+
+        (new FormSubmissionMailHandler($mailer, '', '', false))->handle(OutboxMessage::create(
+            FormSubmissionMailHandler::TYPE,
+            FormSubmissionMailHandler::payload($form, $submission),
+        ));
+
+        self::assertSame(0, $mailer->sends);
     }
 
     #[Test]

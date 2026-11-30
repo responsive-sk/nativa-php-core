@@ -11,6 +11,7 @@ use Modules\Core\Interfaces\CLI\CliOutput;
 use Modules\Core\Kernel\Contracts\RouterInterface;
 use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
 use Modules\Settings\Application\Mail\MailConfiguration;
+use Modules\Settings\Application\Mail\MailTransport;
 use Modules\Settings\Infrastructure\Persistence\Migrations\SettingsDatabaseMigrator;
 use Modules\Settings\Infrastructure\Persistence\Repositories\SettingsRepository;
 use Modules\Settings\Interfaces\HTTP\SettingsServices;
@@ -172,7 +173,7 @@ final class MailSettingsSaveTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('absolute path', (string) $response->getContent());
-        self::assertNull($this->repository()->get(MailConfiguration::KEY_TRANSPORT));
+        self::assertSame(MailTransport::Auto->value, $this->repository()->get(MailConfiguration::KEY_TRANSPORT));
     }
 
     #[Test]
@@ -185,7 +186,7 @@ final class MailSettingsSaveTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('auto, sendmail, http, disabled', (string) $response->getContent());
-        self::assertNull($this->repository()->get(MailConfiguration::KEY_TRANSPORT));
+        self::assertSame(MailTransport::Auto->value, $this->repository()->get(MailConfiguration::KEY_TRANSPORT));
     }
 
     #[Test]

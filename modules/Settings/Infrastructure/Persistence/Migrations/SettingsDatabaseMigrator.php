@@ -11,6 +11,8 @@ use Modules\Database\Contracts\ConnectionInterface;
 use Modules\Database\Contracts\StatementInterface;
 use Modules\Database\Infrastructure\Persistence\PdoConnection;
 use Modules\Database\Infrastructure\Persistence\SqlDialect;
+use Modules\Settings\Application\Mail\MailConfiguration;
+use Modules\Settings\Application\Mail\MailTransport;
 use Modules\Settings\Infrastructure\Persistence\Statement;
 
 /**
@@ -308,6 +310,15 @@ final readonly class SettingsDatabaseMigrator implements MigratorInterface
             ['registration_enabled', '1', 'boolean', 'security', 1],
             ['maintenance_mode', '0', 'boolean', 'security', 0],
             ['theme', 'kernel', 'string', 'design', 0],
+            // The mail vocabulary exists before an operator ever opens the Mail
+            // tab, so `settings:profile` can name these keys. The values are
+            // what their absence already resolved to: `auto`, and empty strings
+            // that fall back to the environment and then the built-in default.
+            [MailConfiguration::KEY_TRANSPORT, MailTransport::Auto->value, 'string', 'mail', 0],
+            [MailConfiguration::KEY_FROM, '', 'string', 'mail', 0],
+            [MailConfiguration::KEY_SENDMAIL_PATH, '', 'string', 'mail', 0],
+            [MailConfiguration::KEY_API_URL, '', 'string', 'mail', 0],
+            [MailConfiguration::KEY_API_KEY, '', 'string', 'mail', 0],
         ];
 
         $inserted = 0;

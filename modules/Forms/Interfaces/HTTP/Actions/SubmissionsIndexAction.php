@@ -88,7 +88,7 @@ final readonly class SubmissionsIndexAction
             $labels[$field->key] = $field->label;
         }
 
-        foreach ($submission->payload as $key => $value) {
+        foreach ($submission->answeredPayload() as $key => $value) {
             $label = $labels[$key] ?? $key;
             $answers .= '<div><strong>' . CardboardLayout::e($label) . '</strong>: '
                 . nl2br(CardboardLayout::e($value)) . '</div>';

@@ -39,8 +39,18 @@ final class MailerFactory
      */
     public static function create(): Mailer
     {
-        $configuration = self::configuration();
+        return self::createFor(self::configuration());
+    }
 
+    /**
+     * The mailer for one already resolved configuration.
+     *
+     * A caller that also needs to know whether a transport exists (the forms
+     * mail handler) resolves once and asks this method, so the implementation
+     * and the answer cannot come from two different reads.
+     */
+    public static function createFor(MailConfiguration $configuration): Mailer
+    {
         if (null !== $configuration->problem) {
             error_log('[mailer] ' . $configuration->problem);
         }

@@ -16,7 +16,10 @@
     "deploy": {
         "theme": "ohniva",
         "site_name": "ohniva-show.sk",
-        "timezone": "Europe/Bratislava"
+        "timezone": "Europe/Bratislava",
+        "mail_transport": "sendmail",
+        "mail_from": "no-reply@ohniva-show.sk",
+        "admin_email": "kaukliar@kaukliar.sk"
     },
     "modules": [
         "Audit",

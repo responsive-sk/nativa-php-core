@@ -127,6 +127,29 @@ final readonly class FormSubmission
         );
     }
 
+    /**
+     * The stored answers a reader actually gave: an entry whose value is empty
+     * after trimming is a skipped optional field, not an answer. The raw value
+     * is returned so a reader's own spacing is still theirs to see, and every
+     * renderer reads this list instead of repeating the emptiness test.
+     *
+     * @return array<string, string>
+     */
+    public function answeredPayload(): array
+    {
+        $answered = [];
+
+        foreach ($this->payload as $key => $value) {
+            if ('' === trim($value)) {
+                continue;
+            }
+
+            $answered[$key] = $value;
+        }
+
+        return $answered;
+    }
+
     public function isNew(): bool
     {
         return self::STATUS_NEW === $this->status;
