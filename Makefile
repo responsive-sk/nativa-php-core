@@ -8,7 +8,10 @@
 
 PHP ?= php
 COMPOSER ?= composer
-LEKALO ?= $(shell command -v lekalo 2>/dev/null || echo "$$HOME/.cargo/bin/lekalo")
+# The pinned CLI, resolved from toolchain.json and cached under storage/cache/
+# (bin/build/lekalo-cli.sh). A `lekalo` on PATH is not consulted: a version that
+# disagrees about the lock digest turns a green tree into a red gate.
+LEKALO ?= $(shell PHP="$(PHP)" bin/build/lekalo-cli.sh)
 # Modules the advisory coupling / architecture-profile reports cover (two, not
 # one: a single module says nothing about whether the shape holds elsewhere).
 LEKALO_MODULES ?= users,blog
