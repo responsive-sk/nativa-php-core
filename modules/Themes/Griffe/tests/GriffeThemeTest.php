@@ -334,6 +334,37 @@ final class GriffeThemeTest extends TestCase
     }
 
     /**
+     * The cover is an anchor, not a bare image: `data-lightbox-link` is the
+     * shared lightbox's opt-in, and the theme ships no second implementation.
+     */
+    #[Test]
+    public function theArticleCoverOpensThroughTheSharedLightbox(): void
+    {
+        $html = (new GriffeTheme())->blogArticle(PageContext::forBlogArticle(
+            Request::create('GET', '/blog/hello'),
+            self::THEME,
+            ContentLocaleServices::mapper()->defaultLocale(),
+            'hello',
+            'Hello',
+            '<p>Body.</p>',
+            '',
+            '',
+            '',
+            '/uploads/cover.jpg',
+            [],
+            [],
+            coverAlt: 'Alt & text',
+        ));
+
+        $this->assertStringContainsString(
+            '<p><a data-lightbox-link href="/uploads/cover.jpg">'
+            . '<img src="/uploads/cover.jpg" alt="Alt &amp; text"></a></p>',
+            $html,
+        );
+        $this->assertSame(1, substr_count($html, 'data-lightbox-link'));
+    }
+
+    /**
      * Masked units keep a text boundary between them: the spans are blocks,
      * so a newline paints nothing — but without one the last word of a unit
      * and the first of the next copy as a single word ("ktoré"+"dokáže,").

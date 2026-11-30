@@ -453,7 +453,12 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
                     . self::e($context->editUrl) . '">' . self::e($context->editLabel) . '</a></p>')
             . ('' === $cover
                 ? ''
-                : '<img class="bo-article__cover" src="' . self::e($cover) . '" alt="' . self::e($context->coverAlt) . '" loading="eager" decoding="async">')
+                // `data-lightbox-link` is the shared lightbox's opt-in: the
+                // anchor serves the full image without JS, and opens the
+                // overlay with it.
+                : '<a data-lightbox-link href="' . self::e($cover) . '">'
+                    . '<img class="bo-article__cover" src="' . self::e($cover) . '" alt="' . self::e($context->coverAlt) . '" loading="eager" decoding="async">'
+                    . '</a>')
             . '</header>'
             . $context->inlineEditHtml
             . '<div class="bo-article__body">' . $context->bodyHtml . '</div>'

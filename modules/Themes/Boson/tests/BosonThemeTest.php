@@ -576,6 +576,37 @@ final class BosonThemeTest extends TestCase
     }
 
     /**
+     * The cover is an anchor, not a bare image: `data-lightbox-link` is the
+     * shared lightbox's opt-in, and the theme ships no second implementation.
+     */
+    #[Test]
+    public function theArticleCoverOpensThroughTheSharedLightbox(): void
+    {
+        $html = (new BosonTheme())->blogArticle(PageContext::forBlogArticle(
+            Request::create('GET', '/blog/a'),
+            self::THEME,
+            'sk',
+            'a',
+            'A title',
+            '<p>Body</p>',
+            '',
+            '',
+            '',
+            '/uploads/cover.jpg',
+            [],
+            [],
+            coverAlt: 'Alt & text',
+        ));
+
+        $this->assertStringContainsString(
+            '<a data-lightbox-link href="/uploads/cover.jpg"><img class="bo-article__cover"'
+            . ' src="/uploads/cover.jpg" alt="Alt &amp; text" loading="eager" decoding="async"></a>',
+            $html,
+        );
+        $this->assertSame(1, substr_count($html, 'data-lightbox-link'));
+    }
+
+    /**
      * `Časť I — Title` on every section is repetition, not navigation: the
      * prefix becomes a quiet kicker and the title carries the line. Level-3
      * headings fold under their section so the rail stays a few groups long.

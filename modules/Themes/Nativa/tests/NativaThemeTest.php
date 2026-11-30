@@ -169,6 +169,37 @@ final class NativaThemeTest extends TestCase
         $this->assertStringContainsString('class="na-toc"', $html);
     }
 
+    /**
+     * The cover is an anchor, not a bare image: `data-lightbox-link` is the
+     * shared lightbox's opt-in, and the theme ships no second implementation.
+     */
+    #[Test]
+    public function theArticleCoverOpensThroughTheSharedLightbox(): void
+    {
+        $html = (new NativaTheme())->blogArticle(PageContext::forBlogArticle(
+            Request::create('GET', '/blog/a'),
+            self::THEME,
+            'sk',
+            'a',
+            'Title',
+            '<p>Body</p>',
+            '',
+            '',
+            '',
+            '/uploads/cover.jpg',
+            [],
+            [],
+            coverAlt: 'Alt & text',
+        ));
+
+        $this->assertStringContainsString(
+            '<a data-lightbox-link href="/uploads/cover.jpg"><img class="na-article__cover"'
+            . ' src="/uploads/cover.jpg" alt="Alt &amp; text"></a>',
+            $html,
+        );
+        $this->assertSame(1, substr_count($html, 'data-lightbox-link'));
+    }
+
     #[Test]
     public function theDocsIndexLinksOnlyPublishedKeysAndSaysWhenThereAreNone(): void
     {

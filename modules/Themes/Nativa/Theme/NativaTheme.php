@@ -246,7 +246,11 @@ final class NativaTheme implements AuthPageTheme, DocsPageTheme, ThemeModule, Th
         $cover = '' !== $context->coverUrl ? $context->coverUrl : $context->coverImage;
 
         if ('' !== $cover) {
-            $article .= '<img class="na-article__cover" src="' . self::e($cover) . '" alt="' . self::e($context->coverAlt) . '">';
+            // `data-lightbox-link` is the shared lightbox's opt-in: the anchor
+            // serves the full image without JS, and opens the overlay with it.
+            $article .= '<a data-lightbox-link href="' . self::e($cover) . '">'
+                . '<img class="na-article__cover" src="' . self::e($cover) . '" alt="' . self::e($context->coverAlt) . '">'
+                . '</a>';
         }
 
         $article .= '<div class="na-article__body">' . $context->bodyHtml . '</div>';

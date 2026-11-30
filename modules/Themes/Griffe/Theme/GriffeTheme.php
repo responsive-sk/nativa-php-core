@@ -624,7 +624,10 @@ final class GriffeTheme implements ThemeModule, ThemeSettings
         $cover = '' !== $context->coverUrl ? $context->coverUrl : $context->coverImage;
 
         if ('' !== $cover) {
-            $article .= '<p><img src="' . self::e($cover) . '" alt="' . self::e($context->coverAlt) . '"></p>';
+            // `data-lightbox-link` is the shared lightbox's opt-in: the anchor
+            // serves the full image without JS, and opens the overlay with it.
+            $article .= '<p><a data-lightbox-link href="' . self::e($cover) . '">'
+                . '<img src="' . self::e($cover) . '" alt="' . self::e($context->coverAlt) . '"></a></p>';
         }
 
         $article .= '<div class="gr-article__body">' . $context->bodyHtml . '</div>';
