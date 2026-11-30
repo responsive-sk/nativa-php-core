@@ -89,18 +89,29 @@ restore_runtime() {
         return 0
     fi
 
+    # A kept directory can share a name with one the archive carries: the
+    # committed `public/dist/moonshine` is in both. Merge recursively instead
+    # of refusing to overwrite a non-empty directory.
+    merge_tree() {
+        if [ -d "$1" ] && [ -d "$2" ]; then
+            (
+                shopt -s dotglob nullglob
+                for entry in "$1"/*; do
+                    merge_tree "$entry" "$2/$(basename "$entry")"
+                done
+            )
+            rmdir "$1" 2>/dev/null || true
+        else
+            mv "$1" "$2"
+        fi
+    }
+
     for path in $RUNTIME_PATHS; do
         if [ ! -d "$RUNTIME_BACKUP/$path" ]; then
             continue
         fi
         mkdir -p "$TARGET/$path"
-        (
-            shopt -s dotglob nullglob
-            for entry in "$RUNTIME_BACKUP/$path"/*; do
-                mv "$entry" "$TARGET/$path/"
-            done
-        )
-        rmdir "$RUNTIME_BACKUP/$path" 2>/dev/null || true
+        merge_tree "$RUNTIME_BACKUP/$path" "$TARGET/$path"
     done
 
     # The shared `storage` parent of the kept paths stays behind: this is our

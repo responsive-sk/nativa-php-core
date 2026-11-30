@@ -128,6 +128,7 @@ final class ExportGitTargetTest extends TestCase
             'storage/sessions/session1' => "a session\n",
             'storage/uploads/photo.jpg' => "a photo\n",
             'public/dist/ohniva/app.css' => "a built stylesheet\n",
+            'public/dist/moonshine/operator-note.txt' => "a panel note\n",
         ];
 
         foreach ($runtime as $path => $contents) {
@@ -153,6 +154,10 @@ final class ExportGitTargetTest extends TestCase
         self::assertFileExists(
             $this->target . '/storage/data/.gitkeep',
             'The export did not keep the placeholders the archive carries.',
+        );
+        self::assertFileExists(
+            $this->target . '/public/dist/moonshine/manifest.json',
+            'The merge dropped the archive copy of a shared directory.',
         );
     }
 
