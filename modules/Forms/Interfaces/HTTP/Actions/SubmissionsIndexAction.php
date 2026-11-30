@@ -95,9 +95,22 @@ final readonly class SubmissionsIndexAction
         }
 
         $received = $submission->createdAt?->format('Y-m-d H:i') ?? '';
-        $handled = $submission->isNew() ? '' : '<span class="m-badge m-badge-ok">' . CardboardLayout::e($submission->status) . '</span>';
+        $state = match (true) {
+            $submission->isSpam() => '<span class="m-badge m-badge-error">' . CardboardLayout::e(FormSubmission::STATUS_SPAM) . '</span>',
+            $submission->isNew()   => '',
+            default                => '<span class="m-badge m-badge-ok">' . CardboardLayout::e($submission->status) . '</span>',
+        };
 
         $actions = '';
+
+        // A spam row is not a queue item until an organizer restores it: the
+        // timing verdict is the part of the guard most likely to be wrong.
+        if ($submission->isSpam()) {
+            $actions .= '<form method="POST" action="' . CardboardLayout::e($this->url('mark.forms.submissions.restore', ['slug' => $formSlug, 'id' => $submission->id]) . $localeQuery) . '" style="display:inline">'
+                . $csrf
+                . '<button class="m-btn m-btn-ghost" type="submit">Restore</button>'
+                . '</form> ';
+        }
 
         if ($submission->isNew()) {
             $actions .= '<form method="POST" action="' . CardboardLayout::e($this->url('mark.forms.submissions.handled', ['slug' => $formSlug, 'id' => $submission->id]) . $localeQuery) . '" style="display:inline">'
@@ -114,7 +127,7 @@ final readonly class SubmissionsIndexAction
         return '<tr>'
             . '<td>' . CardboardLayout::e($received) . '</td>'
             . '<td>' . $answers . '</td>'
-            . '<td>' . CardboardLayout::e($submission->status) . $handled . '</td>'
+            . '<td>' . $state . '</td>'
             . '<td>' . $actions . '</td>'
             . '</tr>';
     }

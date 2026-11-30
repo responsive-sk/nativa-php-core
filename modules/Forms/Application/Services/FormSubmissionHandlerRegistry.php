@@ -55,15 +55,31 @@ final class FormSubmissionHandlerRegistry
         return new self($handlers);
     }
 
-    public function handle(Form $form, FormSubmission $submission): void
+    /**
+     * Offer one stored submission to every handler and report what happened.
+     *
+     * The outcome is returned rather than swallowed: the submit action writes
+     * it on the submission row, in the same database, which is the only place
+     * SQLite can record "stored" and "derived" together. A handler that throws
+     * is still logged and skipped, and the first error is the one the row
+     * carries so an operator has something to read.
+     *
+     * @return array{ok: bool, error: ?string}
+     */
+    public function handle(Form $form, FormSubmission $submission): array
     {
+        $error = null;
+
         foreach ($this->handlers() as $handler) {
             try {
                 $handler->handle($form, $submission);
             } catch (Throwable $exception) {
                 self::logSkipped($handler::class, $exception->getMessage());
+                $error ??= $exception->getMessage();
             }
         }
+
+        return ['ok' => null === $error, 'error' => $error];
     }
 
     /**

@@ -24,6 +24,31 @@ final readonly class FormSubmission
     public const string STATUS_HANDLED = 'handled';
 
     /**
+     * A row the timing signal did not trust. It is stored rather than dropped,
+     * because autofill can submit a real reader's form in under a second, and
+     * an organizer can restore it from the inbox.
+     */
+    public const string STATUS_SPAM = 'spam';
+
+    /**
+     * Derivation is the submission's second half: the handlers that turn it
+     * into whatever another module owns (a reservation, today). The state lives
+     * on this row, in this database, because that is the only place SQLite can
+     * write the submission and its outcome together.
+     */
+    public const string DERIVATION_PENDING = 'pending';
+
+    public const string DERIVATION_DONE = 'done';
+
+    public const string DERIVATION_FAILED = 'failed';
+
+    /**
+     * No handler was offered by design: a spam row. Restoring it flips the
+     * state back to pending.
+     */
+    public const string DERIVATION_SKIPPED = 'skipped';
+
+    /**
      * @param array<string, string> $payload
      */
     public function __construct(
@@ -36,6 +61,10 @@ final readonly class FormSubmission
         public ?string $ipAddress,
         public ?DateTimeImmutable $createdAt = null,
         public ?DateTimeImmutable $handledAt = null,
+        public ?string $payloadHash = null,
+        public ?string $derivation = null,
+        public ?string $derivationError = null,
+        public ?DateTimeImmutable $derivationAt = null,
     ) {
     }
 
@@ -48,6 +77,9 @@ final readonly class FormSubmission
         string $locale,
         array $payload,
         ?string $ipAddress,
+        ?string $payloadHash = null,
+        string $derivation = self::DERIVATION_PENDING,
+        string $status = self::STATUS_NEW,
     ): self {
         return new self(
             bin2hex(random_bytes(16)),
@@ -55,9 +87,12 @@ final readonly class FormSubmission
             $formSlug,
             $locale,
             $payload,
-            self::STATUS_NEW,
+            $status,
             $ipAddress,
             new DateTimeImmutable(),
+            null,
+            $payloadHash,
+            $derivation,
         );
     }
 
@@ -85,12 +120,66 @@ final readonly class FormSubmission
             is_string($row['ip_address'] ?? null) ? $row['ip_address'] : null,
             self::date($row['created_at'] ?? null),
             self::date($row['handled_at'] ?? null),
+            is_string($row['payload_hash'] ?? null) ? $row['payload_hash'] : null,
+            is_string($row['derivation'] ?? null) ? $row['derivation'] : null,
+            is_string($row['derivation_error'] ?? null) ? $row['derivation_error'] : null,
+            self::date($row['derivation_at'] ?? null),
         );
     }
 
     public function isNew(): bool
     {
         return self::STATUS_NEW === $this->status;
+    }
+
+    public function isSpam(): bool
+    {
+        return self::STATUS_SPAM === $this->status;
+    }
+
+    /**
+     * The row after its handlers were offered to it, or after a retry.
+     */
+    public function withDerivation(string $state, ?string $error = null): self
+    {
+        return new self(
+            $this->id,
+            $this->formId,
+            $this->formSlug,
+            $this->locale,
+            $this->payload,
+            $this->status,
+            $this->ipAddress,
+            $this->createdAt,
+            $this->handledAt,
+            $this->payloadHash,
+            $state,
+            $error,
+            new DateTimeImmutable(),
+        );
+    }
+
+    /**
+     * The same row restored from spam: the queue sees it again and its
+     * derivation starts from the beginning.
+     */
+    public function restored(): self
+    {
+        return new self(
+            $this->id,
+            $this->formId,
+            $this->formSlug,
+            $this->locale,
+            $this->payload,
+            self::STATUS_NEW,
+            $this->ipAddress,
+            $this->createdAt,
+            null,
+            $this->payloadHash,
+            self::DERIVATION_PENDING,
+            null,
+            null,
+        );
     }
 
     private static function date(mixed $value): ?DateTimeImmutable

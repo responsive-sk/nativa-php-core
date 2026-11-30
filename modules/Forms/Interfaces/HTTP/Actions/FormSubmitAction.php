@@ -10,6 +10,7 @@ use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Forms\Application\FormsServices;
+use Modules\Forms\Application\Services\FormSubmissionMailHandler;
 use Modules\Forms\Application\Services\ReturnTargetResolver;
 use Modules\Forms\Domain\Entities\Form;
 use Modules\Forms\Domain\Entities\FormSubmission;
@@ -26,10 +27,14 @@ use Modules\Pages\Interfaces\HTTP\Actions\PageViewAction;
  *     field), before this action runs.
  *  2. The honeypot is checked BEFORE the definition lookup, so a bot cannot
  *     probe which slugs exist by timing a 404 against a redirect.
- *  3. The per-IP, per-form window is checked before any write.
- *  4. Undeclared keys are dropped and stored values are raw; escaping happens
+ *  3. The per-IP global window and the per-IP, per-form window are checked
+ *     before any write.
+ *  4. The timing signal is read before the duplicate comparison: a reader whose
+ *     first attempt was marked spam must be able to send the same words again,
+ *     and a duplicate check first would answer success while storing nothing.
+ *  5. Undeclared keys are dropped and stored values are raw; escaping happens
  *     at render time.
- *  5. A refusal carries NO `Location` header. `Response::send()` rewrites any
+ *  6. A refusal carries NO `Location` header. `Response::send()` rewrites any
  *     302 carrying one, so a refusal that also redirects leaves the browser
  *     on the unchanged page with the refusal discarded.
  *
@@ -45,6 +50,24 @@ final readonly class FormSubmitAction
     private const int RATE_LIMIT = 5;
 
     private const int RATE_WINDOW = 300;
+
+    /**
+     * One address may not spend a fresh allowance on every form slug. Chosen
+     * for a site where a reader sends one form and a family sends two or three.
+     */
+    private const int GLOBAL_LIMIT = 12;
+
+    private const int GLOBAL_WINDOW = 600;
+
+    /**
+     * A form cannot be filled in under two seconds, and a tab left open for
+     * more than two hours is a stale document, not a reader.
+     */
+    private const int MIN_FILL_SECONDS = 2;
+
+    private const int MAX_FORM_AGE = 7200;
+
+    private const int DUPLICATE_WINDOW = 600;
 
     public function handle(Request $request): Response
     {
@@ -72,7 +95,9 @@ final readonly class FormSubmitAction
         $ip = $request->getClientIp();
         $copy = FormsServices::copy($locale);
 
-        if (!FormsServices::limiter()->isAllowed('form:' . $slug . ':' . $ip, self::RATE_LIMIT, self::RATE_WINDOW)) {
+        if (!FormsServices::limiter()->isAllowed('form-ip:' . $ip, self::GLOBAL_LIMIT, self::GLOBAL_WINDOW)
+            || !FormsServices::limiter()->isAllowed('form:' . $slug . ':' . $ip, self::RATE_LIMIT, self::RATE_WINDOW)
+        ) {
             return $this->refusal(
                 'Too many submissions',
                 $copy['forms.error.rate_limit'] ?? 'Please wait a few minutes before sending again.',
@@ -81,6 +106,39 @@ final readonly class FormSubmitAction
         }
 
         $payload = $this->payload($request, $form);
+        $hash = self::payloadHash($payload);
+        $spamReason = $this->spamReason($request, $slug);
+
+        // A spam verdict is stored, never dropped: autofill can submit a real
+        // reader's form in under a second, and an organizer can restore the row
+        // from the inbox. No handler runs for it, so no order is created.
+        if (null !== $spamReason) {
+            $spam = FormSubmission::create(
+                $form->id,
+                $form->slug,
+                $form->locale,
+                $payload,
+                $ip,
+                $hash,
+                FormSubmission::DERIVATION_SKIPPED,
+                FormSubmission::STATUS_SPAM,
+            );
+
+            FormsServices::submissions()->insert($spam);
+
+            // The reason is one of this action's own sentences; no field value
+            // is ever logged.
+            error_log(sprintf('[forms] submission marked spam: form=%s reason=%s', $slug, $spamReason));
+
+            return $this->redirectTo($return, $locale, $slug);
+        }
+
+        $since = gmdate('Y-m-d H:i:s', time() - self::DUPLICATE_WINDOW);
+
+        if (null !== FormsServices::submissions()->findDuplicate($form->id, $form->locale, $hash, $since)) {
+            return $this->redirectTo($return, $locale, $slug);
+        }
+
         $result = (new FormValidator())->validate($form->schema, $payload, $copy);
 
         if ([] !== $result['errors']) {
@@ -101,15 +159,74 @@ final readonly class FormSubmitAction
             $form->locale,
             $payload,
             $ip,
+            $hash,
         );
 
         FormsServices::submissions()->insert($submission);
 
-        // The submission is stored before a handler runs. The registry logs a
-        // handler failure and never turns a delivered form into a 500.
-        FormsServices::submissionHandlers()->handle($form, $submission);
+        // The submission is stored before a handler runs. The registry reports
+        // what happened, the row records it, and a handler failure never turns
+        // a delivered form into a 500.
+        $outcome = FormsServices::submissionHandlers()->handle($form, $submission);
+
+        FormsServices::submissions()->setDerivation(
+            $submission->id,
+            $outcome['ok'] ? FormSubmission::DERIVATION_DONE : FormSubmission::DERIVATION_FAILED,
+            $outcome['error'],
+        );
+
+        // The mail rides the outbox and is written after the row exists. Its
+        // own failure is logged, never allowed to undo a delivered form.
+        if ($outcome['ok']) {
+            FormSubmissionMailHandler::enqueue($form, $submission);
+        }
 
         return $this->redirectTo($return, $locale, $slug);
+    }
+
+    /**
+     * Why this submission is not trusted, or null when the timing is plausible.
+     *
+     * The value is compared with the session copy, so a bot cannot invent an
+     * old timestamp: the session is the verifier and no new secret exists. This
+     * is a speed bump against fetch-and-blast scripts, not a proof of humanity.
+     */
+    private function spamReason(Request $request, string $slug): ?string
+    {
+        $submitted = $request->bodyString('form_issued');
+        $issued = $_SESSION['form_issued'][$slug] ?? null;
+
+        if ('' === $submitted || !is_numeric($issued)) {
+            return 'missing issue time';
+        }
+
+        if (!hash_equals((string) $issued, $submitted)) {
+            return 'issue time does not match the session';
+        }
+
+        $age = time() - (int) $submitted;
+
+        if ($age < self::MIN_FILL_SECONDS) {
+            return 'submitted too soon';
+        }
+
+        if ($age > self::MAX_FORM_AGE) {
+            return 'form was open too long';
+        }
+
+        return null;
+    }
+
+    /**
+     * The canonical payload fingerprint, independent of field order.
+     *
+     * @param array<string, string> $payload
+     */
+    private static function payloadHash(array $payload): string
+    {
+        ksort($payload);
+
+        return hash('sha256', (string) json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
     /**

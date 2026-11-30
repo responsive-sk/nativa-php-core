@@ -59,12 +59,17 @@ final readonly class FormsDatabaseMigrator implements MigratorInterface
         $output->writeln('<info>Migrating forms.db...</info>');
 
         $this->createFormsTable();
-        $this->createSubmissionsTable();
+        $rebuilt = $this->upgradeSubmissionsTable();
         $this->createIndexes();
         $seeded = $this->seedDeploymentForms();
 
         $output->writeln('<info>  ✓ Created table: forms</info>');
-        $output->writeln('<info>  ✓ Created table: form_submissions</info>');
+
+        if ($rebuilt) {
+            $output->writeln('<info>  ✓ Rebuilt table: form_submissions (spam status and derivation columns)</info>');
+        } else {
+            $output->writeln('<info>  ✓ Created table: form_submissions</info>');
+        }
 
         if ($seeded > 0) {
             $output->writeln(sprintf('<info>  ✓ Seeded %d deployment form(s)</info>', $seeded));
@@ -89,22 +94,198 @@ final readonly class FormsDatabaseMigrator implements MigratorInterface
             SQL);
     }
 
-    private function createSubmissionsTable(): void
+    /**
+     * Create the submissions table, or rebuild it once into the current shape.
+     *
+     * `CREATE TABLE IF NOT EXISTS` never alters a live table, and the status
+     * CHECK is the part that cannot be altered in place: SQLite 3.54 accepts
+     * `ADD CONSTRAINT`, but the original CHECK stays and keeps refusing `spam`,
+     * so the only portable answer is a rebuild. The copy names every column and
+     * fills a column the old table did not have with NULL, which is also how a
+     * row stored before derivation tracking keeps its "not tracked" state.
+     *
+     * The rebuild runs only when the live schema is short of the target, so a
+     * second `migrate` is a no-op. It is one transaction on the drivers whose
+     * DDL is transactional (SQLite, PostgreSQL); MySQL commits DDL implicitly,
+     * and the copy is ordered so a failure before the rename leaves the
+     * original table untouched.
+     */
+    private function upgradeSubmissionsTable(): bool
     {
-        $this->pdo->exec(<<<SQL
-                CREATE TABLE IF NOT EXISTS form_submissions (
-                    id          VARCHAR(32) PRIMARY KEY,
-                    form_id     VARCHAR(32) NOT NULL,
-                    form_slug   VARCHAR(80) NOT NULL,
-                    locale      VARCHAR(10) NOT NULL,
-                    payload     TEXT NOT NULL,
-                    status      VARCHAR(12) NOT NULL DEFAULT 'new'
-                                CHECK (status IN ('new', 'handled')),
-                    ip_address  VARCHAR(45) DEFAULT NULL,
-                    created_at  {$this->timestamp} DEFAULT CURRENT_TIMESTAMP,
-                    handled_at  {$this->timestamp} DEFAULT NULL
+        if (!$this->tableExists('form_submissions')) {
+            $this->pdo->exec($this->submissionsTableSql('form_submissions'));
+
+            return false;
+        }
+
+        if ($this->statusAllowsSpam() && [] === $this->missingColumns()) {
+            return false;
+        }
+
+        $columns = $this->columns('form_submissions');
+        $source = static fn (string $column, string $fallback = 'NULL'): string => \in_array($column, $columns, true) ? $column : $fallback;
+
+        $this->pdo->beginTransaction();
+
+        try {
+            $this->pdo->exec($this->submissionsTableSql('form_submissions_rebuild'));
+            $this->pdo->exec(
+                'INSERT INTO form_submissions_rebuild'
+                . ' (id, form_id, form_slug, locale, payload, status, ip_address, created_at, handled_at,'
+                . ' payload_hash, derivation, derivation_error, derivation_at)'
+                . ' SELECT ' . implode(', ', [
+                    $source('id'),
+                    $source('form_id'),
+                    $source('form_slug'),
+                    $source('locale'),
+                    $source('payload'),
+                    $source('status'),
+                    $source('ip_address'),
+                    $source('created_at'),
+                    $source('handled_at'),
+                    $source('payload_hash'),
+                    $source('derivation'),
+                    $source('derivation_error'),
+                    $source('derivation_at'),
+                ])
+                . ' FROM form_submissions',
+            );
+            $this->pdo->exec('DROP TABLE form_submissions');
+            $this->pdo->exec($this->renameTableSql('form_submissions_rebuild', 'form_submissions'));
+            $this->pdo->commit();
+        } catch (\Throwable $exception) {
+            $this->pdo->rollBack();
+
+            throw $exception;
+        }
+
+        return true;
+    }
+
+    private function submissionsTableSql(string $table): string
+    {
+        return <<<SQL
+                CREATE TABLE {$table} (
+                    id               VARCHAR(32) PRIMARY KEY,
+                    form_id          VARCHAR(32) NOT NULL,
+                    form_slug        VARCHAR(80) NOT NULL,
+                    locale           VARCHAR(10) NOT NULL,
+                    payload          TEXT NOT NULL,
+                    status           VARCHAR(12) NOT NULL DEFAULT 'new'
+                                     CHECK (status IN ('new', 'handled', 'spam')),
+                    ip_address       VARCHAR(45) DEFAULT NULL,
+                    payload_hash     VARCHAR(64) DEFAULT NULL,
+                    derivation       VARCHAR(10) DEFAULT NULL
+                                     CHECK (derivation IS NULL OR derivation IN ('pending', 'done', 'failed', 'skipped')),
+                    derivation_error TEXT DEFAULT NULL,
+                    derivation_at    {$this->timestamp} DEFAULT NULL,
+                    created_at       {$this->timestamp} DEFAULT CURRENT_TIMESTAMP,
+                    handled_at       {$this->timestamp} DEFAULT NULL
                 )
-            SQL);
+            SQL;
+    }
+
+    private function tableExists(string $table): bool
+    {
+        try {
+            $this->pdo->query('SELECT 1 FROM ' . $table . ' WHERE 1 = 0')->execute();
+
+            return true;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function columns(string $table): array
+    {
+        $columns = [];
+
+        try {
+            if ('sqlite' === $this->driver()) {
+                $rows = $this->pdo->query('PRAGMA table_info(' . $table . ')')->fetchAll();
+
+                foreach ($rows as $row) {
+                    if (is_array($row) && is_string($row['name'] ?? null)) {
+                        $columns[] = $row['name'];
+                    }
+                }
+
+                return $columns;
+            }
+
+            $stmt = $this->pdo->prepare(
+                'SELECT column_name FROM information_schema.columns WHERE table_name = ?'
+                . (('pgsql' === $this->driver()) ? ' AND table_schema = current_schema()' : ' AND table_schema = DATABASE()'),
+            );
+            $stmt->execute([$table]);
+
+            foreach ($stmt->fetchAll() as $row) {
+                $name = is_array($row) ? ($row['column_name'] ?? $row['COLUMN_NAME'] ?? null) : null;
+
+                if (is_string($name)) {
+                    $columns[] = $name;
+                }
+            }
+        } catch (\Throwable) {
+            return [];
+        }
+
+        return $columns;
+    }
+
+    /**
+     * The columns this release adds, in the order the messages name them.
+     *
+     * @return list<string>
+     */
+    private function missingColumns(): array
+    {
+        $columns = $this->columns('form_submissions');
+        $missing = [];
+
+        foreach (['payload_hash', 'derivation', 'derivation_error', 'derivation_at'] as $column) {
+            if (!\in_array($column, $columns, true)) {
+                $missing[] = $column;
+            }
+        }
+
+        return $missing;
+    }
+
+    private function statusAllowsSpam(): bool
+    {
+        try {
+            $sql = match ($this->driver()) {
+                'sqlite' => (string) $this->pdo->query(
+                    "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'form_submissions'",
+                )->fetchColumn(),
+                'pgsql' => (string) $this->pdo->query(
+                    "SELECT COALESCE(string_agg(pg_get_constraintdef(c.oid), ' '), '')"
+                    . ' FROM pg_constraint c JOIN pg_class t ON c.conrelid = t.oid'
+                    . " WHERE t.relname = 'form_submissions'",
+                )->fetchColumn(),
+                default => (string) ($this->pdo->query('SHOW CREATE TABLE form_submissions')->fetchAll()[0]['Create Table'] ?? ''),
+            };
+        } catch (\Throwable) {
+            return false;
+        }
+
+        return str_contains($sql, 'spam');
+    }
+
+    private function renameTableSql(string $from, string $to): string
+    {
+        return 'mysql' === $this->driver()
+            ? 'RENAME TABLE ' . $from . ' TO ' . $to
+            : 'ALTER TABLE ' . $from . ' RENAME TO ' . $to;
+    }
+
+    private function driver(): string
+    {
+        return (string) $this->pdo->getAttribute(\PDO::ATTR_DRIVER_NAME);
     }
 
     private function createIndexes(): void
@@ -112,6 +293,7 @@ final readonly class FormsDatabaseMigrator implements MigratorInterface
         $this->pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_forms_slug_locale ON forms(slug, locale)');
         $this->pdo->exec('CREATE INDEX IF NOT EXISTS idx_forms_locale ON forms(locale, published)');
         $this->pdo->exec('CREATE INDEX IF NOT EXISTS idx_submissions_form ON form_submissions(form_id, status, created_at)');
+        $this->pdo->exec('CREATE INDEX IF NOT EXISTS idx_submissions_payload ON form_submissions(form_id, payload_hash, created_at)');
     }
 
     /**

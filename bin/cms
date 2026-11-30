@@ -403,6 +403,8 @@ function usageLines(): array
         '                            drop failed jobs older than the interval',
         '  outbox:process [--limit=N] [--prune-interval="7 days"] [--no-prune]',
         '                            deliver pending outbox messages and prune processed ones',
+        '  forms:retry [--limit=N] [--dry-run]',
+        '                            retry submissions whose handlers did not finish (needs Forms)',
         '  generate-images [-s|--slug S] [-f|--format FMT]  render article preview images',
         '  clickhouse:attach [--db=<name>] [--prefix=<p>] [--dry-run] [--force] [--checkpoint]',
         '                            attach every storage/data/*.db as a ClickHouse database',
@@ -562,6 +564,28 @@ function cmdOutboxProcess(array $argv): void
 
     $exit = \Modules\Outbox\Interfaces\CLI\Command\ProcessOutboxCommand::run(
         array_merge(['outbox:process'], array_slice($argv, 2)),
+        output(),
+    );
+
+    exit($exit);
+}
+
+/**
+ * Retry the submissions whose derivation did not finish.
+ *
+ * A module command, guarded the way the Blog command is: a kernel-only tree
+ * has no Forms slice to load.
+ *
+ * @param list<string> $argv the full argv; options start at index 2
+ */
+function cmdFormsRetry(array $argv): void
+{
+    if (!class_exists(\Modules\Forms\Interfaces\CLI\Command\FormsRetryCommand::class)) {
+        fail('forms:retry needs the Forms module (bin/cms module:add Forms).');
+    }
+
+    $exit = \Modules\Forms\Interfaces\CLI\Command\FormsRetryCommand::run(
+        array_merge(['forms:retry'], array_slice($argv, 2)),
         output(),
     );
 
@@ -841,6 +865,7 @@ function commandOptions(): array
         'user:admin'           => null,
         'settings:profile'  => null,
         'outbox:process'    => null,
+        'forms:retry'       => null,
         'generate-images'   => null,
         'clickhouse:attach' => null,
         'clickhouse:status' => null,
@@ -1018,6 +1043,11 @@ function main(array $argv): void
 
         case 'outbox:process':
             cmdOutboxProcess($argv);
+
+            break;
+
+        case 'forms:retry':
+            cmdFormsRetry($argv);
 
             break;
 

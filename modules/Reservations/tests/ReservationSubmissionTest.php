@@ -239,6 +239,12 @@ final class ReservationSubmissionTest extends TestCase
      */
     private static function submit(string $slug, array $body): Request
     {
+        // A page held for more than two seconds: the form's timing guard reads
+        // this pair, and a value the session cannot vouch for is stored as spam.
+        $issued = time() - 5;
+        $_SESSION['form_issued'][$slug] = $issued;
+        $body['form_issued'] = (string) $issued;
+
         $request = Request::create('POST', '/forms/' . $slug, [], $body);
         $request->setAttribute('locale', 'sk_SK');
         $request->setRouteParams(['slug' => $slug]);

@@ -110,6 +110,7 @@
                 "ContentLocale",
                 "Markdown",
                 "Navigation",
+                "Outbox",
                 "PageCache",
                 "Pages",
                 "Security",

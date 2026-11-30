@@ -99,19 +99,19 @@ tree already had the idiom in `Cardboard\Domain\Model\Period` and
 rule 1 does not see enum cases, so two cases with one backing value is a review
 question and not a gate failure.
 
-## Rule 2 > a value spelled as a literal outside its owner · ratchet at 553
+## Rule 2 > a value spelled as a literal outside its owner · ratchet at 644
 
-A **ceiling, not a list.** 50 owned string values appear as raw literals on
-**553 places** across the tree (measured 2026-11-27). An absolute rule here
-would need 553 exemptions, and a gate with 553 exemptions is not a gate:
+A **ceiling, not a list.** 64 owned string values appear as raw literals on
+**644 places** across the tree (measured 2026-11-30). An absolute rule here
+would need 644 exemptions, and a gate with 644 exemptions is not a gate:
 
 | filter | values | places | files |
 |---|---|---|---|
-| none | 50 | 553 | 192 |
-| length ≥ 4 | 50 | 553 | 192 |
-| length ≥ 8 | 35 | 171 | 81 |
-| contains `/` or `.` | 11 | 57 | 27 |
-| contains `/` | 4 | 45 | 21 |
+| none | 64 | 644 | 215 |
+| length ≥ 4 | 64 | 644 | 215 |
+| length ≥ 8 | 47 | 364 | 164 |
+| contains `/` or `.` | 14 | 66 | 39 |
+| contains `/` | 7 | 53 | 33 |
 
 The `length ≥ 4` row is the `none` row today: every counted value is at least
 four characters, quotes included.
@@ -143,16 +143,26 @@ by `MarkRouteUrlNamesTest`, which scans `href`, `action` and HTMX URLs. That is
 the only legal direction, and it moved as work rather than as an accounting
 change.
 
-The ceiling is 553, measured 2026-11-27 with the Events module. The 55 new
-places are that module's route names, reservation status words, mail-kind
-labels and the tests that exercise them. They are new surface rather than a
-rename of an existing value: no earlier module gained a second spelling.
+The ceiling is 644, measured 2026-11-30 with the spam guard and derivation.
+Four of the derivation vocabulary's five words (`done`, `failed`, `skipped`,
+`spam`) were ordinary English in the tree before they had an owner, and owning
+them makes 91 existing literals countable. The fifth, `pending`, is a second
+vocabulary for a word two moderation queues already own, so it is recorded as
+an exemption rather than a rename. The rise is the vocabulary becoming
+nameable, not a duplicate that moved; no earlier module gained a second
+spelling.
+
+The ceiling before that was 553, measured 2026-11-27 with the Events module.
+The 55 places that change added are that module's route names, reservation
+status words, mail-kind labels and the tests that exercise them.
 
 Two more with the date field (2026-11-28): the two new validation cases assert
 the `invalid` key the validator returns, the same spelling the existing cases
 use. The `date` type and the Slovak picker add no literal.
 
-The declaration ceiling is 352 and the distinct-name ceiling 264 in the
+The declaration ceiling is 364 and the distinct-name ceiling 275 with the spam
+guard, derivation and submission mail (2026-11-30): twelve declarations and
+eleven distinct names, all new facts rather than renames. Before that they were 352 and 264 in the
 media gallery measurement on 2026-11-29. Six declarations are new:
 `MediaGalleryService` owns the title and alt caps, the position step and the
 slug pattern,

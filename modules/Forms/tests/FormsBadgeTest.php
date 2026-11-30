@@ -112,6 +112,33 @@ final class FormsBadgeTest extends TestCase
     }
 
     #[Test]
+    public function spamStaysOutOfTheQueue(): void
+    {
+        $this->migrate();
+        $form = self::form();
+
+        FormsServices::submissions()->insert(FormSubmission::create(
+            $form->id,
+            $form->slug,
+            $form->locale,
+            ['name' => 'A'],
+            null,
+        ));
+        FormsServices::submissions()->insert(FormSubmission::create(
+            $form->id,
+            $form->slug,
+            $form->locale,
+            ['name' => 'bot'],
+            null,
+            'hash-bot',
+            FormSubmission::DERIVATION_SKIPPED,
+            FormSubmission::STATUS_SPAM,
+        ));
+
+        self::assertSame(1, (new FormsBadge())->count());
+    }
+
+    #[Test]
     public function aMissingDatabaseAnswersZero(): void
     {
         // No migrate: the file is created on first connection, the TABLE is not.

@@ -22,4 +22,18 @@ final class MarkRoutePolicyTest extends TestCase
         self::assertSame(Permissions::CONTENT, MarkRoutePolicy::requiredPermission('/mark/events/letny-tabor/edit'));
         self::assertSame(Permissions::CONTENT, MarkRoutePolicy::requiredPermission('/mark/events/letny-tabor/reservations'));
     }
+
+    /**
+     * The restore path is a new POST under `/mark/forms`, and the policy's
+     * longest-prefix match already answers CONTENT for it. This asserts that
+     * rather than adding a row that would be a second copy of the same fact.
+     */
+    #[Test]
+    public function aSubmissionRestorePathResolvesToContent(): void
+    {
+        self::assertSame(
+            Permissions::CONTENT,
+            MarkRoutePolicy::requiredPermission('/mark/forms/contact/submissions/abc123/restore'),
+        );
+    }
 }

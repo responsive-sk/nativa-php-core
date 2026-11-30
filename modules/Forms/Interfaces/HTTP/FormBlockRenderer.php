@@ -118,9 +118,17 @@ final readonly class FormBlockRenderer
         $action = ContentLocaleServices::mapper()->urlPrefix($locale) . '/forms/' . rawurlencode($form->slug);
         $return = self::returnPath($returnPath, $prefix);
 
+        // `field()` opens the session on this request, and the issue time is
+        // what makes a form-issued token meaningful: without it a session has
+        // nothing to compare the submitted value against.
+        $csrf = CsrfMiddleware::field();
+        $issued = time();
+        $_SESSION['form_issued'][$form->slug] = $issued;
+
         $html = '<form class="' . $prefix . '-form__form" method="post" action="' . FrontendLayout::e($action) . '">'
-            . CsrfMiddleware::field()
+            . $csrf
             . $return
+            . '<input type="hidden" name="form_issued" value="' . $issued . '">'
             . '<!-- honeypot: leave blank, a bot that fills every field is silently discarded -->'
             . '<div class="' . $prefix . '-form__hp" hidden>'
             . '<label class="' . $prefix . '-form__label" for="' . $prefix . '-form-website">Website</label>'

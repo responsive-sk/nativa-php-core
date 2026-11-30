@@ -17,6 +17,7 @@ the inbox that reads the answers back. It follows the module-guide template
 | `POST /mark/forms/{slug}/delete` | the definition and every answer to it |
 | `GET /mark/forms/{slug}/submissions` | the inbox, newest first |
 | `POST /mark/forms/{slug}/submissions/{id}/handled` | marks one answer handled |
+| `POST /mark/forms/{slug}/submissions/{id}/restore` | puts a spam answer back in the queue |
 | `POST /mark/forms/{slug}/submissions/{id}/delete` | removes one answer |
 
 The public endpoint is addressed by the form's own slug, not by the page that
@@ -33,7 +34,17 @@ Two SQLite tables in `storage/data/forms.db`, both created by
 | table | holds |
 |---|---|
 | `forms` | one definition per `(slug, locale)`, its title, intro, success message, schema and publish flag |
-| `form_submissions` | one answer, the definition it belongs to, the values, the address and the state |
+| `form_submissions` | one answer, the definition it belongs to, the values, the address, the state and the handlers' outcome |
+
+The submission row carries two vocabularies, both on `FormSubmission`:
+`status` is `new`, `handled` or `spam`, and `derivation` is `pending`, `done`,
+`failed` or `skipped`. The second one is why the row has four more columns: a
+submission is stored before a handler turns it into a reservation, and
+`derivation` plus `derivation_error` and `derivation_at` record what happened to
+that half. They live in `forms.db` on the same row because that is the only
+transaction SQLite can give the pair; a separate `outbox.db` could not make
+"stored" and "derived" atomic. `payload_hash` is the canonical fingerprint the
+duplicate rule compares.
 
 The migrator also writes the one definition a fresh deployment cannot do
 without: `contact` in `sk_SK`, the form the contact page names in its front
@@ -79,7 +90,17 @@ answers a single string, and the result bars average one value per submission.
 - **A filled honeypot.** `form_website` is checked before the definition lookup,
   so a bot cannot time a 404 against a redirect to learn which slugs exist.
 - **A sixth submission inside the window.** Five per address and per form per
-  five minutes, refused before any write.
+  five minutes, and twelve per address across every form per ten minutes,
+  refused before any write.
+- **The same answers twice in ten minutes.** `payload_hash` is compared against
+  accepted rows only, so a reader whose first attempt was marked spam can send
+  the same words again; the second POST answers the success redirect and writes
+  nothing.
+- **A submit the page did not issue, or issued too fast.** Each render stores
+  `form_issued` in the session and posts it back; a missing or mismatched value,
+  under two seconds, or over two hours is stored with status `spam` and
+  derivation `skipped`. Nothing is dropped and no handler runs, so no
+  reservation is created; the inbox shows the badge and a Restore action.
 - **A redirect on a refusal.** A refusal carries no `Location` header, because
   `Response::send()` rewrites any 302 that has one and the message would be
   lost behind the unchanged page.
@@ -104,6 +125,21 @@ declared closure `Forms → Pages, Blog`; nothing in `Pages` or `Blog` imports
 `Forms` is an ordinary module: `bin/cms module:add Forms` copies the slice in,
 `bin/cms module:remove Forms` takes it out. Removal leaves the answers where
 they are: `storage/data/forms.db` is data, not code, and the migration is
-idempotent, so a reinstall finds the definitions and the inbox as they were. A
+idempotent, so a reinstall finds the definitions and the inbox as they were.
+
+Each derived submission also queues one e-mail message in `outbox.db`:
+`form.submission.received`, addressed to Settings' `admin_email` and, when the
+form declared an `email` field, to the reader. The producer is
+`FormSubmissionMailHandler::enqueue()`, the consumer is the same class's
+handler, and the pairing is wired in `src/composition.php` because Outbox must
+not import Forms. Delivery therefore inherits the outbox's retry: a transport
+that refuses a message leaves it `failed` until `php bin/cms outbox:process`
+retries.
+
+`php bin/cms forms:retry` drains the derivation queue for submissions whose
+handlers did not finish (`pending` or `failed`), reports the counts before and
+after, and exits 1 when a retry fails again. A row stored before derivation
+tracking existed has a NULL state and is never selected: re-deriving old
+submissions would create reservations nobody asked for. A
 page whose front matter still names a form renders without one, and a
 `{{form:…}}` placeholder renders nothing until the module comes back.

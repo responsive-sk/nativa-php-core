@@ -8,6 +8,7 @@ use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Interfaces\CLI\CliOutput;
 use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
 use Modules\Forms\Application\FormsServices;
+use Modules\Outbox\Infrastructure\Persistence\Migrations\OutboxDatabaseMigrator;
 use Modules\Forms\Domain\Entities\Form;
 use Modules\Forms\Domain\Model\FormSchema;
 use Modules\Forms\Infrastructure\Persistence\Migrations\FormsDatabaseMigrator;
@@ -48,6 +49,7 @@ final class FormSubmitActionTest extends TestCase
         putenv('DB_FORMS=' . $this->dir . '/forms.db');
         putenv('DB_USERS=' . $this->dir . '/users.db');
         putenv('DB_CONFIG=' . $this->dir . '/config.db');
+        putenv('DB_OUTBOX=' . $this->dir . '/outbox.db');
         putenv('DB_QUESTIONS=' . $this->dir . '/questions.db');
         DatabaseConnectionManager::resetInstance();
         FormsServices::reset();
@@ -64,6 +66,7 @@ final class FormSubmitActionTest extends TestCase
         // with that slug for each case.
         DatabaseConnectionManager::instance()->connection('forms')->exec('DELETE FROM forms');
         (new \Modules\Settings\Infrastructure\Persistence\Migrations\SettingsDatabaseMigrator(new \PDO('sqlite:' . $this->dir . '/config.db')))->run($output);
+        (new OutboxDatabaseMigrator(new \PDO('sqlite:' . $this->dir . '/outbox.db')))->run($output);
 
         // Questions is optional and absent from the export profile.
         if (is_dir(APP_BASE_PATH . '/src/Modules/Questions')) {
@@ -92,6 +95,7 @@ final class FormSubmitActionTest extends TestCase
         putenv('DB_FORMS');
         putenv('DB_USERS');
         putenv('DB_CONFIG');
+        putenv('DB_OUTBOX');
         putenv('DB_QUESTIONS');
 
         foreach (glob($this->dir . '/*') ?: [] as $file) {
@@ -136,6 +140,12 @@ final class FormSubmitActionTest extends TestCase
      */
     private static function submit(array $body, string $slug = 'contact'): Request
     {
+        // A real browser holds the page for at least two seconds; those cases
+        // that exercise the timing guard call the action directly instead.
+        $issued = time() - 5;
+        $_SESSION['form_issued'][$slug] = $issued;
+        $body['form_issued'] = (string) $issued;
+
         $request = Request::create('POST', '/forms/' . $slug, [], $body);
         $request->setAttribute('locale', 'sk_SK');
         $request->setRouteParams(['slug' => $slug]);

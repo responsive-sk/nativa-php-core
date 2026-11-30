@@ -8,6 +8,7 @@ use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Interfaces\CLI\CliOutput;
 use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
 use Modules\Forms\Application\FormsServices;
+use Modules\Outbox\Infrastructure\Persistence\Migrations\OutboxDatabaseMigrator;
 use Modules\Forms\Application\Services\FormSubmissionHandlerRegistry;
 use Modules\Forms\Domain\Contracts\FormSubmissionHandler;
 use Modules\Forms\Domain\Entities\Form;
@@ -49,6 +50,7 @@ final class FormSubmissionHandlerTest extends TestCase
         putenv('DB_FORMS=' . $this->dir . '/forms.db');
         putenv('DB_USERS=' . $this->dir . '/users.db');
         putenv('DB_CONFIG=' . $this->dir . '/config.db');
+        putenv('DB_OUTBOX=' . $this->dir . '/outbox.db');
         DatabaseConnectionManager::resetInstance();
         FormsServices::reset();
 
@@ -63,6 +65,7 @@ final class FormSubmissionHandlerTest extends TestCase
         // with that slug, the same reset FormSubmitActionTest makes.
         DatabaseConnectionManager::instance()->connection('forms')->exec('DELETE FROM forms');
         (new SettingsDatabaseMigrator(new \PDO('sqlite:' . $this->dir . '/config.db')))->run($output);
+        (new OutboxDatabaseMigrator(new \PDO('sqlite:' . $this->dir . '/outbox.db')))->run($output);
     }
 
     protected function tearDown(): void
@@ -78,6 +81,7 @@ final class FormSubmissionHandlerTest extends TestCase
         putenv('DB_FORMS');
         putenv('DB_USERS');
         putenv('DB_CONFIG');
+        putenv('DB_OUTBOX');
 
         foreach (glob($this->dir . '/*') ?: [] as $file) {
             is_file($file) && unlink($file);
@@ -116,6 +120,8 @@ final class FormSubmissionHandlerTest extends TestCase
         $submissions = FormsServices::submissions()->listForForm($form->id);
         $this->assertCount(1, $submissions);
         $this->assertSame($submissions[0]->id, $seen->handled[0][1]->id);
+        $this->assertSame(FormSubmission::DERIVATION_DONE, $submissions[0]->derivation);
+        $this->assertNull($submissions[0]->derivationError);
     }
 
     #[Test]
@@ -137,7 +143,10 @@ final class FormSubmissionHandlerTest extends TestCase
         ]));
 
         $this->assertSame(302, $response->getStatusCode());
-        $this->assertCount(1, FormsServices::submissions()->listForForm($form->id));
+        $submissions = FormsServices::submissions()->listForForm($form->id);
+        $this->assertCount(1, $submissions);
+        $this->assertSame(FormSubmission::DERIVATION_FAILED, $submissions[0]->derivation);
+        $this->assertSame('handler failure', $submissions[0]->derivationError);
     }
 
     private function form(): Form
@@ -165,6 +174,10 @@ final class FormSubmissionHandlerTest extends TestCase
      */
     private static function submit(array $body): Request
     {
+        $issued = time() - 5;
+        $_SESSION['form_issued']['contact'] = $issued;
+        $body['form_issued'] = (string) $issued;
+
         $request = Request::create('POST', '/forms/contact', [], $body);
         $request->setAttribute('locale', 'sk_SK');
         $request->setRouteParams(['slug' => 'contact']);

@@ -120,6 +120,12 @@ final class NameOwnershipContractTest extends TestCase
             . ' tests/Discovery/ShellContextCopyMergeTest is a label for a group of test'
             . ' cases. A test grouping is not a page surface, and the test file reads'
             . ' nothing from Themes on purpose - it guards the shell copy merge alone.',
+        "'pending'" => 'THREE VOCABULARIES, ONE WORD. `Comment::STATUS_PENDING` and'
+            . ' `Question::STATUS_PENDING` name a moderation queue;'
+            . ' `FormSubmission::DERIVATION_PENDING` names a stored submission whose handlers'
+            . ' have not run yet. Consolidating would make a derivation state import a'
+            . ' moderation name (or the reverse) across a module boundary, and the two rows'
+            . ' live in different databases. The word is shared; the fact is not.',
         "'203.0.113.7'" => 'RateLimitMiddlewareTest::CLIENT_IP (Security) and AuthServiceTest::REMOTE'
             . ' (Users) — TWO MODULES, and the earlier text naming'
             . ' AuthMiddlewareDenialTest::REMOTE was simply wrong: that constant does not'
@@ -376,7 +382,14 @@ final class NameOwnershipContractTest extends TestCase
     // `invalid` key the validator returns, the same spelling the existing cases
     // use. The date branch and its copy add no literal; the two places are the
     // new test surface, not a second name for an existing value.
-    private const int MAX_LITERAL_PLACES = 553;
+    //
+    // 644 with the spam guard and derivation (2026-11-30): four new owned words
+    // (`done`, `failed`, `skipped`, `spam`) were ordinary English in the tree
+    // before they had an owner, and owning them makes 91 existing literals
+    // countable. `pending` is the fifth derivation state and is an exempted
+    // second vocabulary, so it adds no places. The rise is the vocabulary
+    // becoming nameable, not a rename that moved a duplicate.
+    private const int MAX_LITERAL_PLACES = 644;
 
     /**
      * Rule 3 — measured 2026-10-17 on the tracked scope.
@@ -534,7 +547,16 @@ final class NameOwnershipContractTest extends TestCase
     // lists. They were literals in the markup before, and the theme test reads
     // them rather than spelling the nine slugs, four forms and eight file
     // stems a second time in assertions.
-    private const int MAX_DECLARATIONS = 352;
+    // 364 with the spam guard, derivation and submission mail (2026-11-30):
+    // eleven new names,
+    // none of them a rename. `FormSubmission` adds the spam status and the four
+    // derivation states, `FormSubmitAction` adds the global window, the fill
+    // bounds and the duplicate window, and `FormsRetryCommand` adds its default
+    // limit. `FormSubmissionMailHandler::TYPE` is the twelfth declaration and
+    // the outbox event name; the name `TYPE` already exists elsewhere, so the
+    // distinct-name count does not move. No existing constant covers any of
+    // those facts.
+    private const int MAX_DECLARATIONS = 364;
     // 352 with media galleries (2026-11-29): six declarations for the new
     // surface. `MediaGalleryService` owns the title and alt caps, the position
     // step and the slug pattern; `MediaGalleryRepository` owns the gallery
@@ -627,7 +649,12 @@ final class NameOwnershipContractTest extends TestCase
     // 260 with the ohniva template (2026-11-28): the four new lists are four
     // new names. `RAIL`, `BANNERS`, `SLIDES` and `THUMBS` do not rename any
     // existing constant, and no slug, form or file stem is spelled twice.
-    private const int MAX_NAMES = 264;
+    // 275 with the spam guard, derivation and submission mail (2026-11-30):
+    // ten distinct new names (`STATUS_SPAM`, the four `DERIVATION_*` states,
+    // `GLOBAL_LIMIT`, `GLOBAL_WINDOW`, `MIN_FILL_SECONDS`, `MAX_FORM_AGE`,
+    // `DUPLICATE_WINDOW`), plus `FormSubmissionMailHandler::TYPE`. The retry
+    // command's `DEFAULT_LIMIT` reuses a name the tree already has.
+    private const int MAX_NAMES = 275;
     // 264 with media galleries (2026-11-29): five distinct new names for the
     // six declarations above. `MAX_TITLE_LENGTH`, `MAX_ALT_LENGTH`,
     // `POSITION_STEP`, `SLUG_PATTERN` and `SELECT_GALLERY` did not exist
