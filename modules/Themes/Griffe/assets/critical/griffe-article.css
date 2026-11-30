@@ -6,6 +6,7 @@
  */
 
 .gr-article { max-width: 46rem; }
+.gr-article img { max-width: 100%; height: auto; }
 .gr-article__body :is(h2, h3) { letter-spacing: -.01em; }
 .gr-article__body a { color: var(--gr-accent); }
 .gr-article__meta { color: var(--gr-muted); }
