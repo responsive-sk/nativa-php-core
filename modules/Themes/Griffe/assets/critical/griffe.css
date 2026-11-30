@@ -176,6 +176,21 @@
     .gr-nav__toggle-input:checked ~ .gr-header__inner .gr-nav { display: flex; }
 }
 
+/* At 320 px the brand, theme toggle, locale pair and hamburger cannot share
+   one row: the row needs 384 px inside a 320 px viewport, which widened the
+   page to 407 px. The locale pair keeps its copy in the footer, so the narrow
+   header drops it, and the brand ellipsizes rather than widen the page for a
+   longer site name. */
+@media (max-width: 480px) {
+    .gr-header__actions .gr-locale { display: none; }
+    .gr-header__brand {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
 .gr-btn {
     display: inline-block;
     padding: .8rem 1.6rem;
