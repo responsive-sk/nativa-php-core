@@ -89,6 +89,7 @@ AGENTS.md
 
 # The generator and publisher belong to the source repository.
 bin/build/export-core.sh
+bin/build/lekalo-cli.sh
 bin/build/publish-core.sh
 bin/build/publish-themes.sh
 bin/ops/export-core-registry.php
