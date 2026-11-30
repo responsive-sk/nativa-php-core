@@ -62,7 +62,7 @@ CLEANUP=""
 GIT_DIR_BACKUP=""
 STAGE=""
 RUNTIME_BACKUP=""
-RUNTIME_PATHS="storage/data storage/logs storage/cache storage/sessions storage/uploads"
+RUNTIME_PATHS="storage/data storage/logs storage/cache storage/sessions storage/uploads public/dist"
 LABEL="export-core"
 
 usage() {
@@ -78,10 +78,11 @@ step() {
     echo "==> $*"
 }
 
-# Runtime state is the operator's, not the export's: the database, the logs,
-# the cache, the sessions and the uploads survive a replacement. Each kept
-# directory is merged into the one the archive writes, so a tracked owner
-# (.gitkeep) and the operator's files end up together.
+# Runtime state and built assets are the operator's, not the export's: the
+# database, the logs, the cache, the sessions, the uploads and the built
+# bundles survive a replacement. Each kept directory is merged into the one
+# the archive writes, so a tracked owner (.gitkeep) and the operator's files
+# end up together.
 restore_runtime() {
     # An `if`, not `[ -n ] && ...`: see the note in cleanup().
     if [ -z "$RUNTIME_BACKUP" ]; then

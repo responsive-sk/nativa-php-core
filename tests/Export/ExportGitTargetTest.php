@@ -60,6 +60,65 @@ final class ExportGitTargetTest extends TestCase
     }
 
     #[Test]
+    public function aFailureAfterTheTreeIsReplacedKeepsWhatWasThere(): void
+    {
+        $runtime = [
+            'storage/data/forms.db' => "form rows\n",
+            'public/dist/ohniva/app.css' => "a built stylesheet\n",
+        ];
+
+        foreach ($runtime as $path => $contents) {
+            $directory = dirname($this->target . '/' . $path);
+            self::assertTrue(mkdir($directory, 0o777, true) || is_dir($directory));
+            file_put_contents($this->target . '/' . $path, $contents);
+        }
+
+        $head = $this->git('rev-parse HEAD');
+        $backupsBefore = glob(dirname($this->target) . '/.export-*') ?: [];
+
+        // A copy in bin/build, so the script resolves the same repository root,
+        // with one exit injected where the operator's tree has just been
+        // deleted: the trap has to put back what it moved aside.
+        $script = self::root() . '/bin/build/export-core-fail-' . bin2hex(random_bytes(4)) . '.sh';
+        $source = file_get_contents(self::root() . '/bin/build/export-core.sh');
+
+        if (!is_string($source)) {
+            self::fail('The exporter is unreadable.');
+        }
+
+        $replacement = '    rm -rf "$TARGET"' . "\n    exit 42";
+        self::assertStringContainsString('    rm -rf "$TARGET"', $source);
+        file_put_contents($script, str_replace('    rm -rf "$TARGET"', $replacement, $source));
+        chmod($script, 0o755);
+
+        try {
+            $command = escapeshellarg($script)
+                . ' --profile ' . escapeshellarg('bin/export/core')
+                . ' --to ' . escapeshellarg($this->target)
+                . ' --force 2>&1';
+
+            exec($command, $output, $exit);
+
+            self::assertSame(42, $exit, "The export should have stopped:\n" . implode("\n", $output));
+
+            foreach ($runtime as $path => $contents) {
+                self::assertFileExists($this->target . '/' . $path, "The failure dropped {$path}.");
+                self::assertSame($contents, file_get_contents($this->target . '/' . $path), "{$path} changed.");
+            }
+
+            self::assertDirectoryExists($this->target . '/.git', 'The failure removed the target repository.');
+            self::assertSame($head, $this->git('rev-parse HEAD'), 'The failure rewrote the target history.');
+            self::assertSame(
+                $backupsBefore,
+                glob(dirname($this->target) . '/.export-*') ?: [],
+                'The failure left a backup directory beside the target.',
+            );
+        } finally {
+            @unlink($script);
+        }
+    }
+
+    #[Test]
     public function replacingACheckoutKeepsItsRuntimeState(): void
     {
         $runtime = [
@@ -68,6 +127,7 @@ final class ExportGitTargetTest extends TestCase
             'storage/cache/page.bin' => "a cached page\n",
             'storage/sessions/session1' => "a session\n",
             'storage/uploads/photo.jpg' => "a photo\n",
+            'public/dist/ohniva/app.css' => "a built stylesheet\n",
         ];
 
         foreach ($runtime as $path => $contents) {
