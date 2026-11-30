@@ -60,6 +60,43 @@ final class ExportGitTargetTest extends TestCase
     }
 
     #[Test]
+    public function replacingACheckoutKeepsItsRuntimeState(): void
+    {
+        $runtime = [
+            'storage/data/forms.db' => "form rows\n",
+            'storage/logs/app.log' => "a log line\n",
+            'storage/cache/page.bin' => "a cached page\n",
+            'storage/sessions/session1' => "a session\n",
+            'storage/uploads/photo.jpg' => "a photo\n",
+        ];
+
+        foreach ($runtime as $path => $contents) {
+            $directory = dirname($this->target . '/' . $path);
+            self::assertTrue(mkdir($directory, 0o777, true) || is_dir($directory));
+            file_put_contents($this->target . '/' . $path, $contents);
+        }
+
+        $command = escapeshellarg(self::root() . '/bin/build/export-core.sh')
+            . ' --profile ' . escapeshellarg('bin/export/core')
+            . ' --to ' . escapeshellarg($this->target)
+            . ' --force 2>&1';
+
+        exec($command, $output, $exit);
+
+        self::assertSame(0, $exit, "The export failed:\n" . implode("\n", $output));
+
+        foreach ($runtime as $path => $contents) {
+            self::assertFileExists($this->target . '/' . $path, "The export dropped {$path}.");
+            self::assertSame($contents, file_get_contents($this->target . '/' . $path), "{$path} changed.");
+        }
+
+        self::assertFileExists(
+            $this->target . '/storage/data/.gitkeep',
+            'The export did not keep the placeholders the archive carries.',
+        );
+    }
+
+    #[Test]
     public function replacingACheckoutKeepsItsRepositoryAndCommit(): void
     {
         $head = $this->git('rev-parse HEAD');
@@ -89,7 +126,7 @@ final class ExportGitTargetTest extends TestCase
         $command = 'git -C ' . escapeshellarg($this->target) . ' ' . $arguments . ' 2>&1';
         exec($command, $output, $exit);
 
-        self::assertSame(0, $exit, "git $arguments failed:\n" . implode("\n", $output));
+        self::assertSame(0, $exit, "git {$arguments} failed:\n" . implode("\n", $output));
 
         return trim(implode("\n", $output));
     }

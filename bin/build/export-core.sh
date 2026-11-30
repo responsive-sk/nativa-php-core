@@ -61,6 +61,8 @@ FORCE=false
 CLEANUP=""
 GIT_DIR_BACKUP=""
 STAGE=""
+RUNTIME_BACKUP=""
+RUNTIME_PATHS="storage/data storage/logs storage/cache storage/sessions storage/uploads"
 LABEL="export-core"
 
 usage() {
@@ -76,14 +78,52 @@ step() {
     echo "==> $*"
 }
 
+# Runtime state is the operator's, not the export's: the database, the logs,
+# the cache, the sessions and the uploads survive a replacement. Each kept
+# directory is merged into the one the archive writes, so a tracked owner
+# (.gitkeep) and the operator's files end up together.
+restore_runtime() {
+    # An `if`, not `[ -n ] && ...`: see the note in cleanup().
+    if [ -z "$RUNTIME_BACKUP" ]; then
+        return 0
+    fi
+
+    for path in $RUNTIME_PATHS; do
+        if [ ! -d "$RUNTIME_BACKUP/$path" ]; then
+            continue
+        fi
+        mkdir -p "$TARGET/$path"
+        (
+            shopt -s dotglob nullglob
+            for entry in "$RUNTIME_BACKUP/$path"/*; do
+                mv "$entry" "$TARGET/$path/"
+            done
+        )
+        rmdir "$RUNTIME_BACKUP/$path" 2>/dev/null || true
+    done
+
+    # The shared `storage` parent of the kept paths stays behind: this is our
+    # own temporary tree, so it goes whole.
+    rm -rf "$RUNTIME_BACKUP"
+    RUNTIME_BACKUP=""
+}
+
 cleanup() {
     # An `if`, not `[ -n ] && rm`: a trap that ends on a false test returns 1,
     # and bash makes the EXIT trap's status the script's status.
+    # A failure can land after the tree was deleted and before it was made
+    # again: the target has to exist before a kept path can go back into it.
+    if [ -n "$TARGET" ] && { [ -n "$GIT_DIR_BACKUP" ] || [ -n "$RUNTIME_BACKUP" ]; }; then
+        mkdir -p "$TARGET"
+    fi
     if [ -n "$GIT_DIR_BACKUP" ] && [ -d "$GIT_DIR_BACKUP/git" ]; then
-        if [ -d "$TARGET" ] && [ ! -e "$TARGET/.git" ]; then
+        if [ ! -e "$TARGET/.git" ]; then
             mv "$GIT_DIR_BACKUP/git" "$TARGET/.git"
         fi
         rmdir "$GIT_DIR_BACKUP" 2>/dev/null || true
+    fi
+    if [ -n "$RUNTIME_BACKUP" ]; then
+        restore_runtime
     fi
     if [ -n "$CLEANUP" ]; then
         rm -rf "$CLEANUP"
@@ -202,6 +242,13 @@ if [ "$CHECK" != true ] && [ -e "$TARGET" ] && [ -n "$(ls -A "$TARGET" 2>/dev/nu
         GIT_DIR_BACKUP="$(mktemp -d "$(dirname "$TARGET")/.export-git.XXXXXX")"
         mv "$TARGET/.git" "$GIT_DIR_BACKUP/git"
     fi
+    RUNTIME_BACKUP="$(mktemp -d "$(dirname "$TARGET")/.export-runtime.XXXXXX")"
+    for path in $RUNTIME_PATHS; do
+        if [ -e "$TARGET/$path" ]; then
+            mkdir -p "$RUNTIME_BACKUP/$(dirname "$path")"
+            mv "$TARGET/$path" "$RUNTIME_BACKUP/$path"
+        fi
+    done
     rm -rf "$TARGET"
 fi
 
@@ -215,6 +262,10 @@ fi
 
 step "Exporting $REF ($SHORT) with profile $SLUG into $TARGET"
 git -C "$ROOT" archive --format=tar "$COMMIT" | tar -x -C "$TARGET"
+
+# After the extraction: the archive's placeholders and the operator's files
+# share one directory, and no tracked file overwrites a kept one.
+restore_runtime
 
 [ -d "$TARGET/$PROFILE" ] || fail "the exported archive carries no $PROFILE" 1
 [ -f "$TARGET/$PROFILE/profile.json" ] || fail "the exported archive carries no $PROFILE/profile.json" 1
