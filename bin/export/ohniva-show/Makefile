@@ -66,5 +66,6 @@ assets: ## Build the Ohniva bundle (pnpm workspace under Frontend/packages)
 	@echo "Built public/dist/ohniva from Frontend/packages (gitignored)."
 
 ##@ Development
-dev: ## Start the local dev server (localhost:8000)
+dev: ## Start the local dev server (localhost:8000), seeding a fresh site
+	@PHP=$(PHP) bin/build/dev-bootstrap.sh
 	$(PHP) -S 127.0.0.1:8000 -t public/

@@ -33,11 +33,22 @@ module may import the kernel. `make mago-guard` fails on the other direction.
 ## Run it
 
 ```sh
+make dev
+```
+
+On a checkout that has never been seeded, `make dev` runs the three first-run
+steps and then serves `http://127.0.0.1:8000`. The same steps by hand:
+
+```sh
 php bin/cms migrate
 php bin/cms db:import config/seed --force
 php bin/cms settings:profile
 php -S 127.0.0.1:8000 -t public
 ```
+
+`make dev` checks the seed's marker row first: an initialised site is served
+untouched, and a site that already holds a submission or a reservation is not
+re-seeded, because the import's `--force` would replace rows an operator edited.
 
 `migrate` seeds the kernel defaults. `db:import` writes the site's header and
 footer menus and five form definitions from the portable snapshot in

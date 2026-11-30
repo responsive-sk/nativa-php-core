@@ -288,3 +288,75 @@ response.
 - WHEN the endpoint finishes
 - THEN the response is still the success redirect and the submission is stored
 - PINS: modules/Forms/tests/FormSubmissionHandlerTest.php::aThrowingHandlerDoesNotLoseTheSubmission
+
+### Requirement: The submissions inbox renders only answered fields
+
+`GET /mark/forms/{slug}/submissions` SHALL render an answer only when its stored
+value is non-empty after trimming. A field the reader skipped SHALL produce no
+line, and a label SHALL never be printed without a value.
+
+#### Scenario: A skipped optional field produces no line
+
+- GIVEN a stored submission whose optional field holds an empty string
+- WHEN the inbox renders that row
+- THEN the answered fields appear with their labels and values
+- AND the skipped field's label does not appear
+- PINS: modules/Forms/tests/FormsInboxTest.php::theInboxRendersOnlyAnsweredFields
+
+#### Scenario: A checkbox answer is an answer
+
+- GIVEN a stored submission whose checkbox holds `1`
+- WHEN the inbox renders that row
+- THEN the checkbox label and `1` appear
+- PINS: modules/Forms/tests/FormsInboxTest.php::aCheckedAnswerIsStillRendered
+
+### Requirement: The submission mail carries only answered fields
+
+The queued submission mail SHALL carry only answers whose stored value is
+non-empty after trimming, and both the organizer and the customer message SHALL
+be built from that set.
+
+#### Scenario: An empty answer is absent from the mail
+
+- GIVEN a stored submission with one empty optional answer
+- WHEN the submission mail payload is built and the handler runs
+- THEN the payload answers hold only the answered fields
+- AND neither message body prints the skipped field's label
+- PINS: modules/Forms/tests/FormSubmissionMailTest.php::anEmptyAnswerIsNotMailed
+
+#### Scenario: The customer address is still the answer
+
+- GIVEN a submission whose `email` answer is a valid address
+- WHEN the mail is delivered
+- THEN the customer message goes to that address
+- AND it is not dropped by the answer filter
+- PINS: modules/Forms/tests/FormSubmissionMailTest.php::theHandlerMailsTheOrganizerAndTheCustomer
+
+### Requirement: A submission without a mail transport names the setting
+
+When a submission has a recipient but the deployment resolves no mail
+transport, the handler SHALL fail with a message that names the Mark Settings
+mail tab. A configured transport that refuses a message SHALL keep its own
+refusal text. A submission with no recipient SHALL not fail.
+
+#### Scenario: A missing transport is named, not blamed on the transport
+
+- GIVEN a deployment whose resolved mail transport is disabled
+- WHEN a submission with an organizer address reaches the handler
+- THEN the handler throws a message naming `/mark/settings?tab=mail`
+- AND no message is handed to a transport
+- PINS: modules/Forms/tests/FormSubmissionMailTest.php::aMissingTransportIsNamedInsteadOfTheTransport
+
+#### Scenario: A refused message keeps its refusal text
+
+- GIVEN a configured transport that returns false for one message
+- WHEN the handler runs
+- THEN the thrown message still says the transport did not accept the message
+- PINS: modules/Forms/tests/FormSubmissionMailTest.php::aRefusedTransportStillFails
+
+#### Scenario: Nothing to send is not a failure
+
+- GIVEN a submission with no organizer address and no customer address
+- WHEN the handler runs
+- THEN it completes without throwing
+- PINS: modules/Forms/tests/FormSubmissionMailTest.php::nothingToSendIsNotAFailure
