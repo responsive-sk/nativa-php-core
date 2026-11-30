@@ -60,6 +60,7 @@ CHECK=false
 FORCE=false
 CLEANUP=""
 GIT_DIR_BACKUP=""
+STAGE=""
 LABEL="export-core"
 
 usage() {
@@ -86,6 +87,9 @@ cleanup() {
     fi
     if [ -n "$CLEANUP" ]; then
         rm -rf "$CLEANUP"
+    fi
+    if [ -n "$STAGE" ]; then
+        rm -rf "$STAGE"
     fi
 }
 trap cleanup EXIT
