@@ -1,0 +1,11 @@
+{
+  "schema_version": "0.2.16",
+  "definitions": [
+    {
+      "id": "nativella",
+      "kind": "module",
+      "version": 1,
+      "description": "Nativella - the optional bridge for the NATIVELLA desktop runtime: one endpoint that acknowledges the native events the runtime posts to /_nativella/event. The CSRF exemption it relies on is a kernel method on Request, not part of this slice."
+    }
+  ]
+}

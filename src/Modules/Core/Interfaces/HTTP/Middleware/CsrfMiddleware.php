@@ -37,6 +37,12 @@ use Modules\Core\Infrastructure\Http\Response;
  *    `Origin: null` (a sandboxed document) and a malformed value; see
  *    `Request::isSameOrigin()`.
  *
+ * The NATIVELLA desktop runtime posts its native events without a token: it
+ * has no session to mint one from, and its request is marked with a server
+ * variable only the runtime can set (see `Request::isNativellaInternalRequest()`).
+ * That request skips this gate and is decided by its own route; a page cannot
+ * imitate it, because a header arrives as `HTTP_NATIVELLA_INTERNAL`.
+ *
  * Template usage:
  *   <?= CsrfMiddleware::field() ?>
  * or the raw token via CsrfMiddleware::token().
@@ -53,6 +59,10 @@ final class CsrfMiddleware implements MiddlewareInterface
     public function handle(Request $request, callable $next): Response
     {
         if ($this->isStateChangingRequest($request)) {
+            if ($request->isNativellaInternalRequest()) {
+                return $next($request);
+            }
+
             if (!$this->isValidToken($request)) {
                 return Response::html('CSRF token validation failed', 403);
             }

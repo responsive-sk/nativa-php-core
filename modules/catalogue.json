@@ -171,6 +171,10 @@
                 "ContentLocale"
             ]
         },
+        "Nativella": {
+            "source": "modules/Nativella",
+            "requires": []
+        },
         "Navigation": {
             "source": "modules/Navigation",
             "requires": []

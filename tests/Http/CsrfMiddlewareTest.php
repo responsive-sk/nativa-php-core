@@ -265,6 +265,44 @@ final class CsrfMiddlewareTest extends TestCase
         self::assertSame('reached', (string) $this->dispatch($request)->getContent());
     }
 
+    /**
+     * The NATIVELLA runtime's own event request: it has no session and carries
+     * no token, and only the runtime can set the `NATIVELLA_INTERNAL` server
+     * variable. The event route decides what happens next; this gate lets it
+     * through instead of refusing every native event with 403.
+     */
+    #[Test]
+    public function theNativellaRuntimePostsWithoutAToken(): void
+    {
+        $request = Request::create(
+            'POST',
+            '/_nativella/event',
+            server: ['NATIVELLA_INTERNAL' => '1'],
+        );
+
+        self::assertSame('reached', (string) $this->dispatch($request)->getContent());
+    }
+
+    /**
+     * The exemption is a server variable, not a header: a page that sends
+     * `NATIVELLA_INTERNAL` produces `HTTP_NATIVELLA_INTERNAL`, which this gate
+     * does not read, so the request is still judged on its token.
+     */
+    #[Test]
+    public function aPageCannotClaimToBeTheRuntime(): void
+    {
+        $request = Request::create(
+            'POST',
+            '/_nativella/event',
+            headers: ['nativella-internal' => '1', 'NATIVELLA_INTERNAL' => '1'],
+        );
+
+        $response = $this->dispatch($request);
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertSame('CSRF token validation failed', (string) $response->getContent());
+    }
+
     private function dispatch(Request $request): Response
     {
         return (new CsrfMiddleware())->handle(
