@@ -47,6 +47,7 @@
 #   bin/build/export-core.sh --check                  # → temp dir, then lint + suite
 #   bin/build/export-core.sh --ref <commit>           # export a commit (default HEAD)
 #   bin/build/export-core.sh --force                  # replace a non-empty --to dir
+#                                                     # (a checkout keeps its .git)
 # =============================================================================
 
 set -euo pipefail
@@ -58,6 +59,7 @@ REF="HEAD"
 CHECK=false
 FORCE=false
 CLEANUP=""
+GIT_DIR_BACKUP=""
 LABEL="export-core"
 
 usage() {
@@ -76,6 +78,12 @@ step() {
 cleanup() {
     # An `if`, not `[ -n ] && rm`: a trap that ends on a false test returns 1,
     # and bash makes the EXIT trap's status the script's status.
+    if [ -n "$GIT_DIR_BACKUP" ] && [ -d "$GIT_DIR_BACKUP/git" ]; then
+        if [ -d "$TARGET" ] && [ ! -e "$TARGET/.git" ]; then
+            mv "$GIT_DIR_BACKUP/git" "$TARGET/.git"
+        fi
+        rmdir "$GIT_DIR_BACKUP" 2>/dev/null || true
+    fi
     if [ -n "$CLEANUP" ]; then
         rm -rf "$CLEANUP"
     fi
@@ -182,10 +190,24 @@ if [ "$CHECK" != true ] && [ -e "$TARGET" ] && [ -n "$(ls -A "$TARGET" 2>/dev/nu
     if [ "$FORCE" != true ]; then
         fail "refusing to write into non-empty $TARGET (pass --force to replace it)" 2
     fi
+    # A target that is a checkout keeps its repository: `--force` replaces the
+    # tree the export owns, never the history an operator keeps beside it.
+    # `.git` is moved, not deleted, so a failure before the export starts still
+    # leaves the repository whole.
+    if [ -e "$TARGET/.git" ]; then
+        GIT_DIR_BACKUP="$(mktemp -d "$(dirname "$TARGET")/.export-git.XXXXXX")"
+        mv "$TARGET/.git" "$GIT_DIR_BACKUP/git"
+    fi
     rm -rf "$TARGET"
 fi
 
 mkdir -p "$TARGET"
+
+if [ -n "$GIT_DIR_BACKUP" ]; then
+    mv "$GIT_DIR_BACKUP/git" "$TARGET/.git"
+    rmdir "$GIT_DIR_BACKUP"
+    GIT_DIR_BACKUP=""
+fi
 
 step "Exporting $REF ($SHORT) with profile $SLUG into $TARGET"
 git -C "$ROOT" archive --format=tar "$COMMIT" | tar -x -C "$TARGET"
