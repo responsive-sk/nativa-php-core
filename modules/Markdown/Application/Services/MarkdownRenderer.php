@@ -331,16 +331,131 @@ final class MarkdownRenderer
     private function renderListItems(array $lines, int $count, int $i, string $itemPattern, string $openTag, string $closeTag): array
     {
         $items = [];
+        $item = [];
 
-        while ($i < $count && 1 === preg_match($itemPattern, $lines[$i], $nextItem)) {
-            $items[] = $this->inline($nextItem[1]);
-            $i++;
+        while ($i < $count) {
+            $line = $lines[$i];
+
+            // A blank line ends the list. An item written after the gap opens
+            // a block of its own, which the outer loop renders.
+            if ('' === trim($line)) {
+                break;
+            }
+
+            // A marker of the same shape starts the next item.
+            if (1 === preg_match($itemPattern, $line, $nextItem)) {
+                if ([] !== $item) {
+                    $items[] = $item;
+                }
+                $item = [$nextItem[1]];
+                $i++;
+
+                continue;
+            }
+
+            if ([] === $item) {
+                break;
+            }
+
+            // Anything that opens another block ends the list; the outer loop
+            // renders it. Without this, a heading or a fence written under the
+            // last item would be swallowed as its text.
+            if (self::opensBlock($line)) {
+                break;
+            }
+
+            // A line under the item is its text. An indented line is the
+            // wrapped prose an item carries, and a line that lost its indent
+            // while the item is still mid-sentence is that same wrap. An
+            // unindented line after a finished sentence is a paragraph, and a
+            // paragraph ends the list.
+            if (self::isIndented($line) || !self::endsLine($item[count($item) - 1])) {
+                $item[] = trim($line);
+                $i++;
+
+                continue;
+            }
+
+            break;
+        }
+
+        if ([] !== $item) {
+            $items[] = $item;
         }
 
         return [
-            'html' => $openTag . implode('', array_map(static fn (string $item): string => '<li>' . $item . '</li>', $items)) . $closeTag . "\n",
+            'html' => $openTag . implode('', array_map(
+                fn (array $itemLines): string => '<li>' . $this->renderTextRun($itemLines) . '</li>',
+                $items,
+            )) . $closeTag . "\n",
             'next' => $i,
         ];
+    }
+
+    /**
+     * Join the source lines of one text run — a paragraph or a list item — into
+     * HTML. A source line ends where the reader should see a line end, in two
+     * shapes: a sentence that is finished, because the rule is one sentence per
+     * line and joining them would undo the rhythm, and a colon, which
+     * introduces what the next line says. Any other break is a soft wrap and
+     * joins with a space, so emphasis opened on one line closes on the next.
+     * The `>` that used to mark a mid-sentence break was retired: the break is
+     * a wrap, and a reader does not need to see it.
+     *
+     * @param list<string> $lines
+     */
+    private function renderTextRun(array $lines): string
+    {
+        $runs = [];
+        $run = '';
+
+        foreach ($lines as $line) {
+            $line = rtrim($line);
+            $run = '' === $run ? $line : $run . ' ' . $line;
+
+            if (self::endsLine($line)) {
+                $runs[] = $run;
+                $run = '';
+            }
+        }
+
+        if ('' !== $run) {
+            $runs[] = $run;
+        }
+
+        return implode('<br>', array_map($this->inline(...), $runs));
+    }
+
+    /**
+     * Does this source line end where the reader should see a line end? A
+     * finished sentence does, and so does a colon that introduces what the next
+     * line says. Trailing markup and closing punctuation are stripped first, so
+     * `**Bold.**` still counts as a finished sentence.
+     */
+    private static function endsLine(string $line): bool
+    {
+        return 1 === preg_match('/[.!?…:]$/u', rtrim($line, '*_`„“"\'()]»'));
+    }
+
+    /**
+     * Does this line open a block of its own? A list item may not swallow a
+     * heading, a fence, a quote, a table, a rule, or a list of another shape.
+     */
+    private static function opensBlock(string $line): bool
+    {
+        return 1 === preg_match(
+            '/^\s*(?:[-*+]\s|\d+\.\s|#{1,6}\s|```|~~~|>|\||(?:-{3,}|\*{3,}|_{3,})\s*$)/',
+            $line,
+        );
+    }
+
+    /**
+     * Is this line indented under the block it follows? A list item's wrapped
+     * prose is indented; a paragraph at the margin is not.
+     */
+    private static function isIndented(string $line): bool
+    {
+        return '' !== $line && (' ' === $line[0] || "\t" === $line[0]);
     }
 
     /**
@@ -378,25 +493,8 @@ final class MarkdownRenderer
             return ['html' => trim($paragraph[0]) . "\n", 'next' => $i];
         }
 
-        // A source line ends where the reader should see a line end, in two
-        // shapes: a sentence that is finished, because the rule is one sentence
-        // per line and joining them would undo the rhythm, and a colon, which
-        // introduces what the next line says. Any other break is a soft wrap
-        // and joins with a space, and a blank line still ends the paragraph.
-        // The `>` that used to mark a mid-sentence break was retired: the break
-        // is a wrap, and a reader does not need to see it.
-        $html = '';
-        $breaks = false;
-
-        foreach ($paragraph as $index => $line) {
-            $line = rtrim($line);
-            $html .= 0 === $index ? $this->inline($line) : ($breaks ? '<br>' : ' ') . $this->inline($line);
-            $bare = rtrim($line, '*_`„“"\')]»');
-            $breaks = 1 === preg_match('/[.!?…:]$/u', $bare);
-        }
-
         return [
-            'html' => '<p>' . $html . '</p>' . "\n",
+            'html' => '<p>' . $this->renderTextRun($paragraph) . '</p>' . "\n",
             'next' => $i,
         ];
     }

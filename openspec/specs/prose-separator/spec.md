@@ -47,7 +47,8 @@ next line below it, and a blank line after it SHALL still end the paragraph as
 usual. A line that ends on a colon SHALL render the same break, because the
 colon introduces what the next line says. Any other break inside a sentence
 SHALL join with a space. A line that OPENS with `>` and carries text SHALL stay
-a blockquote.
+a blockquote. The same rule SHALL hold inside a list item, and a block written
+under the last item SHALL end the list instead of being swallowed by it.
 
 #### Scenario: A sentence that ended starts its line on the page
 
@@ -65,6 +66,24 @@ a blockquote.
 - AND no glyph is printed, because there is none in the source
 
 - PINS: modules/Markdown/tests/MarkdownBlockParagraphTest.php::aSoftWrapJoinsWithASpace
+
+#### Scenario: A wrapped list item keeps its lines inside the item
+
+- GIVEN a list item whose sentence wraps onto an indented line
+- WHEN the renderer runs
+- THEN the item is one `<li>` carrying the whole sentence
+- AND no paragraph is left beside the list holding the wrapped text
+
+- PINS: modules/Markdown/tests/MarkdownListTest.php::aWrappedItemKeepsItsContinuationInsideTheListItem
+
+#### Scenario: A block under the last item ends the list
+
+- GIVEN a list item that is still mid-sentence and a heading under it
+- WHEN the renderer runs
+- THEN the heading renders as a heading
+- AND the item does not carry the heading's text
+
+- PINS: modules/Markdown/tests/MarkdownListTest.php::aHeadingUnderAnItemIsNotSwallowed
 
 #### Scenario: A blank line still ends the paragraph
 
