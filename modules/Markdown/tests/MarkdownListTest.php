@@ -124,4 +124,92 @@ final class MarkdownListTest extends TestCase
             'A block that opens under the last item ends the list, mid-sentence or not.',
         );
     }
+
+    #[Test]
+    public function aBlankLineBetweenItemsKeepsTheListCounting(): void
+    {
+        $html = (new MarkdownRenderer())->render(
+            "1. Prvý krok.\n"
+            . "\n"
+            . "2. Druhý krok.\n"
+            . "\n"
+            . "3. Tretí krok.\n",
+        );
+
+        $this->assertSame(
+            '<ol><li>Prvý krok.</li><li>Druhý krok.</li><li>Tretí krok.</li></ol>' . "\n",
+            $html,
+            'A loose list is one <ol>: the item after the gap is the second, not a new first.',
+        );
+    }
+
+    #[Test]
+    public function aBlankLineStillEndsTheListBeforeAParagraph(): void
+    {
+        $html = (new MarkdownRenderer())->render(
+            "- Prvý bod.\n"
+            . "\n"
+            . "Odsek za zoznamom.\n",
+        );
+
+        $this->assertSame(
+            '<ul><li>Prvý bod.</li></ul>' . "\n" . '<p>Odsek za zoznamom.</p>' . "\n",
+            $html,
+            'Only another item of the same shape continues the list across the gap.',
+        );
+    }
+
+    #[Test]
+    public function anIndentedListNestsInsideItsParentItem(): void
+    {
+        $html = (new MarkdownRenderer())->render(
+            "- Prvý bod\n"
+            . "  - Podbod\n"
+            . "  - Druhý podbod\n"
+            . "- Druhý bod\n",
+        );
+
+        $this->assertSame(
+            '<ul><li>Prvý bod<ul><li>Podbod</li><li>Druhý podbod</li></ul></li>'
+            . '<li>Druhý bod</li></ul>' . "\n",
+            $html,
+            'A deeper marker is a list inside the item above it, not a flat sibling.',
+        );
+    }
+
+    #[Test]
+    public function anOrderedListNestsInsideAnUnorderedItem(): void
+    {
+        $html = (new MarkdownRenderer())->render(
+            "- Postup:\n"
+            . "  1. Prvý krok.\n"
+            . "  2. Druhý krok.\n"
+            . "- Koniec.\n",
+        );
+
+        $this->assertSame(
+            '<ul><li>Postup:<ol><li>Prvý krok.</li><li>Druhý krok.</li></ol></li>'
+            . '<li>Koniec.</li></ul>' . "\n",
+            $html,
+            'The shape of the nested list comes from its own markers.',
+        );
+    }
+
+    #[Test]
+    public function aSiblingAfterANestedListStaysAtTheParentLevel(): void
+    {
+        $html = (new MarkdownRenderer())->render(
+            "1. Prvý krok.\n"
+            . "   - Podbod\n"
+            . "2. Druhý krok.\n"
+            . "3. Tretí krok.\n",
+        );
+
+        $this->assertSame(
+            '<ol><li>Prvý krok.<ul><li>Podbod</li></ul></li><li>Druhý krok.</li>'
+            . '<li>Tretí krok.</li></ol>' . "\n",
+            $html,
+            'The nested list returns to its parent, which keeps counting.',
+        );
+    }
 }

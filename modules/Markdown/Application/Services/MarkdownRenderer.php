@@ -127,14 +127,9 @@ final class MarkdownRenderer
             return $this->renderTable($lines, $count, $i);
         }
 
-        // Unordered list.
-        if (1 === preg_match('/^\s*[-*+]\s+(.*)$/', $line)) {
-            return $this->renderListItems($lines, $count, $i, '/^\s*[-*+]\s+(.*)$/', '<ul>', '</ul>');
-        }
-
-        // Ordered list.
-        if (1 === preg_match('/^\s*\d+\.\s+(.*)$/', $line)) {
-            return $this->renderListItems($lines, $count, $i, '/^\s*\d+\.\s+(.*)$/', '<ol>', '</ol>');
+        // Unordered or ordered list, at any depth.
+        if (null !== self::listMarker($line)) {
+            return $this->renderListItems($lines, $count, $i);
         }
 
         // Paragraph — accumulate until a blank line or a new block starts.
@@ -324,36 +319,78 @@ final class MarkdownRenderer
     }
 
     /**
+     * Render one list, and every list nested under its items.
+     *
+     * A marker opens an item at its own indentation, and a marker indented
+     * deeper opens a list inside the item above it, so nesting survives the
+     * render. A blank line between two markers of the same shape does not end
+     * the list: a loose list is still one list, which is what keeps an ordered
+     * list counting instead of starting a second `<ol>` at 1.
+     *
      * @param list<string> $lines
      *
      * @return array{html: string, next: int}
      */
-    private function renderListItems(array $lines, int $count, int $i, string $itemPattern, string $openTag, string $closeTag): array
+    private function renderListItems(array $lines, int $count, int $i): array
     {
+        $marker = self::listMarker($lines[$i]);
+        $base = $marker['indent'] ?? 0;
+        $shape = $marker['type'] ?? 'ul';
         $items = [];
-        $item = [];
+        $item = ['lines' => [], 'blocks' => []];
 
         while ($i < $count) {
             $line = $lines[$i];
 
-            // A blank line ends the list. An item written after the gap opens
-            // a block of its own, which the outer loop renders.
+            // A blank line ends the list, unless the next content line is
+            // another item of this one: a loose list carries on.
             if ('' === trim($line)) {
-                break;
-            }
+                $next = self::nextContentLine($lines, $count, $i + 1);
 
-            // A marker of the same shape starts the next item.
-            if (1 === preg_match($itemPattern, $line, $nextItem)) {
-                if ([] !== $item) {
-                    $items[] = $item;
+                if ($next >= $count) {
+                    break;
                 }
-                $item = [$nextItem[1]];
-                $i++;
+
+                $after = self::listMarker($lines[$next]);
+
+                if (null === $after || $after['indent'] !== $base || $after['type'] !== $shape) {
+                    break;
+                }
+
+                $i = $next;
 
                 continue;
             }
 
-            if ([] === $item) {
+            $current = self::listMarker($line);
+
+            if (null !== $current) {
+                // A marker at this list's own indentation starts the next item.
+                if ($current['indent'] === $base && $current['type'] === $shape) {
+                    if ([] !== $item['lines'] || [] !== $item['blocks']) {
+                        $items[] = $item;
+                    }
+
+                    $item = ['lines' => [$current['text']], 'blocks' => []];
+                    $i++;
+
+                    continue;
+                }
+
+                // A deeper marker opens a list inside the item above it.
+                if ($current['indent'] > $base) {
+                    $nested = $this->renderListItems($lines, $count, $i);
+                    $item['blocks'][] = rtrim($nested['html'], "\n");
+                    $i = $nested['next'];
+
+                    continue;
+                }
+
+                // A shallower marker belongs to the list this one came from.
+                break;
+            }
+
+            if ([] === $item['lines'] && [] === $item['blocks']) {
                 break;
             }
 
@@ -369,8 +406,11 @@ final class MarkdownRenderer
             // while the item is still mid-sentence is that same wrap. An
             // unindented line after a finished sentence is a paragraph, and a
             // paragraph ends the list.
-            if (self::isIndented($line) || !self::endsLine($item[count($item) - 1])) {
-                $item[] = trim($line);
+            $midSentence = [] !== $item['lines']
+                && !self::endsLine($item['lines'][count($item['lines']) - 1]);
+
+            if (self::isIndented($line) || $midSentence) {
+                $item['lines'][] = trim($line);
                 $i++;
 
                 continue;
@@ -379,17 +419,53 @@ final class MarkdownRenderer
             break;
         }
 
-        if ([] !== $item) {
+        if ([] !== $item['lines'] || [] !== $item['blocks']) {
             $items[] = $item;
         }
 
         return [
-            'html' => $openTag . implode('', array_map(
-                fn (array $itemLines): string => '<li>' . $this->renderTextRun($itemLines) . '</li>',
+            'html' => ('ul' === $shape ? '<ul>' : '<ol>') . implode('', array_map(
+                fn (array $one): string => '<li>' . $this->renderTextRun($one['lines'])
+                    . implode('', $one['blocks']) . '</li>',
                 $items,
-            )) . $closeTag . "\n",
+            )) . ('ul' === $shape ? '</ul>' : '</ol>') . "\n",
             'next' => $i,
         ];
+    }
+
+    /**
+     * Read the marker a list line opens with: the indentation it sits at, the
+     * shape it belongs to (`ul` for `-`, `*`, `+`; `ol` for `1.`) and the
+     * item's text. One regex owns the marker for the whole renderer.
+     *
+     * @return array{indent: int, type: string, text: string}|null
+     */
+    private static function listMarker(string $line): ?array
+    {
+        if (1 !== preg_match('/^(\s*)([-*+]|\d+\.)\s+(.*)$/', $line, $match)) {
+            return null;
+        }
+
+        return [
+            'indent' => strlen($match[1]),
+            'type'   => str_contains($match[2], '.') ? 'ol' : 'ul',
+            'text'   => $match[3],
+        ];
+    }
+
+    /**
+     * The index of the first non-blank line at or after $i, or $count when the
+     * rest of the block is blank.
+     *
+     * @param list<string> $lines
+     */
+    private static function nextContentLine(array $lines, int $count, int $i): int
+    {
+        while ($i < $count && '' === trim($lines[$i])) {
+            $i++;
+        }
+
+        return $i;
     }
 
     /**
@@ -439,12 +515,13 @@ final class MarkdownRenderer
 
     /**
      * Does this line open a block of its own? A list item may not swallow a
-     * heading, a fence, a quote, a table, a rule, or a list of another shape.
+     * heading, a fence, a quote, a table or a rule. List markers are read by
+     * `listMarker()` and never reach this check.
      */
     private static function opensBlock(string $line): bool
     {
         return 1 === preg_match(
-            '/^\s*(?:[-*+]\s|\d+\.\s|#{1,6}\s|```|~~~|>|\||(?:-{3,}|\*{3,}|_{3,})\s*$)/',
+            '/^\s*(?:#{1,6}\s|```|~~~|>|\||(?:-{3,}|\*{3,}|_{3,})\s*$)/',
             $line,
         );
     }

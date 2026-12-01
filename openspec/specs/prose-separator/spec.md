@@ -101,6 +101,33 @@ under the last item SHALL end the list instead of being swallowed by it.
 
 - PINS: modules/Markdown/tests/MarkdownBlockParagraphTest.php::aLineOpeningWithAGlyphIsStillAQuote
 
+### Requirement: A list keeps its items and its depth
+
+A blank line between two items of the same list SHALL NOT end it.
+An ordered list keeps counting from the item the source wrote, instead of
+starting a second `<ol>` at 1. A marker indented under an item SHALL render as
+a list inside that item's `<li>`, and a marker at the list's own indentation
+SHALL render as the next sibling, whichever shape (`ul` or `ol`) its own marker
+names.
+
+#### Scenario: A loose list keeps counting
+
+- GIVEN an ordered list written `1.`, a blank line, `2.`, a blank line, `3.`
+- WHEN the renderer runs
+- THEN the page carries one `<ol>` with three items
+- AND no item restarts the numbering at 1
+
+- PINS: modules/Markdown/tests/MarkdownListTest.php::aBlankLineBetweenItemsKeepsTheListCounting
+
+#### Scenario: An indented marker nests inside its item
+
+- GIVEN a list item with a deeper marker under it
+- WHEN the renderer runs
+- THEN the nested list renders inside the parent `<li>`
+- AND the item after it stays at the parent level
+
+- PINS: modules/Markdown/tests/MarkdownListTest.php::anIndentedListNestsInsideItsParentItem
+
 ### Requirement: A heading carries the split inline and keeps its markup
 
 A level-2 heading written `## <prefix> > <title>` SHALL split into a prefix, the
