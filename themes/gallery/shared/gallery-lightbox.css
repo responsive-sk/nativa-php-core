@@ -7,6 +7,16 @@
  * the markup is server-rendered and the lightbox is an enhancement.
  */
 
+/*
+ * A standalone content image is an anchor with `data-lightbox-link`, so the
+ * no-JS fallback already opens the file. The cursor is what tells a reader the
+ * click zooms instead of leaving the page.
+ */
+a[data-lightbox-link] {
+    display: inline-block;
+    cursor: zoom-in;
+}
+
 .ngl-lightbox {
     position: fixed;
     top: 0;

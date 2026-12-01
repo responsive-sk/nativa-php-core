@@ -1,12 +1,19 @@
 /**
- * gallery-lightbox.ts: one lightbox for every theme's gallery block.
+ * gallery-lightbox.ts: one lightbox for every theme's gallery block and
+ * every standalone content image.
  *
  * The gallery block renders real anchors to the full image, with
  * `data-gallery` on the container and `data-gallery-link` on each thumbnail.
- * That is the no-JS fallback and the whole contract: this module does not read
- * a theme prefix, so every theme that renders the block gets the same
- * behaviour from one copy. A theme changes colours through the `--ngl-*`
- * variables rather than through a second implementation.
+ * A standalone image, in an article body or as its cover, renders one anchor
+ * with `data-lightbox-link`. Both are the no-JS fallback and the whole
+ * contract: this module does not read a theme prefix, so every theme that
+ * renders the markup gets the same behaviour from one copy. A theme changes
+ * colours through the `--ngl-*` variables rather than through a second
+ * implementation.
+ *
+ * The standalone anchors in one document form one collection, so the arrows
+ * walk the article's images in reading order. Gallery thumbnails never join
+ * that collection: a gallery is its own sequence.
  *
  * The TypeScript target is ES2015, so optional chaining and nullish
  * coalescing compile away and the emitted bundle keeps the Chrome 70 baseline.
@@ -23,6 +30,11 @@ type Lightbox = {
     next: HTMLButtonElement
 }
 
+type Item = {
+    href: string
+    label: string
+}
+
 const BODY_CLASS = 'ngl-lightbox-open'
 const locale = (document.documentElement.lang || 'sk').toLowerCase()
 const slovak = 0 === locale.indexOf('sk')
@@ -34,7 +46,7 @@ const labels = {
 }
 
 let lightbox: Lightbox | null = null
-let links: HTMLAnchorElement[] = []
+let items: Item[] = []
 let index = 0
 let lastFocused: HTMLElement | null = null
 
@@ -85,58 +97,92 @@ function createLightbox(): Lightbox {
     return { root, image, caption, close, previous, next }
 }
 
-function currentLink(): HTMLAnchorElement | null {
-    return links[index] ?? null
+function currentItem(): Item | null {
+    return items[index] ?? null
+}
+
+function itemFor(link: HTMLAnchorElement): Item | null {
+    const thumbnail = link.querySelector('img')
+
+    if (null === thumbnail) {
+        return null
+    }
+
+    return { href: link.href, label: link.title || thumbnail.alt || '' }
+}
+
+function itemsFor(links: HTMLAnchorElement[]): Item[] {
+    return links
+        .map(itemFor)
+        .filter((item): item is Item => null !== item)
 }
 
 function render(): void {
     const box = lightbox
-    const link = currentLink()
+    const item = currentItem()
 
-    if (null === box || null === link) {
+    if (null === box || null === item) {
         return
     }
 
-    const thumbnail = link.querySelector('img')
-    const label = link.title || thumbnail?.alt || ''
+    box.image.src = item.href
+    box.image.alt = item.label
+    box.caption.textContent = item.label
 
-    box.image.src = link.href
-    box.image.alt = label
-    box.caption.textContent = label
-
-    const many = links.length > 1
+    const many = items.length > 1
     box.previous.hidden = !many
     box.next.hidden = !many
 }
 
 function step(offset: number): void {
-    if (links.length < 2) {
+    if (items.length < 2) {
         return
     }
 
-    index = (index + offset + links.length) % links.length
+    index = (index + offset + items.length) % items.length
     render()
 }
 
-function openLightbox(gallery: HTMLElement, link: HTMLAnchorElement): void {
-    const galleryLinks = Array.from(gallery.querySelectorAll<HTMLAnchorElement>('a[data-gallery-link]'))
-        .filter((candidate): boolean => null !== candidate.querySelector('img'))
-    const at = galleryLinks.indexOf(link)
-
-    if (at < 0) {
+function openLightbox(collection: Item[], at: number, trigger: HTMLElement): void {
+    if (at < 0 || at >= collection.length) {
         return
     }
 
     lightbox ??= createLightbox()
-    links = galleryLinks
+    items = collection
     index = at
-    lastFocused = link
+    lastFocused = trigger
 
     render()
 
     lightbox.root.hidden = false
     document.body.classList.add(BODY_CLASS)
     lightbox.close.focus()
+}
+
+function galleryLink(link: HTMLAnchorElement): void {
+    const gallery = link.closest<HTMLElement>('[data-gallery]')
+
+    if (null === gallery) {
+        return
+    }
+
+    const links = Array.from(gallery.querySelectorAll<HTMLAnchorElement>('a[data-gallery-link]'))
+        .filter((candidate): boolean => null !== candidate.querySelector('img'))
+
+    openLightbox(itemsFor(links), links.indexOf(link), link)
+}
+
+/**
+ * Standalone images form one collection for the whole document, because an
+ * article's cover and its body images read as one sequence and the server
+ * does not wrap them in a shared container.
+ */
+function contentImageLink(link: HTMLAnchorElement): void {
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[data-lightbox-link]'))
+        .filter((candidate): boolean => null === candidate.closest('[data-gallery]'))
+
+    openLightbox(itemsFor(links), links.indexOf(link), link)
 }
 
 function closeLightbox(): void {
@@ -212,20 +258,27 @@ export function initGalleryLightbox(): void {
             return
         }
 
-        const link = event.target.closest<HTMLAnchorElement>('a[data-gallery-link]')
+        const gallery = event.target.closest<HTMLAnchorElement>('a[data-gallery-link]')
 
-        if (null === link) {
+        if (null !== gallery) {
+            if (null === gallery.querySelector('img') || '' === gallery.href) {
+                return
+            }
+
+            event.preventDefault()
+            galleryLink(gallery)
+
             return
         }
 
-        const gallery = link.closest<HTMLElement>('[data-gallery]')
+        const image = event.target.closest<HTMLAnchorElement>('a[data-lightbox-link]')
 
-        if (null === gallery || null === link.querySelector('img') || '' === link.href) {
+        if (null === image || null === image.querySelector('img') || '' === image.href) {
             return
         }
 
         event.preventDefault()
-        openLightbox(gallery, link)
+        contentImageLink(image)
     })
 
     document.addEventListener('keydown', onKeydown)
