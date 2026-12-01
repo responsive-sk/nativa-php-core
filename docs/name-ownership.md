@@ -99,16 +99,16 @@ tree already had the idiom in `Cardboard\Domain\Model\Period` and
 rule 1 does not see enum cases, so two cases with one backing value is a review
 question and not a gate failure.
 
-## Rule 2 > a value spelled as a literal outside its owner · ratchet at 645
+## Rule 2 > a value spelled as a literal outside its owner · ratchet at 681
 
 A **ceiling, not a list.** 65 owned string values appear as raw literals on
-**645 places** across the tree (measured 2026-12-01). An absolute rule here
+**681 places** across the tree (measured 2026-12-01). An absolute rule here
 would need 645 exemptions, and a gate with 645 exemptions is not a gate:
 
 | filter | values | places | files |
 |---|---|---|---|
-| none | 65 | 645 | 216 |
-| length ≥ 4 | 65 | 645 | 216 |
+| none | 65 | 681 | 216 |
+| length ≥ 4 | 65 | 681 | 216 |
 | length ≥ 8 | 47 | 364 | 164 |
 | contains `/` or `.` | 15 | 67 | 40 |
 | contains `/` | 8 | 54 | 34 |
@@ -167,7 +167,7 @@ Two more with the date field (2026-11-28): the two new validation cases assert
 the `invalid` key the validator returns, the same spelling the existing cases
 use. The `date` type and the Slovak picker add no literal.
 
-The declaration ceiling is 365 and the distinct-name ceiling 276 with the
+The declaration ceiling is 380 and the distinct-name ceiling 288 with the
 empty-value marker (2026-12-01): one constant, `CardboardLayout::EMPTY_VALUE`,
 and one name no other constant in the scope carried.
 

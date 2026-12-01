@@ -24,6 +24,11 @@ final readonly class PagesSitemapContributor implements SitemapContributor
      */
     public function entries(): array
     {
+        if (class_exists('Modules\\Settings\\Application\\Seo\\SeoSettings')
+            && !\Modules\Settings\Application\Seo\SeoSettings::resolve()->sitemapEnabled) {
+            return [];
+        }
+
         $mapper = ContentLocaleServices::mapper();
         $service = new PageCrudService();
         $entries = [];

@@ -356,6 +356,7 @@ final class CardboardLayout
             'cache'     => 'Cache',
             'database'  => 'Database',
             'mail'      => 'Mail',
+            'seo'       => 'SEO',
             'nav'       => 'Navigation',
             'panel-nav' => 'Panel Nav',
             'modules'   => 'Modules',

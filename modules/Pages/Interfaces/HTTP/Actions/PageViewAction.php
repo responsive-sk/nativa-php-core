@@ -149,12 +149,36 @@ final class PageViewAction
         );
 
         $title = $this->pageTitle($page, $slug);
-        $seoTitle = is_string($page['meta']['seo_title'] ?? null) && '' !== $page['meta']['seo_title']
+
+        $rawSeoTitle = is_string($page['meta']['seo_title'] ?? null) && '' !== $page['meta']['seo_title']
             ? $page['meta']['seo_title']
             : $title;
-        $seoDescription = is_string($page['meta']['seo_description'] ?? null)
+        $rawSeoDescription = is_string($page['meta']['seo_description'] ?? null)
             ? $page['meta']['seo_description']
             : '';
+
+        // Expand `{{setting:<key>}}` placeholders (allow-listed) for SEO meta.
+        if (class_exists('Modules\\Settings\\Application\\Markdown\\SettingBlock')) {
+            $block = new \Modules\Settings\Application\Markdown\SettingBlock();
+            $seoTitle = $block->expandText($rawSeoTitle);
+            $seoDescription = $block->expandText($rawSeoDescription);
+        } else {
+            $seoTitle = $rawSeoTitle;
+            $seoDescription = $rawSeoDescription;
+        }
+
+        // Robots default from SEO settings when the page has no explicit decision.
+        $noindex = false;
+        $explicitRobots = $page['meta']['robots'] ?? $page['meta']['noindex'] ?? null;
+
+        if (is_bool($explicitRobots)) {
+            $noindex = $explicitRobots;
+        } elseif (is_string($explicitRobots) && '' !== trim($explicitRobots)) {
+            $noindex = str_contains(strtolower($explicitRobots), 'noindex');
+        } elseif (class_exists('Modules\\Settings\\Application\\Seo\\SeoSettings')) {
+            $robotsDefault = \Modules\Settings\Application\Seo\SeoSettings::resolve()->robotsDefault ?? '';
+            $noindex = str_contains(strtolower($robotsDefault), 'noindex');
+        }
         $links = $this->localeLinks($locale, $slug, $service);
         $canonicalUrl = $request->absoluteUrl($links[$locale]);
 
@@ -178,11 +202,20 @@ final class PageViewAction
             description: '' !== $seoDescription ? $seoDescription : null,
             currentPath: $request->getPathInfo(),
             canonicalUrl: $canonicalUrl,
+            noindex: $noindex,
             localeLinks: $links,
             hreflangLinks: $this->hreflangLinks($request, $links),
             lang: ContentLocaleServices::mapper()->languageCode($locale),
             ogType: 'website',
-            structuredData: WebsiteStructuredData::website($seoTitle, $canonicalUrl),
+            structuredData: class_exists('Modules\\Settings\\Application\\Seo\\SeoSettings')
+                ? WebsiteStructuredData::website(
+                    $seoTitle,
+                    $canonicalUrl,
+                    \Modules\Settings\Application\Seo\SeoSettings::resolve()->orgName,
+                    \Modules\Settings\Application\Seo\SeoSettings::resolve()->orgLogo,
+                    \Modules\Settings\Application\Seo\SeoSettings::resolve()->orgUrl,
+                )
+                : WebsiteStructuredData::website($seoTitle, $canonicalUrl),
             theme: $theme,
         ));
     }

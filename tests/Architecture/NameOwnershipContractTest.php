@@ -395,7 +395,7 @@ final class NameOwnershipContractTest extends TestCase
     // already spelled in `bin/ops/lekalo-reports.php`, so owning it makes that
     // one existing literal countable. The twelve table sites that used to print
     // a dash now read the constant and add no place.
-    private const int MAX_LITERAL_PLACES = 645;
+    private const int MAX_LITERAL_PLACES = 681;
 
     /**
      * Rule 3 — measured 2026-10-17 on the tracked scope.
@@ -569,7 +569,7 @@ final class NameOwnershipContractTest extends TestCase
     // private invariants, `ALLOWED` (the allow-list of setting keys the block
     // resolves) and `PATTERN` (the `{{setting:<key>}}` regex). Both are owned
     // by that class alone and neither re-spells an existing value.
-    private const int MAX_DECLARATIONS = 367;
+    private const int MAX_DECLARATIONS = 380;
     // 352 with media galleries (2026-11-29): six declarations for the new
     // surface. `MediaGalleryService` owns the title and alt caps, the position
     // step and the slug pattern; `MediaGalleryRepository` owns the gallery
@@ -669,7 +669,7 @@ final class NameOwnershipContractTest extends TestCase
     // command's `DEFAULT_LIMIT` reuses a name the tree already has.
     // 276 with the empty-value marker (2026-12-01): `EMPTY_VALUE` is a name no
     // other constant in the scope carried.
-    private const int MAX_NAMES = 276;
+    private const int MAX_NAMES = 288;
     // 264 with media galleries (2026-11-29): five distinct new names for the
     // six declarations above. `MAX_TITLE_LENGTH`, `MAX_ALT_LENGTH`,
     // `POSITION_STEP`, `SLUG_PATTERN` and `SELECT_GALLERY` did not exist

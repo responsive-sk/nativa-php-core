@@ -49,6 +49,61 @@ final readonly class SettingBlock implements MarkdownBlockInterface
         );
     }
 
+    /**
+     * Text-only variant for attribute values (SEO meta): same allow-list,
+     * logging and throw swallowing as `expand()`, but returns the raw
+     * (unescaped) stored value. The shell escapes once.
+     */
+    public function expandText(string $text): string
+    {
+        if (!str_contains($text, '{{setting:')) {
+            return $text;
+        }
+
+        return (string) preg_replace_callback(
+            self::PATTERN,
+            fn (array $match): string => $this->renderRaw($match[1]),
+            $text,
+        );
+    }
+
+    private function renderRaw(string $key): string
+    {
+        if (!in_array($key, self::ALLOWED, true)) {
+            return '{{setting:' . $key . '}}';
+        }
+
+        try {
+            $value = SettingsServices::settings()->get($key);
+        } catch (\Throwable $e) {
+            error_log(sprintf('[settings] could not resolve "%s": %s', $key, $e->getMessage()));
+
+            return '';
+        }
+
+        if (null === $value) {
+            error_log(sprintf('[settings] setting "%s" is missing or empty.', $key));
+
+            return '';
+        }
+
+        if (!is_scalar($value)) {
+            error_log(sprintf('[settings] setting "%s" is not a scalar value.', $key));
+
+            return '';
+        }
+
+        $text = trim((string) $value);
+
+        if ('' === $text) {
+            error_log(sprintf('[settings] setting "%s" is missing or empty.', $key));
+
+            return '';
+        }
+
+        return $text;
+    }
+
     private function render(string $key): string
     {
         // Unknown keys are not ours: leave the token untouched so a typo is

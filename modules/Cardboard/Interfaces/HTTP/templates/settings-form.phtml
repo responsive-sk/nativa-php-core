@@ -13,6 +13,7 @@ if (!isset($viewRendererGuard)) {
 
 $activeTab = isset($activeTab) && is_string($activeTab) && '' !== $activeTab ? $activeTab : 'general';
 $mailCard = $mailCard ?? '';
+$seoCard = $seoCard ?? '';
 $noticeHtml = $noticeHtml ?? '';
 
 ?>    <?php echo $errorHtml . "\n"; ?>
@@ -83,6 +84,10 @@ $noticeHtml = $noticeHtml ?? '';
 
         <div class="m-tab-panel<?php echo 'mail' === $activeTab ? ' m-tab-panel--active' : ''; ?>" id="panel-mail" data-tab-panel="mail">
             <?php echo $mailCard . "\n"; ?>
+        </div>
+
+        <div class="m-tab-panel<?php echo 'seo' === $activeTab ? ' m-tab-panel--active' : ''; ?>" id="panel-seo" data-tab-panel="seo">
+            <?php echo $seoCard . "\n"; ?>
         </div>
 
         <div class="m-tab-panel<?php echo 'nav' === $activeTab ? ' m-tab-panel--active' : ''; ?>" id="panel-nav" data-tab-panel="nav">

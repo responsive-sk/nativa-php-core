@@ -52,6 +52,7 @@ use Modules\Core\Application\Services\View\ViewRenderer;
 #[Route(path: '/mark/settings/flush-cache', method: 'POST', name: 'mark.settings.flush-cache', handlerMethod: 'flushCache')]
 #[Route(path: '/mark/settings/database', method: 'POST', name: 'mark.settings.database', handlerMethod: 'saveDatabase')]
 #[Route(path: '/mark/settings/mail', method: 'POST', name: 'mark.settings.mail', handlerMethod: 'saveMail')]
+#[Route(path: '/mark/settings/seo', method: 'POST', name: 'mark.settings.seo', handlerMethod: 'saveSeo')]
 #[Route(path: '/mark/settings/mail/test', method: 'POST', name: 'mark.settings.mail.test', handlerMethod: 'sendTestMail')]
 #[Route(path: '/mark/settings/panel-nav', method: 'POST', name: 'mark.settings.panel-nav', handlerMethod: 'savePanelNav')]
 #[Route(path: '/mark/settings/panel-nav/{id}/toggle', method: 'POST', name: 'mark.settings.panel-nav.toggle', handlerMethod: 'togglePanelNav')]
@@ -66,7 +67,10 @@ final class SettingsAction
 
     public function handle(Request $request): Response
     {
-        return Response::html($this->settingsPage());
+        $tab = $request->query('tab');
+        $activeTab = is_string($tab) && '' !== $tab ? $tab : 'general';
+
+        return Response::html($this->settingsPage([], $activeTab));
     }
 
     /**
@@ -109,8 +113,9 @@ final class SettingsAction
             $this->url('mark.settings.panel-nav'),
         );
         $mailCard = $this->mailCard($csrf, $all);
+        $seoCard = $this->seoCard($csrf, $all);
 
-        $content = ViewRenderer::render('Modules/Cardboard/Interfaces/HTTP/templates/settings-form.phtml', ['url' => $this->urlBuilder(), 'activeTab' => $activeTab, 'settingsTabs' => CardboardLayout::settingsTabs($this->urlBuilder(), $activeTab), 'databaseCard' => $this->databaseCard($csrf), 'mailCard' => $mailCard, 'noticeHtml' => $noticeHtml, 'adminEmail' => $adminEmail, 'panelNavTable' => $panelNavTable, 'declaredNavTable' => $declaredNavTable, 'csrf' => $csrf, 'errorHtml' => $errorHtml, 'iconOptions' => $iconOptions, 'layoutSelect' => $layoutSelect, 'locale' => $locale, 'navTable' => $navTable, 'parentOptions' => $parentOptions, 'regChecked' => $regChecked, 'siteDescription' => $siteDescription, 'siteName' => $siteName, 'themeSelect' => $themeSelect, 'themeSettingsCard' => $themeSettingsCard, 'timezone' => $timezone, 'tokenTable' => $tokenTable]);
+        $content = ViewRenderer::render('Modules/Cardboard/Interfaces/HTTP/templates/settings-form.phtml', ['url' => $this->urlBuilder(), 'activeTab' => $activeTab, 'settingsTabs' => CardboardLayout::settingsTabs($this->urlBuilder(), $activeTab), 'databaseCard' => $this->databaseCard($csrf), 'mailCard' => $mailCard, 'seoCard' => $seoCard, 'noticeHtml' => $noticeHtml, 'adminEmail' => $adminEmail, 'panelNavTable' => $panelNavTable, 'declaredNavTable' => $declaredNavTable, 'csrf' => $csrf, 'errorHtml' => $errorHtml, 'iconOptions' => $iconOptions, 'layoutSelect' => $layoutSelect, 'locale' => $locale, 'navTable' => $navTable, 'parentOptions' => $parentOptions, 'regChecked' => $regChecked, 'siteDescription' => $siteDescription, 'siteName' => $siteName, 'themeSelect' => $themeSelect, 'themeSettingsCard' => $themeSettingsCard, 'timezone' => $timezone, 'tokenTable' => $tokenTable]);
 
         return CardboardLayout::render(
             'Settings',
@@ -387,6 +392,71 @@ final class SettingsAction
      *
      * @param array<string, mixed> $stored
      */
+    /**
+     * The card as this request sees it.
+     *
+     * @param array<string, mixed> $stored
+     */
+    private function seoCard(string $csrf, array $stored): string
+    {
+        return self::renderSeoCard($stored, $csrf, $this->url('mark.settings.seo'));
+    }
+
+    /**
+     * Pure renderer for the SEO tab.
+     *
+     * @param array<string, mixed> $stored
+     */
+    public static function renderSeoCard(array $stored, string $csrf = '', string $actionUrl = ''): string
+    {
+        $get = static fn (string $key): string => is_string($stored[$key] ?? null) ? $stored[$key] : '';
+
+        $titleDefault = CardboardLayout::e($get(\Modules\Settings\Application\Seo\SeoSettings::KEY_TITLE_DEFAULT));
+        $description = CardboardLayout::e($get(\Modules\Settings\Application\Seo\SeoSettings::KEY_DESCRIPTION));
+        $ogImage = CardboardLayout::e($get(\Modules\Settings\Application\Seo\SeoSettings::KEY_OG_IMAGE));
+        $twitter = CardboardLayout::e($get(\Modules\Settings\Application\Seo\SeoSettings::KEY_TWITTER_HANDLE));
+        $canonical = CardboardLayout::e($get(\Modules\Settings\Application\Seo\SeoSettings::KEY_CANONICAL_BASE));
+        $robots = CardboardLayout::e($get(\Modules\Settings\Application\Seo\SeoSettings::KEY_ROBOTS_DEFAULT));
+        $sitemapChecked = '0' !== (string) ($stored[\Modules\Settings\Application\Seo\SeoSettings::KEY_SITEMAP_ENABLED] ?? '1') ? ' checked' : '';
+        $orgName = CardboardLayout::e($get(\Modules\Settings\Application\Seo\SeoSettings::KEY_ORG_NAME));
+        $orgLogo = CardboardLayout::e($get(\Modules\Settings\Application\Seo\SeoSettings::KEY_ORG_LOGO));
+        $orgUrl = CardboardLayout::e($get(\Modules\Settings\Application\Seo\SeoSettings::KEY_ORG_URL));
+
+        $form = '';
+
+        if ('' !== $csrf && '' !== $actionUrl) {
+            $form = '<form class="m-form" method="POST" action="' . CardboardLayout::e($actionUrl) . '">'
+                . $csrf
+                . '<label for="seo_title_default">Default title</label>'
+                . '<input type="text" id="seo_title_default" name="seo_title_default" value="' . $titleDefault . '">'
+                . '<label for="seo_description">Default description</label>'
+                . '<textarea id="seo_description" name="seo_description">' . $description . '</textarea>'
+                . '<label for="seo_og_image">OG image URL</label>'
+                . '<input type="url" id="seo_og_image" name="seo_og_image" value="' . $ogImage . '">'
+                . '<label for="seo_twitter_handle">Twitter handle</label>'
+                . '<input type="text" id="seo_twitter_handle" name="seo_twitter_handle" value="' . $twitter . '">'
+                . '<label for="seo_canonical_base">Canonical base URL</label>'
+                . '<input type="url" id="seo_canonical_base" name="seo_canonical_base" value="' . $canonical . '">'
+                . '<label for="seo_robots_default">Robots default</label>'
+                . '<input type="text" id="seo_robots_default" name="seo_robots_default" value="' . $robots . '">'
+                . '<div class="m-check"><input type="checkbox" id="seo_sitemap_enabled" name="seo_sitemap_enabled" value="on"' . $sitemapChecked . '>'
+                . '<label for="seo_sitemap_enabled">Sitemap enabled</label></div>'
+                . '<label for="seo_org_name">Organization name</label>'
+                . '<input type="text" id="seo_org_name" name="seo_org_name" value="' . $orgName . '">'
+                . '<label for="seo_org_logo">Organization logo URL</label>'
+                . '<input type="url" id="seo_org_logo" name="seo_org_logo" value="' . $orgLogo . '">'
+                . '<label for="seo_org_url">Organization URL</label>'
+                . '<input type="url" id="seo_org_url" name="seo_org_url" value="' . $orgUrl . '">'
+                . '<div><button class="m-btn m-btn-primary" type="submit">Save SEO settings</button></div>'
+                . '</form>';
+        }
+
+        return '<div class="m-card" id="seo">'
+            . '<h2 class="m-heading">SEO</h2>'
+            . $form
+            . '</div>';
+    }
+
     private function mailCard(string $csrf, array $stored): string
     {
         $adminEmail = is_string($stored['admin_email'] ?? null) ? $stored['admin_email'] : '';
@@ -488,6 +558,69 @@ final class SettingsAction
         );
 
         return Response::redirect($this->url('mark.settings') . '?tab=mail');
+    }
+
+    /**
+     * Save the SEO tab.
+     */
+    public function saveSeo(Request $request): Response
+    {
+        $settings = CardboardServices::settings();
+
+        $fields = [
+            \Modules\Settings\Application\Seo\SeoSettings::KEY_TITLE_DEFAULT,
+            \Modules\Settings\Application\Seo\SeoSettings::KEY_DESCRIPTION,
+            \Modules\Settings\Application\Seo\SeoSettings::KEY_TWITTER_HANDLE,
+            \Modules\Settings\Application\Seo\SeoSettings::KEY_ROBOTS_DEFAULT,
+            \Modules\Settings\Application\Seo\SeoSettings::KEY_ORG_NAME,
+        ];
+
+        $urlFields = [
+            \Modules\Settings\Application\Seo\SeoSettings::KEY_OG_IMAGE,
+            \Modules\Settings\Application\Seo\SeoSettings::KEY_CANONICAL_BASE,
+            \Modules\Settings\Application\Seo\SeoSettings::KEY_ORG_LOGO,
+            \Modules\Settings\Application\Seo\SeoSettings::KEY_ORG_URL,
+        ];
+
+        foreach ($urlFields as $key) {
+            $value = trim($request->bodyString($key));
+
+            if ('' !== $value && !self::isHttpUrl($value)) {
+                return Response::html($this->settingsPage([
+                    'The ' . $key . ' must be an absolute http or https URL.',
+                ], 'seo'));
+            }
+        }
+
+        foreach ($fields as $key) {
+            $settings->set($key, trim($request->bodyString($key)), 'seo', false);
+        }
+
+        foreach ($urlFields as $key) {
+            $settings->set($key, trim($request->bodyString($key)), 'seo', false);
+        }
+
+        $sitemap = 'on' === $request->bodyString(\Modules\Settings\Application\Seo\SeoSettings::KEY_SITEMAP_ENABLED);
+        $settings->set(
+            \Modules\Settings\Application\Seo\SeoSettings::KEY_SITEMAP_ENABLED,
+            $sitemap ? '1' : '0',
+            'seo',
+            false,
+        );
+
+        \Modules\Audit\Interfaces\HTTP\AuditServices::log(
+            'settings.seo',
+            'settings',
+            'Saved the SEO settings',
+            $request->getClientIp(),
+        );
+
+        // Flush page cache via CacheInvalidator if available.
+        if (class_exists('Modules\\PageCache\\Application\\Services\\CacheInvalidator')) {
+            \Modules\PageCache\Application\Services\CacheInvalidator::flush();
+        }
+
+        return Response::redirect($this->url('mark.settings') . '?tab=seo');
     }
 
     /**

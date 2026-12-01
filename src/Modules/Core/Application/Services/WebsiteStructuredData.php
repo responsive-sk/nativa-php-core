@@ -26,18 +26,31 @@ final class WebsiteStructuredData
      * Organization + WebSite for the homepage, including a SearchAction so
      * Google can offer site search rich results (target /blog?q=…).
      */
-    public static function website(string $name, string $url): string
-    {
+    public static function website(
+        string $name,
+        string $url,
+        ?string $orgName = null,
+        ?string $orgLogo = null,
+        ?string $orgUrl = null,
+    ): string {
+        $orgName ??= $name;
+        $orgUrl ??= $url;
         $searchUrl = $url . 'blog?q={search_term_string}';
+
+        $organization = [
+            '@context' => 'https://schema.org',
+            '@type'    => 'Organization',
+            'name'     => $orgName,
+            'url'      => $orgUrl,
+        ];
+
+        if (null !== $orgLogo && '' !== $orgLogo) {
+            $organization['logo'] = $orgLogo;
+        }
 
         return (string) json_encode(
             [
-                [
-                    '@context' => 'https://schema.org',
-                    '@type'    => 'Organization',
-                    'name'     => $name,
-                    'url'      => $url,
-                ],
+                $organization,
                 [
                     '@context'        => 'https://schema.org',
                     '@type'           => 'WebSite',

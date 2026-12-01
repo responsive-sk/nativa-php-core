@@ -13,6 +13,7 @@ use Modules\Database\Infrastructure\Persistence\PdoConnection;
 use Modules\Database\Infrastructure\Persistence\SqlDialect;
 use Modules\Settings\Application\Mail\MailConfiguration;
 use Modules\Settings\Application\Mail\MailTransport;
+use Modules\Settings\Application\Seo\SeoSettings;
 use Modules\Settings\Infrastructure\Persistence\Statement;
 
 /**
@@ -319,6 +320,18 @@ final readonly class SettingsDatabaseMigrator implements MigratorInterface
             [MailConfiguration::KEY_SENDMAIL_PATH, '', 'string', 'mail', 0],
             [MailConfiguration::KEY_API_URL, '', 'string', 'mail', 0],
             [MailConfiguration::KEY_API_KEY, '', 'string', 'mail', 0],
+            // SEO defaults: empty abstains, robots defaults to index/follow,
+            // sitemap defaults to enabled.
+            [SeoSettings::KEY_TITLE_DEFAULT, '', 'string', 'seo', 1],
+            [SeoSettings::KEY_DESCRIPTION, '', 'string', 'seo', 1],
+            [SeoSettings::KEY_OG_IMAGE, '', 'string', 'seo', 1],
+            [SeoSettings::KEY_TWITTER_HANDLE, '', 'string', 'seo', 1],
+            [SeoSettings::KEY_CANONICAL_BASE, '', 'string', 'seo', 1],
+            [SeoSettings::KEY_ROBOTS_DEFAULT, 'index, follow', 'string', 'seo', 1],
+            [SeoSettings::KEY_SITEMAP_ENABLED, '1', 'boolean', 'seo', 1],
+            [SeoSettings::KEY_ORG_NAME, '', 'string', 'seo', 1],
+            [SeoSettings::KEY_ORG_LOGO, '', 'string', 'seo', 1],
+            [SeoSettings::KEY_ORG_URL, '', 'string', 'seo', 1],
         ];
 
         $inserted = 0;

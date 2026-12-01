@@ -162,6 +162,26 @@ final class PageTitleBrandTest extends TestCase
     }
 
     #[Test]
+    public function seoMetaExpandsSettingPlaceholders(): void
+    {
+        $this->storeSiteName('responsive.sk');
+
+        (new PageCrudService())->save($this->slug, [
+            'title' => 'About us',
+            'published' => true,
+            'seo_description' => '{{setting:site_name}}',
+        ], 'Body of the page.', $this->locale);
+
+        $html = $this->renderedPage();
+
+        self::assertStringContainsString(
+            '<meta name="description" content="responsive.sk">',
+            $html,
+        );
+        self::assertStringNotContainsString('{{setting:', $html);
+    }
+
+    #[Test]
     public function thePageFallsBackToTheStoredSiteDescription(): void
     {
         $this->settings->set('site_description', 'Stored site description', isPublic: false);
