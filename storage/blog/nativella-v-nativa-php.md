@@ -133,14 +133,10 @@ a odtiaľ by inak prišla chyba namiesto skipu.
 
 ## Prakticky
 
-1. Nainštaluj modul, keď má build bežať v okne:
-   `php bin/cms module:add Nativella`.
-2. Nechaj marker na runtime. Nepridávaj hlavičku ani query parameter,
-   ktorý by cestu otvoril pre stránku.
-3. Nedávaj do akcie biznis logiku.
-   Cesta je potvrdenie, nie druhý controller.
-4. Keď potrebuješ udalosť spracovať, pridaj port a poslucháča,
-   nie nový endpoint.
+1. Nainštaluj modul, keď má build bežať v okne: `php bin/cms module:add Nativella`.
+2. Nechaj marker na runtime. Hlavičku ani query parameter nepridávaj, cestu by otvorili pre stránku.
+3. Akcia nemá biznis logiku. Cesta je potvrdenie, nie druhý controller.
+4. Udalosť spracuj portom a poslucháčom, nie novým endpointom.
 
 ## Jedna veta
 
