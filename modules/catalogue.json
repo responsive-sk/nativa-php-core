@@ -281,6 +281,7 @@
         "Settings": {
             "source": "modules/Settings",
             "requires": [
+                "Markdown",
                 "Navigation"
             ]
         },
