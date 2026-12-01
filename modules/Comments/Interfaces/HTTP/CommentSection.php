@@ -50,7 +50,7 @@ final class CommentSection
     private static function list(array $comments, string $prefix): string
     {
         if ([] === $comments) {
-            return '<p class="' . $prefix . '-comments__empty">No comments yet — be the first to react.</p>';
+            return '<p class="' . $prefix . '-comments__empty">No comments yet. Be the first to react.</p>';
         }
 
         $items = '';

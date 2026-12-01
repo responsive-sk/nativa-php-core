@@ -138,7 +138,7 @@ final class QuestionBlockRenderer
     private static function list(array $questions, string $prefix): string
     {
         if ([] === $questions) {
-            return '<p class="' . $prefix . '-questions__empty">No questions yet — be the first to ask.</p>';
+            return '<p class="' . $prefix . '-questions__empty">No questions yet. Be the first to ask.</p>';
         }
 
         $items = '';
