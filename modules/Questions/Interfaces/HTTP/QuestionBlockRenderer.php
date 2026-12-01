@@ -205,7 +205,7 @@ final class QuestionBlockRenderer
             return '';
         }
 
-        return '<p class="' . $prefix . '-questions__sent" role="status">Thank you — your question is with the author. '
+        return '<p class="' . $prefix . '-questions__sent" role="status">Thank you. Your question is with the author. '
             . 'It appears here once it is approved.</p>';
     }
 

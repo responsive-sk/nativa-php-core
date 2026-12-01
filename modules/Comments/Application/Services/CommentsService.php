@@ -62,7 +62,7 @@ final readonly class CommentsService
 
         // Rate limit first — invalid payloads must not bypass throttling.
         if (!$this->isAllowed($slug, $ip)) {
-            return SubmitResult::failure('Too many comments — try again in a minute.');
+            return SubmitResult::failure('Too many comments. Try again in a minute.');
         }
 
         $errors = $this->validate($slug, $userId, $guestName, $guestEmail, $body);

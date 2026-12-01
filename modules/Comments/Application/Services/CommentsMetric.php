@@ -59,7 +59,7 @@ final readonly class CommentsMetric implements MetricContract
                 Card::make('comments', 'Comments', $total)
                     ->withChart($donut)
                     ->withTrend($trend)
-                    ->withSubtitle('in ' . $period->label() . ' — ' . $breakdown)
+                    ->withSubtitle('in ' . $period->label() . ' · ' . $breakdown)
                     ->withActions(
                         CardLink::make('Moderate', '/mark/comments'),
                     )
