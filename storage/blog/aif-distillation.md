@@ -50,7 +50,7 @@ na pravidlá, heuristiky, kontrolné zoznamy a pomenované zlyhania.
 Vstupom je súbor, priečinok alebo URL, jeden či viac.
 Výstupom je priečinok pod `.agents/skills`,
 teda tam, odkiaľ sa skilly načítavajú,
-a v tomto strome to je tridsaťosem priečinkov, ktoré nie sú v gite.
+a v tomto strome to je štyridsaťdva priečinkov, ktoré nie sú v gite.
 `.agents/` je interný nástroj, nie súčasť produktu,
 a `AGENTS.md` to hovorí ako pravidlo osem:
 destilovaný skill nevstupuje do commitu ani do pull requestu.
@@ -127,6 +127,32 @@ a po nej, nie odkopírované riadky zo zdroja.
 Originálny príklad je povinný, nie dekorácia:
 chýbajúce adaptované ukážky sú chyba, ktorá sa opravuje
 pred dokončením, a to aj vtedy, keď sa zdroj citovať nedá.
+
+## Výstup na Nativelle
+
+Zdroj sa destiloval raz, do štyroch priečinkov.
+Šestnásť súborov, 1638 riadkov a ani jeden skript.
+
+- `nativella-run-app`: aplikácia má bežať v okne,
+  pravidlá v `RUNTIME-CONTRACT.md`, ukážka v `requests.md`.
+- `nativella-native-ui`: pribudne okno, menu alebo súborový dialóg,
+  pravidlá v `API-SURFACE.md`, ukážka v `menus-and-windows.md`.
+- `nativella-build-binary`: z aplikácie má byť jeden spustiteľný súbor,
+  pravidlá v `SHIPPING.md`, ukážka v `build-and-release.md`.
+- `nativella-mobile`: aplikácia má ísť na telefón,
+  pravidlá v `MOBILE-CONTRACT.md`, ukážka v `apk-and-ios.md`.
+
+Skript nemá ani jeden z nich a je to rozhodnutie:
+práca je poradie príkazov, nie transformácia súborov.
+`static-php` sa v balíkoch nespomína vôbec,
+lebo `nativella build` je hotový príkaz
+a kompilácia PHP patrí údržbe runtime.
+
+Source mapy nesú revíziu `485ef68` a licenciu MIT.
+Pokrytie v nich je zároveň hranica medzi deťmi:
+`nativella-run-app` necháva `mobile.md`, `updates.md` a `building.md`
+susedom a `comparison.md`, `development.md` a `custom-php.md`
+označí ako nepokryté, lebo na spustenie aplikácie netreba.
 
 ## Source map, ktorá prizná diery
 
