@@ -29,6 +29,13 @@ use Modules\Core\Application\Services\View\ViewRenderer;
 final class CardboardLayout
 {
     /**
+     * What a table cell shows when its row has no value. A word, not a dash:
+     * the panel prints the dash as a separator in its prose, so a lone one in
+     * a cell reads as punctuation rather than as "nothing here".
+     */
+    public const EMPTY_VALUE = 'n/a';
+
+    /**
      * @param list<array{label: string, href: string}>               $actions
      * @param list<array{label: string, href: string, icon: string}> $recentItems
      */

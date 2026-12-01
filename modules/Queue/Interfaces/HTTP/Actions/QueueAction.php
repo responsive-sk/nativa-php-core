@@ -262,7 +262,7 @@ final class QueueAction
         foreach (['queue' => 'Queue', 'handler' => 'Handler', 'state' => 'State', 'available_at' => 'Available at', 'reserved_at' => 'Reserved at', 'created_at' => 'Created'] as $key => $label) {
             $value = $job[$key] ?? null;
             $display = null === $value || '' === (string) $value
-                ? '—'
+                ? CardboardLayout::EMPTY_VALUE
                 : (str_ends_with($key, '_at') ? CardboardLayout::formatTime((string) $value) : (string) $value);
 
             $rows .= '<tr><td>' . $label . '</td><td class="m-mono">'

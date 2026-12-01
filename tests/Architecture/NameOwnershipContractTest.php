@@ -389,7 +389,13 @@ final class NameOwnershipContractTest extends TestCase
     // countable. `pending` is the fifth derivation state and is an exempted
     // second vocabulary, so it adds no places. The rise is the vocabulary
     // becoming nameable, not a rename that moved a duplicate.
-    private const int MAX_LITERAL_PLACES = 644;
+    //
+    // 645 with the empty-value marker (2026-12-01): `CardboardLayout::EMPTY_VALUE`
+    // owns the word an admin table prints when a row has no value. `n/a` was
+    // already spelled in `bin/ops/lekalo-reports.php`, so owning it makes that
+    // one existing literal countable. The twelve table sites that used to print
+    // a dash now read the constant and add no place.
+    private const int MAX_LITERAL_PLACES = 645;
 
     /**
      * Rule 3 — measured 2026-10-17 on the tracked scope.
@@ -556,7 +562,10 @@ final class NameOwnershipContractTest extends TestCase
     // the outbox event name; the name `TYPE` already exists elsewhere, so the
     // distinct-name count does not move. No existing constant covers any of
     // those facts.
-    private const int MAX_DECLARATIONS = 364;
+    // 365 with the empty-value marker (2026-12-01): `CardboardLayout::EMPTY_VALUE`
+    // is one new fact, the word a table cell shows when it has nothing to show.
+    // The sites that print it span seven modules and one constant replaces them.
+    private const int MAX_DECLARATIONS = 365;
     // 352 with media galleries (2026-11-29): six declarations for the new
     // surface. `MediaGalleryService` owns the title and alt caps, the position
     // step and the slug pattern; `MediaGalleryRepository` owns the gallery
@@ -654,7 +663,9 @@ final class NameOwnershipContractTest extends TestCase
     // `GLOBAL_LIMIT`, `GLOBAL_WINDOW`, `MIN_FILL_SECONDS`, `MAX_FORM_AGE`,
     // `DUPLICATE_WINDOW`), plus `FormSubmissionMailHandler::TYPE`. The retry
     // command's `DEFAULT_LIMIT` reuses a name the tree already has.
-    private const int MAX_NAMES = 275;
+    // 276 with the empty-value marker (2026-12-01): `EMPTY_VALUE` is a name no
+    // other constant in the scope carried.
+    private const int MAX_NAMES = 276;
     // 264 with media galleries (2026-11-29): five distinct new names for the
     // six declarations above. `MAX_TITLE_LENGTH`, `MAX_ALT_LENGTH`,
     // `POSITION_STEP`, `SLUG_PATTERN` and `SELECT_GALLERY` did not exist

@@ -116,7 +116,7 @@ final class ThemeSettingsPanelTest extends TestCase
         self::assertStringContainsString('action="/route/mark.settings.theme"', $html);
         self::assertStringContainsString('<option value="' . $this->defaultValue() . '" selected>', $html);
         self::assertStringContainsString($this->field()->optionLabel($this->nonDefaultOption()), $html);
-        self::assertStringContainsString('Theme settings — ' . $this->theme, $html);
+        self::assertStringContainsString('Theme settings · ' . $this->theme, $html);
     }
 
     #[Test]

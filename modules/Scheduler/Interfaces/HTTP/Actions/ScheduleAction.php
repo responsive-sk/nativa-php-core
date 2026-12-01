@@ -75,7 +75,7 @@ final class ScheduleAction
     private function overlapCell(bool $protected, bool $held): string
     {
         if (!$protected) {
-            return '<span class="m-muted">—</span>';
+            return '<span class="m-muted">' . CardboardLayout::EMPTY_VALUE . '</span>';
         }
 
         return $held

@@ -197,7 +197,7 @@ final class UsersAction
         }
 
         return Response::html($this->form(
-            'Edit user — ' . $user->name(),
+            'Edit user · ' . $user->name(),
             $this->url('mark.users.edit', ['id' => CardboardLayout::e($user->id())]),
             'Save changes',
             [],
@@ -412,7 +412,7 @@ final class UsersAction
     private function editFormResponse(\Modules\Users\Domain\Entities\User $user, array $errors, string $name, string $email, ?Request $request = null): Response
     {
         return Response::html($this->form(
-            'Edit user — ' . $user->name(),
+            'Edit user · ' . $user->name(),
             $this->url('mark.users.edit', ['id' => CardboardLayout::e($user->id())]),
             'Save changes',
             $errors,

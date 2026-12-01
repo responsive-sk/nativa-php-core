@@ -69,7 +69,7 @@ final class ItemDetailAction
             }
 
             $details .= '<dt>' . CardboardLayout::e($field->label) . '</dt><dd>'
-                . CardboardLayout::e($mapper->has($item, $field->name) ? PanelHtml::format($mapper->read($item, $field->name)) : '—')
+                . CardboardLayout::e($mapper->has($item, $field->name) ? PanelHtml::format($mapper->read($item, $field->name)) : CardboardLayout::EMPTY_VALUE)
                 . '</dd>';
         }
 

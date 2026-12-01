@@ -41,7 +41,7 @@ final class RestApiIndexAction
             $rows[] = [
                 ['html' => '<a href="' . CardboardLayout::e($href) . '">' . CardboardLayout::e($service['name']) . '</a>'],
                 $service['base_url'],
-                '' === $updatedAt ? '—' : CardboardLayout::formatTime($updatedAt),
+                '' === $updatedAt ? CardboardLayout::EMPTY_VALUE : CardboardLayout::formatTime($updatedAt),
                 ['html' => '<div class="m-btn-group">'
                     . '<a class="m-btn" href="' . CardboardLayout::e($this->url('mark.rest.service.edit', ['id' => $service['id']])) . '">Edit</a>'
                     . '<form class="m-inline-form" method="post" action="' . CardboardLayout::e($this->url('mark.rest.service.delete', ['id' => $service['id']])) . '" data-confirm="Remove this service and every resource in it?">'

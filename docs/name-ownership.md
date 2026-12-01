@@ -99,19 +99,19 @@ tree already had the idiom in `Cardboard\Domain\Model\Period` and
 rule 1 does not see enum cases, so two cases with one backing value is a review
 question and not a gate failure.
 
-## Rule 2 > a value spelled as a literal outside its owner · ratchet at 644
+## Rule 2 > a value spelled as a literal outside its owner · ratchet at 645
 
-A **ceiling, not a list.** 64 owned string values appear as raw literals on
-**644 places** across the tree (measured 2026-11-30). An absolute rule here
-would need 644 exemptions, and a gate with 644 exemptions is not a gate:
+A **ceiling, not a list.** 65 owned string values appear as raw literals on
+**645 places** across the tree (measured 2026-12-01). An absolute rule here
+would need 645 exemptions, and a gate with 645 exemptions is not a gate:
 
 | filter | values | places | files |
 |---|---|---|---|
-| none | 64 | 644 | 215 |
-| length ≥ 4 | 64 | 644 | 215 |
+| none | 65 | 645 | 216 |
+| length ≥ 4 | 65 | 645 | 216 |
 | length ≥ 8 | 47 | 364 | 164 |
-| contains `/` or `.` | 14 | 66 | 39 |
-| contains `/` | 7 | 53 | 33 |
+| contains `/` or `.` | 15 | 67 | 40 |
+| contains `/` | 8 | 54 | 34 |
 
 The `length ≥ 4` row is the `none` row today: every counted value is at least
 four characters, quotes included.
@@ -143,8 +143,15 @@ by `MarkRouteUrlNamesTest`, which scans `href`, `action` and HTMX URLs. That is
 the only legal direction, and it moved as work rather than as an accounting
 change.
 
-The ceiling is 644, measured 2026-11-30 with the spam guard and derivation.
-Four of the derivation vocabulary's five words (`done`, `failed`, `skipped`,
+The ceiling moved 644 → 645 with the empty-value marker (2026-12-01):
+`CardboardLayout::EMPTY_VALUE` owns the word an admin table prints when a row
+has no value, and the twelve sites that printed a dash now read it. The one
+countable place the ownership adds is the `n/a` that
+`bin/ops/lekalo-reports.php` already spelled, which is the same placeholder in
+a second place rather than a new duplicate.
+
+The ceiling before that was 644, measured 2026-11-30 with the spam guard and
+derivation. Four of the derivation vocabulary's five words (`done`, `failed`, `skipped`,
 `spam`) were ordinary English in the tree before they had an owner, and owning
 them makes 91 existing literals countable. The fifth, `pending`, is a second
 vocabulary for a word two moderation queues already own, so it is recorded as
@@ -160,9 +167,13 @@ Two more with the date field (2026-11-28): the two new validation cases assert
 the `invalid` key the validator returns, the same spelling the existing cases
 use. The `date` type and the Slovak picker add no literal.
 
-The declaration ceiling is 364 and the distinct-name ceiling 275 with the spam
-guard, derivation and submission mail (2026-11-30): twelve declarations and
-eleven distinct names, all new facts rather than renames. Before that they were 352 and 264 in the
+The declaration ceiling is 365 and the distinct-name ceiling 276 with the
+empty-value marker (2026-12-01): one constant, `CardboardLayout::EMPTY_VALUE`,
+and one name no other constant in the scope carried.
+
+Before that they were 364 and 275 with the spam guard, derivation and
+submission mail (2026-11-30): twelve declarations and eleven distinct names,
+all new facts rather than renames. Before that they were 352 and 264 in the
 media gallery measurement on 2026-11-29. Six declarations are new:
 `MediaGalleryService` owns the title and alt caps, the position step and the
 slug pattern,

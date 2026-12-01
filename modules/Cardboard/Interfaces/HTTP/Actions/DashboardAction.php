@@ -61,9 +61,9 @@ final class DashboardAction
         $system = [
             'PHP version'     => PHP_VERSION,
             'SAPI'            => PHP_SAPI,
-            'Memory limit'    => self::iniValue('memory_limit', '—'),
-            'Upload max'      => self::iniValue('upload_max_filesize', '—'),
-            'Max execution'   => self::iniValue('max_execution_time', '—') . 's',
+            'Memory limit'    => self::iniValue('memory_limit', CardboardLayout::EMPTY_VALUE),
+            'Upload max'      => self::iniValue('upload_max_filesize', CardboardLayout::EMPTY_VALUE),
+            'Max execution'   => self::iniValue('max_execution_time', CardboardLayout::EMPTY_VALUE) . 's',
             'Server software' => is_string($_SERVER['SERVER_SOFTWARE'] ?? null) ? $_SERVER['SERVER_SOFTWARE'] : 'unknown',
         ];
 
@@ -76,7 +76,7 @@ final class DashboardAction
         $content = $periodSelector . $statCards . $quickActions . $systemInfo;
 
         return Response::html(CardboardLayout::render(
-            $siteName . ' — Dashboard',
+            $siteName . ' · Dashboard',
             $content,
         router: $this->router()));
     }

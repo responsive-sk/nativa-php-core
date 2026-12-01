@@ -47,8 +47,8 @@ final class BulkActions
         $state = $published ? 'on' : 'off';
         $tooltip = $published ? $labels['tooltip_unpublish'] : $labels['tooltip_publish'];
         $aria = $published
-            ? $labels['published'] . ' — ' . $labels['tooltip_unpublish']
-            : $labels['draft'] . ' — ' . $labels['tooltip_publish'];
+            ? $labels['published'] . ' · ' . $labels['tooltip_unpublish']
+            : $labels['draft'] . ' · ' . $labels['tooltip_publish'];
         $to = $published ? '0' : '1';
 
         return '<form method="POST" action="' . $action . '"'

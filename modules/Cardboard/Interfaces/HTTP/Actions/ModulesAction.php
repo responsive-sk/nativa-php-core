@@ -212,7 +212,7 @@ final class ModulesAction
         }
 
         if (in_array($name, ModuleCatalog::fromAppPaths()->catalogued(), true)) {
-            return $this->back($request, error: $name . ': already in the local catalogue — use Install.');
+            return $this->back($request, error: $name . ': already in the local catalogue, use Install.');
         }
 
         $registry = ModuleRegistry::fromEnv();
@@ -616,7 +616,7 @@ final class ModulesAction
         };
 
         $drifted = [] === $module['drifted']
-            ? '<span class="m-muted">—</span>'
+            ? '<span class="m-muted">' . CardboardLayout::EMPTY_VALUE . '</span>'
             : '<code>' . CardboardLayout::e(implode('</code>, <code>', $module['drifted'])) . '</code>';
 
         $action = 'not-installed' === $module['state']
@@ -677,7 +677,7 @@ final class ModulesAction
 
             foreach ($state['available'] as $name => $entry) {
                 $requires = [] === $entry['requires']
-                    ? '<span class="m-muted">—</span>'
+                    ? '<span class="m-muted">' . CardboardLayout::EMPTY_VALUE . '</span>'
                     : CardboardLayout::e(implode(', ', $entry['requires']));
                 $version = null === $entry['version']
                     ? ''
@@ -700,8 +700,8 @@ final class ModulesAction
             $rows = '';
 
             foreach ($state['updates'] as $name => $update) {
-                $from = null === $update['current'] ? '—' : 'v' . CardboardLayout::e($update['current']);
-                $to = null === $update['entry']['version'] ? '—' : 'v' . CardboardLayout::e($update['entry']['version']);
+                $from = null === $update['current'] ? CardboardLayout::EMPTY_VALUE : 'v' . CardboardLayout::e($update['current']);
+                $to = null === $update['entry']['version'] ? CardboardLayout::EMPTY_VALUE : 'v' . CardboardLayout::e($update['entry']['version']);
 
                 $rows .= '<tr><td>' . CardboardLayout::e($name) . '</td>'
                     . '<td>' . $from . ' → ' . $to . '</td>'
@@ -728,8 +728,8 @@ final class ModulesAction
             $rows = '';
 
             foreach ($state['rollbacks'] as $name => $rollback) {
-                $current = null === $rollback['current'] ? '—' : 'v' . CardboardLayout::e($rollback['current']);
-                $previous = null === $rollback['version'] ? '—' : 'v' . CardboardLayout::e($rollback['version']);
+                $current = null === $rollback['current'] ? CardboardLayout::EMPTY_VALUE : 'v' . CardboardLayout::e($rollback['current']);
+                $previous = null === $rollback['version'] ? CardboardLayout::EMPTY_VALUE : 'v' . CardboardLayout::e($rollback['version']);
 
                 $rows .= '<tr><td>' . CardboardLayout::e($name) . '</td>'
                     . '<td>' . $current . ' → ' . $previous . '</td>'

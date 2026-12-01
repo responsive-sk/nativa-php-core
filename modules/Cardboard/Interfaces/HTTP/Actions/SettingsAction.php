@@ -149,11 +149,11 @@ final class SettingsAction
     ): string {
         $engine = CardboardLayout::e($summary->driver)
             . ($summary->driverIsDefault
-                ? ' <span class="m-muted">(default — nothing sets <code>DB_DRIVER</code>)</span>'
+                ? ' <span class="m-muted">(default: nothing sets <code>DB_DRIVER</code>)</span>'
                 : '');
 
         $dsn = '' === $summary->dsn
-            ? '<span class="m-muted">Not set — SQLite reads a file per module from <code>storage/data/</code>.</span>'
+            ? '<span class="m-muted">Not set. SQLite reads a file per module from <code>storage/data/</code>.</span>'
             : '<code>' . CardboardLayout::e($summary->dsn) . '</code>';
 
         $moduleDatabases = match (true) {
@@ -172,7 +172,7 @@ final class SettingsAction
             . '<h2 class="m-heading">Database</h2>'
             . '<p class="m-muted m-card-intro">Where this panel keeps its data. Values are read at boot from'
             . ' the process environment, then <code>.env</code>, then <code>' . DatabaseConfigFile::relativePath()
-            . '</code> — the first layer that sets a key wins. Saving this form writes the file and takes effect'
+            . '</code>. The first layer that sets a key wins. Saving this form writes the file and takes effect'
             . ' on the next request.</p>'
             . $noticeHtml
             . '<table class="m-table"><thead><tr><th>Setting</th><th>Value</th><th>Set by</th></tr></thead><tbody>'
@@ -229,7 +229,7 @@ final class SettingsAction
             . CardboardLayout::e($prefix) . '"></label>'
             . '</div>'
             . '<div class="m-check"><input type="checkbox" id="confirm_empty" name="confirm_empty" value="on">'
-            . '<label for="confirm_empty">The target is ready — empty is fine, I will run'
+            . '<label for="confirm_empty">The target is ready: empty is fine, I will run'
             . ' <code>php bin/cms migrate</code> right after saving</label></div>'
             . '<p><button class="m-btn" type="submit">Save to <code>' . DatabaseConfigFile::relativePath()
             . '</code></button></p>'
@@ -740,7 +740,7 @@ final class SettingsAction
         }
 
         return '<div class="m-card">'
-            . '<h2 class="m-heading">Theme settings — ' . $themeName . '</h2>'
+            . '<h2 class="m-heading">Theme settings · ' . $themeName . '</h2>'
             . '<p class="m-muted m-card-intro">Options this theme declares. Stored per theme, so switching back restores them.</p>'
             . '<form class="m-form" method="POST" action="' . CardboardLayout::e($url('mark.settings.theme')) . '">'
             . $csrf
@@ -961,7 +961,7 @@ final class SettingsAction
         }
 
         if ('' === $rows) {
-            return '<p class="m-muted">No admin nav items — using defaults.</p>';
+            return '<p class="m-muted">No admin nav items. Using defaults.</p>';
         }
 
         // The add form accepts two rows with one name, and the sidebar then
@@ -979,7 +979,7 @@ final class SettingsAction
 
             $warning .= '<div class="cba-msg cba-msg--err">Two or more nav items share a name: '
                 . $names
-                . '. A shared name marks neither item active — rename one of them.</div>';
+                . '. A shared name marks neither item active. Rename one of them.</div>';
         }
 
         // The sidebar drops a link no GET route serves — right, and silent: the
@@ -1037,7 +1037,7 @@ final class SettingsAction
                 ? '<span class="m-badge m-badge-info">Overridden by a row</span>'
                 : '<span class="m-badge m-badge-gray">Code only</span>';
             $parent = null === $item['parent_id']
-                ? '<span class="m-muted">—</span>'
+                ? '<span class="m-muted">' . CardboardLayout::EMPTY_VALUE . '</span>'
                 : CardboardLayout::e($labelsById[$item['parent_id']] ?? $item['parent_id']);
 
             // A declaration cannot be a parent: `menu_items.parent_item_id`
@@ -1063,14 +1063,14 @@ final class SettingsAction
                 . '<td>' . $item['sort_order'] . '</td>'
                 . '<td>' . CardboardLayout::e($item['icon']) . '</td>'
                 . '<td>' . $parent . '</td>'
-                . '<td>' . CardboardLayout::e($item['permission'] ?? '—') . '</td>'
+                . '<td>' . CardboardLayout::e($item['permission'] ?? CardboardLayout::EMPTY_VALUE) . '</td>'
                 . '<td>' . $source . '</td>'
                 . '<td>' . $addCell . '</td>'
                 . '</tr>';
         }
 
         return '<h3 class="m-heading">Declared in code</h3>'
-            . '<p class="m-muted m-card-intro">Each installed module declares its own entry. A stored row with the same href overrides the declaration — that is what the table above edits; add one below to relabel a declared item or change its order.</p>'
+            . '<p class="m-muted m-card-intro">Each installed module declares its own entry. A stored row with the same href overrides the declaration, which is what the table above edits; add one below to relabel a declared item or change its order.</p>'
             . '<div class="m-table-scroll"><table class="m-table m-table--wide"><thead><tr>'
             . '<th>Label</th><th>Href</th><th>Order</th><th>Icon</th><th>Parent</th><th>Permission</th><th>Source</th><th>Row</th>'
             . '</tr></thead><tbody>' . $rows . '</tbody></table></div>';
@@ -1490,7 +1490,7 @@ final class SettingsAction
 
             if (!in_array($parentId, $storedIds, true)) {
                 return Response::html($this->settingsPage(isset($byId[$parentId])
-                    ? ['That parent is a declaration, not a stored row — add a row for it first.']
+                    ? ['That parent is a declaration, not a stored row. Add a row for it first.']
                     : ['The chosen parent no longer exists.']));
             }
 

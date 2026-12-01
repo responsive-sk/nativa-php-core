@@ -171,7 +171,7 @@ final class PanelHtml
     public static function format(mixed $value): string
     {
         if (null === $value) {
-            return '—';
+            return CardboardLayout::EMPTY_VALUE;
         }
 
         if (is_bool($value)) {

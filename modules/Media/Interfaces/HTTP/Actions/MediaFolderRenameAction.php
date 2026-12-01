@@ -69,7 +69,7 @@ final class MediaFolderRenameAction
 
         return MediaWriteResponses::success(
             $request,
-            sprintf('Renamed to %s — %d folder(s), %d file(s).', $to, $folders, $assets),
+            sprintf('Renamed to %s: %d folder(s), %d file(s).', $to, $folders, $assets),
             $this->url('media.index'),
             ['folder' => $to],
         );
