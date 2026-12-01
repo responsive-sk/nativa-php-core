@@ -31,6 +31,24 @@ critical stylesheet, and small scripts with no build step. Removing the module
 removes the option from the Design select; a stale choice degrades to the
 kernel theme instead of a 500.
 
+## Built for speed
+
+The tree is built for the first screen: one action, one theme sheet, the
+critical CSS inline and the scripts after the content. A repeat visitor is
+served from the file cache when the `PageCache` module is installed, and the
+claim is measured by `bin/lab/psi-speed-index.sh`, not asserted here. The
+[runtime guide](runtime.md) says where the speed comes from.
+
+## Two profiles, two clocks
+
+Development is a clone with `composer install`: the whole test suite, the
+static analysis and the theme build. Production is the artifact
+`bin/build/build-dist.sh` writes: no `vendor/`, no Composer run, no catalogue,
+no tests. The server runs the current PHP release, with the floor in
+`composer.json`; the browser keeps the fixed baseline ADR 0001 sets, because a
+visitor may arrive on an older phone or browser. The
+[runtime guide](runtime.md) has both clocks and both profiles.
+
 ## Where next
 
 [core-philosophy](core-philosophy.md) states the boundary rule and the port

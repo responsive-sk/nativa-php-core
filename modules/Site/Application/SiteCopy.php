@@ -5,7 +5,7 @@ declare(strict_types = 1);
 namespace Modules\Site\Application;
 
 /**
- * SiteCopy — the words on the landing page, in both locales.
+ * SiteCopy: the words on the landing page, in both locales.
  *
  * Copy lives here, not in the markup and not in a translation table, for one
  * measured reason: the landing page is the one surface where the text IS the
@@ -40,7 +40,7 @@ final class SiteCopy
     }
 
     /**
-     * Real contact details, once they are confirmed — empty means the row is
+     * Real contact details, once they are confirmed. Empty means the row is
      * not rendered at all.
      *
      * A method rather than a constant on purpose: the architecture gate counts
@@ -81,7 +81,7 @@ final class SiteCopy
                 'eyebrow' => 'Weby ' . "\u{00B7}" . ' aplikácie ' . "\u{00B7}" . ' integrácie',
                 'title' => 'Weby a aplikácie,',
                 'accent' => 'ktoré rastú s vami',
-                'text' => 'Staviame weby a interné aplikácie na mieru ' . "\u{2014}" . ' od prvého návrhu po nasadenie a ďalší rozvoj.',
+                'text' => 'Staviame weby a interné aplikácie na mieru, od prvého návrhu po nasadenie a ďalší rozvoj.',
                 'primary' => 'Napíšte nám',
                 'secondary' => 'Pozrieť blog',
                 'discover' => 'Ako to funguje',
@@ -91,7 +91,7 @@ final class SiteCopy
                 'title' => 'Čo pre vás postavíme',
                 'items' => [
                     ['title' => 'Weby', 'text' => 'Prezentačné a firemné stránky: čitateľná štruktúra a obsah, ktorý upravíte v administrácii.'],
-                    ['title' => 'Integrácie', 'text' => 'Napojenie na to, čo už používate ' . "\u{2014}" . ' účtovníctvo, sklad a rozhrania pre ďalšie systémy.'],
+                    ['title' => 'Integrácie', 'text' => 'Napojenie na to, čo už používate: účtovníctvo, sklad a rozhrania pre ďalšie systémy.'],
                     ['title' => 'Aplikácie', 'text' => 'Interné nástroje na mieru: evidencie, rezervácie, reporty. Tam, kde tabuľka prestáva stačiť.'],
                     ['title' => 'Rozvoj', 'text' => 'Údržba, meranie a postupné zlepšovanie toho, čo už beží.'],
                 ],
@@ -102,7 +102,7 @@ final class SiteCopy
                 'items' => [
                     ['title' => 'Analýza', 'text' => 'Povieme si, čo má stránka alebo aplikácia robiť a podľa čoho sa to bude merať.'],
                     ['title' => 'Návrh a vývoj', 'text' => 'Staviame po častiach a každú ukážku si otvoríte skôr, než ide na server.'],
-                    ['title' => 'Nasadenie a starostlivosť', 'text' => 'Spustíme, zmeriame a zostaneme ' . "\u{2014}" . ' vrátane opráv a ďalších verzií.'],
+                    ['title' => 'Nasadenie a starostlivosť', 'text' => 'Spustíme, zmeriame a zostaneme pri vás, vrátane opráv a ďalších verzií.'],
                 ],
             ],
             'audience' => [
@@ -123,7 +123,7 @@ final class SiteCopy
                 'text' => 'Vyberáme podľa problému, nie podľa popularity. Všetko, čo nasadíme, viete prevádzkovať aj bez nás.',
                 // Measured, not asserted: 2026-11-22, this release, on the
                 // built artifact served by `php -S` (no gzip, 155 KiB, 6
-                // requests) through bin/lab/psi-speed-index.sh — Lighthouse
+                // requests) through bin/lab/psi-speed-index.sh, Lighthouse
                 // 13.6.0 under PSI's own lanternMobileSlow4G profile and
                 // mobile emulation, five runs: LCP 1053-1109 ms, median
                 // 1107 ms, CLS 0.000. It cites the median of a repeatable run,
@@ -142,8 +142,8 @@ final class SiteCopy
                             // where the blog has posts under it: an unused tag
                             // answers 404, so a guess here would be a dead link.
                             [
-                                'title' => 'PHP 8.5',
-                                'note' => 'Jazyk, na ktorom stojí celý náš stack.',
+                                'title' => 'PHP',
+                                'note' => 'Jazyk, na ktorom stojí celý náš stack. Server beží na aktuálnom vydaní PHP.',
                                 'tag' => 'php',
                                 'items' => [
                                     ['title' => 'Nativa', 'tag' => 'nativa', 'note' => 'Keď má aplikácia vydržať roky a nemá so sebou ťahať aj framework.'],
@@ -196,7 +196,7 @@ final class SiteCopy
             ],
             'seo' => [
                 'title' => $siteName . " \u{2014} weby a aplikácie na mieru",
-                'description' => 'Tvoríme weby, webové aplikácie a integrácie na mieru ' . "\u{2014}" . ' od prvého návrhu po nasadenie a ďalší rozvoj.',
+                'description' => 'Tvoríme weby, webové aplikácie a integrácie na mieru, od prvého návrhu po nasadenie a ďalší rozvoj.',
             ],
         ];
     }
@@ -212,7 +212,7 @@ final class SiteCopy
                 'eyebrow' => 'Websites ' . "\u{00B7}" . ' apps ' . "\u{00B7}" . ' integrations',
                 'title' => 'Websites and apps',
                 'accent' => 'that grow with you',
-                'text' => 'We build custom websites and internal apps ' . "\u{2014}" . ' from the first sketch to launch and beyond.',
+                'text' => 'We build custom websites and internal apps, from the first sketch to launch and beyond.',
                 'primary' => 'Get in touch',
                 'secondary' => 'Read the blog',
                 'discover' => 'Discover how it works',
@@ -222,7 +222,7 @@ final class SiteCopy
                 'title' => 'What we build for you',
                 'items' => [
                     ['title' => 'Websites', 'text' => 'Company and presentation sites: clear structure and content you can edit yourself.'],
-                    ['title' => 'Integrations', 'text' => 'Connecting to what you already run ' . "\u{2014}" . ' accounting, the warehouse and other systems.'],
+                    ['title' => 'Integrations', 'text' => 'Connecting to what you already run: accounting, the warehouse and other systems.'],
                     ['title' => 'Applications', 'text' => 'Custom internal tools: records, bookings, reports. Where a spreadsheet stops working.'],
                     ['title' => 'Maintenance', 'text' => 'Upkeep, measurement and steady improvement of what is already running.'],
                 ],
@@ -233,7 +233,7 @@ final class SiteCopy
                 'items' => [
                     ['title' => 'Analysis', 'text' => 'We agree on what the site or app has to do, and how we will measure it.'],
                     ['title' => 'Design and build', 'text' => 'We build it in parts, and you open each preview before it reaches the server.'],
-                    ['title' => 'Launch and care', 'text' => 'We ship it, measure it and stay ' . "\u{2014}" . ' fixes and next versions included.'],
+                    ['title' => 'Launch and care', 'text' => 'We ship it, measure it and stay with you, fixes and next versions included.'],
                 ],
             ],
             'audience' => [
@@ -261,8 +261,8 @@ final class SiteCopy
                             // posts yet, so every one of those links would answer
                             // 404. Slovak copy above carries the tags.
                             [
-                                'title' => 'PHP 8.5',
-                                'note' => 'The language the whole stack stands on.',
+                                'title' => 'PHP',
+                                'note' => 'The language the whole stack stands on. The server runs the current PHP release.',
                                 'items' => [
                                     ['title' => 'Nativa', 'note' => 'When the application has to last for years without dragging a framework along.'],
                                     ['title' => 'Laravel', 'note' => 'When the client already knows it and running it has to stay in their hands.'],
@@ -314,7 +314,7 @@ final class SiteCopy
             ],
             'seo' => [
                 'title' => $siteName . " \u{2014} websites and web applications",
-                'description' => 'We build custom websites, web applications and integrations ' . "\u{2014}" . ' from the first sketch to launch and beyond.',
+                'description' => 'We build custom websites, web applications and integrations, from the first sketch to launch and beyond.',
             ],
         ];
     }

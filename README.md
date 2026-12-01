@@ -71,6 +71,10 @@ PHPUnit). It is not a prerequisite: `src/init.php` installs a PSR-4 fallback
 loader for the tree that has none, and the CI job called "Boot (kernel-only, no
 vendor)" exists precisely to keep that claim honest.
 
+`docs/runtime.md` states the two profiles (development with the whole toolchain,
+production as the built artifact) and the two clocks (the server follows the
+current PHP release, the browser keeps the ADR 0001 baseline).
+
 The first request (or `php bin/cms migrate`) builds the databases or module
 schemas EMPTY, so a fresh tree has no account and `/mark` answers 403. Create
 the first administrator — the admin role and the five permissions with it — in

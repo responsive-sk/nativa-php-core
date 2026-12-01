@@ -125,7 +125,7 @@ final class SiteHomepageTest extends TestCase
         );
         self::assertStringContainsString('<h3 class="site-stack__group-title">Frontend</h3>', $html);
 
-        $php = self::stackLine($html, 'PHP 8.5');
+        $php = self::stackLine($html, 'PHP');
         foreach (['Nativa', 'Laravel', 'Symfony', 'Nette'] as $tool) {
             self::assertStringContainsString($tool, $php, $tool . ' is a PHP framework and belongs under PHP.');
         }
@@ -163,7 +163,7 @@ final class SiteHomepageTest extends TestCase
             'Nativa has twelve posts behind it; the name should reach them.',
         );
         self::assertStringContainsString(
-            'href="/blog/tags/php">PHP 8.5</a>',
+            'href="/blog/tags/php">PHP</a>',
             $html,
             'PHP is the language those posts are written in, so it links too.',
         );

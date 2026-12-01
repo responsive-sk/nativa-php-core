@@ -99,6 +99,7 @@ final readonly class DocsCatalog
         'modules' => 'modules.md',
         'pages' => 'pages.md',
         'themes' => 'themes.md',
+        'runtime' => 'runtime.md',
         'kernel-status' => 'kernel-status.md',
         'kernel-status/01-import-and-edge-cuts' => 'kernel-status/01-import-and-edge-cuts.md',
         'kernel-status/02-panel-flow-and-self-hosting' => 'kernel-status/02-panel-flow-and-self-hosting.md',

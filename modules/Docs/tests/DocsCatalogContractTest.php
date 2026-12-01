@@ -174,6 +174,27 @@ final class DocsCatalogContractTest extends TestCase
     }
 
     /**
+     * The runtime guide is the page the intro points at for the two profiles
+     * and the two clocks. It is not one of the three anchors above: those carry
+     * the introduction, the philosophy and the module contract, and appending
+     * this key to their list would make their message describe the wrong set.
+     * The key still has to resolve, because a pointer from the intro to a
+     * missing guide is a 404 a reader meets one click after the first page.
+     */
+    #[Test]
+    public function theRuntimeGuideIsPublished(): void
+    {
+        $keys = array_column((new DocsCatalog())->entries(), 'key');
+
+        self::assertContains(
+            'runtime',
+            $keys,
+            'The runtime guide is published: the intro links it for the two profiles'
+            . ' and the two clocks, so a missing key turns that link into a 404.',
+        );
+    }
+
+    /**
      * A published guide must carry an H1 — `DocsCatalog::split()` cuts the title
      * out of the file and the layout renders it, so a guide without one reaches
      * the page with a label invented from its key and its own first heading
