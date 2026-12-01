@@ -28,3 +28,4 @@ tests/Architecture/ModuleCatalogueShapeTest.php # it asserts the theme groups th
 tests/Theme/ThemeClassOwnershipTest.php # its shared-contract ledger needs two themes
 tests/Discovery/DiscoveryCacheTest.php # it installs Scratch, which the client catalogue does not carry
 tests/Modules/ModuleLifecycleTest.php # it installs and removes Scratch from the catalogue
+modules/Cardboard/tests/SeoSettingsSaveTest.php
