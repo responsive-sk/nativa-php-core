@@ -1,9 +1,11 @@
 # Nativa PHP Core
 
-The **kernel-only** tree. Two modules travel whole — `Modules\Core` and
-`Modules\Database` — plus one theme. Everything else is a module: copied in from
-`modules/` with `bin/cms module:add`, deleted with `bin/cms module:remove`, and
-provably gone afterwards.
+The **kernel-only** tree.
+Two modules travel whole, `Modules\Core` and `Modules\Database`,
+plus one theme.
+Everything else is a module:
+copied in from `modules/` with `bin/cms module:add`,
+deleted with `bin/cms module:remove`, and provably gone afterwards.
 
 This tree exists to test that claim. The showcase
 (`evan70/nativa-minimal`, retired on 2026-11-25 and archived in
@@ -15,13 +17,13 @@ installed.
 
 The kernel slice was imported verbatim from `../nativa-minimal` on 2026-10-11:
 `src/Modules/Core` (65 PHP files, 8 194 lines) and `src/Modules/Database` (2 files,
-372 lines). Nothing in the slice was edited on import — an import that starts
+372 lines). Nothing in the slice was edited on import: an import that starts
 "fixing things" is a fork, and a fork cannot tell you what the original did.
 
 That import carries the showcase's coupling with it: **34 `use Modules\<X>\…`
 statements across 14 files, naming 9 modules** (Blog, Cardboard, Locales, Media,
-Outbox, Pages, Security, Settings, Users). The ledger — every edge, with the
-answer it gets (`M`ove / `C`ontract / `G`uard), is
+Outbox, Pages, Security, Settings, Users). The ledger, every edge with the
+answer it gets (`M`ove / `C`ontract / `G`uard), lives in
 `tests/Architecture/KernelCouplingTest.php` +
 `tests/Support/KernelCoupling.php`, ported from the showcase, and the measured
 state of THIS tree is `docs/kernel-status.md`, the index
@@ -35,7 +37,7 @@ A surface that needs a module is a surface that belongs to a module. The kernel
 owns: routing, the request/response pair, the middleware pipeline and its
 discovery, the migrator runner, the database connection manager, the asset
 resolver, markdown rendering, the error pages and the SEO text surfaces
-(`/robots.txt`, `/sitemap.xml`) — degraded to what they can answer with nothing
+(`/robots.txt`, `/sitemap.xml`), degraded to what they can answer with nothing
 installed.
 
 ## What it does today
@@ -46,7 +48,7 @@ started server: `/`, `/robots.txt` and `/sitemap.xml` answer **200**, `/docs`
 and `/nope` answer **404** because Docs is a module, and a module installed
 over HTTP answers `200` → `404` across `module:add` / `module:remove`.
 
-`/` was a 500 for most of this kernel's life — `HomepageAction` reached for a
+`/` was a 500 for most of this kernel's life: `HomepageAction` reached for a
 module that is not part of it. Boot 19 closed that, and the same boot found the
 worst defect the tree had: `Router` discovery made each class's **parent** a
 load-time dependency of routing, so a checkout with no `vendor/` answered 500 to
@@ -57,13 +59,13 @@ and the fix.
 The shell port (`ShellContextProvider`, discovered by `#[AsShellContextProvider]`)
 is the first of the 34 edges cut: the site name, the active theme, the default
 locale, the language list and the navigation menu now come from a kernel-owned
-port a module implements — and **absence is a first-class answer**, so this tree
+port a module implements, and **absence is a first-class answer**, so this tree
 renders with no provider installed at all.
 
 ## Run it
 
 ```sh
-php -S 127.0.0.1:8000 -t public    # no vendor/ needed — the runtime is the point
+php -S 127.0.0.1:8000 -t public    # no vendor/ needed: the runtime is the point
 ```
 
 `composer install` is for development only (phpstan, rector, php-cs-fixer,
@@ -77,7 +79,7 @@ current PHP release, the browser keeps the ADR 0001 baseline).
 
 The first request (or `php bin/cms migrate`) builds the databases or module
 schemas EMPTY, so a fresh tree has no account and `/mark` answers 403. Create
-the first administrator — the admin role and the five permissions with it — in
+the first administrator, with the admin role and the five permissions, in
 one line:
 
 ```sh
@@ -139,18 +141,18 @@ the installation rather than an override. `driver` takes `sqlite`, `pgsql` or
 `mariadb` (`mysql` means `mariadb`); an unknown key fails the boot instead of
 being ignored, and `dsn` is refused for SQLite, which reads files. The file is
 written atomically with mode `0600` because it holds a password, and it is
-gitignored with the rest of `storage/`. A save applies on the next request —
-the request that saved it already holds its connections — and
+gitignored with the rest of `storage/`. A save applies on the next request,
+because the request that saved it already holds its connections, and
 `php bin/cms migrate` builds the new target's tables (the panel refuses an
 empty server only until the save is explicitly confirmed).
 
 | Engine | What the role needs | `DB_DSN` | `db:export` / `db:import` |
 | --- | --- | --- | --- |
-| SQLite (default) | nothing — a file per module under `storage/data/`, `DB_<NAME>` overrides one path | not read | one entry per module, as a file each; import into a target with rows needs `--force` |
+| SQLite (default) | nothing: a file per module under `storage/data/`, `DB_<NAME>` overrides one path | not read | one entry per module, as a file each; import into a target with rows needs `--force` |
 | PostgreSQL | `CREATE` on the shared database, and `dbname=` must already exist | `host=…;port=5432;dbname=nativa;user=…;password=…` | one entry per module, each connection seeing only its schema; the import runs the migrators first and needs `--force` to replace rows |
-| MariaDB | `CREATE` on the server — the manager creates `<DB_DATABASE_PREFIX><module>` | server DSN, no `dbname` | one entry per module, same as PostgreSQL; the import leaves an empty append-only `audit_log` alone and needs `--force` to replace rows |
+| MariaDB | `CREATE` on the server: the manager creates `<DB_DATABASE_PREFIX><module>` | server DSN, no `dbname` | one entry per module, same as PostgreSQL; the import leaves an empty append-only `audit_log` alone and needs `--force` to replace rows |
 
-`make test` runs SQLite only — `tests/Postgres` and `tests/MariaDb` describe a
+`make test` runs SQLite only: `tests/Postgres` and `tests/MariaDb` describe a
 real server and are excluded from that suite, and PHPUnit skips them silently
 when `DB_DRIVER` says otherwise. Their one-command run carries the driver and
 DSN itself, migrates first, and treats a skip as a failure. The MariaDB run
@@ -163,8 +165,9 @@ make test-postgres                                        # PG_DSN=… to point 
 make test-mariadb MARIADB_DSN="unix_socket=/run/mysqld/mysqld.sock;user=root;password="
 ```
 
-Commit messages carry no agent footer (the nativa-minimal convention) —
-after cloning, enable the enforcer: `cp bin/git-hooks/commit-msg .git/hooks/commit-msg`.
+Commit messages carry no agent footer (the nativa-minimal convention).
+After cloning, enable the enforcer:
+`cp bin/git-hooks/commit-msg .git/hooks/commit-msg`.
 
 ## Build a deployable tree
 
@@ -175,14 +178,14 @@ make dist-check                # same build, but from a clean clone of HEAD
 make dist-modules-check       # clean clone + modules-install + module-set artifact
 ```
 
-`make dist-check` is the gate CI runs: it clones `HEAD` into a temp directory —
-tracked bytes only, no `vendor/`, no locally installed module slices, no
-uncommitted edits — builds the artifact there, then asserts the smoke test
+`make dist-check` is the gate CI runs: it clones `HEAD` into a temp directory
+holding tracked bytes only, no `vendor/`, no locally installed slices and no
+uncommitted edits, builds the artifact there, then asserts the smoke test
 passed, the artifact carries no `vendor/`, and `.build-info` agrees. A green
 local `dist/` that a clone cannot reproduce fails there. `make dist-profile-test`
-covers the three identity branches — Settings absent, `--no-profile`, and a
+covers the three identity branches, Settings absent, `--no-profile`, and a
 profile that is wrong while Settings IS installed (that one must fail the
-build) — each in its own clone, with no HTTP smoke run.
+build), each in its own clone, with no HTTP smoke run.
 
 `make dist-modules-check` is the prod build the kernel-only clone cannot prove:
 it installs the catalogue in a clean clone, builds the artifact, and requires
@@ -207,7 +210,7 @@ stamp; `--with-catalogue` keeps it, because that flag promises `module:add` on
 the target. The script migrates the artifact in place and then boots it over
 HTTP, so a broken build fails where it is built rather than on the server.
 
-The artifact's identity comes from `config/deploy.php` — the settings a build
+The artifact's identity comes from `config/deploy.php`, the settings a build
 STARTS as (`theme`, `site_name`, …), applied by `bin/cms settings:profile` right
 after `migrate`. Migrating alone seeds the kernel defaults and copies none of
 the developer's `storage/data/`, so without the profile a rebuilt responsive.sk
@@ -215,8 +218,9 @@ dist came up as the kernel's own site (the theme's copy looked deleted). Build
 with `--no-profile` to ship the kernel defaults on purpose; afterwards every
 value is still the operator's to change in `/mark` → Settings. A kernel-only
 checkout has the profile file but no `Settings` module to apply it with, so that
-build keeps the kernel defaults and says so — the failure that would matter
-(the module is installed, the profile is wrong) still fails the build.
+build keeps the kernel defaults and says so.
+The failure that would matter (the module is installed, the profile is wrong)
+still fails the build.
 
 ## Update a running deployment
 
@@ -258,7 +262,7 @@ there is no console step after the rsync. When an operator wants the schema
 forced before traffic, the maintenance window copies the console in as in step
 2, runs `php bin/cms migrate`, and removes it again.
 
-Then hand `storage/` to the PHP user the web server runs as — `chgrp -R www-data
+Then hand `storage/` to the PHP user the web server runs as: `chgrp -R www-data
 storage` (or `nginx`, `_www`). An rsync user that owns `storage/` and a SAPI user
 that cannot write it is a 500 on every request, or a 503 once the per-request
 re-migration it triggers hits the timeout.

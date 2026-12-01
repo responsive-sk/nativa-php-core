@@ -75,9 +75,9 @@ quotes the median of that run. A number copied into this guide would age the
 same way a version would, so the guide names the script and leaves the
 measurement where it is.
 
-## Where to read next
-
-[modules](modules.md) is the module contract, [themes](themes.md) is the
-presentation contract, and [kernel-status](kernel-status.md) is the measured
-log. The browser baseline is ADR 0001, and the build is
+The neighbouring contracts have one owner each:
+[modules](modules.md) is the module contract,
+[themes](themes.md) is the presentation contract,
+and [kernel-status](kernel-status.md) is the measured log.
+The browser baseline is ADR 0001, and the build is
 `bin/build/build-dist.sh`.
