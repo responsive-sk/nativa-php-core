@@ -565,7 +565,11 @@ final class NameOwnershipContractTest extends TestCase
     // 365 with the empty-value marker (2026-12-01): `CardboardLayout::EMPTY_VALUE`
     // is one new fact, the word a table cell shows when it has nothing to show.
     // The sites that print it span seven modules and one constant replaces them.
-    private const int MAX_DECLARATIONS = 365;
+    // 367 with the settings content block (2026-12-01): `SettingBlock` adds two
+    // private invariants, `ALLOWED` (the allow-list of setting keys the block
+    // resolves) and `PATTERN` (the `{{setting:<key>}}` regex). Both are owned
+    // by that class alone and neither re-spells an existing value.
+    private const int MAX_DECLARATIONS = 367;
     // 352 with media galleries (2026-11-29): six declarations for the new
     // surface. `MediaGalleryService` owns the title and alt caps, the position
     // step and the slug pattern; `MediaGalleryRepository` owns the gallery
