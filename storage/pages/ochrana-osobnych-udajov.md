@@ -26,10 +26,19 @@ E-mailová adresa sa pri otázke neukladá. Otázka sa zobrazí až po schválen
 
 ## Súbory cookie a miestne úložisko
 
-Web používa jednu technickú session cookie. Vznikne len pri prihlásení
-do administrácie alebo pri odoslaní formulára, ktorý potrebuje ochranu
-proti podvrhnutiu požiadavky. Bez nej by sa prihlásenie ani odoslanie
-formulára nedalo zabezpečiť.
+Web používa dve prvostranné cookies, obe technické.
+
+Prvá je session cookie. Vznikne len pri prihlásení do administrácie alebo
+pri odoslaní formulára, ktorý potrebuje ochranu proti podvrhnutiu
+požiadavky. Bez nej by sa prihlásenie ani odoslanie formulára nedalo
+zabezpečiť.
+
+Druhá je cookie súhlasu s názvom `nativa-cookie-consent`.
+Uloží sa po kliknutí na Prijať všetky alebo na Iba nevyhnutné v lište
+na stránke a drží vašu voľbu 180 dní, takže sa lišta pri ďalšej
+návšteve neopakuje.
+Cookie nesie len zvolenú odpoveď, verziu tohto textu a čas kliknutia.
+Nesleduje vás medzi stránkami a nič neposiela ďalej.
 
 Žiadne analytické, reklamné ani sledovacie cookies tu nie sú. Web nenačítava
 skripty, fonty ani obrázky z cudzích domén, takže návšteva neodchádza
@@ -45,7 +54,7 @@ zákon.
 
 Máte právo vedieť, aké údaje o vás máme, nechať ich opraviť alebo zmazať,
 namietať proti ich spracovaniu a požiadať o ich prenos. Ak chcete niektoré
-z týchto práv uplatniť, napíšte na **ahoj@responsive.sk**. Odpovieme
+z týchto práv uplatniť, napíšte na **{{setting:admin_email}}**. Odpovieme
 a údaje upravíme alebo zmažeme.
 
 Ak potrebujete identifikačné údaje prevádzkovateľa pre zmluvu alebo úrad,

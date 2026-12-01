@@ -25,6 +25,8 @@ import '../../../shared/date-picker.css'
 import { initDatePickers } from '../../../shared/date-picker'
 import '../../../shared/gallery-lightbox.css'
 import { initGalleryLightbox } from '../../../shared/gallery-lightbox'
+import '../../../shared/cookie-consent.css'
+import { initCookieConsent } from '../../../shared/cookie-consent'
 
 // Same order the inline scripts used to run in: the switcher first (its
 // buttons precede every page and it syncs their pressed state on load),
@@ -42,6 +44,7 @@ const onDomReady = (): void => {
   initMoCodeHighlight()
   initDatePickers()
   initGalleryLightbox()
+  initCookieConsent()
 }
 
 if (document.readyState === 'loading') {

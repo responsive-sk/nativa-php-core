@@ -88,9 +88,11 @@ final class GriffeBuildFreezeTest extends TestCase
      * would need.
      *
      * The shared gallery lightbox adds 1 348 B (27 872 -> 29 264), so the
-     * ceiling moves to 30 000 with the same kind of small headroom.
+     * ceiling moves to 30 000 with the same kind of small headroom. The shared
+     * cookie consent adds 2 185 B (29 607 -> 31 791), so the ceiling moves to
+     * 32 200 with the same kind of small headroom.
      */
-    private const int CSS_BUDGET = 30_000;
+    private const int CSS_BUDGET = 32_200;
 
     protected function setUp(): void
     {

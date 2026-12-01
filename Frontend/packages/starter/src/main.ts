@@ -23,6 +23,8 @@ import { initTocScrollspy } from './toc-scrollspy';
 import { initCodeHighlight } from './code-highlight';
 // The author's Markdown editor: toolbar + live preview over the canonical textarea.
 import { initInlineEditor } from './inline-editor';
+import '../../../shared/cookie-consent.css';
+import { initCookieConsent } from '../../../shared/cookie-consent';
 
 // ── PWA manifest ───────────────────────────────────────────────
 
@@ -40,6 +42,7 @@ const onDomReady = (): void => {
   initTocScrollspy()
   initCodeHighlight()
   initInlineEditor()
+  initCookieConsent()
 }
 
 if (document.readyState === 'loading') {

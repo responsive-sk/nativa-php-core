@@ -42,10 +42,13 @@ final class MonoBuildFreezeTest extends TestCase
      * landing, never slack for edits; this one is the picker every theme now
      * bundles. The shared gallery lightbox adds 2 860 B of JS (23 930 ->
      * 26 889), so the ceiling moves to 28 000 with the same small headroom.
+     * The shared cookie consent adds 2 541 B of JS (27 329 -> 29 870) and
+     * 2 185 B of CSS (42 234 -> 44 419), so the JS ceiling moves to 30 600 and
+     * the CSS one to 44 700, with the same small headroom.
      */
-    private const int JS_BUDGET = 28_000;
+    private const int JS_BUDGET = 30_600;
 
-    private const int CSS_BUDGET = 42_500;
+    private const int CSS_BUDGET = 44_700;
 
     protected function setUp(): void
     {

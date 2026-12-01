@@ -27,10 +27,19 @@ only after it is approved.
 
 ## Cookies and local storage
 
-The site uses one technical session cookie. It is created only when you sign in
-to the administration or send a form that needs protection against request
-forgery. Without it, neither the sign-in nor the form submission could be
-secured.
+The site uses two first-party cookies, both technical.
+
+The first is a session cookie. It is created only when you sign in to the
+administration or send a form that needs protection against request forgery.
+Without it, neither the sign-in nor the form submission could be secured.
+
+The second is the consent cookie `nativa-cookie-consent`.
+It is set when you press Accept all or Essential only in the banner,
+and it keeps your answer for 180 days, so the banner does not ask
+again on the next visit.
+The cookie carries only the answer, the version of this text and the
+time of the click.
+It does not follow you between sites and sends nothing anywhere.
 
 There are no analytics, advertising or tracking cookies here. The site loads no
 scripts, fonts or images from other domains, so a visit does not travel to any
@@ -46,7 +55,7 @@ requires it.
 
 You have the right to know what data we hold about you, to have it corrected or
 deleted, to object to its processing and to ask for it to be transferred. To
-exercise any of these rights, write to **ahoj@responsive.sk**. We reply and
+exercise any of these rights, write to **{{setting:admin_email}}**. We reply and
 adjust or delete the data.
 
 If you need the operator's identification details for a contract or an

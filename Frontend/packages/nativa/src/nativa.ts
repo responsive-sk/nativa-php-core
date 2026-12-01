@@ -20,11 +20,14 @@ import '../../../shared/date-picker.css'
 import { initDatePickers } from '../../../shared/date-picker'
 import '../../../shared/gallery-lightbox.css'
 import { initGalleryLightbox } from '../../../shared/gallery-lightbox'
+import '../../../shared/cookie-consent.css'
+import { initCookieConsent } from '../../../shared/cookie-consent'
 
 const onDomReady = (): void => {
   initNaTocScrollspy()
   initDatePickers()
   initGalleryLightbox()
+  initCookieConsent()
 }
 
 if (document.readyState === 'loading') {
