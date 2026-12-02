@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Modules\Themes\Griffe\Tests;
 
 use Modules\Core\Application\Services\View\InlineCss;
+use Modules\Core\Domain\AgentSearchTool;
 use Modules\Core\Domain\ShellNavItem;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
@@ -532,6 +533,26 @@ final class GriffeThemeTest extends TestCase
         $this->assertStringContainsString('role="search"', $html);
         $this->assertStringContainsString('action="/blog"', $html);
         $this->assertStringContainsString('name="q"', $html);
+    }
+
+    /**
+     * WebMCP's declarative API reads the tool off the form, and a half
+     * annotation registers nothing. The name and the copy come from
+     * `AgentSearchTool`, so every shipped theme announces the same capability.
+     */
+    #[Test]
+    public function theBlogSearchIsAWebMcpTool(): void
+    {
+        $html = (new GriffeTheme())->blogIndex(PageContext::forBlogIndex(
+            Request::create('GET', '/blog'),
+            self::THEME,
+            'sk_SK',
+            [self::article('alpha', 'Alpha Client')],
+        ));
+
+        $this->assertStringContainsString('toolname="' . AgentSearchTool::NAME . '"', $html);
+        $this->assertStringContainsString('tooldescription="' . AgentSearchTool::DESCRIPTION . '"', $html);
+        $this->assertStringContainsString('toolparamdescription="' . AgentSearchTool::QUERY_DESCRIPTION . '"', $html);
     }
 
     #[Test]

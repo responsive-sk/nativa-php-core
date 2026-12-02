@@ -11,6 +11,7 @@ use Modules\Core\Infrastructure\Paths\AppPaths;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Interfaces\HTTP\PageContext;
 use Modules\Core\Interfaces\HTTP\FrontendLayout;
+use Modules\Core\Domain\AgentSearchTool;
 use Modules\Core\Domain\PageSurface;
 use Modules\Core\Interfaces\HTTP\Kernel;
 use Modules\Core\Interfaces\HTTP\Router;
@@ -641,6 +642,26 @@ final class ErikThemeTest extends TestCase
         $this->assertStringContainsString('role="search"', $html);
         $this->assertStringContainsString('action="/blog"', $html);
         $this->assertStringContainsString('name="q"', $html);
+    }
+
+    /**
+     * WebMCP's declarative API reads the tool off the form, and a half
+     * annotation registers nothing. The name and the copy come from
+     * `AgentSearchTool`, so every shipped theme announces the same capability.
+     */
+    #[Test]
+    public function theBlogSearchIsAWebMcpTool(): void
+    {
+        $html = (new ErikTheme())->blogIndex(PageContext::forBlogIndex(
+            Request::create('GET', '/blog'),
+            self::THEME,
+            'sk',
+            [self::article('a', 'Alpha')],
+        ));
+
+        $this->assertStringContainsString('toolname="' . AgentSearchTool::NAME . '"', $html);
+        $this->assertStringContainsString('tooldescription="' . AgentSearchTool::DESCRIPTION . '"', $html);
+        $this->assertStringContainsString('toolparamdescription="' . AgentSearchTool::QUERY_DESCRIPTION . '"', $html);
     }
 
     #[Test]

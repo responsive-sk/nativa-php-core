@@ -55,11 +55,12 @@ SHALL come from the action that owns it, never from a second literal.
 
 ### Requirement: A public search form is exposed as a WebMCP tool
 
-A theme that exposes a public search form through WebMCP's declarative API
-SHALL put both `toolname` and `tooldescription` on the form and SHALL describe
-the query field with `toolparamdescription`. Two forms for one capability SHALL
-carry distinct tool names. A form SHALL NOT be annotated without both
-attributes.
+A theme that ships a public search form SHALL put both `toolname` and
+`tooldescription` on the form and SHALL describe the query field with
+`toolparamdescription`. Two forms for one capability SHALL carry distinct tool
+names. A form SHALL NOT be annotated without both attributes. The tool name and
+the copy SHALL read `AgentSearchTool`, so the vocabulary has one owner rather
+than one spelling per theme.
 
 #### Scenario: The active theme annotates both search forms
 
@@ -70,3 +71,16 @@ attributes.
 - AND the search field carries a parameter description
 
 - PINS: modules/Themes/Boson/tests/BosonThemeTest.php::theSearchFormsAreWebMcpToolsWithDistinctNames
+
+#### Scenario: Every shipped theme annotates its blog search form
+
+- GIVEN each catalogue theme renders its blog index
+- WHEN the document is parsed for WebMCP annotations
+- THEN the form carries a tool name, a description and a parameter description
+- AND the name is the one `AgentSearchTool` owns
+
+- PINS: modules/Themes/Erik/tests/ErikThemeTest.php::theBlogSearchIsAWebMcpTool
+- PINS: modules/Themes/Griffe/tests/GriffeThemeTest.php::theBlogSearchIsAWebMcpTool
+- PINS: modules/Themes/Jednotka/tests/JednotkaThemeTest.php::theBlogSearchIsAWebMcpTool
+- PINS: modules/Themes/Mono/tests/MonoThemeTest.php::theBlogSearchIsAWebMcpTool
+- PINS: modules/Themes/Nativa/tests/NativaThemeTest.php::theBlogSearchIsAWebMcpTool

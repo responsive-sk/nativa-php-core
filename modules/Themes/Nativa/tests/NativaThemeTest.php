@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Modules\Themes\Nativa\Tests;
 
+use Modules\Core\Domain\AgentSearchTool;
 use Modules\Core\Domain\ShellNavItem;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Paths\AppPaths;
@@ -127,6 +128,26 @@ final class NativaThemeTest extends TestCase
         $this->assertStringContainsString('role="search"', $html);
         $this->assertStringContainsString('action="/blog"', $html);
         $this->assertStringContainsString('Nothing published yet.', $html, 'An empty corpus renders the empty state, not a bare heading.');
+    }
+
+    /**
+     * WebMCP's declarative API reads the tool off the form, and a half
+     * annotation registers nothing. The name and the copy come from
+     * `AgentSearchTool`, so every shipped theme announces the same capability.
+     */
+    #[Test]
+    public function theBlogSearchIsAWebMcpTool(): void
+    {
+        $html = (new NativaTheme())->blogIndex(PageContext::forBlogIndex(
+            Request::create('GET', '/blog'),
+            self::THEME,
+            'sk',
+            [],
+        ));
+
+        $this->assertStringContainsString('toolname="' . AgentSearchTool::NAME . '"', $html);
+        $this->assertStringContainsString('tooldescription="' . AgentSearchTool::DESCRIPTION . '"', $html);
+        $this->assertStringContainsString('toolparamdescription="' . AgentSearchTool::QUERY_DESCRIPTION . '"', $html);
     }
 
     #[Test]

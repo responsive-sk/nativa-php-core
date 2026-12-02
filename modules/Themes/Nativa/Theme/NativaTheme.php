@@ -7,6 +7,7 @@ namespace Modules\Themes\Nativa\Theme;
 use Modules\Core\Application\Services\View\InlineJs;
 
 use Modules\Core\Domain\MarkRoutePolicy;
+use Modules\Core\Domain\AgentSearchTool;
 use Modules\Core\Domain\ShellNavItem;
 use Modules\Core\Domain\ThemeSetting;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
@@ -630,10 +631,13 @@ final class NativaTheme implements AuthPageTheme, DocsPageTheme, ThemeModule, Th
     private static function searchForm(PageContext $context, string $query): string
     {
         return '<form class="na-search" role="search" method="get" action="'
-            . self::e(self::blogBase($context)) . '">'
+            . self::e(self::blogBase($context)) . '"'
+            . ' toolname="' . AgentSearchTool::NAME . '"'
+            . ' tooldescription="' . AgentSearchTool::DESCRIPTION . '">'
             . '<label class="na-search__label" for="na-blog-search">Search articles</label>'
             . '<input class="na-search__input" id="na-blog-search" name="q" type="search"'
-            . ' placeholder="Search articles" value="' . self::e($query) . '" autocomplete="off">'
+            . ' placeholder="Search articles" value="' . self::e($query) . '" autocomplete="off"'
+            . ' toolparamdescription="' . AgentSearchTool::QUERY_DESCRIPTION . '">'
             . '<button class="na-btn" type="submit">Search</button>'
             . '</form>';
     }

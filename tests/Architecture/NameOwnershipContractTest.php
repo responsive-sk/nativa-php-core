@@ -574,7 +574,13 @@ final class NameOwnershipContractTest extends TestCase
     // the Boson theme owns one tool-metadata map and one parameter description.
     // The spec version is an enum case, which this counter does not read. No
     // existing constant was renamed and no duplicate was moved behind a name.
-    private const int MAX_DECLARATIONS = 383;
+    //
+    // 385 with the WebMCP follow-up (2026-12-02): `AgentSearchTool` owns the
+    // tool name, the description and the parameter description in the kernel,
+    // and Boson's two local constants went. Five more themes read the kernel's
+    // vocabulary instead of spelling the copy again, so the net two
+    // declarations buy one owner where six spellings were about to grow.
+    private const int MAX_DECLARATIONS = 385;
     // 352 with media galleries (2026-11-29): six declarations for the new
     // surface. `MediaGalleryService` owns the title and alt caps, the position
     // step and the slug pattern; `MediaGalleryRepository` owns the gallery
@@ -675,9 +681,12 @@ final class NameOwnershipContractTest extends TestCase
     // 276 with the empty-value marker (2026-12-01): `EMPTY_VALUE` is a name no
     // other constant in the scope carried.
     // 292 with agent discovery (2026-12-02): four new names, none a rename.
-    // `DiscoveryManifestAction` owns the ARD and AI Catalog paths, and Boson
-    // owns its WebMCP tool metadata and the search parameter description.
-    private const int MAX_NAMES = 292;
+    // `DiscoveryManifestAction` owns the ARD and AI Catalog paths, and
+    // `AgentSearchTool` owns the WebMCP tool name, the search description and
+    // the parameter description; Boson keeps only its mobile name. One new
+    // name for the shared vocabulary: the alternative was a name per theme for
+    // the same tool.
+    private const int MAX_NAMES = 293;
     // 264 with media galleries (2026-11-29): five distinct new names for the
     // six declarations above. `MAX_TITLE_LENGTH`, `MAX_ALT_LENGTH`,
     // `POSITION_STEP`, `SLUG_PATTERN` and `SELECT_GALLERY` did not exist

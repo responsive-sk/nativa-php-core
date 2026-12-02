@@ -6,6 +6,7 @@ namespace Modules\Themes\Jednotka\Theme;
 
 use Modules\Markdown\Application\Services\MarkdownRenderer;
 use Modules\Core\Application\Services\View\InlineJs;
+use Modules\Core\Domain\AgentSearchTool;
 use Modules\Core\Domain\ShellNavItem;
 use Modules\Core\Domain\ThemeSetting;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
@@ -693,12 +694,15 @@ HTML;
     {
         $action = ContentLocaleServices::mapper()->urlPrefix($context->locale) . '/blog';
 
-        return '<form class="je-blog-search" method="get" action="' . $action . '" role="search">'
+        return '<form class="je-blog-search" method="get" action="' . $action . '" role="search"'
+            . ' toolname="' . AgentSearchTool::NAME . '"'
+            . ' tooldescription="' . AgentSearchTool::DESCRIPTION . '">'
             . '<label class="je-sr-only" for="je-search-input">Search</label>'
             . '<div class="je-blog-search__form">'
             . '<input class="je-blog-search__input" id="je-search-input" name="q"'
             . ' placeholder="Search articles..." value="' . self::e($query) . '"'
-            . ' autocomplete="off" type="search">'
+            . ' autocomplete="off" type="search"'
+            . ' toolparamdescription="' . AgentSearchTool::QUERY_DESCRIPTION . '">'
             . '<button class="je-blog-search__submit" type="submit">Search</button>'
             . '</div>'
             . '</form>';

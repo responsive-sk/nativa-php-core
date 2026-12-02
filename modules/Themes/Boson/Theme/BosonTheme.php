@@ -6,6 +6,7 @@ namespace Modules\Themes\Boson\Theme;
 
 use Modules\Core\Application\Services\AssetManager;
 use Modules\Core\Application\Services\View\InlineJs;
+use Modules\Core\Domain\AgentSearchTool;
 use Modules\Core\Domain\MarkRoutePolicy;
 use Modules\Core\Application\Services\ShellContextProviderRegistry;
 use Modules\Core\Domain\ShellNavItem;
@@ -93,22 +94,13 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
 {
     /**
      * WebMCP's declarative API reads these off the public search forms. The
-     * header and the phone menu are two forms for one capability, so they get
-     * two names: a tool name is unique within a document, and two registrations
-     * under one name would make the second one replace the first.
+     * header and the phone menu are two forms for one capability, so the phone
+     * menu needs its own name: a tool name is unique within a document, and two
+     * registrations under one name would make the second replace the first.
+     * The shared name and copy live in `AgentSearchTool`, because every theme
+     * that ships a search form announces the same capability.
      */
-    private const array SEARCH_TOOL = [
-        'desktop' => [
-            'name' => 'searchArticles',
-            'description' => 'Search published articles on this site by keyword.',
-        ],
-        'mobile' => [
-            'name' => 'searchArticlesMobile',
-            'description' => 'Search published articles on this site by keyword.',
-        ],
-    ];
-
-    private const string SEARCH_PARAM_DESCRIPTION = 'Words to look for in article titles and text.';
+    private const string MOBILE_SEARCH_TOOL = 'searchArticlesMobile';
 
     /** The reference's image-less, framework-free copy. */
     private const array DEFAULT_COPY = [
@@ -259,12 +251,12 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
         $blog = self::urlPrefix($context->activeLocale) . '/blog';
         $copy = self::shellCopy($context);
         $search = '<form class="bo-search" method="get" action="' . self::e($blog) . '" role="search"'
-            . ' toolname="' . self::SEARCH_TOOL['desktop']['name'] . '"'
-            . ' tooldescription="' . self::SEARCH_TOOL['desktop']['description'] . '">'
+            . ' toolname="' . AgentSearchTool::NAME . '"'
+            . ' tooldescription="' . AgentSearchTool::DESCRIPTION . '">'
             . '<label class="bo-sr-only" for="bo-search-input">'
             . self::e($copy['nav.search_articles'] ?? 'Search articles') . '</label>'
             . '<input class="bo-search__input" id="bo-search-input" type="search" name="q"'
-            . ' toolparamdescription="' . self::SEARCH_PARAM_DESCRIPTION . '"'
+            . ' toolparamdescription="' . AgentSearchTool::QUERY_DESCRIPTION . '"'
             . ' placeholder="' . self::e($copy['nav.search'] ?? 'Search') . '" autocomplete="off">'
             . '</form>';
 
@@ -1432,12 +1424,12 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
         return '<div class="bo-mobile" id="bo-mobile-menu">'
             . '<nav class="bo-mobile__nav" aria-label="Mobile">' . $links . '</nav>'
             . '<form class="bo-search-form bo-mobile__search" method="get" action="' . self::e($blog) . '" role="search"'
-            . ' toolname="' . self::SEARCH_TOOL['mobile']['name'] . '"'
-            . ' tooldescription="' . self::SEARCH_TOOL['mobile']['description'] . '">'
+            . ' toolname="' . self::MOBILE_SEARCH_TOOL . '"'
+            . ' tooldescription="' . AgentSearchTool::DESCRIPTION . '">'
             . '<label class="bo-sr-only" for="bo-mobile-search">'
             . self::e($copy['nav.search_articles'] ?? 'Search articles') . '</label>'
             . '<input class="bo-search-form__input" id="bo-mobile-search" type="search" name="q"'
-            . ' toolparamdescription="' . self::SEARCH_PARAM_DESCRIPTION . '"'
+            . ' toolparamdescription="' . AgentSearchTool::QUERY_DESCRIPTION . '"'
             . ' placeholder="' . self::e($copy['nav.search'] ?? 'Search') . '" autocomplete="off">'
             . '<button class="bo-search-form__submit" type="submit">'
             . self::e($copy['nav.search'] ?? 'Search') . '</button>'

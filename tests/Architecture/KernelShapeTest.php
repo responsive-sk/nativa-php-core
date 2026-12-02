@@ -76,6 +76,7 @@ final class KernelShapeTest extends TestCase
         'src/Modules/Core/Application/Services/View/Paths.php',
         'src/Modules/Core/Application/Services/View/ViewRenderer.php',
         'src/Modules/Core/Application/Services/WebsiteStructuredData.php',
+        'src/Modules/Core/Domain/AgentSearchTool.php',
         'src/Modules/Core/Domain/Homepage.php',
         'src/Modules/Core/Domain/LocalizedNav.php',
         'src/Modules/Core/Domain/MarkRoutePolicy.php',
@@ -213,8 +214,12 @@ final class KernelShapeTest extends TestCase
      * kernel is a module and `src/` no longer carries a second taxonomy. The 29
      * concrete files moved in as-is; this number is the one edit the round
      * makes here, and the movement row in `docs/kernel-shape.md` says why.
+     *
+     * 57 → 58 with the agent discovery follow-up: `AgentSearchTool` is the one
+     * owner of the WebMCP name and copy every shipped theme reads, so the
+     * vocabulary does not become one literal per theme. One `runtime` row.
      */
-    private const int MAX_APPROVED = 57;
+    private const int MAX_APPROVED = 58;
 
     /**
      * Rule 1: every `.php` file under `src/Modules/Core` is an interface, enum

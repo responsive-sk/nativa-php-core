@@ -7,6 +7,7 @@ namespace Modules\Themes\Griffe\Theme;
 use Modules\Core\Application\Services\View\InlineJs;
 
 use Modules\Core\Domain\MarkRoutePolicy;
+use Modules\Core\Domain\AgentSearchTool;
 use Modules\Core\Domain\ShellNavItem;
 use Modules\Core\Domain\ThemeSetting;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
@@ -593,10 +594,13 @@ final class GriffeTheme implements ThemeModule, ThemeSettings
     private static function searchForm(PageContext $context, string $query): string
     {
         return '<form role="search" method="get" action="'
-            . self::e(ContentLocaleServices::mapper()->urlPrefix($context->locale) . '/blog') . '">'
+            . self::e(ContentLocaleServices::mapper()->urlPrefix($context->locale) . '/blog') . '"'
+            . ' toolname="' . AgentSearchTool::NAME . '"'
+            . ' tooldescription="' . AgentSearchTool::DESCRIPTION . '">'
             . '<label for="gr-blog-search">Search articles</label>'
             . '<input id="gr-blog-search" name="q" type="search"'
-            . ' placeholder="Search articles" value="' . self::e($query) . '" autocomplete="off">'
+            . ' placeholder="Search articles" value="' . self::e($query) . '" autocomplete="off"'
+            . ' toolparamdescription="' . AgentSearchTool::QUERY_DESCRIPTION . '">'
             . '<button class="gr-btn" type="submit">Search</button>'
             . '</form>';
     }

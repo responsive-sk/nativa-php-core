@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Modules\Themes\Erik\Theme;
 
+use Modules\Core\Domain\AgentSearchTool;
 use Modules\Core\Domain\ShellNavItem;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Interfaces\HTTP\PageContext;
@@ -441,10 +442,13 @@ final class ErikTheme implements ThemeModule
     private function searchForm(PageContext $context, string $query): string
     {
         return '<form role="search" method="get" action="'
-            . self::e(ContentLocaleServices::mapper()->urlPrefix($context->locale) . '/blog') . '">'
+            . self::e(ContentLocaleServices::mapper()->urlPrefix($context->locale) . '/blog') . '"'
+            . ' toolname="' . AgentSearchTool::NAME . '"'
+            . ' tooldescription="' . AgentSearchTool::DESCRIPTION . '">'
             . '<label for="er-blog-search">Search articles</label>'
             . '<input id="er-blog-search" name="q" type="search"'
-            . ' placeholder="Search articles" value="' . self::e($query) . '" autocomplete="off">'
+            . ' placeholder="Search articles" value="' . self::e($query) . '" autocomplete="off"'
+            . ' toolparamdescription="' . AgentSearchTool::QUERY_DESCRIPTION . '">'
             . '<button class="er-button" type="submit">Search</button>'
             . '</form>';
     }

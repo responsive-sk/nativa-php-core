@@ -6,6 +6,7 @@ namespace Modules\Themes\Jednotka\Tests;
 
 use Modules\Core\Application\Services\AssetManager;
 use Modules\Core\Application\Services\View\InlineJs;
+use Modules\Core\Domain\AgentSearchTool;
 use Modules\Core\Domain\ShellNavItem;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Paths\AppPaths;
@@ -339,6 +340,23 @@ final class JednotkaThemeTest extends TestCase
      * is a Blog DTO a theme may not name — and it keeps the index's one
      * canonical first-page URL.
      */
+    /**
+     * WebMCP's declarative API reads the tool off the form, and a half
+     * annotation registers nothing. The name and the copy come from
+     * `AgentSearchTool`, so every shipped theme announces the same capability.
+     */
+    #[Test]
+    public function theBlogSearchIsAWebMcpTool(): void
+    {
+        $html = (new JednotkaTheme())->blogIndex(
+            PageContext::forBlogIndex(Request::create('GET', '/blog'), self::THEME, 'sk_SK', [self::article('a', 'A')]),
+        );
+
+        $this->assertStringContainsString('toolname="' . AgentSearchTool::NAME . '"', $html);
+        $this->assertStringContainsString('tooldescription="' . AgentSearchTool::DESCRIPTION . '"', $html);
+        $this->assertStringContainsString('toolparamdescription="' . AgentSearchTool::QUERY_DESCRIPTION . '"', $html);
+    }
+
     #[Test]
     public function blogIndexPaginatesFromThePageContext(): void
     {
