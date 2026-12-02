@@ -207,7 +207,7 @@ final class MediaGalleryEditAction
             $position = CardboardLayout::e($row['position']);
             $checked = $row['remove'] ? ' checked' : '';
             $preview = '' !== $row['url']
-                ? '<img src="' . $url . '" alt="" loading="lazy">'
+                ? '<img src="' . $url . '" alt="" loading="lazy" class="m-edit-preview__img">'
                 : '<span class="m-muted">No preview</span>';
 
             $html .= '<tr>'
@@ -220,7 +220,7 @@ final class MediaGalleryEditAction
                 . '<td><input class="m-input m-input--block" type="text" maxlength="512"'
                 . ' name="items[' . $index . '][alt]" value="' . $alt . '"></td>'
                 . '<td><input class="m-input m-input--compact" type="number" step="1"'
-                . ' name="items[' . $index . '][position]" value="' . $position . '"></td>'
+                . ' style="width: 70px;" name="items[' . $index . '][position]" value="' . $position . '"></td>'
                 . '<td><label class="m-check"><input type="checkbox" name="items[' . $index . '][remove]"'
                 . ' value="1"' . $checked . '> Remove</label></td>'
                 . '</tr>';

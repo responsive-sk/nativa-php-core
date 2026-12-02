@@ -78,7 +78,7 @@
    FORMS
    ═══════════════════════════════════════════════════════════════════ */
 
-.m-form { display: grid; gap: 14px; max-width: 520px; }
+.m-form { display: grid; gap: 14px; }
 .m-form label { font-size: 13px; font-weight: 600; color: var(--m-ink); }
 .m-form .m-field { display: grid; gap: 4px; }
 .m-form input[type=text], .m-form input[type=email], .m-form input[type=password],

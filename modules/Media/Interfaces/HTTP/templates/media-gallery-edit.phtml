@@ -34,14 +34,16 @@ if (!isset($viewRendererGuard)) {
                     <thead>
                         <tr>
                             <th>Photo</th>
-                            <th>Alt text</th>
-                            <th>Position</th>
+                            <th style="width: 60%;">Alt text</th>
+                            <th style="width: 80px;">Position</th>
                             <th>Remove</th>
                         </tr>
                     </thead>
                     <tbody><?php echo $rows; ?></tbody>
                 </table>
             </div>
+
+            <p class="m-muted">To add photos, select files in the <a href="/mark/media">media library</a> and choose “Add to gallery”.</p>
 
             <div class="cba-actions-row">
                 <button class="m-btn m-btn-primary" type="submit">Save gallery</button>
