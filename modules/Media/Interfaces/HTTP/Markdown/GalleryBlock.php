@@ -109,7 +109,13 @@ final readonly class GalleryBlock implements MarkdownBlockInterface
             }
 
             $escapedUrl = FrontendLayout::e($url);
-            $alt = FrontendLayout::e($item->alt());
+            $altText = trim($item->alt());
+
+            if ('' === $altText) {
+                $altText = basename((string) parse_url($url, PHP_URL_PATH) ?: $url);
+            }
+
+            $alt = FrontendLayout::e($altText);
 
             $links .= '<a class="' . $prefix . '-gallery__link" data-gallery-link href="' . $escapedUrl . '" title="' . $alt . '">'
                 . '<img class="' . $prefix . '-gallery__thumb" src="' . $escapedUrl . '" alt="' . $alt . '" loading="lazy">'
