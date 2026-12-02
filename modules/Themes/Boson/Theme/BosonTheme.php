@@ -91,6 +91,25 @@ use Modules\Core\Domain\Contracts\ThemeSettings;
  */
 final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, ThemeSettings
 {
+    /**
+     * WebMCP's declarative API reads these off the public search forms. The
+     * header and the phone menu are two forms for one capability, so they get
+     * two names: a tool name is unique within a document, and two registrations
+     * under one name would make the second one replace the first.
+     */
+    private const array SEARCH_TOOL = [
+        'desktop' => [
+            'name' => 'searchArticles',
+            'description' => 'Search published articles on this site by keyword.',
+        ],
+        'mobile' => [
+            'name' => 'searchArticlesMobile',
+            'description' => 'Search published articles on this site by keyword.',
+        ],
+    ];
+
+    private const string SEARCH_PARAM_DESCRIPTION = 'Words to look for in article titles and text.';
+
     /** The reference's image-less, framework-free copy. */
     private const array DEFAULT_COPY = [
         'home.eyebrow' => 'Modular PHP',
@@ -239,10 +258,13 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
         $hasNav = [] !== $context->headerNav;
         $blog = self::urlPrefix($context->activeLocale) . '/blog';
         $copy = self::shellCopy($context);
-        $search = '<form class="bo-search" method="get" action="' . self::e($blog) . '" role="search">'
+        $search = '<form class="bo-search" method="get" action="' . self::e($blog) . '" role="search"'
+            . ' toolname="' . self::SEARCH_TOOL['desktop']['name'] . '"'
+            . ' tooldescription="' . self::SEARCH_TOOL['desktop']['description'] . '">'
             . '<label class="bo-sr-only" for="bo-search-input">'
             . self::e($copy['nav.search_articles'] ?? 'Search articles') . '</label>'
             . '<input class="bo-search__input" id="bo-search-input" type="search" name="q"'
+            . ' toolparamdescription="' . self::SEARCH_PARAM_DESCRIPTION . '"'
             . ' placeholder="' . self::e($copy['nav.search'] ?? 'Search') . '" autocomplete="off">'
             . '</form>';
 
@@ -1409,10 +1431,13 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
 
         return '<div class="bo-mobile" id="bo-mobile-menu">'
             . '<nav class="bo-mobile__nav" aria-label="Mobile">' . $links . '</nav>'
-            . '<form class="bo-search-form bo-mobile__search" method="get" action="' . self::e($blog) . '" role="search">'
+            . '<form class="bo-search-form bo-mobile__search" method="get" action="' . self::e($blog) . '" role="search"'
+            . ' toolname="' . self::SEARCH_TOOL['mobile']['name'] . '"'
+            . ' tooldescription="' . self::SEARCH_TOOL['mobile']['description'] . '">'
             . '<label class="bo-sr-only" for="bo-mobile-search">'
             . self::e($copy['nav.search_articles'] ?? 'Search articles') . '</label>'
             . '<input class="bo-search-form__input" id="bo-mobile-search" type="search" name="q"'
+            . ' toolparamdescription="' . self::SEARCH_PARAM_DESCRIPTION . '"'
             . ' placeholder="' . self::e($copy['nav.search'] ?? 'Search') . '" autocomplete="off">'
             . '<button class="bo-search-form__submit" type="submit">'
             . self::e($copy['nav.search'] ?? 'Search') . '</button>'

@@ -101,6 +101,7 @@ final class KernelShapeTest extends TestCase
         'src/Modules/Core/Infrastructure/Session/FileSessionHandler.php',
         'src/Modules/Core/Interfaces/CLI/CommandOptions.php',
         'src/Modules/Core/Interfaces/CLI/Support/DatabaseMigrator.php',
+        'src/Modules/Core/Interfaces/HTTP/Actions/DiscoveryManifestAction.php',
         'src/Modules/Core/Interfaces/HTTP/Actions/HomepageAction.php',
         'src/Modules/Core/Interfaces/HTTP/Actions/RobotsAction.php',
         'src/Modules/Core/Interfaces/HTTP/Actions/SitemapAction.php',
@@ -213,7 +214,7 @@ final class KernelShapeTest extends TestCase
      * concrete files moved in as-is; this number is the one edit the round
      * makes here, and the movement row in `docs/kernel-shape.md` says why.
      */
-    private const int MAX_APPROVED = 56;
+    private const int MAX_APPROVED = 57;
 
     /**
      * Rule 1: every `.php` file under `src/Modules/Core` is an interface, enum

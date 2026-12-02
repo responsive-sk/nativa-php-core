@@ -223,6 +223,31 @@ final class BosonThemeTest extends TestCase
     }
 
     /**
+     * WebMCP's declarative API reads `toolname` and `tooldescription` off the
+     * form; a half annotation is worse than none, because Lighthouse drops it
+     * and the browser registers nothing. The header and the phone menu are two
+     * forms for one capability, so their names must differ.
+     */
+    #[Test]
+    public function theSearchFormsAreWebMcpToolsWithDistinctNames(): void
+    {
+        $header = (new BosonTheme())->header(self::shell());
+
+        self::assertSame(2, substr_count($header, 'toolname="'), 'Both search forms carry a tool name.');
+        self::assertSame(2, substr_count($header, 'tooldescription="'), 'A tool name without a description registers nothing.');
+        self::assertSame(2, substr_count($header, 'toolparamdescription="'), 'Both search inputs describe the query parameter.');
+        self::assertSame(2, substr_count($header, 'name="q"'), 'The tool parameter is the field the form submits.');
+
+        preg_match_all('/toolname="([^"]+)"/', $header, $names);
+
+        self::assertSame(
+            count($names[1]),
+            count(array_unique($names[1])),
+            'Two forms with one tool name would replace each other in the document tool map.',
+        );
+    }
+
+    /**
      * Measured on responsive.sk 2026-11-25: `/mark` was in the header, the
      * phone menu and the footer of every anonymous page. A guest got an
      * admin shortcut whose only answer is a 302 to the login form.

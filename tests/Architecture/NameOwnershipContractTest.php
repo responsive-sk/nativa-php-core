@@ -569,7 +569,12 @@ final class NameOwnershipContractTest extends TestCase
     // private invariants, `ALLOWED` (the allow-list of setting keys the block
     // resolves) and `PATTERN` (the `{{setting:<key>}}` regex). Both are owned
     // by that class alone and neither re-spells an existing value.
-    private const int MAX_DECLARATIONS = 380;
+    // 383 with agent discovery (2026-12-02): the action owns the two well-known
+    // paths (its route attributes and its callers read them, never a literal),
+    // the Boson theme owns one tool-metadata map and one parameter description.
+    // The spec version is an enum case, which this counter does not read. No
+    // existing constant was renamed and no duplicate was moved behind a name.
+    private const int MAX_DECLARATIONS = 383;
     // 352 with media galleries (2026-11-29): six declarations for the new
     // surface. `MediaGalleryService` owns the title and alt caps, the position
     // step and the slug pattern; `MediaGalleryRepository` owns the gallery
@@ -669,7 +674,10 @@ final class NameOwnershipContractTest extends TestCase
     // command's `DEFAULT_LIMIT` reuses a name the tree already has.
     // 276 with the empty-value marker (2026-12-01): `EMPTY_VALUE` is a name no
     // other constant in the scope carried.
-    private const int MAX_NAMES = 288;
+    // 292 with agent discovery (2026-12-02): four new names, none a rename.
+    // `DiscoveryManifestAction` owns the ARD and AI Catalog paths, and Boson
+    // owns its WebMCP tool metadata and the search parameter description.
+    private const int MAX_NAMES = 292;
     // 264 with media galleries (2026-11-29): five distinct new names for the
     // six declarations above. `MAX_TITLE_LENGTH`, `MAX_ALT_LENGTH`,
     // `POSITION_STEP`, `SLUG_PATTERN` and `SELECT_GALLERY` did not exist

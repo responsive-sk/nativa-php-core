@@ -6,6 +6,7 @@ namespace Tests\Http;
 
 use Modules\Core\Domain\MarkRoutePolicy;
 use Modules\Core\Infrastructure\Http\Request;
+use Modules\Core\Interfaces\HTTP\Actions\DiscoveryManifestAction;
 use Modules\Core\Interfaces\HTTP\Actions\RobotsAction;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
 use Modules\Core\Interfaces\HTTP\Router;
@@ -42,6 +43,11 @@ final class RobotsActionTest extends TestCase
         self::assertStringContainsString(
             "Sitemap: http://responsive.sk/sitemap.xml\n",
             $response->getContent(),
+        );
+        self::assertStringContainsString(
+            'Agentmap: http://responsive.sk' . DiscoveryManifestAction::ARD_PATH . "\n",
+            $response->getContent(),
+            'The crawl policy points an agent at the manifest the shell links.',
         );
     }
 

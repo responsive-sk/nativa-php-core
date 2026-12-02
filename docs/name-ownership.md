@@ -167,9 +167,16 @@ Two more with the date field (2026-11-28): the two new validation cases assert
 the `invalid` key the validator returns, the same spelling the existing cases
 use. The `date` type and the Slovak picker add no literal.
 
-The declaration ceiling is 380 and the distinct-name ceiling 288 with the
-empty-value marker (2026-12-01): one constant, `CardboardLayout::EMPTY_VALUE`,
-and one name no other constant in the scope carried.
+The declaration ceiling is 383 and the distinct-name ceiling 292 with agent
+discovery (2026-12-02): three counted declarations and four names, all new
+facts rather than renames. `DiscoveryManifestAction` owns the ARD path and its predecessor path,
+so the route attributes, the shell link and `robots.txt` read one owner; the
+Boson theme owns one tool-metadata map and one parameter description. The
+manifest's `specVersion` is an enum case, which the counter does not read.
+
+The ceiling before that was 380 with the empty-value marker (2026-12-01): one
+constant, `CardboardLayout::EMPTY_VALUE`, and one name no other constant in
+the scope carried.
 
 Before that they were 364 and 275 with the spam guard, derivation and
 submission mail (2026-11-30): twelve declarations and eleven distinct names,

@@ -14,6 +14,7 @@ use Modules\Core\Domain\PageSurface;
 use Modules\Core\Domain\ShellNavItem;
 use Modules\Core\Domain\ThemeSettingValues;
 use Modules\Core\Infrastructure\Paths\AppPaths;
+use Modules\Core\Interfaces\HTTP\Actions\DiscoveryManifestAction;
 
 /**
  * FrontendLayout — shared public page shell (task 10.3).
@@ -643,6 +644,7 @@ final class FrontendLayout
         // toggle script's line so a tree with no build (the kernel theme) has
         // no row to leave empty.
         $jsTag = '' === trim($jsTag) ? '' : "\n    " . rtrim($jsTag);
+        $ardPath = DiscoveryManifestAction::ARD_PATH;
 
         $headTags = self::headTags(
             $canonicalTag,
@@ -663,6 +665,7 @@ final class FrontendLayout
             <link rel="icon" type="image/svg+xml" href="/favicon.svg">
             <link rel="icon" type="image/x-icon" href="/favicon.ico">
             <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+            <link rel="ard" href="{$ardPath}">
             <title>{$titleEscaped}</title>
             <meta name="description" content="{$descriptionEscaped}">
         {$headTags}

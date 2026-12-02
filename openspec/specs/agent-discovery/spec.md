@@ -1,0 +1,72 @@
+# agent-discovery Specification
+
+## Purpose
+
+An autonomous agent that lands on a Nativa origin must be able to learn what
+the tree offers without guessing URLs. The kernel owns the machine-readable
+manifest, the pointers to it, and the form annotations the browser exposes as
+tools; content and module capabilities stay with the module that owns them.
+
+## Requirements
+
+### Requirement: The kernel serves one manifest at both well-known paths
+
+`/.well-known/ard.json` SHALL answer 200 with the ARD manifest, and
+`/.well-known/ai-catalog.json` SHALL answer with the same bytes for readers
+that still use the predecessor name. The document SHALL carry `specVersion`
+and an `entries` array. A tree that offers no MCP server, A2A agent or agent
+skill SHALL answer with an empty `entries` array rather than invent one.
+Both responses SHALL be cacheable for one hour.
+
+#### Scenario: A reader fetches the ARD manifest
+
+- GIVEN a tree with no agentic resource installed
+- WHEN `GET /.well-known/ard.json` runs
+- THEN the response is 200
+- AND `entries` is an empty array
+- AND the host carries a non-empty display name
+
+- PINS: tests/Http/DiscoveryManifestTest.php::theArdManifestIsValidJsonWithAnEmptyEntryList
+
+#### Scenario: The predecessor path stays readable
+
+- GIVEN the same tree
+- WHEN `GET /.well-known/ai-catalog.json` runs
+- THEN the body is byte-identical to the ARD response
+- AND the media type is `application/ai-catalog+json`
+
+- PINS: tests/Http/DiscoveryManifestTest.php::theAiCatalogPredecessorServesTheSameDocument
+
+### Requirement: Crawl and page surfaces point at the manifest
+
+`robots.txt` SHALL carry an `Agentmap:` line naming the absolute ARD URL, and
+the public shell SHALL carry `<link rel="ard">` with the same path. The path
+SHALL come from the action that owns it, never from a second literal.
+
+#### Scenario: Both pointers name the served path
+
+- GIVEN a rendered public page and a `robots.txt` response
+- WHEN each is read
+- THEN the head link and the Agentmap line name the same well-known path
+- AND the path resolves in the router
+
+- PINS: tests/Http/DiscoveryManifestTest.php::thePublicShellPointsAtTheArdManifest
+- PINS: tests/Http/RobotsActionTest.php::itCachesTheCrawlPolicyForOneHour
+
+### Requirement: A public search form is exposed as a WebMCP tool
+
+A theme that exposes a public search form through WebMCP's declarative API
+SHALL put both `toolname` and `tooldescription` on the form and SHALL describe
+the query field with `toolparamdescription`. Two forms for one capability SHALL
+carry distinct tool names. A form SHALL NOT be annotated without both
+attributes.
+
+#### Scenario: The active theme annotates both search forms
+
+- GIVEN the Boson theme renders its header and phone menu
+- WHEN the document is parsed for WebMCP annotations
+- THEN both search forms carry a tool name and a description
+- AND their tool names differ
+- AND the search field carries a parameter description
+
+- PINS: modules/Themes/Boson/tests/BosonThemeTest.php::theSearchFormsAreWebMcpToolsWithDistinctNames

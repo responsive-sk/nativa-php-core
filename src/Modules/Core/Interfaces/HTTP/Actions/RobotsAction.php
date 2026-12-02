@@ -57,6 +57,7 @@ final readonly class RobotsAction
             . 'Allow: /sitemap.xml' . "\n"
             . (null === $this->router || $this->router->hasPath('/llms.txt') ? 'Allow: /llms.txt' . "\n" : '')
             . "\n"
+            . 'Agentmap: ' . $request->absoluteUrl(DiscoveryManifestAction::ARD_PATH) . "\n"
             . 'Sitemap: ' . $request->absoluteUrl('/sitemap.xml') . "\n";
 
         $response = new Response($content);
