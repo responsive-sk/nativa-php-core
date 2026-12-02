@@ -392,7 +392,7 @@ final class OhnivaThemeTest extends TestCase
 
             $size = getimagesize($path);
             $this->assertIsArray($size);
-            $this->assertSame([140, 105], [$size[0], $size[1]], 'The thumbnail ' . $thumb . ' is 140 x 105.');
+            $this->assertSame([210, 158], [$size[0], $size[1]], 'The thumbnail ' . $thumb . ' is 210 x 158.');
             $this->assertStringContainsString('src="/themes/ohniva/thumbs/' . $thumb . '.jpg"', $home);
         }
     }
