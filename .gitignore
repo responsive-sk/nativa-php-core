@@ -173,6 +173,12 @@ src/Modules/*
 # The adopted pre-rename database backup is operator state, not code.
 /storage/data/*.adopted-backup
 
+# The Rust kernel is its own repository (responsive-sk/nativa-rust), checked
+# out here only as a working copy. Tracking it would make this tree carry a
+# second copy of a fact that repo owns, and git would store a gitlink instead
+# of the files.
+/nativa-rust/
+
 # The installed target-adapter store. `lekalo adapter install` writes it from
 # `adapters/php-nativa`; the package bytes live in the repository, the pinned
 # inventory is custody. Re-installing after a byte change is the update path.

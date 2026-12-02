@@ -1,0 +1,4 @@
+{
+  "target": "rust-nativa",
+  "note": "Nativa Rust kernel (axum + rusqlite); same storage layout and specs as php-nativa. Opaque target configuration; the PHP tree stays the source of truth."
+}
