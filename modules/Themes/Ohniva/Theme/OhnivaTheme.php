@@ -672,7 +672,7 @@ final class OhnivaTheme implements AuthPageTheme, ThemeModule
         foreach (self::THUMBS as $stem) {
             $label = self::e($stem);
             $links .= '<a class="oh-gallery__link" data-gallery-link href="/themes/ohniva/slides/' . $label . '.jpg"'
-                . ' title="' . $label . '">'
+                . ' aria-label="' . $label . '" title="' . $label . '">'
                 . '<img class="oh-gallery__thumb" src="/themes/ohniva/thumbs/' . $label . '.jpg"'
                 . ' alt="' . $label . '" width="140" height="105">'
                 . '</a>';
