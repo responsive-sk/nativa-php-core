@@ -19,6 +19,7 @@ use Modules\Media\Interfaces\HTTP\Actions\MediaGalleryAddAction;
 use Modules\Media\Interfaces\HTTP\Actions\MediaGalleryCreateAction;
 use Modules\Media\Interfaces\HTTP\Actions\MediaGalleryDeleteAction;
 use Modules\Media\Interfaces\HTTP\Actions\MediaGalleryEditAction;
+use Modules\Media\Interfaces\HTTP\Actions\MediaIndexAction;
 use Modules\Media\Interfaces\HTTP\MediaServices;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -311,6 +312,9 @@ final class MediaGalleryActionTest extends TestCase
     private function router(): Router
     {
         return Router::fromEntries([], [
+            // The edit page links to the media library by name, so the fixture
+            // carries the route that resolves it.
+            ['path' => '/mark/media', 'method' => 'GET', 'name' => 'media.index', 'handlerMethod' => null, 'action' => MediaIndexAction::class],
             ['path' => '/mark/media/galleries', 'method' => 'GET', 'name' => 'media.galleries', 'handlerMethod' => null, 'action' => MediaGalleriesAction::class],
             ['path' => '/mark/media/galleries/create', 'method' => 'POST', 'name' => 'media.gallery-create', 'handlerMethod' => null, 'action' => MediaGalleryCreateAction::class],
             ['path' => '/mark/media/galleries/{id}/edit', 'method' => 'GET|POST', 'name' => 'media.gallery-edit', 'handlerMethod' => null, 'action' => MediaGalleryEditAction::class],
