@@ -214,6 +214,65 @@ final class PresentationDeckTest extends TestCase
     }
 
     #[Test]
+    public function theContentEntersInOrderOnItsSlide(): void
+    {
+        $file = AppPaths::instance()->src('Modules/Presentations/Interfaces/HTTP/assets/styles/deck.css');
+        $sheet = file_get_contents($file);
+
+        self::assertIsString($sheet);
+        self::assertStringContainsString(
+            implode("\n", [
+                '.pr-deck[data-transition="fade"] .pr-slide--active .pr-slide__inner > :not(.pr-slide__number),',
+                '.pr-deck[data-transition="rise"] .pr-slide--active .pr-slide__inner > :not(.pr-slide__number) {',
+                '    animation: pr-enter 0.55s ease both;',
+                '}',
+            ]),
+            $sheet,
+            'The slide’s children arrive with the transition, and the number is furniture.',
+        );
+
+        foreach ([[2, '90ms'], [3, '180ms']] as [$child, $delay]) {
+            self::assertStringContainsString(
+                implode("\n", [
+                    '.pr-deck[data-transition="fade"] .pr-slide--active .pr-slide__inner > :nth-child(' . $child . '),',
+                    '.pr-deck[data-transition="rise"] .pr-slide--active .pr-slide__inner > :nth-child(' . $child . ') {',
+                    '    animation-delay: ' . $delay . ';',
+                    '}',
+                ]),
+                $sheet,
+                'The ' . $child . 'th child waits ' . $delay . '.',
+            );
+        }
+
+        self::assertSame(
+            2,
+            substr_count($sheet, 'animation-delay:'),
+            'The first child starts at once; only the next two wait.',
+        );
+        self::assertStringContainsString(
+            implode("\n", [
+                '@keyframes pr-enter {',
+                '    from {',
+                '        opacity: 0;',
+                '        transform: translateY(0.8rem);',
+                '    }',
+                '}',
+            ]),
+            $sheet,
+            'The entry starts transparent and below its place.',
+        );
+
+        $reducedStart = strpos($sheet, '@media (prefers-reduced-motion: reduce)');
+
+        self::assertIsInt($reducedStart);
+        self::assertStringContainsString(
+            '.pr-slide__inner > *',
+            substr($sheet, $reducedStart),
+            'Reduced motion reaches the children the stagger animates.',
+        );
+    }
+
+    #[Test]
     public function theIndexListsPublishedDecksOnly(): void
     {
         [$published] = $this->deck();

@@ -108,6 +108,21 @@ body.pr-body {
     transform: none;
 }
 
+.pr-deck[data-transition="fade"] .pr-slide--active .pr-slide__inner > :not(.pr-slide__number),
+.pr-deck[data-transition="rise"] .pr-slide--active .pr-slide__inner > :not(.pr-slide__number) {
+    animation: pr-enter 0.55s ease both;
+}
+
+.pr-deck[data-transition="fade"] .pr-slide--active .pr-slide__inner > :nth-child(2),
+.pr-deck[data-transition="rise"] .pr-slide--active .pr-slide__inner > :nth-child(2) {
+    animation-delay: 90ms;
+}
+
+.pr-deck[data-transition="fade"] .pr-slide--active .pr-slide__inner > :nth-child(3),
+.pr-deck[data-transition="rise"] .pr-slide--active .pr-slide__inner > :nth-child(3) {
+    animation-delay: 180ms;
+}
+
 .pr-slide__media {
     position: absolute;
     inset: 0;
@@ -568,9 +583,17 @@ body.pr-body {
 @media (prefers-reduced-motion: reduce) {
     .pr-slide,
     .pr-slide__inner,
+    .pr-slide__inner > *,
     .pr-controls,
     .pr-slide__media {
         transition: none !important;
         animation: none !important;
+    }
+}
+
+@keyframes pr-enter {
+    from {
+        opacity: 0;
+        transform: translateY(0.8rem);
     }
 }
