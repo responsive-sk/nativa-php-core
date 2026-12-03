@@ -103,6 +103,57 @@ final class PresentationHeroTest extends TestCase
         self::assertStringContainsString('2 slidov', $html, 'The band is honest about what the link opens.');
     }
 
+    #[Test]
+    public function aMultiSlideHeroCarriesItsRotationAndAPause(): void
+    {
+        $this->deck('published', hero: true);
+
+        $html = $this->page('/');
+
+        self::assertStringContainsString('data-hero data-hero-interval="7000"', $html);
+        self::assertStringContainsString('data-hero-pause', $html, 'Motion needs a control that stops it.');
+        self::assertStringContainsString('aria-pressed="false"', $html);
+        self::assertStringContainsString('data-hero-media', $html);
+        self::assertStringContainsString('data-hero-title', $html);
+        self::assertStringContainsString('Pozastaviť', $html, 'The control speaks the page’s language.');
+        self::assertStringContainsString('prefers-reduced-motion', $html, 'The script honours the preference.');
+
+        $payload = $this->payload($html);
+
+        self::assertSame(['Hero slide one', 'Hero slide two'], array_column($payload, 'title'));
+        self::assertSame(['01', '02'], array_column($payload, 'eyebrow'));
+    }
+
+    #[Test]
+    public function aOneSlideHeroDoesNotRotate(): void
+    {
+        $this->deck('published', hero: true);
+        $id = (int) end($this->ids);
+        $service = new PresentationService();
+        $slides = $service->slides($id);
+        $service->deleteSlide((int) $slides[1]['id']);
+
+        $html = $this->page('/');
+
+        self::assertStringContainsString('class="pr-hero"', $html);
+        self::assertStringNotContainsString('data-hero-slides', $html, 'One slide has nothing to rotate to.');
+        self::assertStringNotContainsString('data-hero-pause', $html, 'A control that pauses nothing is not shipped.');
+        self::assertStringNotContainsString('Modules/Presentations/Interfaces/HTTP/assets/scripts/hero.js', $html);
+    }
+
+    /**
+     * @return list<array{media: string, alt: string, eyebrow: string, title: string}>
+     */
+    private function payload(string $html): array
+    {
+        self::assertSame(1, preg_match('/data-hero-slides="([^"]*)"/', $html, $match), 'The rotation payload is one attribute.');
+        $decoded = json_decode(html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'), true);
+        self::assertIsArray($decoded);
+
+        /** @var list<array{media: string, alt: string, eyebrow: string, title: string}> $decoded */
+        return $decoded;
+    }
+
     private function deck(string $status, bool $hero, string $title = 'Hero slide one', string $media = ''): string
     {
         $slug = 'test-' . bin2hex(random_bytes(5));

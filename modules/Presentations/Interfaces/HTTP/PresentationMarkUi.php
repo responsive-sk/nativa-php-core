@@ -12,7 +12,7 @@ use Modules\Core\Kernel\Contracts\RouterInterface;
 use Modules\Presentations\Application\Services\PresentationService;
 
 /**
- * PresentationAdminUi — the panel's deck and slide screens, one owner.
+ * PresentationMarkUi — the panel's deck and slide screens, one owner.
  *
  * The actions are thin on purpose: the validation, the fields and the tables
  * live here, so the create and the edit screen cannot disagree about what a
@@ -22,7 +22,7 @@ use Modules\Presentations\Application\Services\PresentationService;
  * @phpstan-import-type Presentation from PresentationService
  * @phpstan-import-type Slide from PresentationService
  */
-final class PresentationAdminUi
+final class PresentationMarkUi
 {
     /**
      * @return array{data: array<string, string>, errors: list<string>}

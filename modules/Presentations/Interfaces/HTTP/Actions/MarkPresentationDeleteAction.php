@@ -11,7 +11,7 @@ use Modules\Core\Interfaces\HTTP\Attributes\Route;
 use Modules\Core\Interfaces\HTTP\ResolvesRouteUrls;
 use Modules\Presentations\Application\Services\PresentationPageCache;
 use Modules\Presentations\Application\Services\PresentationService;
-use Modules\Presentations\Interfaces\HTTP\PresentationAdminUi;
+use Modules\Presentations\Interfaces\HTTP\PresentationMarkUi;
 
 /**
  * POST /mark/presentations/{id}/delete — the deck and its slides leave one
@@ -35,7 +35,7 @@ final class MarkPresentationDeleteAction
 
         return Response::redirect(
             $this->url('presentations.admin.index')
-            . '?locale=' . PresentationAdminUi::language($locale)
+            . '?locale=' . PresentationMarkUi::language($locale)
             . '&toast=' . rawurlencode('Presentation deleted'),
         );
     }

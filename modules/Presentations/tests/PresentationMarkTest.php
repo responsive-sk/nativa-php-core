@@ -8,12 +8,12 @@ use Modules\Cardboard\Interfaces\HTTP\CardboardLayout;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Interfaces\HTTP\Router;
 use Modules\Presentations\Application\Services\PresentationService;
-use Modules\Presentations\Interfaces\HTTP\PresentationAdminUi;
+use Modules\Presentations\Interfaces\HTTP\PresentationMarkUi;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * PresentationAdminTest — the panel's four screens and the store behind them.
+ * PresentationMarkTest — the panel's four screens and the store behind them.
  *
  * The routes are named in the UI and nowhere else, so a rename that only one
  * side knows is caught here: every name the UI builds a URL for has a route,
@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
  * CSRF field and escaping, because both are one string concatenation away from
  * disappearing.
  */
-final class PresentationAdminTest extends TestCase
+final class PresentationMarkTest extends TestCase
 {
     private Router $router;
 
@@ -95,7 +95,7 @@ final class PresentationAdminTest extends TestCase
     {
         $id = $this->deck('published');
 
-        $html = PresentationAdminUi::index((new PresentationService())->all('sk_SK'), 'sk_SK', $this->router);
+        $html = PresentationMarkUi::index((new PresentationService())->all('sk_SK'), 'sk_SK', $this->router);
 
         self::assertStringContainsString('/mark/presentations/' . $id, $html, 'The row links to its own edit screen.');
         self::assertStringContainsString('/mark/presentations/' . $id . '/slides', $html);
@@ -137,7 +137,7 @@ final class PresentationAdminTest extends TestCase
         $deck = $service->find($id);
         self::assertNotNull($deck);
 
-        $html = PresentationAdminUi::deckForm($deck, [
+        $html = PresentationMarkUi::deckForm($deck, [
             'locale' => 'sk_SK',
             'slug' => 'escape-check',
             'title' => 'Deck <script>alert(1)</script>',
@@ -164,7 +164,7 @@ final class PresentationAdminTest extends TestCase
         $deck = $service->find($id);
         self::assertNotNull($deck);
 
-        $html = PresentationAdminUi::slideForm($deck, $slides[0], [
+        $html = PresentationMarkUi::slideForm($deck, $slides[0], [
             'eyebrow' => '',
             'title' => 'Slide one',
             'body' => '',
@@ -224,8 +224,8 @@ final class PresentationAdminTest extends TestCase
     #[Test]
     public function theCopyIsChosenByCanonicalCode(): void
     {
-        $slovak = PresentationAdminUi::language('sk_SK');
-        $english = PresentationAdminUi::language(ContentLocaleServices::mapper()->locales()[1]);
+        $slovak = PresentationMarkUi::language('sk_SK');
+        $english = PresentationMarkUi::language(ContentLocaleServices::mapper()->locales()[1]);
 
         self::assertSame($slovak, ContentLocaleServices::mapper()->languageCode('sk_SK'));
         self::assertNotSame($slovak, $english);
@@ -268,6 +268,6 @@ final class PresentationAdminTest extends TestCase
         $deck = $service->find($id);
         self::assertNotNull($deck);
 
-        return PresentationAdminUi::slides($deck, $service->slides($id), 'sk_SK', $this->router);
+        return PresentationMarkUi::slides($deck, $service->slides($id), 'sk_SK', $this->router);
     }
 }

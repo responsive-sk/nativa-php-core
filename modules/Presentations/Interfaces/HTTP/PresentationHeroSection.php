@@ -6,6 +6,7 @@ namespace Modules\Presentations\Interfaces\HTTP;
 
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Application\Services\View\InlineCss;
+use Modules\Core\Application\Services\View\InlineJs;
 use Modules\Core\Domain\Contracts\HomepageSection;
 use Modules\Core\Infrastructure\Attributes\AsHomepageSection;
 use Modules\Core\Interfaces\HTTP\PageContext;
@@ -22,7 +23,11 @@ use Modules\Presentations\Application\Services\PresentationService;
  * explicit click in the panel, not a behaviour of the site.
  *
  * The band carries its own sheet, so it looks the same under Boson, Griffe or
- * the kernel's theme, and it never inherits a theme's hero rules.
+ * the kernel's theme, and it never inherits a theme's hero rules. When the
+ * deck has more than one slide the section also carries a small script that
+ * rotates them; it is server-rendered with the first slide, so a reader
+ * without JavaScript, a crawler and a reduced-motion visitor all get that
+ * slide and no timer.
  */
 #[AsHomepageSection(name: 'hero')]
 final readonly class PresentationHeroSection implements HomepageSection
@@ -33,41 +38,102 @@ final readonly class PresentationHeroSection implements HomepageSection
         // stores the canonical code (`sk_SK`, `en_US`). The mapper owns the
         // mapping, so this is the only place the hero asks for it.
         $locale = ContentLocaleServices::mapper()->code($context->locale);
-        $hero = (new PresentationService())->hero($locale);
+        $service = new PresentationService();
+        $hero = $service->hero($locale);
 
         if (null === $hero) {
             return null;
         }
 
         $presentation = $hero['presentation'];
-        $slide = $hero['slide'];
+        $slides = $service->slides((int) $presentation['id']);
+        $first = $slides[0] ?? $hero['slide'];
         $copy = PresentationsCopy::for($locale);
-        $media = DeckRenderer::mediaPath(
-            '' !== $presentation['hero_media'] ? $presentation['hero_media'] : $slide['media'],
-        );
         $href = $context->request->absoluteUrl(self::deckPath($locale, $presentation['slug']));
         $cta = '' !== $presentation['cta_label']
             ? $presentation['cta_label']
             : PresentationsCopy::text($copy, 'open');
-        $eyebrow = '' !== $slide['eyebrow'] ? $slide['eyebrow'] : $presentation['eyebrow'];
-        $alt = '' !== $slide['media_alt'] ? $slide['media_alt'] : $presentation['title'];
+        $eyebrow = '' !== $first['eyebrow'] ? $first['eyebrow'] : $presentation['eyebrow'];
+        $media = self::media($presentation, $first);
+
+        $rotation = count($slides) > 1 ? $this->rotation($presentation, $slides, $copy) : '';
 
         return '<style nonce="__CSP_NONCE_PLACEHOLDER__">'
             . InlineCss::file('Modules/Presentations/Interfaces/HTTP/assets/styles/hero.css')
             . '</style>'
-            . '<section class="pr-hero" id="prezentacia">'
-            . ('' === $media
-                ? '<span class="pr-hero__fallback" aria-hidden="true"></span>'
-                : '<img class="pr-hero__media" src="' . self::e($media) . '" alt="' . self::e($alt) . '" loading="eager" fetchpriority="high">')
+            . '<section class="pr-hero" id="prezentacia"'
+            // 7000ms stays a literal here: a constant would be one more
+            // declaration for a number with one reader and one writer.
+            . ('' === $rotation ? '' : ' data-hero data-hero-interval="7000"'
+                . ' data-label-pause="' . self::e(PresentationsCopy::text($copy, 'pause')) . '"'
+                . ' data-label-play="' . self::e(PresentationsCopy::text($copy, 'play')) . '"'
+                . ' data-hero-slides="' . self::e($rotation) . '"')
+            . '>'
+            . '<span class="pr-hero__fallback" aria-hidden="true"></span>'
+            . '<img class="pr-hero__media" data-hero-media'
+            . ('' === $media ? ' hidden' : ' src="' . self::e($media) . '" alt="' . self::e(self::alt($presentation, $first)) . '"')
+            . ' loading="eager" fetchpriority="high">'
             . '<span class="pr-hero__scrim" aria-hidden="true"></span>'
             . '<div class="pr-hero__inner">'
-            . ('' === $eyebrow ? '' : '<p class="pr-hero__eyebrow">' . self::e($eyebrow) . '</p>')
-            . '<h1 class="pr-hero__title">' . self::e($slide['title']) . '</h1>'
+            . '<p class="pr-hero__eyebrow" data-hero-eyebrow' . ('' === $eyebrow ? ' hidden' : '') . '>' . self::e($eyebrow) . '</p>'
+            . '<h1 class="pr-hero__title" data-hero-title>' . self::e($first['title']) . '</h1>'
             . ('' === $presentation['summary'] ? '' : '<p class="pr-hero__text">' . self::e($presentation['summary']) . '</p>')
             . '<p class="pr-hero__actions">'
             . '<a class="pr-hero__button" href="' . self::e($href) . '">' . self::e($cta) . '</a>'
-            . '<span class="pr-hero__meta">' . self::e(PresentationsCopy::slideCount($copy, $presentation['slide_count'])) . '</span>'
-            . '</p></div></section>';
+            . '<span class="pr-hero__meta">' . self::e(PresentationsCopy::slideCount($copy, count($slides))) . '</span>'
+            . ('' === $rotation
+                ? ''
+                : '<button class="pr-hero__pause" type="button" data-hero-pause aria-pressed="false" hidden>'
+                    . self::e(PresentationsCopy::text($copy, 'pause')) . '</button>')
+            . '</p></div></section>'
+            . ('' === $rotation
+                ? ''
+                : '<script nonce="__CSP_NONCE_PLACEHOLDER__">'
+                    . InlineJs::file('Modules/Presentations/Interfaces/HTTP/assets/scripts/hero.js')
+                    . '</script>');
+    }
+
+    /**
+     * @param array<string, mixed>       $presentation
+     * @param list<array<string, mixed>> $slides
+     */
+    private function rotation(array $presentation, array $slides, array $copy): string
+    {
+        $rows = [];
+
+        foreach ($slides as $slide) {
+            $rows[] = [
+                'media' => self::media($presentation, $slide),
+                'alt' => self::alt($presentation, $slide),
+                'eyebrow' => '' !== (string) $slide['eyebrow'] ? (string) $slide['eyebrow'] : (string) $presentation['eyebrow'],
+                'title' => (string) $slide['title'],
+            ];
+        }
+
+        return (string) json_encode(
+            $rows,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT,
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $presentation
+     * @param array<string, mixed> $slide
+     */
+    private static function media(array $presentation, array $slide): string
+    {
+        return DeckRenderer::mediaPath(
+            '' !== (string) $slide['media'] ? (string) $slide['media'] : (string) $presentation['hero_media'],
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $presentation
+     * @param array<string, mixed> $slide
+     */
+    private static function alt(array $presentation, array $slide): string
+    {
+        return '' !== (string) $slide['media_alt'] ? (string) $slide['media_alt'] : (string) $presentation['title'];
     }
 
     private static function deckPath(string $locale, string $slug): string

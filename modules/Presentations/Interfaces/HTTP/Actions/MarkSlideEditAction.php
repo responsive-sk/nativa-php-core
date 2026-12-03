@@ -11,7 +11,7 @@ use Modules\Core\Interfaces\HTTP\Attributes\Route;
 use Modules\Core\Interfaces\HTTP\ResolvesRouteUrls;
 use Modules\Presentations\Application\Services\PresentationPageCache;
 use Modules\Presentations\Application\Services\PresentationService;
-use Modules\Presentations\Interfaces\HTTP\PresentationAdminUi;
+use Modules\Presentations\Interfaces\HTTP\PresentationMarkUi;
 
 /**
  * GET|POST /mark/presentations/{id}/slides/{slideId} — edit one slide.
@@ -23,7 +23,7 @@ final class MarkSlideEditAction
 
     public function handle(Request $request): Response
     {
-        $locale = PresentationAdminUi::requestLocale($request);
+        $locale = PresentationMarkUi::requestLocale($request);
         $id = (int) ($request->routeParam('id') ?? '0');
         $slideId = (int) ($request->routeParam('slideId') ?? '0');
         $service = new PresentationService();
@@ -38,13 +38,13 @@ final class MarkSlideEditAction
         }
 
         if (!$request->isMethod('POST')) {
-            return Response::html(PresentationAdminUi::slideForm($deck, $slide, self::slideData($slide), [], $locale, $this->router()));
+            return Response::html(PresentationMarkUi::slideForm($deck, $slide, self::slideData($slide), [], $locale, $this->router()));
         }
 
-        ['data' => $data, 'errors' => $errors] = PresentationAdminUi::slideRequest($request);
+        ['data' => $data, 'errors' => $errors] = PresentationMarkUi::slideRequest($request);
 
         if ([] !== $errors) {
-            return Response::html(PresentationAdminUi::slideForm($deck, $slide, $data, $errors, $locale, $this->router()), 400);
+            return Response::html(PresentationMarkUi::slideForm($deck, $slide, $data, $errors, $locale, $this->router()), 400);
         }
 
         $service->updateSlide($slideId, $data);
@@ -52,7 +52,7 @@ final class MarkSlideEditAction
 
         return Response::redirect(
             $this->url('presentations.admin.slides', ['id' => $id])
-            . '?locale=' . PresentationAdminUi::language($locale)
+            . '?locale=' . PresentationMarkUi::language($locale)
             . '&toast=' . rawurlencode('Slide saved'),
         );
     }

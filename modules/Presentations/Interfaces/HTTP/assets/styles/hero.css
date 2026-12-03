@@ -134,6 +134,46 @@
     color: #a8a29e;
 }
 
+/* The rotation the hero's script drives. One media element and one title are
+   swapped in place, so the band keeps its height while the slides change. */
+.pr-hero__media,
+.pr-hero__eyebrow,
+.pr-hero__title {
+    transition: opacity 0.18s ease;
+}
+
+.pr-hero.is-switching .pr-hero__media {
+    opacity: 0.45;
+}
+
+.pr-hero.is-switching .pr-hero__eyebrow,
+.pr-hero.is-switching .pr-hero__title {
+    opacity: 0.2;
+}
+
+.pr-hero__pause {
+    padding: 0.45rem 0.85rem;
+    border: 1px solid rgba(244, 241, 234, 0.32);
+    border-radius: 999px;
+    background: transparent;
+    color: #a8a29e;
+    font: inherit;
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+}
+
+.pr-hero__pause:hover,
+.pr-hero__pause:focus-visible {
+    border-color: #f4f1ea;
+    color: #f4f1ea;
+}
+
+.pr-hero__pause:focus-visible {
+    outline: 2px solid #f4f1ea;
+    outline-offset: 3px;
+}
+
 .pr-hero ::selection {
     background: #f93904;
     color: #0a0a0a;
@@ -157,7 +197,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .pr-hero__button {
+    .pr-hero__button,
+    .pr-hero__media,
+    .pr-hero__eyebrow,
+    .pr-hero__title {
         transition: none;
     }
 }

@@ -10,7 +10,7 @@ use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
 use Modules\Core\Interfaces\HTTP\ResolvesRouteUrls;
 use Modules\Presentations\Application\Services\PresentationService;
-use Modules\Presentations\Interfaces\HTTP\PresentationAdminUi;
+use Modules\Presentations\Interfaces\HTTP\PresentationMarkUi;
 
 /**
  * GET /mark/presentations/{id}/slides — the deck's ordered slides.
@@ -22,7 +22,7 @@ final class MarkSlidesAction
 
     public function handle(Request $request): Response
     {
-        $locale = PresentationAdminUi::requestLocale($request);
+        $locale = PresentationMarkUi::requestLocale($request);
         $id = (int) ($request->routeParam('id') ?? '0');
         $service = new PresentationService();
         $deck = $service->find($id);
@@ -35,7 +35,7 @@ final class MarkSlidesAction
         }
 
         return Response::html(
-            PresentationAdminUi::slides($deck, $service->slides($id), $locale, $this->router()),
+            PresentationMarkUi::slides($deck, $service->slides($id), $locale, $this->router()),
         );
     }
 }

@@ -10,7 +10,7 @@ use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
 use Modules\Core\Interfaces\HTTP\ResolvesRouteUrls;
 use Modules\Presentations\Application\Services\PresentationService;
-use Modules\Presentations\Interfaces\HTTP\PresentationAdminUi;
+use Modules\Presentations\Interfaces\HTTP\PresentationMarkUi;
 
 /**
  * GET /mark/presentations — the panel's deck list, one language at a time.
@@ -22,10 +22,10 @@ final class MarkPresentationsIndexAction
 
     public function handle(Request $request): Response
     {
-        $locale = PresentationAdminUi::requestLocale($request);
+        $locale = PresentationMarkUi::requestLocale($request);
         $toast = $request->queryString('toast');
         $content = ('' === $toast ? '' : CardboardLayout::toast(urldecode($toast)))
-            . PresentationAdminUi::index((new PresentationService())->all($locale), $locale, $this->router());
+            . PresentationMarkUi::index((new PresentationService())->all($locale), $locale, $this->router());
 
         return Response::html(CardboardLayout::render('Presentations', $content, 'presentations', router: $this->router()));
     }

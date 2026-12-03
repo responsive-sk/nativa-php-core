@@ -11,7 +11,7 @@ use Modules\Core\Interfaces\HTTP\Attributes\Route;
 use Modules\Core\Interfaces\HTTP\ResolvesRouteUrls;
 use Modules\Presentations\Application\Services\PresentationPageCache;
 use Modules\Presentations\Application\Services\PresentationService;
-use Modules\Presentations\Interfaces\HTTP\PresentationAdminUi;
+use Modules\Presentations\Interfaces\HTTP\PresentationMarkUi;
 
 /**
  * GET|POST /mark/presentations/{id}/slides/create — a new slide at the end.
@@ -23,7 +23,7 @@ final class MarkSlideCreateAction
 
     public function handle(Request $request): Response
     {
-        $locale = PresentationAdminUi::requestLocale($request);
+        $locale = PresentationMarkUi::requestLocale($request);
         $id = (int) ($request->routeParam('id') ?? '0');
         $service = new PresentationService();
         $deck = $service->find($id);
@@ -36,13 +36,13 @@ final class MarkSlideCreateAction
         }
 
         if (!$request->isMethod('POST')) {
-            return Response::html(PresentationAdminUi::slideForm($deck, null, [], [], $locale, $this->router()));
+            return Response::html(PresentationMarkUi::slideForm($deck, null, [], [], $locale, $this->router()));
         }
 
-        ['data' => $data, 'errors' => $errors] = PresentationAdminUi::slideRequest($request);
+        ['data' => $data, 'errors' => $errors] = PresentationMarkUi::slideRequest($request);
 
         if ([] !== $errors) {
-            return Response::html(PresentationAdminUi::slideForm($deck, null, $data, $errors, $locale, $this->router()), 400);
+            return Response::html(PresentationMarkUi::slideForm($deck, null, $data, $errors, $locale, $this->router()), 400);
         }
 
         $service->addSlide($id, $data);
@@ -50,7 +50,7 @@ final class MarkSlideCreateAction
 
         return Response::redirect(
             $this->url('presentations.admin.slides', ['id' => $id])
-            . '?locale=' . PresentationAdminUi::language($locale)
+            . '?locale=' . PresentationMarkUi::language($locale)
             . '&toast=' . rawurlencode('Slide created'),
         );
     }

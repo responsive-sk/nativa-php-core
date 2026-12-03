@@ -10,7 +10,7 @@ use Modules\Core\Interfaces\HTTP\Attributes\Route;
 use Modules\Core\Interfaces\HTTP\ResolvesRouteUrls;
 use Modules\Presentations\Application\Services\PresentationPageCache;
 use Modules\Presentations\Application\Services\PresentationService;
-use Modules\Presentations\Interfaces\HTTP\PresentationAdminUi;
+use Modules\Presentations\Interfaces\HTTP\PresentationMarkUi;
 
 /**
  * POST /mark/presentations/{id}/slides/{slideId}/delete — the slide leaves and
@@ -25,14 +25,14 @@ final class MarkSlideDeleteAction
     {
         $id = (int) ($request->routeParam('id') ?? '0');
         $slideId = (int) ($request->routeParam('slideId') ?? '0');
-        $locale = PresentationAdminUi::requestLocale($request);
+        $locale = PresentationMarkUi::requestLocale($request);
 
         (new PresentationService())->deleteSlide($slideId);
         PresentationPageCache::invalidate();
 
         return Response::redirect(
             $this->url('presentations.admin.slides', ['id' => $id])
-            . '?locale=' . PresentationAdminUi::language($locale)
+            . '?locale=' . PresentationMarkUi::language($locale)
             . '&toast=' . rawurlencode('Slide deleted'),
         );
     }

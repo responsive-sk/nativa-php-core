@@ -12,7 +12,7 @@ use Modules\Core\Interfaces\HTTP\ResolvesRouteUrls;
 use Modules\Markdown\Application\Services\MarkdownRenderer;
 use Modules\Presentations\Application\Services\PresentationPageCache;
 use Modules\Presentations\Application\Services\PresentationService;
-use Modules\Presentations\Interfaces\HTTP\PresentationAdminUi;
+use Modules\Presentations\Interfaces\HTTP\PresentationMarkUi;
 
 /**
  * GET|POST /mark/presentations/{id} — edit one deck.
@@ -24,7 +24,7 @@ final class MarkPresentationEditAction
 
     public function handle(Request $request): Response
     {
-        $locale = PresentationAdminUi::requestLocale($request);
+        $locale = PresentationMarkUi::requestLocale($request);
         $id = (int) ($request->routeParam('id') ?? '0');
         $service = new PresentationService();
         $deck = $service->find($id);
@@ -37,20 +37,20 @@ final class MarkPresentationEditAction
         }
 
         if (!$request->isMethod('POST')) {
-            return Response::html(PresentationAdminUi::deckForm($deck, self::deckData($deck), [], $locale, $this->router()));
+            return Response::html(PresentationMarkUi::deckForm($deck, self::deckData($deck), [], $locale, $this->router()));
         }
 
-        ['data' => $data, 'errors' => $errors] = PresentationAdminUi::deckRequest($request);
+        ['data' => $data, 'errors' => $errors] = PresentationMarkUi::deckRequest($request);
 
         if ([] !== $errors) {
-            return Response::html(PresentationAdminUi::deckForm($deck, $data, $errors, $locale, $this->router()), 400);
+            return Response::html(PresentationMarkUi::deckForm($deck, $data, $errors, $locale, $this->router()), 400);
         }
 
         $slug = '' !== $data['slug'] ? $data['slug'] : MarkdownRenderer::slugify($data['title']);
 
         if ($service->existsSlug($slug, $data['locale'], $id)) {
             return Response::html(
-                PresentationAdminUi::deckForm($deck, array_merge($data, ['slug' => $slug]), ['A deck with this slug already exists in this language.'], $locale, $this->router()),
+                PresentationMarkUi::deckForm($deck, array_merge($data, ['slug' => $slug]), ['A deck with this slug already exists in this language.'], $locale, $this->router()),
                 400,
             );
         }
@@ -60,7 +60,7 @@ final class MarkPresentationEditAction
 
         return Response::redirect(
             $this->url('presentations.admin.index')
-            . '?locale=' . PresentationAdminUi::language($data['locale'])
+            . '?locale=' . PresentationMarkUi::language($data['locale'])
             . '&toast=' . rawurlencode('Presentation saved'),
         );
     }

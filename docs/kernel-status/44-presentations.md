@@ -67,11 +67,20 @@ media when the deck has none; the CTA opens the deck, and the metadata names
 the slide count. A draft deck, a deck without slides, or no flag at all leaves
 the site's own hero in place.
 
+When the deck has more than one slide the band rotates: the media, the eyebrow
+and the title are swapped in place every seven seconds, and the transition is
+one opacity change rather than a slider. The pause button is the mechanism
+WCAG 2.2.2 asks for, pointing at the band or focusing inside it pauses until
+the pointer leaves, and leaving the tab stops the timer. A one-slide deck
+ships no script and no button, and a visitor who asked for reduced motion gets
+the first slide with no timer at all. The script is inlined with the CSP
+nonce beside the sheet, so the band stays one request.
+
 ## Measured on 2026-12-03
 
-`PresentationDeckTest` is 8 tests and 45 assertions, `PresentationAdminTest`
-is 8 tests and 51 assertions, and `PresentationHeroTest` is 4 tests and 19
-assertions. Together they are 20 tests and 115 assertions, all green against
+`PresentationDeckTest` is 8 tests and 45 assertions, `PresentationMarkTest`
+is 8 tests and 51 assertions, and `PresentationHeroTest` is 6 tests and 36
+assertions. Together they are 22 tests and 131 assertions, all green against
 the installed slice.
 
 The public read path answered `/prezentacie/demo` with 200 and 19 735 B,
@@ -81,8 +90,12 @@ to `/login`, so the policy row covers them, and the admin screens render in
 the test harness with their CSRF field and escaped titles.
 
 `modules/catalogue.json` lists 41 modules, `make catalogue-check` is green,
-and `make lekalo-check` validates 43 model slices. The full suite is 1 976
-tests and 13 716 assertions, with the 19 skips a fresh checkout carries.
+and `make lekalo-check` validates 43 model slices. The full suite is 1 978
+tests and 13 733 assertions, with the 19 skips a fresh checkout carries.
+
+The landing with the demo deck flagged measured 200 and 81 508 B, against
+77 077 B with the site's own hero: the difference is the band's sheet, its
+first slide and the rotation script.
 
 One column joined the boolean ledger: `presentations.is_hero`, with its
 reason, because the flag asks one question and a partial unique index makes
