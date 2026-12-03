@@ -5,9 +5,11 @@ declare(strict_types = 1);
 namespace Modules\Presentations\Tests;
 
 use Modules\Core\Application\Services\HomepageSectionRegistry;
+use Modules\Core\Infrastructure\Env;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Interfaces\HTTP\Kernel;
 use Modules\Core\Interfaces\HTTP\Router;
+use Modules\Presentations\Application\Services\PresentationPageCache;
 use Modules\Presentations\Application\Services\PresentationService;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -128,6 +130,36 @@ final class PresentationHeroTest extends TestCase
 
         self::assertSame(['Hero slide one', 'Hero slide two'], array_column($payload, 'title'));
         self::assertSame(['01', '02'], array_column($payload, 'eyebrow'));
+    }
+
+    #[Test]
+    public function theMonoMotionStaysOptIn(): void
+    {
+        $this->deck('published', hero: true);
+
+        self::assertStringNotContainsString(
+            'class="pr-hero pr-hero--mono-motion"',
+            $this->page('/'),
+            'A deployment keeps the quiet fade until it asks for the mono motion.',
+        );
+    }
+
+    #[Test]
+    public function theMonoMotionOptionTurnsItOn(): void
+    {
+        $this->deck('published', hero: true);
+        putenv('PRESENTATIONS_HERO_MOTION=true');
+        Env::reset();
+        PresentationPageCache::invalidate();
+
+        try {
+            $html = $this->page('/');
+        } finally {
+            putenv('PRESENTATIONS_HERO_MOTION');
+            Env::reset();
+        }
+
+        self::assertStringContainsString('class="pr-hero pr-hero--mono-motion"', $html);
     }
 
     #[Test]

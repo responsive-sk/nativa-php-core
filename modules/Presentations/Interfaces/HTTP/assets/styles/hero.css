@@ -151,6 +151,59 @@
     opacity: 0.2;
 }
 
+/* Opt-in mono motion: the slide cross-fades with a 4% shift and the text
+   enters in three steps, the mono idiom. The option is off by default, so
+   the quiet 0.18s fade above is what every deployment keeps unless it asks
+   for this. On exit the state below shortens the transition and drops the
+   stagger, because the script swaps the content after 180ms. */
+.pr-hero--mono-motion .pr-hero__media,
+.pr-hero--mono-motion .pr-hero__eyebrow,
+.pr-hero--mono-motion .pr-hero__title,
+.pr-hero--mono-motion .pr-hero__text {
+    transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pr-hero--mono-motion:not(.is-switching) .pr-hero__eyebrow {
+    transition-delay: 0.05s;
+}
+
+.pr-hero--mono-motion:not(.is-switching) .pr-hero__title {
+    transition-delay: 0.1s;
+}
+
+.pr-hero--mono-motion:not(.is-switching) .pr-hero__text {
+    transition-delay: 0.15s;
+}
+
+.pr-hero--mono-motion.is-switching .pr-hero__media {
+    opacity: 0.35;
+    transform: translateX(-4%);
+}
+
+.pr-hero--mono-motion.is-switching .pr-hero__eyebrow {
+    opacity: 0;
+    transform: translateY(10px);
+}
+
+.pr-hero--mono-motion.is-switching .pr-hero__title {
+    opacity: 0;
+    transform: translateY(24px);
+}
+
+.pr-hero--mono-motion.is-switching .pr-hero__text {
+    opacity: 0;
+    transform: translateY(16px);
+}
+
+.pr-hero--mono-motion.is-switching .pr-hero__media,
+.pr-hero--mono-motion.is-switching .pr-hero__eyebrow,
+.pr-hero--mono-motion.is-switching .pr-hero__title,
+.pr-hero--mono-motion.is-switching .pr-hero__text {
+    transition-duration: 0.18s;
+    transition-delay: 0s;
+    transition-timing-function: ease;
+}
+
 .pr-hero__pause {
     padding: 0.45rem 0.85rem;
     border: 1px solid rgba(244, 241, 234, 0.32);
@@ -279,5 +332,12 @@
 
     .pr-hero__dot.is-running .pr-hero__dot-fill {
         animation: none;
+    }
+
+    .pr-hero--mono-motion .pr-hero__media,
+    .pr-hero--mono-motion .pr-hero__eyebrow,
+    .pr-hero--mono-motion .pr-hero__title,
+    .pr-hero--mono-motion .pr-hero__text {
+        transition: none;
     }
 }

@@ -9,6 +9,7 @@ use Modules\Core\Application\Services\View\InlineCss;
 use Modules\Core\Application\Services\View\InlineJs;
 use Modules\Core\Domain\Contracts\HomepageSection;
 use Modules\Core\Infrastructure\Attributes\AsHomepageSection;
+use Modules\Core\Infrastructure\Env;
 use Modules\Core\Interfaces\HTTP\PageContext;
 use Modules\Presentations\Application\PresentationsCopy;
 use Modules\Presentations\Application\Services\DeckRenderer;
@@ -32,6 +33,17 @@ use Modules\Presentations\Application\Services\PresentationService;
 #[AsHomepageSection(name: 'hero')]
 final readonly class PresentationHeroSection implements HomepageSection
 {
+    /**
+     * The mono motion is opt-in, because it is slower and staggers the text:
+     * a deployment asks for it with `PRESENTATIONS_HERO_MOTION=true` and the
+     * band keeps its quiet 0.18s fade without it. The test seam is the
+     * argument a unit test passes; the registry constructs no arguments, so
+     * a production surface reads the environment itself.
+     */
+    public function __construct(private ?bool $monoMotion = null)
+    {
+    }
+
     public function render(PageContext $context): ?string
     {
         // The homepage context carries the language (`sk`, `en`); a deck row
@@ -57,11 +69,14 @@ final readonly class PresentationHeroSection implements HomepageSection
         $media = self::media($presentation, $first);
 
         $rotation = count($slides) > 1 ? $this->rotation($presentation, $slides, $copy) : '';
+        $motion = ($this->monoMotion ?? Env::bool('PRESENTATIONS_HERO_MOTION', false))
+            ? ' pr-hero--mono-motion'
+            : '';
 
         return '<style nonce="__CSP_NONCE_PLACEHOLDER__">'
             . InlineCss::file('Modules/Presentations/Interfaces/HTTP/assets/styles/hero.css')
             . '</style>'
-            . '<section class="pr-hero" id="prezentacia"'
+            . '<section class="pr-hero' . $motion . '" id="prezentacia"'
             // 7000ms stays a literal here: a constant would be one more
             // declaration for a number with one reader and one writer.
             . ('' === $rotation ? '' : ' data-hero data-hero-interval="7000"'
