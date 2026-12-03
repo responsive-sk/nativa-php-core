@@ -54,7 +54,7 @@
       "id": "queue.work",
       "kind": "command",
       "version": 1,
-      "description": "Work one batch: reserve each available job under BEGIN IMMEDIATE with a guarded UPDATE, run its handler, delete it on success, or release it with a capped exponential backoff (30s doubling to 3600s) while attempts remain. Driven by `bin/cms queue:work` and by the queue:work timetable entry; never from a request",
+      "description": "Work one batch: reserve each available job under BEGIN IMMEDIATE with a guarded UPDATE, run its handler, delete it on success, or release it with a capped exponential backoff (30s doubling to 3600s) while attempts remain. Driven by `bin/nativa queue:work` and by the queue:work timetable entry; never from a request",
       "input": [
         {
           "name": "queue",

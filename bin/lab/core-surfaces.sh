@@ -71,7 +71,7 @@ installed() {
 # a catalogue change would silently invalidate.
 closure_of() {
     local row=$1 name=$2 line
-    line=$( cd "$row" && php bin/cms module:show "$name" 2>/dev/null \
+    line=$( cd "$row" && php bin/nativa module:show "$name" 2>/dev/null \
         | sed -n 's/^ *closure: *//p' | head -1 )
     case "$line" in
         ''|'(none'*) return 0 ;;
@@ -101,7 +101,7 @@ add_closure() {
         progress=0
         next=()
         for m in "${pending[@]}"; do
-            if ( cd "$row" && php bin/cms module:add "$m" >/dev/null 2>&1 ); then
+            if ( cd "$row" && php bin/nativa module:add "$m" >/dev/null 2>&1 ); then
                 progress=1
             else
                 next+=("$m")
@@ -150,17 +150,17 @@ build_row() {
     fi
     cp "$ROOT/bin/lab/core.env" "$row/.env"
 
-    ( cd "$row" && php bin/cms module:add Nativa >/dev/null )
+    ( cd "$row" && php bin/nativa module:add Nativa >/dev/null )
     add_closure "$row" "$@"
-    ( cd "$row" && php bin/cms migrate >/dev/null )
+    ( cd "$row" && php bin/nativa migrate >/dev/null )
 
     if installed "$row" Settings; then
         printf "<?php\nreturn ['theme' => '%s', 'site_name' => 'core lab %s'];\n" \
             "$LAB_THEME" "$name" >"$row/config/deploy.php"
-        ( cd "$row" && php bin/cms settings:profile >/dev/null )
+        ( cd "$row" && php bin/nativa settings:profile >/dev/null )
     fi
     if installed "$row" Users; then
-        ( cd "$row" && php bin/cms user:operator >/dev/null )
+        ( cd "$row" && php bin/nativa user:operator >/dev/null )
     fi
 }
 

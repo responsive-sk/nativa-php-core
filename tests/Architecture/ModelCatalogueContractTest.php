@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
  *
  * Measured 2026-10-16, on the way to moving each model slice into its module:
  *
- *     php bin/cms module:remove Media --force
+ *     php bin/nativa module:remove Media --force
  *     lekalo/modules/media/ stale existuje: ANO
  *     make lekalo-check  ->  23 rules, 0 errors, 0 warnings, 0 info   (exit 0)
  *

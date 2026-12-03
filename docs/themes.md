@@ -13,11 +13,11 @@ wish: every number is a command's output, and the command is named next to it.
 | `Frontend/packages/<theme>/` | the **build source** — Vite entry + CSS/TS, `outDir: public/dist/<theme>/` | yes |
 | `public/fonts/` (+ `public/fonts/mark/`) | the **font bytes** — 11 woff2, **0** under `Frontend/` | yes |
 
-A theme is installed by the same tool as any module — `php bin/cms module:add <Name>` copies
+A theme is installed by the same tool as any module — `php bin/nativa module:add <Name>` copies
 the catalogue slice; `module:remove` deletes it. There is **no `module.json` anywhere in the
 tree**: `ModuleManifest` is derived from the module's own files (routes from `#[Route]`, a
 theme from `implements ThemeModule`, assets from `assets/`, dependencies from `use`). A
-directory in `modules/Themes/` is therefore a complete theme as far as `bin/cms` is concerned.
+directory in `modules/Themes/` is therefore a complete theme as far as `bin/nativa` is concerned.
 
 ## Contract of a theme module
 
@@ -64,7 +64,7 @@ Command, in an isolated copy of the tree (`rsync` to `/tmp`, no `.git`), so noth
 touches the working checkout:
 
 ```bash
-for t in Boson Erik Griffe Jednotka Mono; do php bin/cms module:remove $t --force; done
+for t in Boson Erik Griffe Jednotka Mono; do php bin/nativa module:remove $t --force; done
 ./vendor/bin/phpunit
 ```
 
@@ -136,8 +136,8 @@ and re-checked by `pages-check.yml`. The copy here, `themes/gallery/`, no longer
 deploys — its two workflows are disabled — so the two cannot drift apart.
 
 What this changes for an author: edit `modules/Themes/<Name>/` here, reinstall
-the slice (`php bin/cms module:remove <Name> --force` then
-`php bin/cms module:add <Name>`) and let the theme tests run. There is no sync
+the slice (`php bin/nativa module:remove <Name> --force` then
+`php bin/nativa module:add <Name>`) and let the theme tests run. There is no sync
 step and no gate comparing two checkouts, because there is one checkout.
 
 ## Publishing the gallery

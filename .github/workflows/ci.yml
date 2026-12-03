@@ -52,7 +52,7 @@
 #                         from those same sources, so a broken import fails
 #                         here rather than in the publish workflow.
 #   7. Boot             — the kernel surfaces over real HTTP, a module
-#                         installed → served → removed → 404, and `bin/cms
+#                         installed → served → removed → 404, and `bin/nativa
 #                         migrate`. No `composer install` in this job,
 #                         deliberately: the kernel runtime has zero Composer
 #                         dependencies, and this is where that claim is either
@@ -309,7 +309,7 @@ jobs:
   # CSRF fixtures). `--max-issues=0` fails the job on the first new finding, and
   # `unfulfilled-expect` counts as one, so a pragma cannot outlive its code.
   #
-  # The scope includes `modules/` — the committed catalogue `bin/cms module:add`
+  # The scope includes `modules/` — the committed catalogue `bin/nativa module:add`
   # copies into an install, which no other gate reads. `modules/Themes/` is
   # authored here since 2026-11-18 (docs/themes.md), so its findings are this
   # tree's to fix and the directory is linted with the rest of the catalogue.
@@ -591,9 +591,9 @@ jobs:
       - name: Seed the exported site
         run: |
           set -euo pipefail
-          php bin/cms migrate
-          php bin/cms db:import config/seed --force
-          php bin/cms settings:profile
+          php bin/nativa migrate
+          php bin/nativa db:import config/seed --force
+          php bin/nativa settings:profile
         working-directory: ${{ runner.temp }}/ohniva-show-export
 
       - name: Check the gallery lightbox in the export
@@ -617,7 +617,7 @@ jobs:
   # the catalogue owns (see the header: on a fresh checkout 243 of 318 tests
   # skip). This job never skips one it can run:
   #
-  #   - the catalogue is installed through `bin/cms module:add`, one refusal at
+  #   - the catalogue is installed through `bin/nativa module:add`, one refusal at
   #     a time — the refusal names the missing closure, so the retry IS the
   #     topological sort. That sort only terminates on an ACYCLIC closure graph:
   #     Boot 26 measured the loop stalling on `Cardboard → Security → Outbox →
@@ -903,7 +903,7 @@ jobs:
           install -m 0755 storage/cache/clickhouse-smoke/extract/clickhouse-common-static-26.10.6.18/usr/bin/clickhouse storage/cache/clickhouse-smoke/clickhouse
 
       - name: Install the Clickhouse module
-        run: php bin/cms module:add Clickhouse
+        run: php bin/nativa module:add Clickhouse
 
       - name: Run the smoke
         run: make clickhouse-smoke
@@ -1079,14 +1079,14 @@ jobs:
           test ! -d vendor || { echo "::error::vendor/ exists in this job — the check is meaningless"; exit 1; }
           echo "no vendor/ in the tree"
 
-      # bin/cms is plain PHP by design (what manages modules must run where
+      # bin/nativa is plain PHP by design (what manages modules must run where
       # vendor/ may not exist). In a kernel-only tree there are no migrators:
       # that message is the documented state, so assert it instead of assuming
       # a silent no-op.
       - name: Migrate a kernel-only tree
         run: |
           set -euo pipefail
-          php bin/cms migrate | tee /tmp/migrate.log
+          php bin/nativa migrate | tee /tmp/migrate.log
           grep -q "No migrators found" /tmp/migrate.log
 
       # Measured in a kernel-only checkout: `Installed (1): KernelTheme`. The
@@ -1099,7 +1099,7 @@ jobs:
       - name: Module catalogue is visible
         run: |
           set -euo pipefail
-          php bin/cms module:list | tee /tmp/modules.log
+          php bin/nativa module:list | tee /tmp/modules.log
           grep -q "Installed (1): KernelTheme" /tmp/modules.log
           grep -q "Scratch" /tmp/modules.log
 
@@ -1153,11 +1153,11 @@ jobs:
       - name: A module installs, serves and uninstalls
         run: |
           set -euo pipefail
-          php bin/cms module:add Scratch
+          php bin/nativa module:add Scratch
           before="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/scratch)"
           [ "$before" = "200" ] || { echo "::error::/scratch after add expected 200, got $before"; exit 1; }
           echo "ok  /scratch → 200 after module:add"
-          php bin/cms module:remove Scratch
+          php bin/nativa module:remove Scratch
           after="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/scratch)"
           [ "$after" = "404" ] || { echo "::error::/scratch after remove expected 404, got $after"; exit 1; }
           echo "ok  /scratch → 404 after module:remove"
@@ -1318,8 +1318,8 @@ jobs:
           unset DB_DSN
           export DB_DRIVER=sqlite
 
-          php bin/cms migrate > /tmp/pg-transfer-source.log
-          php bin/cms db:export "$work/export" | tee /tmp/pg-transfer-export.log
+          php bin/nativa migrate > /tmp/pg-transfer-source.log
+          php bin/nativa db:export "$work/export" | tee /tmp/pg-transfer-export.log
           # The count belongs to the migrations, not to this workflow: the
           # 13/31 copied here went stale when the catalogue grew. Assert the
           # shape and let the export/import comparison below prove fidelity.
@@ -1342,7 +1342,7 @@ jobs:
           export DB_DRIVER=pgsql
           export DB_DSN="$target_dsn"
 
-          php bin/cms db:import "$work/export" --force | tee /tmp/pg-transfer-import.log
+          php bin/nativa db:import "$work/export" --force | tee /tmp/pg-transfer-import.log
           exported=$(sed -n 's/^db:export: //p' /tmp/pg-transfer-export.log)
           imported=$(sed -n 's/^db:import: //p' /tmp/pg-transfer-import.log)
           test -n "$exported"
@@ -1376,7 +1376,7 @@ jobs:
       - name: Admin flow on PostgreSQL
         run: |
           set -euo pipefail
-          php bin/cms user:operator admin@example.test 'AdminPass123!' --name='PG Admin'
+          php bin/nativa user:operator admin@example.test 'AdminPass123!' --name='PG Admin'
 
           php -d opcache.enable_cli=0 -S 127.0.0.1:8000 -t public public/index.php > /tmp/pg-server.log 2>&1 &
           server=$!
@@ -1406,7 +1406,7 @@ jobs:
           test "$(status http://127.0.0.1:8000/mark)" = 200
           grep -q 'Dashboard\|Sign out' /tmp/pg-last.out
 
-          php bin/cms outbox:process --no-prune
+          php bin/nativa outbox:process --no-prune
           pending="$(psql -h 127.0.0.1 -U postgres -d nativa -tAc "SELECT count(*) FROM outbox.outbox_messages WHERE status = 'pending'")"
           test "$pending" = 0
           echo "admin flow ok on PostgreSQL (pending outbox: $pending)"
@@ -1502,8 +1502,8 @@ jobs:
           unset DB_DSN
           export DB_DRIVER=sqlite
 
-          php bin/cms migrate > /tmp/mariadb-transfer-source.log
-          php bin/cms db:export "$work/export" | tee /tmp/mariadb-transfer-export.log
+          php bin/nativa migrate > /tmp/mariadb-transfer-source.log
+          php bin/nativa db:export "$work/export" | tee /tmp/mariadb-transfer-export.log
           # Same shape check as the PostgreSQL job: the catalogued count is
           # owned by the migrations, and the import comparison is the gate.
           grep -qE '^db:export: [1-9][0-9]* database\(s\), [1-9][0-9]* table\(s\)(, [1-9][0-9]* row\(s\))?\.$' /tmp/mariadb-transfer-export.log
@@ -1516,7 +1516,7 @@ jobs:
           export DB_DSN="$mariadb_dsn"
           export DB_DATABASE_PREFIX=nativa_xfer_
 
-          php bin/cms db:import "$work/export" --force | tee /tmp/mariadb-transfer-import.log
+          php bin/nativa db:import "$work/export" --force | tee /tmp/mariadb-transfer-import.log
           exported=$(sed -n 's/^db:export: //p' /tmp/mariadb-transfer-export.log)
           imported=$(sed -n 's/^db:import: //p' /tmp/mariadb-transfer-import.log)
           test -n "$exported"
@@ -1550,7 +1550,7 @@ jobs:
       - name: Admin flow on MariaDB
         run: |
           set -euo pipefail
-          php bin/cms user:operator admin@example.test 'AdminPass123!' --name='MariaDB Admin'
+          php bin/nativa user:operator admin@example.test 'AdminPass123!' --name='MariaDB Admin'
 
           php -d opcache.enable_cli=0 -S 127.0.0.1:8000 -t public public/index.php > /tmp/mariadb-server.log 2>&1 &
           server=$!
@@ -1580,7 +1580,7 @@ jobs:
           test "$(status http://127.0.0.1:8000/mark)" = 200
           grep -q 'Dashboard\|Sign out' /tmp/mariadb-last.out
 
-          php bin/cms outbox:process --no-prune
+          php bin/nativa outbox:process --no-prune
           pending=$(php <<'PHP'
           <?php
           require 'vendor/autoload.php';

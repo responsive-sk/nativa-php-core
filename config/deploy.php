@@ -13,7 +13,7 @@ declare(strict_types = 1);
  * had touched it.
  *
  * This file is the missing half. It names the settings a build STARTS with, and
- * the build applies it right after `migrate` (through `bin/cms settings:profile`
+ * the build applies it right after `migrate` (through `bin/nativa settings:profile`
  * → `Modules\Settings\Interfaces\CLI\Command\ApplyDeploymentProfileCommand`), so
  * a rebuild cannot silently rebrand the deployment.
  *

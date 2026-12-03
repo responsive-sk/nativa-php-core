@@ -29,7 +29,7 @@ lint: ## Lint all PHP files (php -l), non-zero on a real syntax error
 	@find src modules public tests bin -name '*.php' -not -path '*/vendor/*' -print0 | xargs -0 -n1 $(PHP) -l >/dev/null
 
 test: ## Run PHPUnit after migrating the installed site
-	$(PHP) bin/cms migrate
+	$(PHP) bin/nativa migrate
 	$(COMPOSER) test
 
 analyze: ## Run phpstan + rector dry + cs-fixer dry

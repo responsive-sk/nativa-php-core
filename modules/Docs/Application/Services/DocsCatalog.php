@@ -86,7 +86,7 @@ final readonly class DocsCatalog
      * served an empty index (confirmed against the live deployment). The map
      * is rewritten from THIS tree, not re-pointed at upstream: the guides are
      * written here, and the module system they describe (catalogue
-     * `modules/<Name>/` + installed slice `src/Modules/<Name>/` + `bin/cms
+     * `modules/<Name>/` + installed slice `src/Modules/<Name>/` + `bin/nativa
      * module:add/remove`) does not exist upstream in that shape.
      *
      * @var array<string, string> key => file name, relative to docs/

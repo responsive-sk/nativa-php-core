@@ -25,7 +25,7 @@ use Throwable;
  * `outbox.db` after that write succeeds. The outbox is not a transaction
  * spanning a second database (this kit has none), but it does make delivery
  * retryable: a send that fails leaves the message in `failed`, and
- * `php bin/cms outbox:process` delivers it once the transport is fixed.
+ * `php bin/nativa outbox:process` delivers it once the transport is fixed.
  *
  * Two recipients, one message: the organizer at Settings' `admin_email` (the
  * same address the panel already asks for, so there is no second place to name

@@ -15,7 +15,7 @@ use Modules\Core\Interfaces\CLI\CliOutput;
 use RuntimeException;
 
 /**
- * bin/cms clickhouse:attach — every kernel SQLite file, as a ClickHouse database.
+ * bin/nativa clickhouse:attach — every kernel SQLite file, as a ClickHouse database.
  *
  * Flags, and what each one actually changes:
  *

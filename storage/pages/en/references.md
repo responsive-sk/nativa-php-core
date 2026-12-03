@@ -14,7 +14,7 @@ You can walk the page you are reading: the [sitemap](/sitemap.xml) lists every p
 
 ## Nativa PHP Core
 
-The kernel is a [public repository](https://github.com/responsive-sk/nativa-php-core). Every claim in the [articles](/en/blog) has a place in the code where it can be checked, and removing a module is not a promise: `php bin/cms module:remove Blog` really removes it, and the repository's tests check that the tree still works afterwards.
+The kernel is a [public repository](https://github.com/responsive-sk/nativa-php-core). Every claim in the [articles](/en/blog) has a place in the code where it can be checked, and removing a module is not a promise: `php bin/nativa module:remove Blog` really removes it, and the repository's tests check that the tree still works afterwards.
 
 ## Six themes
 

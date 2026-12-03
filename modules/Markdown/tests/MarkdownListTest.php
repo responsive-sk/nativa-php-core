@@ -33,13 +33,13 @@ final class MarkdownListTest extends TestCase
     public function aWrappedItemKeepsItsContinuationInsideTheListItem(): void
     {
         $html = (new MarkdownRenderer())->render(
-            "1. Nainštaluj modul: `php bin/cms module:add Nativella`.\n"
+            "1. Nainštaluj modul: `php bin/nativa module:add Nativella`.\n"
             . "2. Nechaj marker na runtime. Hlavičku nepridávaj,\n"
             . "   cestu by otvorili pre stránku.\n",
         );
 
         $this->assertSame(
-            '<ol><li>Nainštaluj modul: <code>php bin/cms module:add Nativella</code>.</li>'
+            '<ol><li>Nainštaluj modul: <code>php bin/nativa module:add Nativella</code>.</li>'
             . '<li>Nechaj marker na runtime. Hlavičku nepridávaj, cestu by otvorili pre stránku.</li></ol>' . "\n",
             $html,
             'A wrapped item is one <li>, not a first line with a paragraph beside it.',

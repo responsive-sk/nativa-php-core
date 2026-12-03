@@ -22,7 +22,7 @@ use Modules\Queue\Interfaces\HTTP\QueueServices;
  * back to the list. Failed-job retry/delete arrive in the next task on
  * this same class.
  *
- * `process()` is the deployment trigger. The worker (`bin/cms queue:work`) is
+ * `process()` is the deployment trigger. The worker (`bin/nativa queue:work`) is
  * the right shape for a host with cron; the hosts this tree targets often have
  * none, and a queue nobody drains is a table of emails that never leave. So the
  * panel can run one bounded batch on demand — the same `QueueServices::work()`
@@ -83,7 +83,7 @@ final class QueueAction
     }
 
     /**
-     * Run one batch, the same way `bin/cms queue:work` does.
+     * Run one batch, the same way `bin/nativa queue:work` does.
      *
      * Nothing about the caller is trusted: the batch size is a constant, the
      * queue is "any due job", and the result travels back as numbers rather

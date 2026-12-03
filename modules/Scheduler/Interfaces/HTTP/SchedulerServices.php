@@ -27,7 +27,7 @@ use Modules\Scheduler\Scheduling\ScheduleRunResult;
  * dependency) — Scheduler stays a leaf, and on a tree without Outbox the
  * timetable is empty and `schedule:run` reports nothing due.
  *
- * `run()` is the exit-code seam `bin/cms schedule:run` drives: per-task
+ * `run()` is the exit-code seam `bin/nativa schedule:run` drives: per-task
  * lines plus the summary go to $output, 1 returns on any failure else 0.
  */
 final class SchedulerServices
@@ -68,10 +68,10 @@ final class SchedulerServices
      * Add the queue's worker to $schedule — every minute, with a five-minute
      * overlap guard, so a slow batch is not landed on by the next tick.
      *
-     * This lives HERE rather than in `bin/cms` for a measured reason, and the
+     * This lives HERE rather than in `bin/nativa` for a measured reason, and the
      * placement is not arbitrary:
      *
-     *  - `bin/cms` is analysed by PHPStan in a tree with no module installed,
+     *  - `bin/nativa` is analysed by PHPStan in a tree with no module installed,
      *    where the class $schedule belongs to does not exist. Annotating that
      *    parameter, or calling a method on the value, is `class.notFound` at
      *    level 9 — the trap the kernel's own comments keep naming: a type
@@ -83,7 +83,7 @@ final class SchedulerServices
      *
      * The entry is skipped while the queue's database has no `jobs` table,
      * because the table comes from a migrator: a cron that fires before the
-     * first `bin/cms migrate` would otherwise fail a task every minute and
+     * first `bin/nativa migrate` would otherwise fail a task every minute and
      * redden every run, for a reason the failure line does not carry. $report
      * is where that one line goes; the module prints nothing itself.
      *
@@ -98,7 +98,7 @@ final class SchedulerServices
         if (!self::queueDatabaseReady()) {
             if (null !== $report) {
                 $report(sprintf(
-                    'queue:work skipped — %s has no `jobs` table yet (run: php bin/cms migrate).',
+                    'queue:work skipped — %s has no `jobs` table yet (run: php bin/nativa migrate).',
                     AppPaths::instance()->database('queue'),
                 ));
             }
@@ -140,9 +140,9 @@ final class SchedulerServices
      * Adapt a per-line writer into the RunnerOutput the runner reports
      * through.
      *
-     * The CLI owns the printing (bin/cms's out()); the module owns the type.
+     * The CLI owns the printing (bin/nativa's out()); the module owns the type.
      * Building the anonymous implementation HERE — inside the module — keeps
-     * bin/cms free of any RunnerOutput reference, which is what lets PHPStan
+     * bin/nativa free of any RunnerOutput reference, which is what lets PHPStan
      * analyse the CLI in a kernel-only tree where no Scheduler slice exists.
      */
     public static function output(callable $writeLine): RunnerOutput

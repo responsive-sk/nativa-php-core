@@ -112,7 +112,7 @@ MARIADB_PREFIX ?= nativa_
 # tree must carry, and `vendor/` is not exported.
 #
 # `migrate-defaults` is the SQLite half the real-server targets need: their DSN
-# makes `php bin/cms migrate` build that schema and leaves storage/data/*.db
+# makes `php bin/nativa migrate` build that schema and leaves storage/data/*.db
 # alone, while the pinned module tests still open the files. It is source-only,
 # because its file list covers the whole catalogue and the export prunes three
 # of those modules.
@@ -120,12 +120,12 @@ migrate-defaults: ## Gate: the SQLite default databases the pinned tests read ar
 	@bin/build/migrate-sqlite-defaults.sh
 
 test-postgres: ## Gate: the PostgreSQL suite against a real server, migrated first (PG_DSN=…)
-	DB_DRIVER=pgsql DB_DSN="$(PG_DSN)" $(PHP) bin/cms migrate
+	DB_DRIVER=pgsql DB_DSN="$(PG_DSN)" $(PHP) bin/nativa migrate
 	DB_DRIVER=pgsql DB_DSN="$(PG_DSN)" $(COMPOSER) test -- --testsuite postgres --fail-on-skipped
 
 test-mariadb: ## Gate: the MariaDB suite against a real server, migrated first (MARIADB_DSN=…, MARIADB_PREFIX=…)
 	DB_DRIVER=mariadb DB_DSN="$(MARIADB_DSN)" DB_DATABASE_PREFIX="$(MARIADB_PREFIX)" $(PHP) bin/build/mariadb-preflight.php
-	DB_DRIVER=mariadb DB_DSN="$(MARIADB_DSN)" DB_DATABASE_PREFIX="$(MARIADB_PREFIX)" $(PHP) bin/cms migrate
+	DB_DRIVER=mariadb DB_DSN="$(MARIADB_DSN)" DB_DATABASE_PREFIX="$(MARIADB_PREFIX)" $(PHP) bin/nativa migrate
 	DB_DRIVER=mariadb DB_DSN="$(MARIADB_DSN)" DB_DATABASE_PREFIX="$(MARIADB_PREFIX)" $(COMPOSER) test -- --testsuite mariadb --fail-on-skipped
 
 ##@ Mago

@@ -11,7 +11,7 @@ use Modules\Forms\Domain\Entities\FormSubmission;
 use RuntimeException;
 
 /**
- * bin/cms forms:retry — offer unfinished submissions to the handlers again.
+ * bin/nativa forms:retry — offer unfinished submissions to the handlers again.
  *
  * A submission is stored before its handlers run, and the row records the
  * outcome. That means a handler that threw, or a CLI drain that stopped

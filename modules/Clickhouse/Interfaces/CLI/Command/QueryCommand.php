@@ -12,7 +12,7 @@ use Modules\Core\Interfaces\CLI\CliOutput;
 use RuntimeException;
 
 /**
- * bin/cms clickhouse:query — one statement, read-only unless asked otherwise.
+ * bin/nativa clickhouse:query — one statement, read-only unless asked otherwise.
  *
  * The bridge is read-only by default (proposal, Decision 5). The kernel's own
  * connections are WAL and multi-writer, so a write through ClickHouse would be

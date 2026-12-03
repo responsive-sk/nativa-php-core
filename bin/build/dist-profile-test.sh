@@ -113,7 +113,7 @@ clone_into "$settings"
 # Settings' closure is Navigation, and module:add installs one slice at a
 # time. The clone carries neither, so name the dependency first.
 for module in Navigation Settings; do
-    if ! php "$settings/bin/cms" module:add "$module" > "$settings/install.log" 2>&1; then
+    if ! php "$settings/bin/nativa" module:add "$module" > "$settings/install.log" 2>&1; then
         cat "$settings/install.log" >&2
         fail "module:add $module failed in the clone — the case below would be vacuous"
     fi

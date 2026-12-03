@@ -4,8 +4,8 @@ The **kernel-only** tree.
 Two modules travel whole, `Modules\Core` and `Modules\Database`,
 plus one theme.
 Everything else is a module:
-copied in from `modules/` with `bin/cms module:add`,
-deleted with `bin/cms module:remove`, and provably gone afterwards.
+copied in from `modules/` with `bin/nativa module:add`,
+deleted with `bin/nativa module:remove`, and provably gone afterwards.
 
 This tree exists to test that claim. The showcase
 (`evan70/nativa-minimal`, retired on 2026-11-25 and archived in
@@ -77,14 +77,14 @@ vendor)" exists precisely to keep that claim honest.
 production as the built artifact) and the two clocks (the server follows the
 current PHP release, the browser keeps the ADR 0001 baseline).
 
-The first request (or `php bin/cms migrate`) builds the databases or module
+The first request (or `php bin/nativa migrate`) builds the databases or module
 schemas EMPTY, so a fresh tree has no account and `/mark` answers 403. Create
 the first administrator, with the admin role and the five permissions, in
 one line:
 
 ```sh
-php bin/cms user:operator                                  # admin@example.test / admin1234
-php bin/cms user:operator you@example.com 'your-password'  # your own credentials
+php bin/nativa user:operator                                  # admin@example.test / admin1234
+php bin/nativa user:operator you@example.com 'your-password'  # your own credentials
 ```
 
 ## Database engines
@@ -101,7 +101,7 @@ DB_DSN=host=127.0.0.1;port=5432;dbname=nativa;user=nativa;password=secret
 ```
 
 The database role needs `CREATE` on the database to create the module schemas.
-`php bin/cms migrate` builds every schema, and `db:export` / `db:import` keep
+`php bin/nativa migrate` builds every schema, and `db:export` / `db:import` keep
 working one module at a time because each connection sees only its own schema.
 
 MariaDB has no schema layer inside a database, so the isolation boundary is one
@@ -143,7 +143,7 @@ being ignored, and `dsn` is refused for SQLite, which reads files. The file is
 written atomically with mode `0600` because it holds a password, and it is
 gitignored with the rest of `storage/`. A save applies on the next request,
 because the request that saved it already holds its connections, and
-`php bin/cms migrate` builds the new target's tables (the panel refuses an
+`php bin/nativa migrate` builds the new target's tables (the panel refuses an
 empty server only until the save is explicitly confirmed).
 
 | Engine | What the role needs | `DB_DSN` | `db:export` / `db:import` |
@@ -203,7 +203,7 @@ not a second copy of the catalogue (`--with-catalogue` ships that too, for a
 target that must install modules itself). A path added to the tree later is
 build input until the allow-list names it.
 
-`bin/cms` is the build's tool, not the artifact's. `bin/build/build-dist.sh`
+`bin/nativa` is the build's tool, not the artifact's. `bin/build/build-dist.sh`
 uses it inside the artifact for `migrate`, the seed import and
 `settings:profile`, then removes it before the smoke test and the provenance
 stamp; `--with-catalogue` keeps it, because that flag promises `module:add` on
@@ -211,7 +211,7 @@ the target. The script migrates the artifact in place and then boots it over
 HTTP, so a broken build fails where it is built rather than on the server.
 
 The artifact's identity comes from `config/deploy.php`, the settings a build
-STARTS as (`theme`, `site_name`, …), applied by `bin/cms settings:profile` right
+STARTS as (`theme`, `site_name`, …), applied by `bin/nativa settings:profile` right
 after `migrate`. Migrating alone seeds the kernel defaults and copies none of
 the developer's `storage/data/`, so without the profile a rebuilt responsive.sk
 dist came up as the kernel's own site (the theme's copy looked deleted). Build
@@ -242,8 +242,8 @@ cat releases/2026-11-19/.build-info                             # VERSION, COMMI
 # 2. Snapshot first, before anything moves. The artifact ships no console, so
 #    copy one in for the maintenance window: it resolves the target's own src/
 #    and storage/ from its location.
-install -D -m 755 /path/to/nativa-php-core/bin/cms /var/www/responsive.sk/bin/cms
-php /var/www/responsive.sk/bin/cms db:export storage/backups/2026-11-19
+install -D -m 755 /path/to/nativa-php-core/bin/nativa /var/www/responsive.sk/bin/nativa
+php /var/www/responsive.sk/bin/nativa db:export storage/backups/2026-11-19
 tar czf storage/backups/2026-11-19-files.tgz \
     storage/pages storage/blog storage/blog-images storage/uploads
 
@@ -260,7 +260,7 @@ The target's schema is not migrated by this copy: the first request runs the
 same idempotent migration the build ran against the artifact's skeleton, so
 there is no console step after the rsync. When an operator wants the schema
 forced before traffic, the maintenance window copies the console in as in step
-2, runs `php bin/cms migrate`, and removes it again.
+2, runs `php bin/nativa migrate`, and removes it again.
 
 Then hand `storage/` to the PHP user the web server runs as: `chgrp -R www-data
 storage` (or `nginx`, `_www`). An rsync user that owns `storage/` and a SAPI user
@@ -280,7 +280,7 @@ operator set in `/mark` → Settings. It belongs to `bin/build/build-dist.sh`
 
 Rollback is the previous release directory plus the snapshot: rsync the older
 `releases/<date>/` back the same way (code only), then copy the console in as
-in step 2 and run `php bin/cms db:import storage/backups/<date> --force` if the
+in step 2 and run `php bin/nativa db:import storage/backups/<date> --force` if the
 schema moved. That is why the release directory is kept and why it is
 gitignored rather than rebuilt on demand (`/releases/`, next to `/dist/`).
 

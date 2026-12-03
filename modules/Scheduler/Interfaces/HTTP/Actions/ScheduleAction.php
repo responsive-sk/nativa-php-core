@@ -60,7 +60,7 @@ final class ScheduleAction
                 . '<table class="m-table"><thead><tr>'
                 . '<th>Entry</th><th>Schedule</th><th>State</th><th>Overlap</th>'
                 . '</tr></thead><tbody>' . $rows . '</tbody></table>'
-                . '<p class="m-muted">Runs via <span class="m-mono">php bin/cms schedule:run</span> '
+                . '<p class="m-muted">Runs via <span class="m-mono">php bin/nativa schedule:run</span> '
                 . '(system cron, every minute). Edit the timetable in code — this page only reads it.</p>';
         }
 

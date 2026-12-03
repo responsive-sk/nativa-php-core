@@ -14,7 +14,7 @@ use Modules\Core\Interfaces\CLI\CliOutput;
 use RuntimeException;
 
 /**
- * bin/cms clickhouse:status — what the server says, not what the plan said.
+ * bin/nativa clickhouse:status — what the server says, not what the plan said.
  *
  * Order of the report: reachability, then every attached `nativa_*` database
  * with the path read back from `SHOW CREATE DATABASE` and its table count,

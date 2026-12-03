@@ -5,7 +5,7 @@ Two things live here.
 1. **`modules/Themes/<Name>/` — the six themes of the Nativa kernel.** Each is a complete
    kernel module: a `Theme/<Name>Theme.php` class, its vendored CSS/JS under `assets/`, and its
    tests. They are authored in `nativa-php-core`, which installs them with
-   `php bin/cms module:add <Name>`; this directory is generated from there by
+   `php bin/nativa module:add <Name>`; this directory is generated from there by
    `bin/build/publish-themes.sh`. Its **build source** (`Frontend/packages/<theme>/`)
    lives in the kernel too.
 

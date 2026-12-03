@@ -9,8 +9,8 @@ page load has a table; no deploy, no class.
 The module is installed and removed like every other slice:
 
 ```sh
-php bin/cms module:add RestApi
-php bin/cms migrate
+php bin/nativa module:add RestApi
+php bin/nativa migrate
 ```
 
 It depends on `Cardboard` (the panel shell) and nothing else. `Cardboard` does

@@ -34,7 +34,7 @@ use Modules\Database\Infrastructure\Persistence\Driver;
  * invalidateMigrations(). Without that, a slice installed after the first
  * request keeps its tables forever uncreated — the first admin write then
  * dies on a missing table (measured on Boot 16: `audit_log`). There is no
- * other lever in this tree: the kernel's bin/cms ships module:* only, not a
+ * other lever in this tree: the kernel's bin/nativa ships module:* only, not a
  * console with a `migrate` command.
  */
 final readonly class Bootstrapper

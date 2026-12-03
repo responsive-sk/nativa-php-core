@@ -59,7 +59,7 @@
         "public/index.php",
         "public/fonts",
         "public/dist/moonshine",
-        "bin/cms",
+        "bin/nativa",
         "config",
         "config/deploy.php",
         "tests",

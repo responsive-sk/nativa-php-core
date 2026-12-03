@@ -72,7 +72,7 @@ use Modules\Settings\Application\DTOs\MenuItemDTO;
  * `[]`, the port's own "no menu" answer. A provider that THROWS is not caught
  * (see `ShellContextProviderRegistry`): a table the deployment has not migrated
  * is a broken deployment, and a menu that silently disappears is one its owner
- * cannot see. `bin/cms migrate` — or the first request after a fresh checkout —
+ * cannot see. `bin/nativa migrate` — or the first request after a fresh checkout —
  * is what creates the table.
  */
 // Priority -100 ("lower sorts first"): the stored theme vote must sort before

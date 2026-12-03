@@ -4,10 +4,10 @@
 declare(strict_types = 1);
 
 /*
- * bin/cms — the kernel's module tool. Plain PHP, zero dependencies.
+ * bin/nativa — the kernel's module tool. Plain PHP, zero dependencies.
  *
  * The kernel runtime has no Composer packages, so this tool cannot be a
- * symfony/console application the way the showcase's bin/cms is: what manages
+ * symfony/console application the way the showcase's bin/nativa is: what manages
  * modules must run in a tree whose vendor/ directory may not exist. Thirteen
  * commands, argv-parsed, exit 0 on success and 1 on refusal or error:
  *
@@ -293,7 +293,7 @@ function printDrift(ModuleCatalog $catalog, string $name, array $drift): void
     if ($drift['testsOnly']) {
         out('               expected: test files only — run from modules/, never loaded by the app');
     } else {
-        out('               RUNTIME drift: reinstall the module (`php bin/cms module:remove <Name> --force && php bin/cms module:add <Name>`)');
+        out('               RUNTIME drift: reinstall the module (`php bin/nativa module:remove <Name> --force && php bin/nativa module:add <Name>`)');
     }
 
     foreach ($drift['onlyInCatalog'] as $file) {
@@ -387,7 +387,7 @@ function usage(): void
 function usageLines(): array
 {
     return [
-        'Usage: php bin/cms <command> [args]',
+        'Usage: php bin/nativa <command> [args]',
         '',
         '  module:list              installed + catalogued modules',
         '  module:show [<Name>]     drift report, or one module\'s manifest',
@@ -476,7 +476,7 @@ function cmdDatabaseImport(array $argv): void
 function cmdUserOperator(array $argv): void
 {
     if (!class_exists(\Modules\Users\Interfaces\CLI\Command\EnsureOperatorCommand::class)) {
-        fail('user:operator needs the Users module (bin/cms module:add Users).');
+        fail('user:operator needs the Users module (bin/nativa module:add Users).');
     }
 
     $db = \Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager::instance()->connect('users');
@@ -499,7 +499,7 @@ function cmdUserOperator(array $argv): void
 function cmdSettingsProfile(array $argv): void
 {
     if (!class_exists(\Modules\Settings\Interfaces\CLI\Command\ApplyDeploymentProfileCommand::class)) {
-        fail('settings:profile needs the Settings module (bin/cms module:add Settings).');
+        fail('settings:profile needs the Settings module (bin/nativa module:add Settings).');
     }
 
     $db = \Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager::instance()->connect('config');
@@ -510,7 +510,7 @@ function cmdSettingsProfile(array $argv): void
 
 /**
  * Run the Scheduler timetable entries due now — the cron entry (`* * * * *
- * php bin/cms schedule:run`) that replaces the showcase's long-running
+ * php bin/nativa schedule:run`) that replaces the showcase's long-running
  * worker. Per-task lines plus the summary go to stdout; the exit code is 1
  * when any due task failed, else 0, so the cron daemon notices a poison
  * task instead of silently rotating past it.
@@ -518,7 +518,7 @@ function cmdSettingsProfile(array $argv): void
 function cmdScheduleRun(): void
 {
     if (!class_exists(\Modules\Scheduler\Interfaces\HTTP\SchedulerServices::class)) {
-        fail('schedule:run needs the Scheduler module (bin/cms module:add Scheduler).');
+        fail('schedule:run needs the Scheduler module (bin/nativa module:add Scheduler).');
     }
 
     // Delivery in this process, so the handler map is the one the tasks use.
@@ -553,7 +553,7 @@ function cmdScheduleRun(): void
 function cmdOutboxProcess(array $argv): void
 {
     if (!class_exists(\Modules\Outbox\Interfaces\CLI\Command\ProcessOutboxCommand::class)) {
-        fail('outbox:process needs the Outbox module (bin/cms module:add Outbox).');
+        fail('outbox:process needs the Outbox module (bin/nativa module:add Outbox).');
     }
 
     // It DRAINS, so it wires first. The command registers the handler its own
@@ -581,7 +581,7 @@ function cmdOutboxProcess(array $argv): void
 function cmdFormsRetry(array $argv): void
 {
     if (!class_exists(\Modules\Forms\Interfaces\CLI\Command\FormsRetryCommand::class)) {
-        fail('forms:retry needs the Forms module (bin/cms module:add Forms).');
+        fail('forms:retry needs the Forms module (bin/nativa module:add Forms).');
     }
 
     $exit = \Modules\Forms\Interfaces\CLI\Command\FormsRetryCommand::run(
@@ -603,7 +603,7 @@ function cmdFormsRetry(array $argv): void
 function cmdGenerateImages(array $argv): void
 {
     if (!class_exists(\Modules\Blog\Interfaces\CLI\Command\GenerateImagesCommand::class)) {
-        fail('generate-images needs the Blog module (bin/cms module:add Blog).');
+        fail('generate-images needs the Blog module (bin/nativa module:add Blog).');
     }
 
     $command = new \Modules\Blog\Interfaces\CLI\Command\GenerateImagesCommand();
@@ -625,7 +625,7 @@ function cmdGenerateImages(array $argv): void
 function cmdClickhouseAttach(array $argv): void
 {
     if (!class_exists(\Modules\Clickhouse\Interfaces\CLI\Command\AttachCommand::class)) {
-        fail('clickhouse:attach needs the Clickhouse module (bin/cms module:add Clickhouse).');
+        fail('clickhouse:attach needs the Clickhouse module (bin/nativa module:add Clickhouse).');
     }
 
     $command = new \Modules\Clickhouse\Interfaces\CLI\Command\AttachCommand();
@@ -644,7 +644,7 @@ function cmdClickhouseAttach(array $argv): void
 function cmdClickhouseStatus(array $argv): void
 {
     if (!class_exists(\Modules\Clickhouse\Interfaces\CLI\Command\StatusCommand::class)) {
-        fail('clickhouse:status needs the Clickhouse module (bin/cms module:add Clickhouse).');
+        fail('clickhouse:status needs the Clickhouse module (bin/nativa module:add Clickhouse).');
     }
 
     $command = new \Modules\Clickhouse\Interfaces\CLI\Command\StatusCommand();
@@ -663,7 +663,7 @@ function cmdClickhouseStatus(array $argv): void
 function cmdClickhouseQuery(array $argv): void
 {
     if (!class_exists(\Modules\Clickhouse\Interfaces\CLI\Command\QueryCommand::class)) {
-        fail('clickhouse:query needs the Clickhouse module (bin/cms module:add Clickhouse).');
+        fail('clickhouse:query needs the Clickhouse module (bin/nativa module:add Clickhouse).');
     }
 
     $command = new \Modules\Clickhouse\Interfaces\CLI\Command\QueryCommand();
@@ -717,7 +717,7 @@ function output(): CliOutput
 function cmdQueueWork(array $parsed): void
 {
     if (!class_exists(\Modules\Queue\Interfaces\HTTP\QueueServices::class)) {
-        fail('queue:work needs the Queue module (bin/cms module:add Queue).');
+        fail('queue:work needs the Queue module (bin/nativa module:add Queue).');
     }
 
     wire_module_handlers();
@@ -767,7 +767,7 @@ function cmdQueueWork(array $parsed): void
 function cmdQueuePrune(array $parsed): void
 {
     if (!class_exists(\Modules\Queue\Interfaces\HTTP\QueueServices::class)) {
-        fail('queue:prune needs the Queue module (bin/cms module:add Queue).');
+        fail('queue:prune needs the Queue module (bin/nativa module:add Queue).');
     }
 
     $interval = $parsed['options']['--interval='] ?? '30 days';

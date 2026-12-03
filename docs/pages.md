@@ -134,8 +134,8 @@ needed.
 
 ## Where it sits in the tree
 
-`Pages` is an ordinary module: `bin/cms module:add Pages` copies the slice in,
-`bin/cms module:remove Pages` takes it out and leaves the pages on disk
+`Pages` is an ordinary module: `bin/nativa module:add Pages` copies the slice in,
+`bin/nativa module:remove Pages` takes it out and leaves the pages on disk
 untouched — the content is data, not code, and removal deletes no data. The
 Mark list it adds disappears with the slice; the public `/{slug}` route 404s
 on a fresh server after removal.

@@ -17,7 +17,7 @@ use PhpCsFixer\Finder;
  *     is also the entry point `bin/build/extract-kernel.sh --check` compares.
  *     Upstream's finder covered all of `src/`; this tree's
  *     `src/Modules/*` also holds INSTALLED module slices, which are operator
- *     state (gitignored, present only where someone ran `bin/cms module:add`).
+ *     state (gitignored, present only where someone ran `bin/nativa module:add`).
  *     Scanning those would make the gate's verdict depend on what is installed:
  *     green on a fresh clone, red on a workstation.
  *   - `modules/` is NOT scanned, deliberately. That directory is the committed

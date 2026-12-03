@@ -52,7 +52,7 @@ matter. It is inserted only when that pair is missing, so an operator's edit
 survives every later migration. A deleted definition comes back on the next
 migration, because a contact page with no form is the failure the seed exists to
 prevent. This is why deploying a new artifact does not need a separate import:
-`php bin/cms migrate` brings the form with it.
+`php bin/nativa migrate` brings the form with it.
 
 The unique index is over `(slug, locale)`, so the same slug in `sk_SK` and in
 `en_US` are two definitions and neither overwrites the other. A submission is
@@ -122,8 +122,8 @@ declared closure `Forms → Pages, Blog`; nothing in `Pages` or `Blog` imports
 
 ## Where it sits in the tree
 
-`Forms` is an ordinary module: `bin/cms module:add Forms` copies the slice in,
-`bin/cms module:remove Forms` takes it out. Removal leaves the answers where
+`Forms` is an ordinary module: `bin/nativa module:add Forms` copies the slice in,
+`bin/nativa module:remove Forms` takes it out. Removal leaves the answers where
 they are: `storage/data/forms.db` is data, not code, and the migration is
 idempotent, so a reinstall finds the definitions and the inbox as they were.
 
@@ -133,10 +133,10 @@ form declared an `email` field, to the reader. The producer is
 `FormSubmissionMailHandler::enqueue()`, the consumer is the same class's
 handler, and the pairing is wired in `src/composition.php` because Outbox must
 not import Forms. Delivery therefore inherits the outbox's retry: a transport
-that refuses a message leaves it `failed` until `php bin/cms outbox:process`
+that refuses a message leaves it `failed` until `php bin/nativa outbox:process`
 retries.
 
-`php bin/cms forms:retry` drains the derivation queue for submissions whose
+`php bin/nativa forms:retry` drains the derivation queue for submissions whose
 handlers did not finish (`pending` or `failed`), reports the counts before and
 after, and exits 1 when a retry fails again. A row stored before derivation
 tracking existed has a NULL state and is never selected: re-deriving old

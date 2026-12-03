@@ -40,7 +40,7 @@ One row per landing point on the first-parent line — the commits a reader of
 | 10-16 | `ebf619d` (PR #3) | 800 | the security-audit findings |
 | 10-16 | `363bc94` (PR #4) | 811 | auth provider discovery, the mail transport, the catalogue installed in CI, and the log split into `docs/kernel-status/` |
 | 10-16 | `7335611` (PR #5) | 811 | `mark-smoke.sh` from 29 checks to 75 — a gate that walks content, the anonymous world and the workers |
-| 10-16 | `3177e45` (PR #6) | 814 | `bin/cms queue:work` and `src/composition.php` (the handler pairing outside the web process) |
+| 10-16 | `3177e45` (PR #6) | 814 | `bin/nativa queue:work` and `src/composition.php` (the handler pairing outside the web process) |
 | 10-16 | `e41462e` (PR #7) | 824 | module commands reachable without `vendor/`; the first real queue producer |
 | 10-16 | `5379eb8`, `5464936` (PR #10, #11) | 826, 831 | the cover delete, and the retention `failed_jobs` never had |
 | 10-17 | `2a2aa17` | 867 | the themes are filed under `modules/Themes/` — top-level module directories fall 21 → 18 while files rise |
@@ -98,7 +98,7 @@ API. The last landing adds 79 files and moves no directory.
 
 A clone carries four slices under `src/Modules/` — `Core`, `Database`,
 `KernelTheme`, `Tooling`. Everything else in the ledger is **installed**, not
-committed: `bin/cms module:add <Name>` copies it in, `module:remove` takes it
+committed: `bin/nativa module:add <Name>` copies it in, `module:remove` takes it
 out. That is why the ledger and the file count are different questions.
 
 ## The directory ledger
@@ -113,7 +113,7 @@ Paths that appeared *after* the baseline, in the order they appeared:
 | `storage/blog` | 10-12 `6520e5e` | the article corpus, which is the source of truth for `/blog` |
 | `public/dist` | 10-13 `327942a` | frozen theme bundles; only the frozen ones are tracked, on purpose |
 | `src/Modules/KernelTheme` | 10-14 `e7197fd` | the theme the kernel can never not have |
-| `src/Modules/Tooling` | 10-15 `5f1564a` | `bin/cms`'s module tooling, out of `Core` |
+| `src/Modules/Tooling` | 10-15 `5f1564a` | `bin/nativa`'s module tooling, out of `Core` |
 | `tests/Architecture` | 10-15 `c589640` | gates about the tree's shape rather than its behaviour |
 | `docs/kernel-status/` | 10-16 `46625b5` | the measured log, split by round when one file stopped being read |
 | `modules/Themes/` | 10-17 `2a2aa17` | the five themes as one family |

@@ -31,7 +31,7 @@ declare(strict_types = 1);
  *
  *   Every process that DELIVERS must wire the handlers it delivers through,
  *   and there is one list, here. `src/http.php` calls it for the request (via
- *   `public/index.php`); `bin/cms` calls it for the worker commands. A new
+ *   `public/index.php`); `bin/nativa` calls it for the worker commands. A new
  *   delivery path that forgets is a bug the CompositionWiringTest names.
  *
  * Naming: module classes appear FULLY QUALIFIED AND INLINE, never in a `use`

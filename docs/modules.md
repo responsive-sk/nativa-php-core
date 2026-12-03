@@ -9,7 +9,7 @@ kernel would have to keep.
 
 ## The tool
 
-`bin/cms` is plain PHP with zero dependencies (the kernel runtime has no
+`bin/nativa` is plain PHP with zero dependencies (the kernel runtime has no
 Composer packages, so it cannot be a symfony/console application). Exit 0 on
 success, 1 on refusal or error; refusals go to STDERR and copy nothing.
 
@@ -23,20 +23,20 @@ that changed.
 
 | Command | What it does |
 |---|---|
-| `php bin/cms module:list` | installed + catalogued modules |
-| `php bin/cms module:show` | the catalogue → slice drift for every module, with file counts |
-| `php bin/cms module:show <Name>` | that module's manifest plus the same drift answer |
-| `php bin/cms module:add <Name>` | copy the slice in; flush the page cache |
-| `php bin/cms module:remove <Name> [--force]` | delete the slice; flush the page cache; report (never delete) the data |
-| `php bin/cms migrate` | run every module migrator (the first-request run, forced) |
-| `php bin/cms schedule:run` | run the due timetable entries (the outbox drain, and the queue worker — see below) |
-| `php bin/cms queue:work [<name>] [--limit=N]` | work one batch of queued jobs; exit 1 on a parked one (see below) |
-| `php bin/cms queue:prune [--interval="30 days"] [--dry-run]` | drop failed jobs older than the interval — never part of `queue:work` (see below) |
-| `php bin/cms discovery:clear` | delete the discovery cache (`storage/cache/discovery.php`); the next request rescans |
-| `php bin/cms discovery:status` | whether the discovery cache exists, is fresh, and how many routes it holds |
-| `php bin/cms clickhouse:attach [--db=<name>] [--prefix=<p>] [--dry-run] [--force] [--checkpoint] [--typed]` | attach every `storage/data/*.db` as a ClickHouse database (see below) |
-| `php bin/cms clickhouse:status` | the server's view of the attached databases, and drift |
-| `php bin/cms clickhouse:query "<sql>" [--db=<name>] [--write] [--format=JSONEachRow\|TSV]` | run one statement (read-only unless `--write`) |
+| `php bin/nativa module:list` | installed + catalogued modules |
+| `php bin/nativa module:show` | the catalogue → slice drift for every module, with file counts |
+| `php bin/nativa module:show <Name>` | that module's manifest plus the same drift answer |
+| `php bin/nativa module:add <Name>` | copy the slice in; flush the page cache |
+| `php bin/nativa module:remove <Name> [--force]` | delete the slice; flush the page cache; report (never delete) the data |
+| `php bin/nativa migrate` | run every module migrator (the first-request run, forced) |
+| `php bin/nativa schedule:run` | run the due timetable entries (the outbox drain, and the queue worker — see below) |
+| `php bin/nativa queue:work [<name>] [--limit=N]` | work one batch of queued jobs; exit 1 on a parked one (see below) |
+| `php bin/nativa queue:prune [--interval="30 days"] [--dry-run]` | drop failed jobs older than the interval — never part of `queue:work` (see below) |
+| `php bin/nativa discovery:clear` | delete the discovery cache (`storage/cache/discovery.php`); the next request rescans |
+| `php bin/nativa discovery:status` | whether the discovery cache exists, is fresh, and how many routes it holds |
+| `php bin/nativa clickhouse:attach [--db=<name>] [--prefix=<p>] [--dry-run] [--force] [--checkpoint] [--typed]` | attach every `storage/data/*.db` as a ClickHouse database (see below) |
+| `php bin/nativa clickhouse:status` | the server's view of the attached databases, and drift |
+| `php bin/nativa clickhouse:query "<sql>" [--db=<name>] [--write] [--format=JSONEachRow\|TSV]` | run one statement (read-only unless `--write`) |
 
 ### The panel takes the same three steps
 
@@ -257,7 +257,7 @@ Two resolvers, each on its own side and each constructive:
 `ModuleCatalog::cataloguePath()` / `installedPath()` know where a module is
 filed (`catalogueGroups()` is the only list of group names), and
 `AppPaths::moduleFile()` resolves a module-declared asset against the
-installed tree. `bin/cms`, both build scripts, `ModuleTreeState` and the gates
+installed tree. `bin/nativa`, both build scripts, `ModuleTreeState` and the gates
 that guard the catalogue ask one of them rather than spelling a path
 themselves. `installedPath()` returns the grouped path even before anything is
 copied, which is what makes `module:add` land in the same shape the catalogue
@@ -635,7 +635,7 @@ takes its theme with it — nothing is edited, nothing lingers.
 Six of the modules in that group were copied from `evan70/nativa-themes`,
 which carried them under the same `modules/Themes/<Name>/` path. Since
 2026-11-18 they are authored here, so this tree is the source and not a copy
-of one: `bin/cms module:add <Name>` installs from the catalogue here, and the
+of one: `bin/nativa module:add <Name>` installs from the catalogue here, and the
 repository they came from is archived read-only, which leaves no second place
 for a fix to land.
 
@@ -933,8 +933,8 @@ authoritative, exhausted jobs parked in `failed_jobs` with the error.
 Unknown handlers and corrupt payloads fail the job, never fatal the
 worker.
 
-The operator surface is `php bin/cms schedule:run` — the cron entry
-(`* * * * * php bin/cms schedule:run`) that replaces a long-running
+The operator surface is `php bin/nativa schedule:run` — the cron entry
+(`* * * * * php bin/nativa schedule:run`) that replaces a long-running
 worker. The shipped timetable (`SchedulerServices::schedule()`) mirrors
 `outbox:process`: `outbox:drain` every five minutes, `outbox:prune` daily
 (processed rows older than seven days). Per-task lines plus the summary go
@@ -950,7 +950,7 @@ the scan still reports the closure, which is the honest dependency).
 due path driven at a fixed 13:00 against the real outbox.db —
 `Executed: outbox:drain`, exit 0.
 
-## The queue's worker > `bin/cms queue:work` (measured 2026-10-16)
+## The queue's worker > `bin/nativa queue:work` (measured 2026-10-16)
 
 `DatabaseQueue::work()` shipped with exactly one call site in the tree: an
 inline `php` heredoc inside `bin/build/mark-smoke.sh`. The queue therefore had
@@ -966,7 +966,7 @@ producer landing would not have fixed. So the worker got the surface it should
 have had from the start:
 
 ```
-php bin/cms queue:work [<name>] [--limit=N]     # default: any queue, 10 jobs
+php bin/nativa queue:work [<name>] [--limit=N]     # default: any queue, 10 jobs
 ```
 
 - **Refuses** with exit 1 when the Queue module is not installed, the same
@@ -986,7 +986,7 @@ php bin/cms queue:work [<name>] [--limit=N]     # default: any queue, 10 jobs
 
 It also joins the timetable, registered by
 `SchedulerServices::withQueueWork()` — which is where the first attempt could
-NOT go. Wiring it in `bin/cms` reads better (the kernel owns the composition)
+NOT go. Wiring it in `bin/nativa` reads better (the kernel owns the composition)
 and fails the kernel-only PHPStan gate outright:
 
 ```
@@ -996,7 +996,7 @@ Call to method call() on an unknown class
   Modules\Scheduler\Scheduling\Schedule.      🪪 class.notFound
 ```
 
-`bin/cms` is analysed in a tree with no module installed, and annotating that
+`bin/nativa` is analysed in a tree with no module installed, and annotating that
 parameter — or calling a method on the value — resolves regardless of the
 guard. In the module the cost to the closure scan is zero, because the scan
 counts `use Modules\…` lines only and `QueueServices` is named inline and never
@@ -1007,7 +1007,7 @@ imported. Measured: `module:show Scheduler` → `closure: Cardboard, Outbox` —
 |---|---|
 | entry | `queue:work`, every minute, `withoutOverlapping(5)` |
 | where | `SchedulerServices::withQueueWork($schedule, $report)`, called by `schedule:run` |
-| the skip line | a `callable(string): void`, so the module prints nothing and `bin/cms`'s `out()` does |
+| the skip line | a `callable(string): void`, so the module prints nothing and `bin/nativa`'s `out()` does |
 | skipped when | the queue's database has no `jobs` table — one line quoting the REAL path (`DB_QUEUE` when the deployment set one), because a cron that fires before the first migrate would otherwise fail a task every minute and redden every run for a reason the failure line does not carry |
 
 Either surface works: an operator who wants the queue drained by one cron line
@@ -1019,7 +1019,7 @@ on its own line.
 Measured while writing the command, and then fixed:
 
 ```
-$ php bin/cms queue:work            # a handler that throws, max_attempts 3
+$ php bin/nativa queue:work            # a handler that throws, max_attempts 3
 Queue: processed=0 failed=1 (queue: (any), limit 10)
                                    # the row is parked with attempts = 3
 ```
@@ -1052,7 +1052,7 @@ one that has parked something exits **1**. That distinction is the contract
 make a queue:work run red — training an operator to ignore the number that
 means something.
 
-## The queue's retention > `bin/cms queue:prune` (measured 2026-10-16)
+## The queue's retention > `bin/nativa queue:prune` (measured 2026-10-16)
 
 `failed_jobs` had no retention of any kind. Measured before changing anything:
 four parked rows spanning two hours to a year, and every one of them survived a
@@ -1061,7 +1061,7 @@ expired anything**. The only way a row ever left that table was an operator
 clicking "drop this job" in the panel, so the table could only ever grow.
 
 ```bash
-php bin/cms queue:prune [--interval="30 days"] [--dry-run]
+php bin/nativa queue:prune [--interval="30 days"] [--dry-run]
 ```
 
 **It is a separate command on purpose, and that is a deliberate deviation from
@@ -1084,12 +1084,12 @@ retained, not how.
 | scheduled? | **no** — an unattended process emptying an operator's work queue is the thing this avoids |
 
 A worker run never prunes. `workingTheQueueNeverPrunesAFailedJob()` says so, and
-the gate asserts the command through `bin/cms` rather than the service: if the
+the gate asserts the command through `bin/nativa` rather than the service: if the
 dispatch case went away, every module test would still pass.
 
-## The Clickhouse bridge > `bin/cms clickhouse:*` (2026-10-28)
+## The Clickhouse bridge > `bin/nativa clickhouse:*` (2026-10-28)
 
-`modules/Clickhouse/` is a catalogue module: `php bin/cms module:add Clickhouse`
+`modules/Clickhouse/` is a catalogue module: `php bin/nativa module:add Clickhouse`
 installs the slice, and nothing in the kernel names it. The module has two
 halves — a zero-dependency HTTP client (`curl` behind a `ClickHouseTransport`
 interface) and a bridge that turns the kernel's SQLite files into ClickHouse

@@ -13,7 +13,7 @@ use Modules\Core\Interfaces\HTTP\FrontendLayout;
  * ScratchAction — the module-lifecycle fixture.
  *
  * A deliberately minimal leaf module: one route, zero non-kernel imports, no
- * module.json. It exists so `bin/cms module:add/remove` has something real to
+ * module.json. It exists so `bin/nativa module:add/remove` has something real to
  * move — the round trip (add → 200 → remove → 404 → byte-identical tree) is
  * exercised against this slice. It ships WITHOUT module.json on purpose: a
  * module written before the catalogue existed must install on the strength of

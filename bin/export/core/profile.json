@@ -22,7 +22,7 @@
         "modules",
         "Frontend/packages",
         "public/index.php",
-        "bin/cms",
+        "bin/nativa",
         "config",
         "config/deploy.php",
         "tests",

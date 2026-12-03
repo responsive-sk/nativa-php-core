@@ -7,7 +7,7 @@
 # not a git checkout you have to prune on the server), with three differences
 # that are the kernel's, not a style choice:
 #
-#   1. `bin/cms` is the BUILD's tool, not the artifact's. Upstream deletes its
+#   1. `bin/nativa` is the BUILD's tool, not the artifact's. Upstream deletes its
 #      console from the dist because the console extends symfony/console, a dev
 #      dependency; here it is plain PHP, runs `migrate`, the seed import and
 #      `settings:profile` inside the dist, and then leaves it. `--with-catalogue`
@@ -18,7 +18,7 @@
 #      uses whatever is already in `public/dist/` and refuses to guess.
 #   3. Databases are MIGRATED, never copied from the developer's `storage/`.
 #      The kernel ships no demo data, and the developer's own `storage/data/`
-#      is local state that must not leak into an artifact. `php bin/cms migrate`
+#      is local state that must not leak into an artifact. `php bin/nativa migrate`
 #      runs INSIDE the dist, so the artifact leaves here with a real schema and
 #      with proof that it boots without `vendor/`. A client export may carry a
 #      portable `config/seed`; that seed is applied with `db:import` after the
@@ -27,7 +27,7 @@
 #      NOT have is the SITE: measured 2026-10-17, a rebuilt responsive.sk dist
 #      came up on `theme=kernel` / `site_name=Nativa PHP Core`, and its copy
 #      looked deleted. `config/deploy.php` is the missing half — a committed
-#      profile applied with `bin/cms settings:profile` right after `migrate`, so
+#      profile applied with `bin/nativa settings:profile` right after `migrate`, so
 #      a build cannot silently rebrand a deployment. `--no-profile` ships the
 #      kernel defaults on purpose, and a deployment changes anything afterwards
 #      in /mark → Settings. A KERNEL-ONLY checkout has the profile file but no
@@ -60,7 +60,7 @@
 # through `--with-catalogue`, which restores the ability and reports the
 # duplication it brings — identical / drifted / not installed, per slice).
 #
-# No dependencies beyond bash + coreutils + tar: like `bin/cms` and
+# No dependencies beyond bash + coreutils + tar: like `bin/nativa` and
 # the export check, what builds the kernel must run where the kernel's own
 # `vendor/` may not exist.
 # =============================================================================
@@ -113,7 +113,7 @@ APPLY_PROFILE=true
 # shipped by default. The allow-list makes "not runtime" the default answer for
 # a new path.
 #
-# `bin/cms` is still needed BY THE BUILD: it runs `migrate`, the seed import,
+# `bin/nativa` is still needed BY THE BUILD: it runs `migrate`, the seed import,
 # `settings:profile` and (--with-catalogue) `module:list` inside the artifact.
 # It is staged below and removed before the artifact is stamped and smoked,
 # except when --with-catalogue promises `module:add` on the target.
@@ -233,10 +233,10 @@ if [ "$WITH_CATALOGUE" = true ]; then
     cp -R "$ROOT/modules" "$DIST_DIR/modules"
 fi
 
-step "Staging bin/cms for the build (it leaves the artifact before it is finished)"
+step "Staging bin/nativa for the build (it leaves the artifact before it is finished)"
 mkdir -p "$DIST_DIR/bin"
-cp "$ROOT/bin/cms" "$DIST_DIR/bin/cms"
-chmod 755 "$DIST_DIR/bin/cms"
+cp "$ROOT/bin/nativa" "$DIST_DIR/bin/nativa"
+chmod 755 "$DIST_DIR/bin/nativa"
 
 # Reported, not inferred from a missing directory: the source size of what the
 # allow-list keeps out, and the entries that actually arrived. `bin/` is not in
@@ -273,7 +273,7 @@ if [ "$WITH_CATALOGUE" = true ]; then
             drifted=$((drifted + 1))
             echo "    note: $name — installed copy DIFFERS from the catalogue"
         fi
-    done < <(php "$DIST_DIR/bin/cms" module:list | sed -n 's/^Catalogued ([0-9]*): //p' | tr ',' '\n' | sed 's/^ *//;s/ *$//')
+    done < <(php "$DIST_DIR/bin/nativa" module:list | sed -n 's/^Catalogued ([0-9]*): //p' | tr ',' '\n' | sed 's/^ *//;s/ *$//')
     echo "    $identical slice(s) byte-identical to the installed copy (a second copy of what runs)"
     echo "    $drifted drifted, $uninstalled not installed"
 else
@@ -309,12 +309,12 @@ fi
 if [ "$SKIP_MIGRATE" = true ]; then
     step "Skipping migrate (--skip-migrate): the dist arrives with an empty schema"
 else
-    step "Migrating the dist (php bin/cms migrate — outside the source tree, on purpose)"
+    step "Migrating the dist (php bin/nativa migrate — outside the source tree, on purpose)"
     # The binary is selected BY PATH, not by cd: APP_BASE_PATH is
     # `dirname(__DIR__)` from src/init.php, so the databases this creates belong
     # to the artifact and never to the developer's storage/data/, whatever the
     # working directory happens to be.
-    if ! php "$DIST_DIR/bin/cms" migrate; then
+    if ! php "$DIST_DIR/bin/nativa" migrate; then
         fail "migrate failed inside the dist — the artifact would ship without a schema" 1
     fi
 
@@ -325,7 +325,7 @@ else
     # carry one, and a dist without it keeps the migrator's defaults.
     if [ -d "$DIST_DIR/config/seed" ]; then
         step "Applying the client database seed (config/seed)"
-        if ! php "$DIST_DIR/bin/cms" db:import "$DIST_DIR/config/seed" --force; then
+        if ! php "$DIST_DIR/bin/nativa" db:import "$DIST_DIR/config/seed" --force; then
             fail "the client database seed could not be applied" 1
         fi
     fi
@@ -354,7 +354,7 @@ elif [ -f "$DIST_DIR/config/deploy.php" ]; then
     # ARTIFACT's config.db whatever the working directory is — the same rule the
     # migrate step above keeps. A refusal here is fatal: a build that prints the
     # site's name while shipping the kernel theme is worse than a failed build.
-    if ! php "$DIST_DIR/bin/cms" settings:profile --file="$DIST_DIR/config/deploy.php"; then
+    if ! php "$DIST_DIR/bin/nativa" settings:profile --file="$DIST_DIR/config/deploy.php"; then
         fail "the deployment profile could not be applied — the artifact would ship with the kernel defaults" 1
     fi
 
@@ -364,12 +364,12 @@ else
 fi
 
 # --- The build console leaves the artifact ----------------------------------
-# `bin/cms` ran the steps above. The artifact is runtime-only, so it goes, and
+# `bin/nativa` ran the steps above. The artifact is runtime-only, so it goes, and
 # an update on the target relies on the bootstrapper's idempotent first-request
 # migration instead of a console the artifact no longer carries. The one
 # exception is --with-catalogue, whose whole promise is `module:add` here.
 if [ "$WITH_CATALOGUE" = true ]; then
-    step "Keeping bin/cms: --with-catalogue promises module:add on the target"
+    step "Keeping bin/nativa: --with-catalogue promises module:add on the target"
 else
     step "Removing the build console: the artifact is runtime-only"
     rm -rf "$DIST_DIR/bin"
@@ -583,8 +583,8 @@ step "Setting permissions"
 find "$DIST_DIR" -type d -exec chmod 755 {} \;
 find "$DIST_DIR" -type f -exec chmod 644 {} \;
 # bin/ exists only for --with-catalogue, and the blanket 644 above just stripped
-# it: bin/cms is a program, and without the executable bit `php bin/cms` still
-# works but `./bin/cms` does not.
+# it: bin/nativa is a program, and without the executable bit `php bin/nativa` still
+# works but `./bin/nativa` does not.
 if [ -d "$DIST_DIR/bin" ]; then
     find "$DIST_DIR/bin" -type f -exec chmod 755 {} \;
 fi
@@ -628,10 +628,10 @@ else
 fi
 if [ "$WITH_CATALOGUE" = true ]; then
     echo "  modules/:   catalogue INCLUDED (--with-catalogue), slices exist twice, see above"
-    echo "  console:    bin/cms KEPT (--with-catalogue: module:add works here)"
+    echo "  console:    bin/nativa KEPT (--with-catalogue: module:add works here)"
 else
     echo "  modules/:   not shipped, the artifact runs what is installed; no second copy"
-    echo "  console:    absent, bin/cms was the build's tool (no php bin/cms on the target)"
+    echo "  console:    absent, bin/nativa was the build's tool (no php bin/nativa on the target)"
 fi
 echo "  top level:  $(ls -A "$DIST_DIR" | sort | tr '\n' ' ')"
 echo ""

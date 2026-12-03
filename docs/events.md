@@ -102,8 +102,8 @@ both surfaces at one URL.
 1. Install the module:
 
    ```sh
-   php bin/cms module:add Events
-   php bin/cms migrate
+   php bin/nativa module:add Events
+   php bin/nativa migrate
    ```
 
 2. Open `/mark/events`, create an event in the site language, then publish it.
@@ -118,7 +118,7 @@ both surfaces at one URL.
 Unpublish or remove the events first, then:
 
 ```sh
-php bin/cms module:remove Events
+php bin/nativa module:remove Events
 ```
 
 The module tool removes code and leaves `events.db` in place. Restore the

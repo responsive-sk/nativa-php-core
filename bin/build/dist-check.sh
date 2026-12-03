@@ -24,7 +24,7 @@
 #   5. with `--with-modules`, the clone installs the catalogue before the build
 #      and the artifact must carry the same module count, the real slices, and
 #      no second `modules/` catalogue. The count is read from the artifact's own
-#      `ModuleCatalog`, because the artifact ships no `bin/cms`. This is the
+#      `ModuleCatalog`, because the artifact ships no `bin/nativa`. This is the
 #      module-set prod build that the kernel-only clean clone cannot prove.
 #
 # Usage:
@@ -85,7 +85,7 @@ if [ "$WITH_MODULES" = true ]; then
         fail "modules-install failed in the clean clone (tail of its log above)"
     fi
 
-    expected_modules="$(php "$TREE/bin/cms" module:list | sed -n 's/^Installed (\([0-9]*\)).*/\1/p')"
+    expected_modules="$(php "$TREE/bin/nativa" module:list | sed -n 's/^Installed (\([0-9]*\)).*/\1/p')"
     if [ -z "$expected_modules" ] || [ "$expected_modules" -lt 2 ]; then
         tail -40 "$WORK/modules.log" >&2
         fail "the clone reports no usable installed module set"

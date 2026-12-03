@@ -11,21 +11,21 @@ parameters:
     paths:
         - src/Modules/Core
         - src/Modules/Database
-        # The kernel's module tooling: committed kernel code bin/cms ships,
+        # The kernel's module tooling: committed kernel code bin/nativa ships,
         # so level 9 must keep covering it — excluding it would silently
         # drop 26 KB of shipped code from the gate.
         - src/Modules/Tooling
         - src/composition.php
         - src/http.php
         - public/index.php
-        - bin/cms
+        - bin/nativa
         - tests/
     # src/init.php defines APP_BASE_PATH and loads the autoloaders, so
     # analysed files resolve runtime constants and class metadata exactly
     # as the application would. `src/composition.php` joins the paths because
     # both delivery entry points call its `wire_module_handlers()`: a function
     # this kernel file owns that nothing analysed is "Class not found" for — the
-    # error would name the CALLER (src/http.php, bin/cms), never the file that
+    # error would name the CALLER (src/http.php, bin/nativa), never the file that
     # has to be added here.
     bootstrapFiles:
         - src/init.php

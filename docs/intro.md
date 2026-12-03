@@ -18,8 +18,8 @@ runtime dependencies: `php -S 127.0.0.1:8000 -t public` boots it with no
 ## A module
 
 A module is a slice of the application that can be installed and, provably,
-removed again. The catalogue in `modules/` is the source; `bin/cms module:add
-<Name>` copies the slice in, `bin/cms module:remove <Name>` deletes it and
+removed again. The catalogue in `modules/` is the source; `bin/nativa module:add
+<Name>` copies the slice in, `bin/nativa module:remove <Name>` deletes it and
 reports (never deletes) the data. `module:add` refuses when a dependency is
 missing, `module:remove` refuses while anything still imports the module, so
 "optional" is a checked property, not a hope.

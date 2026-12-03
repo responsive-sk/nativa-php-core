@@ -28,7 +28,7 @@ use Modules\Core\Infrastructure\Paths\AppPaths;
  * from (reasons in the RFC):
  *
  * - v1 caches ROUTE ENTRIES only, not module manifests — manifests stay
- *   live-scanned by `bin/cms` tooling, which is not a hot path;
+ *   live-scanned by `bin/nativa` tooling, which is not a hot path;
  * - the scan itself stays TEXT-FIRST: entries come from a real `Router`
  *   scan passed in as a callable, so the `#[Route]`-in-prose permissiveness
  *   and the symfony-parent tolerance are unchanged;
@@ -37,7 +37,7 @@ use Modules\Core\Infrastructure\Paths\AppPaths;
  *   a content hash instead. Hashing every file on the warm path would cost
  *   the read the cache is meant to skip; hashing only the freshly-touched
  *   ones (usually none) closes the same-second same-size blind spot that a
- *   pure mtime fingerprint has. `php bin/cms discovery:clear` stays the
+ *   pure mtime fingerprint has. `php bin/nativa discovery:clear` stays the
  *   escape hatch for the pathological remainder (a manually preserved mtime);
  * - no owner trust-checks (shared-hosting reality) — only the world-writable
  *   bit refuses a cache file, with a log line, never a fatal;
@@ -69,7 +69,7 @@ final readonly class DiscoveryCache
     /**
      * Delete the cache file (idempotent). Called by `ModuleInstaller::add()`
      * and `remove()` beside `Bootstrapper::invalidateMigrations()`, and by
-     * `php bin/cms discovery:clear`.
+     * `php bin/nativa discovery:clear`.
      */
     public static function clearCache(): void
     {
@@ -249,7 +249,7 @@ final readonly class DiscoveryCache
         ];
 
         $tmp = $dir . DIRECTORY_SEPARATOR . '.discovery-' . bin2hex(random_bytes(8)) . '.tmp';
-        $content = "<?php\n// Discovery cache — generated. Do not edit manually. Use `php bin/cms discovery:clear`.\nreturn " . var_export($data, true) . ";\n";
+        $content = "<?php\n// Discovery cache — generated. Do not edit manually. Use `php bin/nativa discovery:clear`.\nreturn " . var_export($data, true) . ";\n";
 
         if (false === @file_put_contents($tmp, $content)) {
             error_log('[discovery] cannot write cache temp file: ' . $tmp);

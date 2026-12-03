@@ -10,15 +10,15 @@ use Modules\Core\Infrastructure\Paths\AppPaths;
 use RuntimeException;
 
 /**
- * ModuleInstaller — the add/remove half of bin/cms, as a service.
+ * ModuleInstaller — the add/remove half of bin/nativa, as a service.
  *
- * bin/cms used to own copyTree/deleteTree and every refusal inline, which
+ * bin/nativa used to own copyTree/deleteTree and every refusal inline, which
  * meant the lifecycle contract (round trip leaves a byte-identical tree, a
  * second add refuses, removal while imported refuses) was only provable by
  * shelling out and eyeballing output. The CLI is now a thin printer over
  * this class; ModuleLifecycleTest drives it in-process instead.
  *
- * Every refusal throws RuntimeException with the exact message bin/cms
+ * Every refusal throws RuntimeException with the exact message bin/nativa
  * prints — one source of truth for the wording, two front-ends (CLI, tests).
  */
 final readonly class ModuleInstaller

@@ -16,7 +16,7 @@ until it is lost, it is a fork nobody measures.
   tooling; the tree boots without `vendor/`.
 - `src/Modules/` and `modules/` are both tracked on purpose: the slices make a
   clone boot, the catalogue keeps `module:list`, `module:remove` and the panel's
-  Modules page working. `php bin/cms module:show` must report identical.
+  Modules page working. `php bin/nativa module:show` must report identical.
 - A kernel file may not import a module. `make mago-guard` enforces it.
 - `storage/` is runtime state. The content here is a seed; the live site owns
   its own `storage/`.

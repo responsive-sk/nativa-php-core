@@ -113,7 +113,7 @@ function http_kernel(): Kernel
     // declared in `src/composition.php`, not here, and this CALLS it rather
     // than repeating it. It used to live inline in the web entry point, which
     // meant it existed in exactly one process — the one serving HTTP — while
-    // every CLI boot (`bin/cms`, a worker) drained an empty handler map and
+    // every CLI boot (`bin/nativa`, a worker) drained an empty handler map and
     // parked each message as `No handler registered for event type` with the
     // HTTP responses still looking perfectly healthy (Boot 16). The pairing is
     // the same line of code either way; what changed is that it now has ONE

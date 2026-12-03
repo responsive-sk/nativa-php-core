@@ -47,7 +47,7 @@ final class KernelCoupling
      * directories this scanner walks for imports that reach OUT of it.
      *
      * `Tooling` belongs here in both of its roles: it is committed kernel code
-     * (bin/cms ships it and the slice carries it), so `Modules\Core` →
+     * (bin/nativa ships it and the slice carries it), so `Modules\Core` →
      * `Modules\Tooling` is the kernel talking to itself rather than a
      * feature-module edge; and without it in this list `kernelFiles()` would
      * never walk `src/Modules/Tooling` — leaving the one kernel directory added

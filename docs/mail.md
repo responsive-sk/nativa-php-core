@@ -37,7 +37,7 @@ whitelist; callers import them instead of spelling them again.
 
 ## Build profiles and the seeded keys
 
-`php bin/cms migrate` seeds the five settings keys before an operator opens the
+`php bin/nativa migrate` seeds the five settings keys before an operator opens the
 Mail tab: `mail_transport` (`auto`), `mail_from`, `mail_sendmail_path`,
 `mail_api_url` and `mail_api_key` (empty). `settings:profile` accepts a key only
 when the seed already has it, so those five rows are what lets a build profile
@@ -61,7 +61,7 @@ wins, and the panel is the operator's screen.
 recipient but the resolved transport is `disabled`:
 `no mail transport is configured; set one at /mark/settings?tab=mail`. The
 outbox row stays `failed`, because the message really was not delivered, and
-`php bin/cms outbox:process` (or `php bin/cms forms:retry`) retries it after the
+`php bin/nativa outbox:process` (or `php bin/nativa forms:retry`) retries it after the
 operator saves a transport. A configured transport that refuses a message keeps
 its own text, and a submission with no organizer and no customer address
 completes without an error.

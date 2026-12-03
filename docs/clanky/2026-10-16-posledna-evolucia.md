@@ -153,7 +153,7 @@ adminovú plochu), lint, PHPStan L9 aj Lekalo exit 0. Oba PR zelené 8/8.
 
 ### 1. Modulové príkazy, ktoré sa nedali načítať
 
-`php bin/cms outbox:process` vypísal usage a skončil exit 1. Problém nebol, že chýbali —
+`php bin/nativa outbox:process` vypísal usage a skončil exit 1. Problém nebol, že chýbali —
 **nedali sa načítať vôbec**. Oba dedili `Symfony\...\Command` a `symfony/console` je
 `require-dev`. Joby `admin-smoke` a `boot` zámerne bežia **bez `vendor/`**. Teraz oba
 plain-PHP: `$argv` dovnútra, exit kód von, `CliOutput` — šev, ktorý už používa

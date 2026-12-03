@@ -17,7 +17,7 @@ use Tests\Support\SqliteDatabase;
 use RuntimeException;
 
 /**
- * ScheduleRunCommandTest — the exit-code seam `bin/cms schedule:run`
+ * ScheduleRunCommandTest — the exit-code seam `bin/nativa schedule:run`
  * drives (SchedulerServices::run), beside the code it covers (module test
  * contract: drives the INSTALLED copy, skips on a kernel-only tree).
  *
@@ -172,7 +172,7 @@ final class ScheduleRunCommandTest extends TestCase
 
         // Point DB_QUEUE at a file with no schema. The entry must NOT be
         // registered and the reason must be REPORTED — a cron that fires before
-        // the first `bin/cms migrate` would otherwise fail a task every minute
+        // the first `bin/nativa migrate` would otherwise fail a task every minute
         // and redden every run, for a reason the failure line does not carry.
         $this->previousDbQueue = getenv('DB_QUEUE') ?: null;
         $this->dbFile = $this->dir . '/unmigrated-queue.db';

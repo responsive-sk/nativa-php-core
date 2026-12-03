@@ -202,7 +202,7 @@ final class KernelShapeTest extends TestCase
      * `/mark` to a guest because the gate was never wired. One `runtime` row,
      * three importers (http.php and two tests).
      *
-     * 27 → 28 is the argv round: `CommandOptions` is the one parser `bin/cms`
+     * 27 → 28 is the argv round: `CommandOptions` is the one parser `bin/nativa`
      * and the Blog, Outbox and Clickhouse commands share. It replaces three
      * copies with three different typo rules, and it sits beside `CliOutput`
      * because a module command may import the kernel's CLI contract. It

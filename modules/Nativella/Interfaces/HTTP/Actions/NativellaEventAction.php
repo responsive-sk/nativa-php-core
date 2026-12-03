@@ -24,7 +24,7 @@ use Modules\Core\Interfaces\HTTP\Attributes\Route;
  *
  * The runtime is optional. A tree that never runs NATIVELLA needs no route
  * for it, so the kernel does not carry one: this slice is installed with
- * `php bin/cms module:add Nativella` when a desktop build wants it. The only
+ * `php bin/nativa module:add Nativella` when a desktop build wants it. The only
  * part the kernel keeps is the seam `CsrfMiddleware` needs to recognise the
  * runtime at all, `Request::isNativellaInternalRequest()`. That is a method
  * on a kernel type, not a class, and it stays inert outside NATIVELLA.

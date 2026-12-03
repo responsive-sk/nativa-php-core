@@ -2,7 +2,7 @@
 # =============================================================================
 # dev-bootstrap.sh — make a checkout ready for `make dev`.
 # =============================================================================
-# Why it exists: `php bin/cms migrate` on its own leaves a client site with the
+# Why it exists: `php bin/nativa migrate` on its own leaves a client site with the
 # kernel's defaults. Measured 2026-11-30 on a fresh nativa-ohniva-show checkout:
 # menu_items carried three stock rows (Domov, Články, Mark) instead of the site
 # menu, and forms carried the contact form only instead of the five the seed
@@ -109,22 +109,22 @@ echo $found;
 
 if [ "$data" = "present" ]; then
     echo "dev-bootstrap: the site has a submission or a reservation, so the seed is not forced" >&2
-    echo "dev-bootstrap: if the menu or a form is missing, run: php bin/cms db:import $SEED" >&2
+    echo "dev-bootstrap: if the menu or a form is missing, run: php bin/nativa db:import $SEED" >&2
     exit 0
 fi
 
 echo "dev-bootstrap: seeding a fresh site from $SEED"
 
-$PHP bin/cms migrate
-$PHP bin/cms db:import "$SEED" --force
+$PHP bin/nativa migrate
+$PHP bin/nativa db:import "$SEED" --force
 
 # The deploy profile is the other half of "it looks like the site": a migrated
 # artifact comes up on kernel defaults unless config/deploy.php is applied. A
 # tree without the Settings module keeps the defaults and says so, exactly as
 # build-dist.sh does.
 if [ -f config/deploy.php ]; then
-    if $PHP bin/cms module:list 2>/dev/null | sed -n 's/^Installed ([0-9]*): //p' | tr ',' '\n' | sed 's/^ *//' | grep -qx 'Settings'; then
-        $PHP bin/cms settings:profile
+    if $PHP bin/nativa module:list 2>/dev/null | sed -n 's/^Installed ([0-9]*): //p' | tr ',' '\n' | sed 's/^ *//' | grep -qx 'Settings'; then
+        $PHP bin/nativa settings:profile
     else
         echo "dev-bootstrap: config/deploy.php exists but Settings is not installed; kernel defaults kept"
     fi

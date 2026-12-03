@@ -20,7 +20,7 @@ the measured state of the boot. Read this file before changing anything.
 - **Catalogue vs. installation.** The source is `modules/<Name>/` — themes live
   under `modules/Themes/<Name>/`. The installed copy is `src/Modules/<Name>`
   (theme modules arrive under a `Themes/` group there): gitignored operator
-  state, written by `php bin/cms module:add <Name>` and provably removed by
+  state, written by `php bin/nativa module:add <Name>` and provably removed by
   `module:remove`.
 - **The runtime has no Composer packages.** `composer.json` requires PHP and
   its extensions and nothing else; `composer install` is for dev tooling, and
@@ -31,7 +31,7 @@ the measured state of the boot. Read this file before changing anything.
 - **Themes are authored here.** `modules/Themes/` is the source; the theme
   gallery is a consumer and lives under `themes/gallery/`. Edit a theme in
   place, then re-install the slice:
-  `php bin/cms module:remove <Name> --force && php bin/cms module:add <Name>`.
+  `php bin/nativa module:remove <Name> --force && php bin/nativa module:add <Name>`.
 - **The generated trees are exports.** `responsive-sk/nativa-core` (public)
   and `responsive-sk/nativa-resp` (private client port) are exported from a
   commit of this one by `bin/build/export-core.sh`; the profiles are
@@ -134,11 +134,11 @@ deciding which number fails; do not wire it into CI and leave that implied.
 
 1. **Edited a module? Re-install it before you test.** `module:add` refuses to
    overwrite an installed slice, so the round trip is the way:
-   `php bin/cms module:remove <Name> --force && php bin/cms module:add <Name>`.
+   `php bin/nativa module:remove <Name> --force && php bin/nativa module:add <Name>`.
    Testing the installed copy instead of your edit is how a green suite says
    nothing.
 2. **A kernel file may not name a module.** Dependencies of a module come from
-   its `use` lines — `php bin/cms module:show <Name>` prints the closure, and it
+   its `use` lines — `php bin/nativa module:show <Name>` prints the closure, and it
    must stay acyclic. A real exception is written FQ-inline with a docblock
    reason, never silently.
 3. **No new runtime dependency.** `composer.json`'s `require` stays PHP and

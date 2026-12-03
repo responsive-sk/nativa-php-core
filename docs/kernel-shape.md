@@ -22,7 +22,7 @@ written and `ALLOW_LIST` carries the path.
 |---|---|---:|---:|
 | `contract` | An interface, a discovery attribute, or a Domain value object — what modules program against. Carries no behaviour the kernel executes. | 20 | 21 878 |
 | `runtime` | A concrete class the kernel runs: boot, dispatch, render, cache, middleware. Includes the published surface modules import. | 51 | 269 996 |
-| `tooling` | Module management — imported by `bin/cms` and tests, never by a request. Leaves `Modules\Core` in Phase 4. | 3 | 26 167 |
+| `tooling` | Module management — imported by `bin/nativa` and tests, never by a request. Leaves `Modules\Core` in Phase 4. | 3 | 26 167 |
 | `dead` | Proven unreferenced: no `new`, no `::`, no import anywhere. Deleted in Phase 3. | 3 | 8 682 |
 | **Total** | | **77** | **326 723** |
 
@@ -33,7 +33,7 @@ baseline; it ships no interfaces and no buckets — it is all runtime.
 
 - **27 of 77 files have `Importers = 0`** — nothing outside Core names them.
   They are the pool the refactor draws from. All three `dead` files sit inside
-  it; none of the `tooling` three do — `bin/cms` and three tests import them,
+  it; none of the `tooling` three do — `bin/nativa` and three tests import them,
   which is exactly why they move rather than go.
 - **The published surface is 39 edges.** `use Modules\Core\…` in the committed
   catalogue (`modules/`), counted as distinct statements. `Importers` counts
@@ -42,7 +42,7 @@ baseline; it ships no interfaces and no buckets — it is all runtime.
   lines — which is why `Request` reads 71 rather than 68. It is the wider,
   more pessimistic number on purpose: an FQCN that moves breaks a qualified
   mention just as hard as an import.
-- **`Importers` counts `bin/cms`, which has no `.php` extension.** It is a PHP
+- **`Importers` counts `bin/nativa`, which has no `.php` extension.** It is a PHP
   program with five kernel `use` statements, and a `--include='*.php'` filter
   drops it silently: that filter is what produced the "30 files" figure the plan
   was first written with. Counting it drops the total to 27 and moves
@@ -58,7 +58,7 @@ baseline; it ships no interfaces and no buckets — it is all runtime.
   plan forbids moving published names.
 - **`src/composition.php` is not in this table, and that is deliberate.**
   It is kernel-owned (`wire_module_handlers()`, the one place the module
-  pairings are declared — `src/http.php` and `bin/cms` both call it) but it
+  pairings are declared — `src/http.php` and `bin/nativa` both call it) but it
   lives in `src/`, not in `src/Modules/Core`, and it declares **no class**, so
   it has no `Bucket` to be approved into and `KernelShapeTest` cannot see it.
   This inventory measures `Core` + `Database`; a file outside those trees needs
@@ -66,7 +66,7 @@ baseline; it ships no interfaces and no buckets — it is all runtime.
   decision on the page rather than an omission somebody re-discovers. If the
   measurement is ever widened to `src/`, this is the first row.
 - **`DiscoveryCache` is `runtime`, not `tooling`.** `src/http.php` boots with
-  it, unlike the three `tooling` classes only `bin/cms` calls. This settles open
+  it, unlike the three `tooling` classes only `bin/nativa` calls. This settles open
   question 2 of the plan.
 - **Every `dead` row was verified by grep, not inferred**: `ServiceContainer` and
   `EventDispatcher` reference only each other; `AuthProviderRegistry` is named

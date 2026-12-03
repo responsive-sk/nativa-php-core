@@ -137,7 +137,7 @@ final class NotificationsAction
                 'Notifications',
                 CardboardLayout::emptyState(
                     'Inbox unavailable',
-                    'The notifications database has not been created yet. Run bin/cms migrate.',
+                    'The notifications database has not been created yet. Run bin/nativa migrate.',
                 ),
                 'notifications',
                 router: $this->router(),

@@ -14,7 +14,7 @@ Stránku, ktorú práve čítate, si viete prejsť celú: [sitemapa](/sitemap.xm
 
 ## Nativa PHP Core
 
-Jadro je [verejný repozitár](https://github.com/responsive-sk/nativa-php-core). Každé tvrdenie z [článkov](/blog) má v kóde miesto, kde sa dá overiť, a odstránenie modulu nie je sľub: `php bin/cms module:remove Blog` ho naozaj odstráni a testy v repozitári overujú, že strom po odstránení zostane funkčný.
+Jadro je [verejný repozitár](https://github.com/responsive-sk/nativa-php-core). Každé tvrdenie z [článkov](/blog) má v kóde miesto, kde sa dá overiť, a odstránenie modulu nie je sľub: `php bin/nativa module:remove Blog` ho naozaj odstráni a testy v repozitári overujú, že strom po odstránení zostane funkčný.
 
 ## Šesť tém
 

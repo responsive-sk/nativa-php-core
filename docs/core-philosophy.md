@@ -60,8 +60,8 @@ edited by an author.
 `src/Modules/<Name>/` is the installed slice:
 generated, untracked
 the copy the running app loads.
-`bin/cms module:add <Name>` copies one to the other
-`bin/cms module:remove <Name>` deletes the slice again.
+`bin/nativa module:add <Name>` copies one to the other
+`bin/nativa module:remove <Name>` deletes the slice again.
 
 Both halves are checked, and neither is a convention:
 

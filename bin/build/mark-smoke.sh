@@ -185,7 +185,7 @@ trap cleanup EXIT
 # Membership comes from the CLI, not from `src/Modules/$module`: a module may be
 # filed under a group (`src/Modules/Themes/<Name>`), and a path check would
 # report it missing while the tree is complete.
-installed_names=" $(php bin/cms module:list | sed -n 's/^Installed ([0-9]*): //p' | tr ',' ' ') "
+installed_names=" $(php bin/nativa module:list | sed -n 's/^Installed ([0-9]*): //p' | tr ',' ' ') "
 for module in Audit Cardboard Comments Forms Outbox Queue Scheduler Security Users; do
     case "$installed_names" in
         *" $module "*) ;;
@@ -201,7 +201,7 @@ done
 # operator role and the five permissions are built through the module's own
 # repositories — Permissions::all() stays the one owner of that vocabulary)
 # ---------------------------------------------------------------------------
-php bin/cms migrate > "$TMP/migrate.log" 2>&1 || { cat "$TMP/migrate.log"; bad "bin/cms migrate failed"; exit 1; }
+php bin/nativa migrate > "$TMP/migrate.log" 2>&1 || { cat "$TMP/migrate.log"; bad "bin/nativa migrate failed"; exit 1; }
 grep -q 'Migrated:' "$TMP/migrate.log" || { cat "$TMP/migrate.log"; bad "no migrators ran"; exit 1; }
 
 php <<'PHP'
@@ -1063,11 +1063,11 @@ check 'the article list is served' '/blog' 200
 want 'writing the article queued exactly one cover job' 1 \
     "$(dbq DB_QUEUE "SELECT COUNT(*) FROM jobs WHERE handler = 'blog.cover'")"
 
-if php bin/cms queue:work > "$TMP/cover-work.log" 2>&1; then
-    ok 'bin/cms queue:work exits 0 having rendered the cover'
+if php bin/nativa queue:work > "$TMP/cover-work.log" 2>&1; then
+    ok 'bin/nativa queue:work exits 0 having rendered the cover'
 else
     cat "$TMP/cover-work.log"
-    bad 'bin/cms queue:work failed on the queued cover'
+    bad 'bin/nativa queue:work failed on the queued cover'
 fi
 
 if [ -s "storage/blog-images/$ARTICLE.svg" ]; then
@@ -1382,11 +1382,11 @@ want 'no event parked under a type no handler claims' 0 "$unclaimed"
 # asserted separately. Move a push above this block and `schedule:run` starts
 # exiting 1 on a poison job, and the gate fails here rather than where the push
 # actually belongs.
-if php bin/cms schedule:run > "$TMP/schedule.log" 2>&1; then
-    ok 'bin/cms schedule:run exits 0'
+if php bin/nativa schedule:run > "$TMP/schedule.log" 2>&1; then
+    ok 'bin/nativa schedule:run exits 0'
 else
     cat "$TMP/schedule.log"
-    bad 'bin/cms schedule:run failed'
+    bad 'bin/nativa schedule:run failed'
 fi
 
 if grep -q 'scheduled task' "$TMP/schedule.log"; then
@@ -1414,11 +1414,11 @@ echo \Modules\Queue\Interfaces\HTTP\QueueServices::queue()->push(
 PHP
 )"
 
-if php bin/cms queue:work > "$TMP/queue-retry.log" 2>&1; then
-    ok 'bin/cms queue:work exits 0 on a job it will retry'
+if php bin/nativa queue:work > "$TMP/queue-retry.log" 2>&1; then
+    ok 'bin/nativa queue:work exits 0 on a job it will retry'
 else
     cat "$TMP/queue-retry.log"
-    bad 'bin/cms queue:work reddened the run for a retry'
+    bad 'bin/nativa queue:work reddened the run for a retry'
 fi
 
 retry_state="$(dbq DB_QUEUE "SELECT attempts || '/' || (reserved_at IS NULL) FROM jobs WHERE id = '$RETRY_JOB'")"
@@ -1431,18 +1431,18 @@ want 'its next attempt is in the future' 1 "$retry_future"
 # must exit 0 and report zeroes. A worker that reddened every tick because it
 # had nothing to do is a worker whose "1" means nothing, and this is the line
 # that says so.
-if php bin/cms queue:work > "$TMP/queue-empty.log" 2>&1; then
-    ok 'bin/cms queue:work exits 0 on an empty queue'
+if php bin/nativa queue:work > "$TMP/queue-empty.log" 2>&1; then
+    ok 'bin/nativa queue:work exits 0 on an empty queue'
 else
     cat "$TMP/queue-empty.log"
-    bad 'bin/cms queue:work failed on an empty queue'
+    bad 'bin/nativa queue:work failed on an empty queue'
 fi
 
 if grep -q 'processed=0 failed=0' "$TMP/queue-empty.log"; then
-    ok 'bin/cms queue:work reports its counts'
+    ok 'bin/nativa queue:work reports its counts'
 else
     cat "$TMP/queue-empty.log"
-    bad 'bin/cms queue:work printed no counts'
+    bad 'bin/nativa queue:work printed no counts'
 fi
 
 # The Queue module's worker. This tree ships no producer (measured: `push()` has
@@ -1465,18 +1465,18 @@ echo \Modules\Queue\Interfaces\HTTP\QueueServices::queue()->push(
 PHP
 )"
 
-if php bin/cms queue:work > "$TMP/queue-work.log" 2>&1; then
+if php bin/nativa queue:work > "$TMP/queue-work.log" 2>&1; then
     cat "$TMP/queue-work.log"
-    bad 'bin/cms queue:work exited 0 with an unroutable job in the queue'
+    bad 'bin/nativa queue:work exited 0 with an unroutable job in the queue'
 else
-    ok 'bin/cms queue:work exits 1 on a parked job'
+    ok 'bin/nativa queue:work exits 1 on a parked job'
 fi
 
 if grep -q 'failed=1' "$TMP/queue-work.log"; then
-    ok 'bin/cms queue:work counts the parked job'
+    ok 'bin/nativa queue:work counts the parked job'
 else
     cat "$TMP/queue-work.log"
-    bad 'bin/cms queue:work reported no failure for a job it could not route'
+    bad 'bin/nativa queue:work reported no failure for a job it could not route'
 fi
 
 parked="$(dbq DB_QUEUE "SELECT COUNT(*) FROM failed_jobs WHERE id = '$QUEUE_JOB'")"
@@ -1513,7 +1513,7 @@ want 'the retried job left failed_jobs' 0 "$left_failed"
 # so the table could only ever grow.
 #
 # The module tests cover `DatabaseQueue`, not this script. If the dispatch case
-# in bin/cms went away, every one of them would still pass, which is why the
+# in bin/nativa went away, every one of them would still pass, which is why the
 # operator's own command is asserted HERE rather than left to the suite.
 # ---------------------------------------------------------------------------
 OLD_JOB="smoke-stale-$RANDOM"
@@ -1531,11 +1531,11 @@ db_exec DB_QUEUE "INSERT INTO failed_jobs (id, queue, handler, payload, attempts
 want 'two jobs are parked for the retention checks' 2 \
     "$(dbq DB_QUEUE "SELECT COUNT(*) FROM failed_jobs")"
 
-if php bin/cms queue:prune --dry-run > "$TMP/prune-dry.log" 2>&1; then
-    ok 'bin/cms queue:prune --dry-run exits 0'
+if php bin/nativa queue:prune --dry-run > "$TMP/prune-dry.log" 2>&1; then
+    ok 'bin/nativa queue:prune --dry-run exits 0'
 else
     cat "$TMP/prune-dry.log"
-    bad 'bin/cms queue:prune --dry-run failed'
+    bad 'bin/nativa queue:prune --dry-run failed'
 fi
 
 # The preview has to be honest about WHICH rows, or it is decoration: the fresh
@@ -1550,11 +1550,11 @@ fi
 want 'the dry run deleted nothing' 2 \
     "$(dbq DB_QUEUE "SELECT COUNT(*) FROM failed_jobs WHERE id IN ('$OLD_JOB', '$FRESH_JOB')")"
 
-if php bin/cms queue:prune > "$TMP/prune.log" 2>&1; then
-    ok 'bin/cms queue:prune exits 0'
+if php bin/nativa queue:prune > "$TMP/prune.log" 2>&1; then
+    ok 'bin/nativa queue:prune exits 0'
 else
     cat "$TMP/prune.log"
-    bad 'bin/cms queue:prune failed'
+    bad 'bin/nativa queue:prune failed'
 fi
 
 want 'the stale job is pruned' 0 \
@@ -1565,7 +1565,7 @@ want 'the recent job is kept' 1 \
 
 # A destructive command that empties an operator's work queue has to refuse a
 # malformed interval rather than compare against "now" and remove everything.
-if php bin/cms queue:prune --interval=" " > "$TMP/prune-bad.log" 2>&1; then
+if php bin/nativa queue:prune --interval=" " > "$TMP/prune-bad.log" 2>&1; then
     bad 'queue:prune accepted an empty interval'
 else
     ok 'queue:prune refuses an empty interval'

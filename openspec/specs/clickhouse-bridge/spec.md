@@ -4,7 +4,7 @@
 
 Read the kernel's live SQLite files through ClickHouse without an export, a
 copy or a second schema: a zero-dependency HTTP client, the documented
-`ENGINE = SQLite(...)` database attachment, and three `bin/cms` commands
+`ENGINE = SQLite(...)` database attachment, and three `bin/nativa` commands
 (attach, status, query) that stay read-only unless the operator asks for a
 write.
 

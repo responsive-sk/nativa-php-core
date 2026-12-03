@@ -95,7 +95,7 @@ The tree's examples:
   `DERIVATION_PENDING`, `DERIVATION_DONE`, `DERIVATION_FAILED`,
   `DERIVATION_SKIPPED` are the handlers' outcome on the same row. Two named
   states in one table, because "stored but its order was never created" is a
-  state with a retry (`bin/cms forms:retry`), not a boolean anyone can flip.
+  state with a retry (`bin/nativa forms:retry`), not a boolean anyone can flip.
 - Settings rows typed `boolean` (`registration_enabled`, `maintenance_mode`)
   store `'1'`/`'0'` **with** a `value_type` column that says what the digits
   mean. `SettingsRepository` reads the pair back through that declaration.

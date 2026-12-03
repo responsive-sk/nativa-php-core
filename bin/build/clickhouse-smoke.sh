@@ -35,7 +35,7 @@
 # fixture has to be inside `user_files` — the engine answers PATH_ACCESS_DENIED
 # for anything else, which is itself one of the checks below.
 #
-# Needs the Clickhouse module installed: `php bin/cms module:add Clickhouse`.
+# Needs the Clickhouse module installed: `php bin/nativa module:add Clickhouse`.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -127,9 +127,9 @@ cleanup() {
     if [ "$EXTERNAL" = 1 ]; then
         # Only what this run created, and DDL still needs the flag: the gate is
         # about statements that change the file, not about the flag being there.
-        php bin/cms clickhouse:query 'DROP TABLE IF EXISTS nativa_smoke__article_views' --write >/dev/null 2>&1 || true
-        php bin/cms clickhouse:query 'DROP DATABASE IF EXISTS nativa_smoke' --write >/dev/null 2>&1 || true
-        php bin/cms clickhouse:query 'DROP DATABASE IF EXISTS nativa_wal' --write >/dev/null 2>&1 || true
+        php bin/nativa clickhouse:query 'DROP TABLE IF EXISTS nativa_smoke__article_views' --write >/dev/null 2>&1 || true
+        php bin/nativa clickhouse:query 'DROP DATABASE IF EXISTS nativa_smoke' --write >/dev/null 2>&1 || true
+        php bin/nativa clickhouse:query 'DROP DATABASE IF EXISTS nativa_wal' --write >/dev/null 2>&1 || true
         rm -f "$FIXTURES/smoke.db" "$FIXTURES/wal.db" "$FIXTURES/wal.db-wal" "$FIXTURES/wal.db-shm"
     fi
 
@@ -143,7 +143,7 @@ cleanup() {
 trap cleanup EXIT
 
 if [ ! -d src/Modules/Clickhouse ]; then
-    echo "clickhouse-smoke: the Clickhouse module is not installed — run 'php bin/cms module:add Clickhouse'." >&2
+    echo "clickhouse-smoke: the Clickhouse module is not installed — run 'php bin/nativa module:add Clickhouse'." >&2
     exit 1
 fi
 
@@ -296,7 +296,7 @@ echo "clickhouse-smoke: $CLICKHOUSE_URL, fixtures in $FIXTURES_REAL"
 
 # 1 — the dry run. No client is resolved, so this must work even against a
 # server that would refuse; the assertion is the statement's shape and path.
-run php bin/cms clickhouse:attach --db smoke --dry-run
+run php bin/nativa clickhouse:attach --db smoke --dry-run
 expect_code 'attach --dry-run exits 0' 0
 expect_contains 'the dry run writes the SQLite engine at the real path' \
     "CREATE DATABASE IF NOT EXISTS nativa_smoke ENGINE = SQLite('$FIXTURES_REAL/smoke.db')"
@@ -304,16 +304,16 @@ expect_contains 'the dry run says it changed nothing' 'Dry run: 1 database(s), n
 
 # 2 — attach. `IF NOT EXISTS` makes the second run a no-op, which is the
 # idempotency the spec claims; assert it here rather than trusting the string.
-run php bin/cms clickhouse:attach --db smoke
+run php bin/nativa clickhouse:attach --db smoke
 expect_code 'attach exits 0' 0
 expect_contains 'attach names the database it attached' 'Attached 1 database(s).'
 
-run php bin/cms clickhouse:attach --db smoke
+run php bin/nativa clickhouse:attach --db smoke
 expect_code 'attach is idempotent' 0
 
 # 3 — a read through the inferred table. INTEGER becomes Int64 and the row
 # count is the fixture's, so a wrong path or a missing WAL read shows up here.
-run php bin/cms clickhouse:query 'SELECT count() AS n FROM nativa_smoke.article_views'
+run php bin/nativa clickhouse:query 'SELECT count() AS n FROM nativa_smoke.article_views'
 expect_code 'a SELECT through the attached database exits 0' 0
 expect_contains 'the server reads both fixture rows' '{"n":2}'
 
@@ -322,7 +322,7 @@ expect_contains 'the server reads both fixture rows' '{"n":2}'
 # ClickHouse while the kernel's own connection is still open. Reopening the
 # connection between the steps would lose the subject every time — closing the
 # last connection checkpoints the file, which is the state these checks test
-# against. So PHP holds the handle, shells out to `bin/cms`, and prints plain
+# against. So PHP holds the handle, shells out to `bin/nativa`, and prints plain
 # `name=value` markers; the shell asserts them.
 # shellcheck disable=SC2016 # php -r's own quoting; $argv and the markers are PHP's
 run php -r '
@@ -335,7 +335,7 @@ $walBytes = static function () use ($wal): int {
 $command = static function (string $arguments): array {
     $lines = [];
     $status = 0;
-    exec("php bin/cms " . $arguments . " 2>&1", $lines, $status);
+    exec("php bin/nativa " . $arguments . " 2>&1", $lines, $status);
     return [$status, implode("\n", $lines)];
 };
 $readCount = "clickhouse:query " . escapeshellarg("SELECT count() AS n FROM nativa_wal.article_views");
@@ -421,7 +421,7 @@ expect_not_contains 'the refused concurrent row never appears' '{"n":5}'
 # 4 — status reads the path back from the server. Other kernel databases are
 # deliberately not attached in this run, so the assertion is this database's
 # line and the absence of a drift line for it; the exit code is not the check.
-run php bin/cms clickhouse:status
+run php bin/nativa clickhouse:status
 if [ "$LAST_CODE" = 0 ] || [ "$LAST_CODE" = 1 ]; then
     ok 'status answers (0 healthy, 1 with drift for the unattached kernel files)'
 else
@@ -435,7 +435,7 @@ expect_not_contains 'status reports no drift for the attached database' 'drift: 
 # started can see `$TMP/outside.db`; with an external server the answer would be
 # about reachability, not about the rule, so the check says it is skipped.
 if [ "$EXTERNAL" = 0 ]; then
-    run php bin/cms clickhouse:attach --db outside
+    run php bin/nativa clickhouse:attach --db outside
     expect_code 'attach refuses a file outside user_files' 1
     expect_contains 'the refusal is the server'"'"'s PATH_ACCESS_DENIED' 'PATH_ACCESS_DENIED'
 else
@@ -444,7 +444,7 @@ fi
 
 # 6 — `--typed` writes the explicit table into a normal database, because the
 # attached one already exposes every table implicitly (measured).
-run php bin/cms clickhouse:attach --db smoke --typed
+run php bin/nativa clickhouse:attach --db smoke --typed
 expect_code 'attach --typed exits 0' 0
 expect_contains 'the explicit table is created beside the attached database' \
     'CREATE TABLE IF NOT EXISTS nativa_smoke__article_views'
@@ -453,34 +453,34 @@ expect_contains 'the typed column is warned about by name' \
 
 # 7 — the explicit table really has DateTime, and its rows parse. Both are the
 # measured difference from the inferred table, where the same column is String.
-run php bin/cms clickhouse:query 'DESCRIBE nativa_smoke__article_views'
+run php bin/nativa clickhouse:query 'DESCRIBE nativa_smoke__article_views'
 expect_code 'DESCRIBE on the explicit table exits 0' 0
 expect_contains 'the explicit table declares DateTime' '"type":"DateTime"'
 
-run php bin/cms clickhouse:query 'SELECT count() AS n FROM nativa_smoke__article_views'
+run php bin/nativa clickhouse:query 'SELECT count() AS n FROM nativa_smoke__article_views'
 expect_code 'the explicit table reads' 0
 expect_contains 'the explicit table returns the same two rows' '{"n":2}'
 
 # 8 — the write gate: refused without the flag, accepted with it, and the row
 # is visible afterwards. The refusal must be the gate's, not the server's.
-run php bin/cms clickhouse:query "INSERT INTO nativa_smoke.article_views (id, viewed_at) VALUES (3, '2026-01-03 09:00:00')"
+run php bin/nativa clickhouse:query "INSERT INTO nativa_smoke.article_views (id, viewed_at) VALUES (3, '2026-01-03 09:00:00')"
 expect_code 'an INSERT without --write is refused' 1
 expect_contains 'the refusal names the flag' 'needs --write'
 
-run php bin/cms clickhouse:query 'SELECT count() AS n FROM nativa_smoke.article_views'
+run php bin/nativa clickhouse:query 'SELECT count() AS n FROM nativa_smoke.article_views'
 expect_contains 'the refused write changed nothing' '{"n":2}'
 
-run php bin/cms clickhouse:query "INSERT INTO nativa_smoke.article_views (id, viewed_at) VALUES (3, '2026-01-03 09:00:00')" --write
+run php bin/nativa clickhouse:query "INSERT INTO nativa_smoke.article_views (id, viewed_at) VALUES (3, '2026-01-03 09:00:00')" --write
 expect_code 'an INSERT with --write exits 0' 0
 expect_contains 'the write warning is printed' 'WARNING: a write locks the whole SQLite file'
 
-run php bin/cms clickhouse:query 'SELECT count() AS n FROM nativa_smoke.article_views'
+run php bin/nativa clickhouse:query 'SELECT count() AS n FROM nativa_smoke.article_views'
 expect_contains 'the written row is readable through ClickHouse' '{"n":3}'
 
 # The version comes from the server, not from the binary's --version: an
 # external server answers for itself, and the point of the line is which engine
 # the checks just met.
-SERVER_VERSION="$(php bin/cms clickhouse:query 'SELECT version()' 2>/dev/null \
+SERVER_VERSION="$(php bin/nativa clickhouse:query 'SELECT version()' 2>/dev/null \
     | sed -n 's/.*"version()":"\([^"]*\)".*/\1/p' | head -1)"
 SERVER_VERSION="${SERVER_VERSION:-unknown}"
 

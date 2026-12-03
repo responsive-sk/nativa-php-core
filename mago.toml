@@ -25,7 +25,7 @@ php-version = "8.5"
 [source]
 # `phpstan.neon`'s `paths`, entry for entry, plus `modules/`. `src/Modules/<Name>`
 # outside Core/Database/Tooling is operator state (gitignored, present only where
-# someone ran `bin/cms module:add`), so it is excluded by omission: naming only
+# someone ran `bin/nativa module:add`), so it is excluded by omission: naming only
 # the kernel keeps the verdict independent of what this checkout installed.
 paths = [
     "src/Modules/Core",
@@ -34,9 +34,9 @@ paths = [
     "src/composition.php",
     "src/http.php",
     "public/index.php",
-    "bin/cms",
+    "bin/nativa",
     "tests",
-    # The committed catalogue: the module code `bin/cms module:add` copies into
+    # The committed catalogue: the module code `bin/nativa module:add` copies into
     # an install. It is shipped code that `phpstan.neon` deliberately leaves out
     # (its comment says why), so lint and analyze are the only scope it gets.
     "modules",

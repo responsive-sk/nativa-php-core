@@ -15,7 +15,7 @@ seo_description: "responsive.sk je ukážkový web postavený na Nativa PHP: mal
 
 ## Ako je postavený
 
-Jadro (`Modules\Core` a `Modules\Database`) drží routing, dvojicu request/response, middleware pipeline, migrátor, markdown renderer a degradované SEO plochy. Všetko ostatné — blog, stránky, komentáre, otázky, bezpečnosť, nastavenia — je modul, ktorý sa do stromu kopíruje príkazom `bin/cms module:add` a odstraňuje príkazom `bin/cms module:remove`.
+Jadro (`Modules\Core` a `Modules\Database`) drží routing, dvojicu request/response, middleware pipeline, migrátor, markdown renderer a degradované SEO plochy. Všetko ostatné — blog, stránky, komentáre, otázky, bezpečnosť, nastavenia — je modul, ktorý sa do stromu kopíruje príkazom `bin/nativa module:add` a odstraňuje príkazom `bin/nativa module:remove`.
 
 Z toho vyplýva pravidlo, na ktorom celý strom stojí:
 

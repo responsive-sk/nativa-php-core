@@ -12,7 +12,7 @@ fact instead of repeating it.
 
 Development is a clone with `composer install`. The toolchain lives in
 `require-dev` in `composer.json`: PHPUnit, PHPStan, Rector, php-cs-fixer,
-symfony/console for `bin/cms` and phpdotenv, plus the PHP extensions those
+symfony/console for `bin/nativa` and phpdotenv, plus the PHP extensions those
 tools need. The same clone carries the whole test suite, the pnpm workspace
 under `Frontend/` for the theme bundles and the module catalogue under
 `modules/`, so a developer can install a slice and test it.
@@ -27,7 +27,7 @@ Production is the artifact `bin/build/build-dist.sh` writes. Its copy list is
 an allow-list in `COPY_PATHS` in that script: `public/`, `src/`, `config/`,
 `LICENSE` and `.env.example`, plus the five `storage/` directories (`data`,
 `logs`, `cache`, `sessions`, `uploads`) and any content directory under
-`storage/` the source carries. `bin/cms` is staged for `migrate`, the seed
+`storage/` the source carries. `bin/nativa` is staged for `migrate`, the seed
 import and `settings:profile`, then removed before the artifact is stamped.
 
 The artifact carries no `vendor/`, no Composer run, no module catalogue, no

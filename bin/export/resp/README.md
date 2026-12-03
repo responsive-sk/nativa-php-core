@@ -18,7 +18,7 @@ The responsive.sk site, as a runnable client port:
   `Site`, `Uploads`, `Users` and `Validation`.
 - Installed slices under `src/Modules/`. The catalogue under `modules/` is the
   source the slices were copied from; the two are identical when the export is
-  published, and `php bin/cms module:show` reports the drift.
+  published, and `php bin/nativa module:show` reports the drift.
 - A content seed under `storage/pages`, `storage/blog` and
   `storage/blog-images`.
 
@@ -28,8 +28,8 @@ module may import the kernel. `make mago-guard` fails on the other direction.
 ## Run it
 
 ```sh
-php bin/cms migrate
-php bin/cms settings:profile
+php bin/nativa migrate
+php bin/nativa settings:profile
 php -S 127.0.0.1:8000 -t public
 ```
 
@@ -41,7 +41,7 @@ overwrite the settings an operator changed in `/mark`.
 `vendor/` is not needed. The runtime has zero Composer packages: `src/init.php`
 installs a PSR-4 fallback loader, and `composer install` is development tooling
 only. `/mark` redirects to `/login`; create the first administrator with
-`php bin/cms user:operator`.
+`php bin/nativa user:operator`.
 
 The first migrate builds the SQLite files under `storage/data/`. They are
 runtime state and are never committed.

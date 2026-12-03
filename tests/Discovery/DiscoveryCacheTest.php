@@ -337,9 +337,9 @@ final class DiscoveryCacheTest extends TestCase
     {
         $lines = [];
         $exit = -1;
-        exec('php ' . escapeshellarg(APP_BASE_PATH . '/bin/cms') . ' ' . escapeshellarg($command) . ' 2>&1', $lines, $exit);
+        exec('php ' . escapeshellarg(APP_BASE_PATH . '/bin/nativa') . ' ' . escapeshellarg($command) . ' 2>&1', $lines, $exit);
 
-        $this->assertSame(0, $exit, 'bin/cms ' . $command . ' failed: ' . implode("\n", $lines));
+        $this->assertSame(0, $exit, 'bin/nativa ' . $command . ' failed: ' . implode("\n", $lines));
 
         return implode("\n", $lines);
     }

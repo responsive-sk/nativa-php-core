@@ -51,7 +51,7 @@ Potom sa stal test celého predpokladu. Modul `Media` je malý, jeho model má 2
 a `module:remove` už vie pracovať s `--force`:
 
 ```
-$ php bin/cms module:remove Media --force
+$ php bin/nativa module:remove Media --force
 model Media stale existuje: ANO
 --- lekalo-check po odstraneni Media ---
 lock checked sha256:e77647f7... resolver 0.2.16 (adapters 0, generators 0, profiles 0, capabilities 0)

@@ -45,7 +45,7 @@ final class PageAssetBudgetTest extends TestCase
     protected function setUp(): void
     {
         if ([] === self::themes()) {
-            $this->markTestSkipped('No theme module is installed — run `php bin/cms module:add Themes` and the theme slice.');
+            $this->markTestSkipped('No theme module is installed — run `php bin/nativa module:add Themes` and the theme slice.');
         }
 
         // The kernel theme is always discovered (it is the fallback), but it ships

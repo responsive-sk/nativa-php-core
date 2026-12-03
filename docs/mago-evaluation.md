@@ -19,7 +19,7 @@ exception list**. The analyzer, linter and formatter stay informational:
 Plan: `.ai-factory/plans/feature-evaluate-mago-toolchain.md`.
 
 Measured 2026-10-22 with `mago 1.58.2` on PHP 8.5.11, over `mago.toml`'s scope
-(123 `.php` files + `bin/cms`, the same nine paths `phpstan.neon` analyses).
+(123 `.php` files + `bin/nativa`, the same nine paths `phpstan.neon` analyses).
 The scope grew on 2026-10-27 — the table below is the kernel-scope measurement;
 [Scope extension](#scope-extension-2026-10-27) records what changed. The pin
 moved to `1.60.2` on 2026-11-18, and
@@ -86,7 +86,7 @@ Reports land in `storage/cache/mago-spike/` (gitignored): `<tool>.txt` and
 ### Scope extension, 2026-10-27
 
 `mago.toml`'s `[source] paths` now also name `modules/`: 360 `.php` files of
-committed catalogue, the module code `bin/cms module:add` copies into an
+committed catalogue, the module code `bin/nativa module:add` copies into an
 install. It is shipped code, and `phpstan.neon` deliberately leaves it out (its
 `paths` comment says why), so lint and analyze are the only two tools that read
 it. Same binary, same PHP:
@@ -329,7 +329,7 @@ The 189 errors, by cause:
 | cause | count | examples |
 |---|---|---|
 | `APP_BASE_PATH` (bootstrap) | 53 | every test file |
-| optional module not in scope | 54 | `non-existent-method` on `Modules\Outbox\…` in `bin/cms`, `impossible-assignment` on module commands |
+| optional module not in scope | 54 | `non-existent-method` on `Modules\Outbox\…` in `bin/nativa`, `impossible-assignment` on module commands |
 | inference / stub limits | 78 | `ReflectionClass::newInstanceArgs()` called invalid (it is not), `assertSame(2, $scans)` read as impossible, `extract()` argument shape |
 | known, mirrors `phpstan.neon`'s ignore | 1 | `NavBadgeRegistry::scanFile($file, $found)` |
 | by design | 1 | `new $class()` in `MiddlewareRegistry` |

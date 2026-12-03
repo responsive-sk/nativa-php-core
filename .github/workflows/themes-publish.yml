@@ -51,7 +51,7 @@ jobs:
       # no storage/data, so the tables are created here; without them the
       # publish fails on `no such table: settings`.
       - name: Prepare the database the renderer reads
-        run: php bin/cms migrate
+        run: php bin/nativa migrate
 
       - uses: pnpm/action-setup@v6.0.10
         with:

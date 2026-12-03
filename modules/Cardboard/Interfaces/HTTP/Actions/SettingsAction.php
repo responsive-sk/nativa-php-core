@@ -188,7 +188,7 @@ final class SettingsAction
             . '</tbody></table>'
             . self::databaseForm($summary, $file, $csrf, $actionUrl)
             . '<p class="m-muted m-hint m-hint--tight">Passwords are masked here, and the file is written with mode'
-            . ' <code>0600</code> because it holds one. After switching engines run <code>php bin/cms migrate</code>'
+            . ' <code>0600</code> because it holds one. After switching engines run <code>php bin/nativa migrate</code>'
             . ' and move the data with <code>db:export</code> / <code>db:import</code>.</p>'
             . '</div>';
     }
@@ -235,7 +235,7 @@ final class SettingsAction
             . '</div>'
             . '<div class="m-check"><input type="checkbox" id="confirm_empty" name="confirm_empty" value="on">'
             . '<label for="confirm_empty">The target is ready: empty is fine, I will run'
-            . ' <code>php bin/cms migrate</code> right after saving</label></div>'
+            . ' <code>php bin/nativa migrate</code> right after saving</label></div>'
             . '<p><button class="m-btn" type="submit">Save to <code>' . DatabaseConfigFile::relativePath()
             . '</code></button></p>'
             . '</form>';
@@ -1365,7 +1365,7 @@ final class SettingsAction
 
             if (0 === $tables && 'on' !== $request->bodyString('confirm_empty')) {
                 return Response::html($this->settingsPage([
-                    'The target holds no tables yet. Running php bin/cms migrate after saving builds them;'
+                    'The target holds no tables yet. Running php bin/nativa migrate after saving builds them;'
                     . ' tick "The target is ready" to save anyway.',
                 ]));
             }

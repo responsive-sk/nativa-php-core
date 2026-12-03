@@ -82,7 +82,7 @@ not a style choice — fix the article rather than widening this table.
   a module or you test stale code.
 - **Themes are edited here.** `modules/Themes/<Name>/` is the source the
   catalogue installs; the gallery under `themes/gallery/` consumes it. Edit the
-  module, then reinstall it with `php bin/cms module:add <Name>`.
+  module, then reinstall it with `php bin/nativa module:add <Name>`.
 - **Kernel boundary.** A kernel file may not `use Modules\<X>\…`; module
   dependencies come from `use` lines (`module:show X` → `closure:` must stay
   acyclic). Exceptions go FQ-inline with a docblock reason, never silently.
