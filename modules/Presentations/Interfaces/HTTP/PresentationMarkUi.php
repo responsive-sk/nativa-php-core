@@ -9,6 +9,7 @@ use Modules\Cardboard\Interfaces\HTTP\CardboardLayout;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Kernel\Contracts\RouterInterface;
+use Modules\Media\Interfaces\HTTP\MediaEditorHelper;
 use Modules\Presentations\Application\Services\PresentationService;
 
 /**
@@ -310,7 +311,8 @@ final class PresentationMarkUi
             . self::field('eyebrow', 'Eyebrow', $data['eyebrow'] ?? '')
             . self::field('title', 'Title', $data['title'] ?? '')
             . self::select('tone', 'Tone', $options)
-            . self::field('media', 'Image path', $data['media'] ?? '', '/storage/uploads/...')
+            . self::field('media', 'Image or video path', $data['media'] ?? '', '/storage/uploads/...')
+            . '<button type="button" class="m-btn m-btn-ghost" data-action="open-media-picker" data-target="media" style="white-space:nowrap;font-size:12px;">Pick from Media</button>'
             . self::field('media_alt', 'Image alternative', $data['media_alt'] ?? '')
             . self::textarea('body', 'Body (Markdown)', $data['body'] ?? '')
             . self::textarea('notes', 'Speaker notes', $data['notes'] ?? '')
@@ -319,7 +321,8 @@ final class PresentationMarkUi
             . '<button class="m-btn m-btn-primary" type="submit">Save slide</button>'
             . '<a class="m-btn m-btn-ghost" href="' . self::e($back) . '">Cancel</a>'
             . '</div>'
-            . '</form>';
+            . '</form>'
+            . MediaEditorHelper::editorScript($router, null);
 
         return CardboardLayout::render(
             null === $slide ? 'New slide' : 'Edit slide',

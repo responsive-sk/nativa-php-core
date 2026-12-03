@@ -149,9 +149,20 @@ final readonly class PresentationHeroSection implements HomepageSection
      */
     private static function media(array $presentation, array $slide): string
     {
-        return DeckRenderer::mediaPath(
+        $path = DeckRenderer::mediaPath(
             '' !== (string) $slide['media'] ? (string) $slide['media'] : (string) $presentation['hero_media'],
         );
+
+        if (!DeckRenderer::isVideoPath($path)) {
+            return $path;
+        }
+
+        // The band is an image with a scrim and a claim over it; a video
+        // pauses behind a visitor who did not ask for one.
+        error_log('[presentations] the hero band keeps a still, not a video: ' . $path);
+        $path = DeckRenderer::mediaPath((string) $presentation['hero_media']);
+
+        return DeckRenderer::isVideoPath($path) ? '' : $path;
     }
 
     /**

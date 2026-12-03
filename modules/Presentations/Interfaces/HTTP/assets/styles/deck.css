@@ -574,6 +574,10 @@ body.pr-body {
         display: none;
     }
 
+    .pr-slide video.pr-slide__media {
+        display: none;
+    }
+
     .pr-slide__title {
         max-width: none;
         font-size: 3rem;

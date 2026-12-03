@@ -128,12 +128,32 @@ final readonly class DeckRenderer
             return '';
         }
 
+        if (self::isVideoPath($path)) {
+            return '<video class="pr-slide__media" data-slide-media muted loop playsinline'
+                . ' preload="metadata" aria-hidden="true">'
+                . '<source src="' . self::e($path) . '">'
+                . '</video>'
+                . '<span class="pr-slide__scrim" aria-hidden="true"></span>';
+        }
+
         return '<img class="pr-slide__media" src="' . self::e($path) . '"'
             . ' alt="' . self::e($slide['media_alt']) . '"'
             . ' loading="' . (1 === $number ? 'eager' : 'lazy') . '"'
             . (1 === $number ? ' fetchpriority="high"' : ' decoding="async"')
             . '>'
             . '<span class="pr-slide__scrim" aria-hidden="true"></span>';
+    }
+
+    /**
+     * A slide's media is a player when its suffix says video. The path has
+     * already been proved to exist under the uploads root, so this only
+     * decides which element renders.
+     */
+    public static function isVideoPath(string $path): bool
+    {
+        $lower = strtolower($path);
+
+        return str_ends_with($lower, '.mp4') || str_ends_with($lower, '.webm');
     }
 
     /**

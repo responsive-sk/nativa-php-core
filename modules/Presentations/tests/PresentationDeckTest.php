@@ -30,6 +30,9 @@ final class PresentationDeckTest extends TestCase
     /** @var list<int> */
     private array $ids = [];
 
+    /** @var list<string> */
+    private array $files = [];
+
     protected function setUp(): void
     {
         if (!class_exists(PresentationService::class)) {
@@ -50,6 +53,14 @@ final class PresentationDeckTest extends TestCase
         }
 
         $this->ids = [];
+
+        foreach ($this->files as $file) {
+            if (is_file($file)) {
+                unlink($file);
+            }
+        }
+
+        $this->files = [];
     }
 
     #[Test]
@@ -306,6 +317,59 @@ final class PresentationDeckTest extends TestCase
     }
 
     #[Test]
+    public function aVideoSlideRendersAVideoElement(): void
+    {
+        $clip = $this->fixture('clip.mp4');
+        $still = $this->fixture('still.png');
+
+        $video = $this->deckWithSlide([
+            'title' => 'Plays',
+            'media' => '/storage/uploads/' . $clip,
+        ]);
+        $image = $this->deckWithSlide([
+            'title' => 'Shows',
+            'media' => '/storage/uploads/' . $still,
+            'media_alt' => 'A dusk over the hall',
+        ]);
+
+        $videoHtml = $this->html('/prezentacie/' . $video);
+        $imageHtml = $this->html('/prezentacie/' . $image);
+
+        self::assertStringContainsString(
+            '<video class="pr-slide__media" data-slide-media muted loop playsinline preload="metadata" aria-hidden="true">',
+            $videoHtml,
+            'A video slide is a player with no autoplay attribute.',
+        );
+        self::assertStringContainsString('<source src="/storage/uploads/' . $clip . '">', $videoHtml);
+        self::assertSame(0, preg_match('#<video[^>]*\bautoplay\b#', $videoHtml), 'Three slides must not start three downloads.');
+        self::assertStringContainsString(
+            '<img class="pr-slide__media" src="/storage/uploads/' . $still . '" alt="A dusk over the hall"',
+            $imageHtml,
+            'An image keeps its alt text.',
+        );
+        self::assertStringNotContainsString('<video', $imageHtml);
+
+        $sheet = file_get_contents(AppPaths::instance()->src('Modules/Presentations/Interfaces/HTTP/assets/styles/deck.css'));
+
+        self::assertIsString($sheet);
+
+        $printStart = strpos($sheet, '@media print {');
+        $reducedStart = strpos($sheet, '@media (prefers-reduced-motion: reduce)');
+
+        self::assertIsInt($printStart);
+        self::assertIsInt($reducedStart);
+        self::assertStringContainsString(
+            implode("\n", [
+                '    .pr-slide video.pr-slide__media {',
+                '        display: none;',
+                '    }',
+            ]),
+            substr($sheet, $printStart, $reducedStart - $printStart),
+            'A printed slide is its words, not a paused frame.',
+        );
+    }
+
+    #[Test]
     public function theIndexListsPublishedDecksOnly(): void
     {
         [$published] = $this->deck();
@@ -336,6 +400,46 @@ final class PresentationDeckTest extends TestCase
     /**
      * @return array{0: string}
      */
+    private function deckWithSlide(array $slide): string
+    {
+        $slug = 'test-' . bin2hex(random_bytes(5));
+        $service = new PresentationService();
+        $id = $service->create([
+            'locale' => 'sk_SK',
+            'slug' => $slug,
+            'title' => 'Test deck ' . $slug,
+            'eyebrow' => 'Prezentácia',
+            'summary' => 'A deck for the test suite.',
+            'cta_label' => 'Otvoriť prezentáciu',
+            'hero_media' => '',
+            'status' => 'published',
+        ]);
+
+        $this->ids[] = $id;
+
+        $service->addSlide($id, $slide + [
+            'eyebrow' => '01',
+            'body' => 'One sentence.',
+            'media' => '',
+            'media_alt' => '',
+            'tone' => 'dark',
+            'notes' => '',
+        ]);
+
+        return $slug;
+    }
+
+    private function fixture(string $name): string
+    {
+        $file = 'test-' . bin2hex(random_bytes(5)) . '-' . $name;
+        $path = AppPaths::instance()->storage('uploads/' . $file);
+
+        file_put_contents($path, $name);
+        $this->files[] = $path;
+
+        return $file;
+    }
+
     private function deck(string $status = 'published', string $transition = 'none', string $autoplay = '0'): array
     {
         $slug = 'test-' . bin2hex(random_bytes(5));

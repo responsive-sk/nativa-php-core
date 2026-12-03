@@ -6,6 +6,7 @@ namespace Modules\Presentations\Tests;
 
 use Modules\Core\Application\Services\HomepageSectionRegistry;
 use Modules\Core\Infrastructure\Http\Request;
+use Modules\Core\Infrastructure\Paths\AppPaths;
 use Modules\Core\Interfaces\HTTP\Kernel;
 use Modules\Core\Interfaces\HTTP\Router;
 use Modules\Presentations\Application\Services\PresentationService;
@@ -29,6 +30,9 @@ final class PresentationHeroTest extends TestCase
     /** @var list<int> */
     private array $ids = [];
 
+    /** @var list<string> */
+    private array $files = [];
+
     protected function setUp(): void
     {
         if (!class_exists(PresentationService::class)) {
@@ -49,6 +53,14 @@ final class PresentationHeroTest extends TestCase
         }
 
         $this->ids = [];
+
+        foreach ($this->files as $file) {
+            if (is_file($file)) {
+                unlink($file);
+            }
+        }
+
+        $this->files = [];
         HomepageSectionRegistry::reset();
     }
 
@@ -151,6 +163,48 @@ final class PresentationHeroTest extends TestCase
     }
 
     #[Test]
+    public function aVideoSlideFallsBackToTheStill(): void
+    {
+        $still = $this->fixture('still.png');
+        $clip = $this->fixture('clip.mp4');
+
+        $this->deck('published', hero: true, media: '/storage/uploads/' . $still, slideMedia: '/storage/uploads/' . $clip);
+
+        $html = $this->page('/');
+
+        self::assertStringContainsString(
+            '<img class="pr-hero__media" data-hero-media src="/storage/uploads/' . $still . '"',
+            $html,
+            'The band keeps its still when the slide is a video.',
+        );
+        self::assertStringNotContainsString('<video', $html, 'The band is an image, not a player.');
+
+        $log = tempnam(sys_get_temp_dir(), 'pr-hero-');
+
+        self::assertIsString($log);
+
+        $previous = ini_get('error_log');
+
+        ini_set('error_log', $log);
+
+        try {
+            $this->deck('published', hero: true, media: '/storage/uploads/' . $clip, slideMedia: '/storage/uploads/' . $clip);
+            $dropped = $this->page('/');
+        } finally {
+            ini_set('error_log', false === $previous ? '' : $previous);
+        }
+
+        self::assertStringContainsString(
+            '<img class="pr-hero__media" data-hero-media hidden',
+            $dropped,
+            'A band with no still renders an empty image rather than a player.',
+        );
+        self::assertStringContainsString('[presentations]', (string) file_get_contents($log), 'A dropped video is reported.');
+
+        unlink($log);
+    }
+
+    #[Test]
     public function aOneSlideHeroDoesNotRotate(): void
     {
         $this->deck('published', hero: true);
@@ -181,7 +235,18 @@ final class PresentationHeroTest extends TestCase
         return $decoded;
     }
 
-    private function deck(string $status, bool $hero, bool $mono = false, string $title = 'Hero slide one', string $media = ''): string
+    private function fixture(string $name): string
+    {
+        $file = 'test-' . bin2hex(random_bytes(5)) . '-' . $name;
+        $path = AppPaths::instance()->storage('uploads/' . $file);
+
+        file_put_contents($path, $name);
+        $this->files[] = $path;
+
+        return $file;
+    }
+
+    private function deck(string $status, bool $hero, bool $mono = false, string $title = 'Hero slide one', string $media = '', string $slideMedia = ''): string
     {
         $slug = 'test-' . bin2hex(random_bytes(5));
         $service = new PresentationService();
@@ -203,7 +268,7 @@ final class PresentationHeroTest extends TestCase
             'eyebrow' => '01',
             'title' => $title,
             'body' => 'One sentence.',
-            'media' => '',
+            'media' => $slideMedia,
             'media_alt' => '',
             'tone' => 'dark',
             'notes' => '',
