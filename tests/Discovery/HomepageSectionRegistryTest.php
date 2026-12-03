@@ -80,9 +80,13 @@ final class HomepageSectionRegistryTest extends TestCase
         }
 
         self::assertSame(self::fqcn('Low'), null === $first ? '' : $first::class, 'The lower priority must own the band.');
+        // The fixture module sits beside any installed section, so the order
+        // is asserted on the fixture's own rows: an installed hero between the
+        // two priorities is not the fixture's answer.
         $heroRows = array_values(array_filter(
             $rows,
-            static fn (array $row): bool => 'hero' === $row['name'],
+            static fn (array $row): bool => 'hero' === $row['name']
+                && str_starts_with($row['section']::class, 'Modules\\TempSection\\'),
         ));
 
         self::assertSame(

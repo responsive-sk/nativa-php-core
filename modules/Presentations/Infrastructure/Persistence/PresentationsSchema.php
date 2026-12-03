@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace Modules\Presentations\Infrastructure\Persistence;
+
+use Modules\Database\Infrastructure\Persistence\SqlDialect;
+
+/**
+ * PresentationsSchema — the module's tables, in one owner.
+ *
+ * The migrator and the lazy service both ask this class, so a fresh request
+ * and `bin/nativa migrate` cannot create two different schemas. Every statement
+ * is idempotent; the migrator runs it once, and the service calls it on the
+ * first query of a request that reached the tree before the marker did.
+ *
+ * The one-hero rule is a partial unique index on SQLite, where the runtime
+ * keeps its per-module file. PostgreSQL and MariaDB have no portable partial
+ * index, so there the service's same-transaction clear is the rule and the
+ * index is absent, not silently different: the code is the guarantee on every
+ * driver, the index is the backstop where it exists.
+ */
+final class PresentationsSchema
+{
+    public static function install(\PDO $pdo): void
+    {
+        $dialect = SqlDialect::forPdo($pdo);
+        $id = $dialect->autoIncrementColumn();
+        $timestamp = $dialect->timestampType();
+
+        $pdo->exec(<<<SQL
+            CREATE TABLE IF NOT EXISTS presentations (
+                {$id},
+                locale      VARCHAR(10) NOT NULL,
+                slug        VARCHAR(120) NOT NULL,
+                title       VARCHAR(200) NOT NULL,
+                eyebrow     VARCHAR(120) NOT NULL DEFAULT '',
+                summary     VARCHAR(400) NOT NULL DEFAULT '',
+                cta_label   VARCHAR(80) NOT NULL DEFAULT '',
+                hero_media  VARCHAR(300) NOT NULL DEFAULT '',
+                is_hero     INTEGER NOT NULL DEFAULT 0,
+                status      VARCHAR(20) NOT NULL DEFAULT 'draft',
+                created_at  {$timestamp} DEFAULT CURRENT_TIMESTAMP,
+                updated_at  {$timestamp} DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE (locale, slug)
+            )
+            SQL);
+
+        $pdo->exec(<<<SQL
+            CREATE TABLE IF NOT EXISTS presentation_slides (
+                {$id},
+                presentation_id INTEGER NOT NULL REFERENCES presentations(id) ON DELETE CASCADE,
+                position        INTEGER NOT NULL,
+                eyebrow         VARCHAR(120) NOT NULL DEFAULT '',
+                title           VARCHAR(200) NOT NULL,
+                body            TEXT NOT NULL DEFAULT '',
+                media           VARCHAR(300) NOT NULL DEFAULT '',
+                media_alt       VARCHAR(200) NOT NULL DEFAULT '',
+                tone            VARCHAR(10) NOT NULL DEFAULT 'dark',
+                notes           TEXT NOT NULL DEFAULT '',
+                UNIQUE (presentation_id, position)
+            )
+            SQL);
+
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_presentations_locale ON presentations(locale, status)');
+
+        if ($dialect->isSqlite()) {
+            $pdo->exec(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_presentations_one_hero
+                 ON presentations(locale)
+                 WHERE is_hero = 1 AND status = 'published'",
+            );
+        }
+    }
+}

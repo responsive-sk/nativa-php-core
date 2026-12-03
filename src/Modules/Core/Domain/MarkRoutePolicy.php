@@ -88,6 +88,7 @@ final class MarkRoutePolicy
         // readable, and the audit log still says exactly which action ran.
         '/mark/articles'         => Permissions::CONTENT,
         '/mark/pages'            => Permissions::CONTENT,
+        '/mark/presentations'    => Permissions::CONTENT,
         '/mark/categories'       => Permissions::CONTENT,
         '/mark/tags'             => Permissions::CONTENT,
         '/mark/comments'         => Permissions::CONTENT,

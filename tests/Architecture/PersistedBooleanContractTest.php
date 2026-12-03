@@ -81,6 +81,11 @@ final class PersistedBooleanContractTest extends TestCase
             'events.reservations_enabled' => 'An event takes reservations or it does not; the form'
                 . ' is shown or withheld and there is no third state. A cancellation and a past event'
                 . ' are separate facts, so this switch is not carrying their vocabulary.',
+            'presentations.is_hero' => 'The flag says which deck opens the landing in its locale;'
+                . ' the partial unique index makes it one per locale and the renderer asks for the'
+                . ' flagged row or nothing. Draft and published are a separate status column, so the'
+                . ' flag carries no vocabulary and a second one is refused by the store, not by a'
+                . ' workflow state.',
         ];
     }
 

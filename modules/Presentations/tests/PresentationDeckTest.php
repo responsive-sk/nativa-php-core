@@ -1,0 +1,225 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace Modules\Presentations\Tests;
+
+use Modules\Core\Infrastructure\Http\Request;
+use Modules\Core\Infrastructure\Http\Response;
+use Modules\Core\Interfaces\HTTP\Kernel;
+use Modules\Core\Interfaces\HTTP\Router;
+use Modules\Core\Infrastructure\Paths\AppPaths;
+use Modules\Presentations\Application\PresentationsCopy;
+use Modules\Presentations\Application\Services\PresentationService;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * PresentationDeckTest — a deck is a page you can send, read and print.
+ *
+ * The deck is its own document, so this test reads the HTML the server
+ * rendered, not a theme's render. Everything asserted here is in the body the
+ * server sent: without JavaScript the slides are stacked, the controls are
+ * hidden, and the sheet's print rules are the ones a printer gets.
+ *
+ * Rows are written to the real presentations.db and deleted in tearDown; the
+ * slugs are unique per test, so the dev install's own decks are untouched.
+ */
+final class PresentationDeckTest extends TestCase
+{
+    /** @var list<int> */
+    private array $ids = [];
+
+    protected function setUp(): void
+    {
+        if (!class_exists(PresentationService::class)) {
+            $this->markTestSkipped('Presentations is not installed — the deck lives in this module.');
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        if (!class_exists(PresentationService::class)) {
+            return;
+        }
+
+        $service = new PresentationService();
+
+        foreach ($this->ids as $id) {
+            $service->delete($id);
+        }
+
+        $this->ids = [];
+    }
+
+    #[Test]
+    public function aPublishedDeckRendersItsSlidesInOrder(): void
+    {
+        [$slug] = $this->deck();
+
+        $html = $this->html('/prezentacie/' . $slug);
+
+        self::assertSame(3, substr_count($html, 'class="pr-slide"'), 'Every slide is in the document.');
+        self::assertSame(
+            3,
+            substr_count($html, '<h1 class="pr-slide__title">') + substr_count($html, '<h2 class="pr-slide__title">'),
+            'Every slide has one title.',
+        );
+        self::assertTrue(strpos($html, 'Slide one') < strpos($html, 'Slide two'), 'Slides render in their stored order.');
+        self::assertTrue(strpos($html, 'Slide two') < strpos($html, 'Slide three'));
+    }
+
+    #[Test]
+    public function aDraftDeckIsANotFound(): void
+    {
+        [$slug] = $this->deck(status: 'draft');
+
+        $response = $this->response('/prezentacie/' . $slug);
+
+        self::assertSame(404, $response->getStatusCode(), 'A draft deck is not a public page.');
+        self::assertStringNotContainsString('class="pr-deck"', $response->getContent());
+        self::assertStringNotContainsString('Slide one', $response->getContent());
+    }
+
+    #[Test]
+    public function theDeckIsResolvedInItsOwnLocale(): void
+    {
+        [$slug] = $this->deck();
+
+        self::assertSame(200, $this->response('/prezentacie/' . $slug)->getStatusCode());
+        self::assertSame(
+            404,
+            $this->response('/en/prezentacie/' . $slug)->getStatusCode(),
+            'A Slovak deck has no English page.',
+        );
+    }
+
+    #[Test]
+    public function theDeckReadsWithoutJavaScriptAndKeepsItsPrintRules(): void
+    {
+        [$slug] = $this->deck();
+
+        $html = $this->html('/prezentacie/' . $slug);
+
+        self::assertSame(3, substr_count($html, 'data-slide '), 'No slide text is built in JavaScript.');
+        self::assertStringContainsString('data-deck-controls hidden', $html, 'The controls wait for the script.');
+        self::assertSame(0, preg_match('#<main class="pr-deck"[^>]*data-deck-ready#', $html), 'The script is what marks the deck ready.');
+        self::assertStringContainsString('break-after: page', $html, 'The sheet breaks a slide per printed page.');
+        self::assertStringContainsString('<progress', $html, 'The progress indicator is markup, not a widget.');
+        self::assertStringContainsString('<script type="module"', $html);
+        self::assertStringContainsString('data-note="p1"', $html);
+        self::assertStringContainsString(
+            '<section class="pr-slide" id="p1" data-slide data-tone="dark"',
+            $html,
+            'The tone is a token on the slide, so a theme swap cannot restyle it.',
+        );
+    }
+
+    #[Test]
+    public function theDeckScriptCarriesEveryControl(): void
+    {
+        $file = AppPaths::instance()->src('Modules/Presentations/Interfaces/HTTP/assets/scripts/deck.js');
+        $script = file_get_contents($file);
+
+        self::assertIsString($script);
+
+        foreach (['ArrowRight', 'ArrowDown', 'PageDown', 'ArrowLeft', 'ArrowUp', 'PageUp', "'Home'", "'End'", 'requestFullscreen', 'touchstart'] as $key) {
+            self::assertStringContainsString($key, $script, 'The deck script documents ' . $key . '.');
+        }
+
+        self::assertStringContainsString("'#p'", $script, 'The hash deep link opens the slide it names.');
+        self::assertStringContainsString('data-deck-count', $script, 'The counter is the script’s announcement.');
+    }
+
+    #[Test]
+    public function theHeadKeepsTheDeckOutOfTheIndex(): void
+    {
+        [$slug] = $this->deck();
+
+        $html = $this->html('/prezentacie/' . $slug);
+
+        self::assertStringContainsString('<meta name="robots" content="noindex, nofollow">', $html, 'A deck is a link you send.');
+        self::assertStringContainsString('<link rel="canonical" href="http', $html);
+        self::assertStringContainsString('/prezentacie/' . $slug . '">', $html);
+        self::assertStringContainsString('<html lang="sk">', $html);
+    }
+
+    #[Test]
+    public function theIndexListsPublishedDecksOnly(): void
+    {
+        [$published] = $this->deck();
+        [$draft] = $this->deck(status: 'draft');
+
+        $html = $this->html('/prezentacie');
+
+        self::assertStringContainsString('href="http', $html);
+        self::assertStringContainsString('/prezentacie/' . $published . '"', $html, 'A published deck is listed.');
+        self::assertStringNotContainsString('/prezentacie/' . $draft . '"', $html, 'A draft deck is not a public link.');
+    }
+
+    #[Test]
+    public function noDeckCopyCarriesAnEmDash(): void
+    {
+        foreach (['sk_SK', 'en_US'] as $locale) {
+            $json = json_encode(PresentationsCopy::for($locale), JSON_UNESCAPED_UNICODE);
+
+            self::assertIsString($json);
+            self::assertStringNotContainsString(
+                "\u{2014}",
+                $json,
+                $locale . ' copy carries an em dash, which the prose rule bans.',
+            );
+        }
+    }
+
+    /**
+     * @return array{0: string}
+     */
+    private function deck(string $status = 'published'): array
+    {
+        $slug = 'test-' . bin2hex(random_bytes(5));
+        $service = new PresentationService();
+        $id = $service->create([
+            'locale' => 'sk_SK',
+            'slug' => $slug,
+            'title' => 'Test deck ' . $slug,
+            'eyebrow' => 'Prezentácia',
+            'summary' => 'A deck for the test suite.',
+            'cta_label' => 'Otvoriť prezentáciu',
+            'hero_media' => '',
+            'status' => $status,
+        ]);
+
+        $this->ids[] = $id;
+
+        foreach (['Slide one', 'Slide two', 'Slide three'] as $index => $title) {
+            $service->addSlide($id, [
+                'eyebrow' => '0' . ($index + 1),
+                'title' => $title,
+                'body' => 'One sentence.',
+                'media' => '',
+                'media_alt' => '',
+                'tone' => 0 === $index ? 'dark' : 'accent',
+                'notes' => 'Note ' . ($index + 1) . '.',
+            ]);
+        }
+
+        return [$slug];
+    }
+
+    private function response(string $path): Response
+    {
+        $kernel = new Kernel(new Router([APP_BASE_PATH . '/src/Modules']));
+
+        return $kernel->handle(Request::create('GET', $path));
+    }
+
+    private function html(string $path): string
+    {
+        $response = $this->response($path);
+
+        self::assertSame(200, $response->getStatusCode(), $path . ' must render.');
+
+        return $response->getContent();
+    }
+}

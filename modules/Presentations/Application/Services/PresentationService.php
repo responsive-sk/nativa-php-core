@@ -1,0 +1,573 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace Modules\Presentations\Application\Services;
+
+use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
+use Modules\Presentations\Infrastructure\Persistence\PresentationsSchema;
+
+/**
+ * PresentationService — decks and slides, one row and one ordered list.
+ *
+ * A deck is a row per locale and slug; its slides are rows with a position.
+ * The service is the only writer, so the deck renderer, the hero band and the
+ * browser all read the same order. Slides are Markdown (the renderer asks the
+ * Markdown module) and media is a validated local `/storage/uploads/…` path.
+ *
+ * @phpstan-type Presentation array{id: int, locale: string, slug: string, title: string, eyebrow: string, summary: string, cta_label: string, hero_media: string, is_hero: bool, status: string, slide_count: int}
+ * @phpstan-type Slide array{id: int, presentation_id: int, position: int, eyebrow: string, title: string, body: string, media: string, media_alt: string, tone: string, notes: string}
+ */
+final class PresentationService
+{
+    private \PDO $pdo;
+
+    public function __construct(?\PDO $pdo = null)
+    {
+        $this->pdo = $pdo ?? DatabaseConnectionManager::instance()->connection('presentations');
+        PresentationsSchema::install($this->pdo);
+    }
+
+    /**
+     * @return list<Presentation>
+     */
+    public function published(string $locale): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT p.*, (SELECT COUNT(*) FROM presentation_slides AS s WHERE s.presentation_id = p.id) AS slide_count
+             FROM presentations AS p
+             WHERE p.locale = :locale AND p.status = :status
+             ORDER BY p.updated_at DESC, p.id DESC',
+        );
+
+        $statement->execute([':locale' => $locale, ':status' => 'published']);
+
+        return self::presentations($statement);
+    }
+
+    /**
+     * @return list<Presentation>
+     */
+    public function all(?string $locale = null): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT p.*, (SELECT COUNT(*) FROM presentation_slides AS s WHERE s.presentation_id = p.id) AS slide_count
+             FROM presentations AS p
+             WHERE :locale IS NULL OR p.locale = :locale
+             ORDER BY p.locale, p.updated_at DESC, p.id DESC',
+        );
+
+        $statement->execute([':locale' => $locale]);
+
+        return self::presentations($statement);
+    }
+
+    /**
+     * @return Presentation|null
+     */
+    public function find(int $id): ?array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT p.*, (SELECT COUNT(*) FROM presentation_slides AS s WHERE s.presentation_id = p.id) AS slide_count
+             FROM presentations AS p WHERE p.id = :id',
+        );
+
+        $statement->execute([':id' => $id]);
+
+        return self::first($statement);
+    }
+
+    /**
+     * @return Presentation|null
+     */
+    public function findBySlug(string $slug, string $locale, bool $publishedOnly = true): ?array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT p.*, (SELECT COUNT(*) FROM presentation_slides AS s WHERE s.presentation_id = p.id) AS slide_count
+             FROM presentations AS p
+             WHERE p.slug = :slug AND p.locale = :locale
+             ORDER BY CASE WHEN p.status = :published THEN 0 ELSE 1 END, p.id DESC
+             LIMIT 1',
+        );
+
+        $statement->execute([':slug' => $slug, ':locale' => $locale, ':published' => 'published']);
+
+        $row = self::first($statement);
+
+        if (null === $row) {
+            return null;
+        }
+
+        if ($publishedOnly && 'published' !== $row['status']) {
+            return null;
+        }
+
+        return $row;
+    }
+
+    /**
+     * The landing's hero: the one published deck flagged in this locale, with
+     * its first slide. Null means the site's own hero renders.
+     *
+     * @return array{presentation: Presentation, slide: Slide}|null
+     */
+    public function hero(string $locale): ?array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT p.*, (SELECT COUNT(*) FROM presentation_slides AS s WHERE s.presentation_id = p.id) AS slide_count
+             FROM presentations AS p
+             WHERE p.locale = :locale AND p.status = :status AND p.is_hero = 1
+             ORDER BY p.id DESC LIMIT 1',
+        );
+
+        $statement->execute([':locale' => $locale, ':status' => 'published']);
+
+        $row = self::first($statement);
+
+        if (null === $row) {
+            return null;
+        }
+
+        $slide = $this->firstSlide($row['id']);
+
+        if (null === $slide) {
+            return null;
+        }
+
+        return ['presentation' => $row, 'slide' => $slide];
+    }
+
+    /**
+     * @return list<Slide>
+     */
+    public function slides(int $presentationId): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT * FROM presentation_slides WHERE presentation_id = :id ORDER BY position, id',
+        );
+
+        $statement->execute([':id' => $presentationId]);
+
+        $slides = [];
+
+        foreach ($statement->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            if (is_array($row)) {
+                $slides[] = self::slideRow($row);
+            }
+        }
+
+        return $slides;
+    }
+
+    /**
+     * @return Slide|null
+     */
+    public function firstSlide(int $presentationId): ?array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT * FROM presentation_slides WHERE presentation_id = :id ORDER BY position, id LIMIT 1',
+        );
+
+        $statement->execute([':id' => $presentationId]);
+
+        $row = $statement->fetch();
+
+        if (!is_array($row)) {
+            return null;
+        }
+
+        /** @var array<string, mixed> $row */
+        return self::slideRow($row);
+    }
+
+    /**
+     * @return Slide|null
+     */
+    public function findSlide(int $id): ?array
+    {
+        $statement = $this->pdo->prepare('SELECT * FROM presentation_slides WHERE id = :id');
+        $statement->execute([':id' => $id]);
+
+        $row = $statement->fetch();
+
+        if (!is_array($row)) {
+            return null;
+        }
+
+        /** @var array<string, mixed> $row */
+        return self::slideRow($row);
+    }
+
+    public function localeOf(int $id): ?string
+    {
+        $statement = $this->pdo->prepare('SELECT locale FROM presentations WHERE id = :id');
+        $statement->execute([':id' => $id]);
+
+        $locale = $statement->fetchColumn();
+
+        return is_string($locale) ? $locale : null;
+    }
+
+    public function existsSlug(string $slug, string $locale, ?int $exceptId = null): bool
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT 1 FROM presentations WHERE slug = :slug AND locale = :locale AND id <> :except',
+        );
+
+        $statement->execute([':slug' => $slug, ':locale' => $locale, ':except' => $exceptId ?? 0]);
+
+        return false !== $statement->fetchColumn();
+    }
+
+    /**
+     * @param array{locale: string, slug: string, title: string, eyebrow: string, summary: string, cta_label: string, hero_media: string, status: string} $data
+     */
+    public function create(array $data): int
+    {
+        $statement = $this->pdo->prepare(
+            'INSERT INTO presentations (locale, slug, title, eyebrow, summary, cta_label, hero_media, status)
+             VALUES (:locale, :slug, :title, :eyebrow, :summary, :cta_label, :hero_media, :status)',
+        );
+
+        $statement->execute([
+            ':locale' => $data['locale'],
+            ':slug' => $data['slug'],
+            ':title' => $data['title'],
+            ':eyebrow' => $data['eyebrow'],
+            ':summary' => $data['summary'],
+            ':cta_label' => $data['cta_label'],
+            ':hero_media' => $data['hero_media'],
+            ':status' => $data['status'],
+        ]);
+
+        return (int) $this->pdo->lastInsertId();
+    }
+
+    /**
+     * @param array{locale: string, slug: string, title: string, eyebrow: string, summary: string, cta_label: string, hero_media: string, status: string} $data
+     */
+    public function update(int $id, array $data): void
+    {
+        $statement = $this->pdo->prepare(
+            'UPDATE presentations
+             SET locale = :locale, slug = :slug, title = :title, eyebrow = :eyebrow, summary = :summary,
+                 cta_label = :cta_label, hero_media = :hero_media, status = :status, updated_at = CURRENT_TIMESTAMP
+             WHERE id = :id',
+        );
+
+        $statement->execute([
+            ':locale' => $data['locale'],
+            ':slug' => $data['slug'],
+            ':title' => $data['title'],
+            ':eyebrow' => $data['eyebrow'],
+            ':summary' => $data['summary'],
+            ':cta_label' => $data['cta_label'],
+            ':hero_media' => $data['hero_media'],
+            ':status' => $data['status'],
+            ':id' => $id,
+        ]);
+    }
+
+    /**
+     * Delete a deck and its slides inside one transaction.
+     */
+    public function delete(int $id): void
+    {
+        $this->pdo->beginTransaction();
+
+        try {
+            $this->pdo->prepare('DELETE FROM presentation_slides WHERE presentation_id = :id')
+                ->execute([':id' => $id]);
+            $this->pdo->prepare('DELETE FROM presentations WHERE id = :id')
+                ->execute([':id' => $id]);
+            $this->pdo->commit();
+        } catch (\Throwable $e) {
+            $this->pdo->rollBack();
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Flag a deck as the locale's landing hero.
+     *
+     * Clearing the previous hero and setting this one is one transaction, so the
+     * locale never holds zero heroes or two: the partial unique index is the
+     * backstop and the transaction is the rule.
+     */
+    public function setHero(int $id, bool $hero): void
+    {
+        $locale = $this->localeOf($id);
+
+        if (null === $locale) {
+            return;
+        }
+
+        $this->pdo->beginTransaction();
+
+        try {
+            $this->pdo->prepare('UPDATE presentations SET is_hero = 0 WHERE locale = :locale')
+                ->execute([':locale' => $locale]);
+            $this->pdo->prepare(
+                'UPDATE presentations SET is_hero = :hero, updated_at = CURRENT_TIMESTAMP WHERE id = :id',
+            )->execute([':hero' => $hero ? 1 : 0, ':id' => $id]);
+            $this->pdo->commit();
+        } catch (\Throwable $e) {
+            $this->pdo->rollBack();
+
+            throw $e;
+        }
+    }
+
+    /**
+     * @param array{eyebrow: string, title: string, body: string, media: string, media_alt: string, tone: string, notes: string} $data
+     */
+    public function addSlide(int $presentationId, array $data): int
+    {
+        $position = $this->nextPosition($presentationId);
+
+        $statement = $this->pdo->prepare(
+            'INSERT INTO presentation_slides
+             (presentation_id, position, eyebrow, title, body, media, media_alt, tone, notes)
+             VALUES (:presentation_id, :position, :eyebrow, :title, :body, :media, :media_alt, :tone, :notes)',
+        );
+
+        $statement->execute([
+            ':presentation_id' => $presentationId,
+            ':position' => $position,
+            ':eyebrow' => $data['eyebrow'],
+            ':title' => $data['title'],
+            ':body' => $data['body'],
+            ':media' => $data['media'],
+            ':media_alt' => $data['media_alt'],
+            ':tone' => $data['tone'],
+            ':notes' => $data['notes'],
+        ]);
+
+        $this->touch($presentationId);
+
+        return (int) $this->pdo->lastInsertId();
+    }
+
+    /**
+     * @param array{eyebrow: string, title: string, body: string, media: string, media_alt: string, tone: string, notes: string} $data
+     */
+    public function updateSlide(int $id, array $data): void
+    {
+        $slide = $this->findSlide($id);
+
+        if (null === $slide) {
+            return;
+        }
+
+        $statement = $this->pdo->prepare(
+            'UPDATE presentation_slides
+             SET eyebrow = :eyebrow, title = :title, body = :body, media = :media,
+                 media_alt = :media_alt, tone = :tone, notes = :notes
+             WHERE id = :id',
+        );
+
+        $statement->execute([
+            ':eyebrow' => $data['eyebrow'],
+            ':title' => $data['title'],
+            ':body' => $data['body'],
+            ':media' => $data['media'],
+            ':media_alt' => $data['media_alt'],
+            ':tone' => $data['tone'],
+            ':notes' => $data['notes'],
+            ':id' => $id,
+        ]);
+
+        $this->touch($slide['presentation_id']);
+    }
+
+    /**
+     * Delete a slide and renumber the rest, so the deck never renders a hole.
+     *
+     * The delete commits before the renumber because PDO has no nested
+     * transactions; a crash in between leaves a gap that the next move repairs,
+     * and the renderer skips nothing in the meantime (it renders the order it
+     * reads, not the numbers).
+     */
+    public function deleteSlide(int $id): void
+    {
+        $slide = $this->findSlide($id);
+
+        if (null === $slide) {
+            return;
+        }
+
+        $this->pdo->prepare('DELETE FROM presentation_slides WHERE id = :id')->execute([':id' => $id]);
+
+        $this->renumber($slide['presentation_id']);
+        $this->touch($slide['presentation_id']);
+    }
+
+    /**
+     * Move a slide up (-1) or down (1).
+     */
+    public function moveSlide(int $id, int $delta): void
+    {
+        $slide = $this->findSlide($id);
+
+        if (null === $slide || 0 === $delta) {
+            return;
+        }
+
+        $ids = $this->slideIds($slide['presentation_id']);
+        $index = array_search($id, $ids, true);
+
+        if (!is_int($index)) {
+            return;
+        }
+
+        $target = $index + $delta;
+
+        if ($target < 0 || $target >= count($ids)) {
+            return;
+        }
+
+        $ids[$index] = $ids[$target];
+        $ids[$target] = $id;
+
+        $this->renumber($slide['presentation_id'], $ids);
+        $this->touch($slide['presentation_id']);
+    }
+
+    private function nextPosition(int $presentationId): int
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT COALESCE(MAX(position), 0) + 1 FROM presentation_slides WHERE presentation_id = :id',
+        );
+
+        $statement->execute([':id' => $presentationId]);
+
+        return (int) $statement->fetchColumn();
+    }
+
+    /**
+     * @param list<int>|null $orderedIds
+     */
+    private function renumber(int $presentationId, ?array $orderedIds = null): void
+    {
+        $ids = $orderedIds ?? $this->slideIds($presentationId);
+
+        $this->pdo->beginTransaction();
+
+        try {
+            // Move every row out of the unique range first, or two updates
+            // would collide on (presentation_id, position) mid-flight.
+            $this->pdo->prepare(
+                'UPDATE presentation_slides SET position = position + 100000 WHERE presentation_id = :id',
+            )->execute([':id' => $presentationId]);
+
+            $update = $this->pdo->prepare('UPDATE presentation_slides SET position = :position WHERE id = :id');
+
+            foreach ($ids as $index => $slideId) {
+                $update->execute([':position' => $index + 1, ':id' => $slideId]);
+            }
+
+            $this->pdo->commit();
+        } catch (\Throwable $e) {
+            $this->pdo->rollBack();
+
+            throw $e;
+        }
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function slideIds(int $presentationId): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT id FROM presentation_slides WHERE presentation_id = :id ORDER BY position, id',
+        );
+
+        $statement->execute([':id' => $presentationId]);
+
+        return array_map(
+            static fn (mixed $id): int => is_numeric($id) ? (int) $id : 0,
+            $statement->fetchAll(\PDO::FETCH_COLUMN),
+        );
+    }
+
+    private function touch(int $presentationId): void
+    {
+        $this->pdo->prepare('UPDATE presentations SET updated_at = CURRENT_TIMESTAMP WHERE id = :id')
+            ->execute([':id' => $presentationId]);
+    }
+
+    /**
+     * @return list<Presentation>
+     */
+    private static function presentations(\PDOStatement $statement): array
+    {
+        $rows = [];
+
+        foreach ($statement->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            if (is_array($row)) {
+                $rows[] = self::presentationRow($row);
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return Presentation|null
+     */
+    private static function first(\PDOStatement $statement): ?array
+    {
+        $row = $statement->fetch();
+
+        if (!is_array($row)) {
+            return null;
+        }
+
+        return self::presentationRow($row);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return Presentation
+     */
+    private static function presentationRow(array $row): array
+    {
+        return [
+            'id' => (int) ($row['id'] ?? 0),
+            'locale' => (string) ($row['locale'] ?? ''),
+            'slug' => (string) ($row['slug'] ?? ''),
+            'title' => (string) ($row['title'] ?? ''),
+            'eyebrow' => (string) ($row['eyebrow'] ?? ''),
+            'summary' => (string) ($row['summary'] ?? ''),
+            'cta_label' => (string) ($row['cta_label'] ?? ''),
+            'hero_media' => (string) ($row['hero_media'] ?? ''),
+            'is_hero' => 1 === (int) ($row['is_hero'] ?? 0),
+            'status' => (string) ($row['status'] ?? 'draft'),
+            'slide_count' => (int) ($row['slide_count'] ?? 0),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return Slide
+     */
+    private static function slideRow(array $row): array
+    {
+        return [
+            'id' => (int) ($row['id'] ?? 0),
+            'presentation_id' => (int) ($row['presentation_id'] ?? 0),
+            'position' => (int) ($row['position'] ?? 0),
+            'eyebrow' => (string) ($row['eyebrow'] ?? ''),
+            'title' => (string) ($row['title'] ?? ''),
+            'body' => (string) ($row['body'] ?? ''),
+            'media' => (string) ($row['media'] ?? ''),
+            'media_alt' => (string) ($row['media_alt'] ?? ''),
+            'tone' => (string) ($row['tone'] ?? 'dark'),
+            'notes' => (string) ($row['notes'] ?? ''),
+        ];
+    }
+}

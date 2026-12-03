@@ -1,0 +1,273 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace Modules\Presentations\Tests;
+
+use Modules\Cardboard\Interfaces\HTTP\CardboardLayout;
+use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
+use Modules\Core\Interfaces\HTTP\Router;
+use Modules\Presentations\Application\Services\PresentationService;
+use Modules\Presentations\Interfaces\HTTP\PresentationAdminUi;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * PresentationAdminTest — the panel's four screens and the store behind them.
+ *
+ * The routes are named in the UI and nowhere else, so a rename that only one
+ * side knows is caught here: every name the UI builds a URL for has a route,
+ * and every URL it prints points at the resource it labels. The rendering
+ * itself is checked for the two things a panel cannot survive without, the
+ * CSRF field and escaping, because both are one string concatenation away from
+ * disappearing.
+ */
+final class PresentationAdminTest extends TestCase
+{
+    private Router $router;
+
+    /** @var list<int> */
+    private array $ids = [];
+
+    private int $bufferLevel = 0;
+
+    protected function setUp(): void
+    {
+        if (!class_exists(PresentationService::class)) {
+            $this->markTestSkipped('Presentations is not installed — these screens live in this module.');
+        }
+
+        // The layout asks the CSRF middleware for a token, which starts a
+        // session. In CLI PHPUnit no headers are sent yet, but the buffer keeps
+        // a warning from turning a render into a failure.
+        $this->bufferLevel = ob_get_level();
+        ob_start();
+        $_SESSION = [];
+        $this->router = new Router([APP_BASE_PATH . '/src/Modules']);
+    }
+
+    protected function tearDown(): void
+    {
+        if (class_exists(PresentationService::class)) {
+            $service = new PresentationService();
+
+            foreach ($this->ids as $id) {
+                $service->delete($id);
+            }
+        }
+
+        $this->ids = [];
+
+        while (ob_get_level() > $this->bufferLevel) {
+            ob_end_clean();
+        }
+    }
+
+    #[Test]
+    public function everyAdminNameTheUiUsesHasARoute(): void
+    {
+        $names = [
+            'presentations.admin.index',
+            'presentations.admin.create',
+            'presentations.admin.edit',
+            'presentations.admin.delete',
+            'presentations.admin.hero',
+            'presentations.admin.slides',
+            'presentations.admin.slide.create',
+            'presentations.admin.slide.edit',
+            'presentations.admin.slide.move',
+            'presentations.admin.slide.delete',
+        ];
+
+        foreach ($names as $name) {
+            self::assertTrue($this->router->hasRouteName($name), 'No route is named ' . $name);
+        }
+
+        self::assertSame('/mark/presentations', $this->router->url('presentations.admin.index'));
+        self::assertSame('/mark/presentations/7', $this->router->url('presentations.admin.edit', ['id' => 7]));
+        self::assertSame('/mark/presentations/7/slides', $this->router->url('presentations.admin.slides', ['id' => 7]));
+        self::assertSame('/mark/presentations/7/slides/3', $this->router->url('presentations.admin.slide.edit', ['id' => 7, 'slideId' => 3]));
+        self::assertSame('/mark/presentations/7/slides/3/move', $this->router->url('presentations.admin.slide.move', ['id' => 7, 'slideId' => 3]));
+    }
+
+    #[Test]
+    public function theIndexListsTheDeckAndItsActions(): void
+    {
+        $id = $this->deck('published');
+
+        $html = PresentationAdminUi::index((new PresentationService())->all('sk_SK'), 'sk_SK', $this->router);
+
+        self::assertStringContainsString('/mark/presentations/' . $id, $html, 'The row links to its own edit screen.');
+        self::assertStringContainsString('/mark/presentations/' . $id . '/slides', $html);
+        self::assertStringContainsString('/mark/presentations/create', $html);
+        self::assertStringContainsString(CardboardLayout::csrfField(), $html, 'Every mutating form carries the CSRF field.');
+        self::assertStringContainsString('name="direction"', $this->slides($id), 'A slide can be moved with a form that says which way.');
+    }
+
+    #[Test]
+    public function theSlidesScreenNamesItsOrderAndControls(): void
+    {
+        $id = $this->deck('draft');
+
+        $html = $this->slides($id);
+
+        self::assertStringContainsString('Slide one', $html);
+        self::assertStringContainsString('Slide two', $html);
+        self::assertStringContainsString('value="up"', $html);
+        self::assertStringContainsString('value="down"', $html);
+        self::assertStringContainsString('/mark/presentations/' . $id . '/slides/create', $html);
+        self::assertStringContainsString('/mark/presentations/' . $id . '/slides/' . (new PresentationService())->slides($id)[0]['id'] . '/delete', $html);
+    }
+
+    #[Test]
+    public function theDeckFormPrefillsEveryFieldAndEscapesThem(): void
+    {
+        $service = new PresentationService();
+        $id = $service->create([
+            'locale' => 'sk_SK',
+            'slug' => 'escape-check',
+            'title' => 'Deck <script>alert(1)</script>',
+            'eyebrow' => 'Eyebrow',
+            'summary' => 'Summary',
+            'cta_label' => 'Open',
+            'hero_media' => '/storage/uploads/hero.jpg',
+            'status' => 'draft',
+        ]);
+        $this->ids[] = $id;
+        $deck = $service->find($id);
+        self::assertNotNull($deck);
+
+        $html = PresentationAdminUi::deckForm($deck, [
+            'locale' => 'sk_SK',
+            'slug' => 'escape-check',
+            'title' => 'Deck <script>alert(1)</script>',
+            'eyebrow' => 'Eyebrow',
+            'summary' => 'Summary',
+            'cta_label' => 'Open',
+            'hero_media' => '/storage/uploads/hero.jpg',
+            'status' => 'draft',
+        ], [], 'sk_SK', $this->router);
+
+        self::assertStringContainsString('Deck &lt;script&gt;alert(1)&lt;/script&gt;', $html);
+        self::assertStringNotContainsString('Deck <script>alert(1)</script>', $html);
+        self::assertStringContainsString('value="/storage/uploads/hero.jpg"', $html);
+        self::assertStringContainsString('value="published"', $html, 'The status select offers the published word.');
+        self::assertStringContainsString(CardboardLayout::csrfField(), $html);
+    }
+
+    #[Test]
+    public function theSlideFormShowsTheUploadHint(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slides = $service->slides($id);
+        $deck = $service->find($id);
+        self::assertNotNull($deck);
+
+        $html = PresentationAdminUi::slideForm($deck, $slides[0], [
+            'eyebrow' => '',
+            'title' => 'Slide one',
+            'body' => '',
+            'media' => '',
+            'media_alt' => '',
+            'tone' => 'dark',
+            'notes' => '',
+        ], [], 'sk_SK', $this->router);
+
+        self::assertStringContainsString('/storage/uploads/', $html, 'The path hint is what stands in for a picker.');
+        self::assertStringContainsString('Slide one', $html);
+        self::assertStringContainsString('/mark/presentations/' . $id . '/slides/' . $slides[0]['id'], $html);
+    }
+
+    #[Test]
+    public function theStoreKeepsSlidesNumberedAndMovesThem(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slides = $service->slides($id);
+
+        self::assertSame([1, 2], array_column($slides, 'position'), 'Slides arrive at the end of the list.');
+
+        $service->moveSlide((int) $slides[1]['id'], -1);
+        $moved = $service->slides($id);
+
+        self::assertSame([1, 2], array_column($moved, 'position'));
+        self::assertSame('Slide two', $moved[0]['title'], 'Moving up swaps the two rows.');
+        self::assertSame('Slide one', $moved[1]['title']);
+
+        $service->deleteSlide((int) $moved[0]['id']);
+
+        self::assertSame([1], array_column($service->slides($id), 'position'), 'The rest close the hole.');
+    }
+
+    #[Test]
+    public function oneDeckIsTheHeroPerLocale(): void
+    {
+        $first = $this->deck('published');
+        $second = $this->deck('published');
+        $service = new PresentationService();
+
+        $service->setHero($first, true);
+        self::assertSame($first, $service->hero('sk_SK')['presentation']['id'] ?? null);
+
+        $service->setHero($second, true);
+        $hero = $service->hero('sk_SK');
+
+        self::assertNotNull($hero);
+        self::assertSame($second, $hero['presentation']['id'], 'A second flag clears the first.');
+        self::assertSame('Slide one', $hero['slide']['title'], 'The hero reads the first slide of the deck.');
+
+        $service->setHero($second, false);
+        self::assertNull($service->hero('sk_SK'), 'Unflagging leaves the locale without a hero.');
+    }
+
+    #[Test]
+    public function theCopyIsChosenByCanonicalCode(): void
+    {
+        $slovak = PresentationAdminUi::language('sk_SK');
+        $english = PresentationAdminUi::language(ContentLocaleServices::mapper()->locales()[1]);
+
+        self::assertSame($slovak, ContentLocaleServices::mapper()->languageCode('sk_SK'));
+        self::assertNotSame($slovak, $english);
+    }
+
+    private function deck(string $status): int
+    {
+        $slug = 'test-admin-' . bin2hex(random_bytes(5));
+        $service = new PresentationService();
+        $id = $service->create([
+            'locale' => 'sk_SK',
+            'slug' => $slug,
+            'title' => 'Admin deck ' . $slug,
+            'eyebrow' => 'Eyebrow',
+            'summary' => 'Summary',
+            'cta_label' => 'Open',
+            'hero_media' => '',
+            'status' => $status,
+        ]);
+        $this->ids[] = $id;
+
+        foreach (['Slide one', 'Slide two'] as $title) {
+            $service->addSlide($id, [
+                'eyebrow' => '',
+                'title' => $title,
+                'body' => 'One sentence.',
+                'media' => '',
+                'media_alt' => '',
+                'tone' => 'dark',
+                'notes' => '',
+            ]);
+        }
+
+        return $id;
+    }
+
+    private function slides(int $id): string
+    {
+        $service = new PresentationService();
+        $deck = $service->find($id);
+        self::assertNotNull($deck);
+
+        return PresentationAdminUi::slides($deck, $service->slides($id), 'sk_SK', $this->router);
+    }
+}

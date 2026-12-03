@@ -1,0 +1,16 @@
+{
+  "schema_version": "0.2.16",
+  "definitions": [
+    {
+      "id": "presentations",
+      "kind": "module",
+      "version": 1,
+      "description": "Presentations — decks of slides stored in presentations.db, served as a fullscreen document with one slide per screen and one hero band on the landing, authored in the panel.",
+      "imports": [
+        "content_locale",
+        "markdown",
+        "page_cache"
+      ]
+    }
+  ]
+}

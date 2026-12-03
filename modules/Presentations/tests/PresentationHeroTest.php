@@ -1,0 +1,158 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace Modules\Presentations\Tests;
+
+use Modules\Core\Application\Services\HomepageSectionRegistry;
+use Modules\Core\Infrastructure\Http\Request;
+use Modules\Core\Interfaces\HTTP\Kernel;
+use Modules\Core\Interfaces\HTTP\Router;
+use Modules\Presentations\Application\Services\PresentationService;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * PresentationHeroTest — the landing opens with a deck only when one is flagged.
+ *
+ * The hero is the site's most visible band, so the flag is off until the
+ * operator turns it on: no flag, a draft flag or an empty deck all leave the
+ * site's own hero in place, which is the fallback the landing keeps.
+ *
+ * Every fixture deck is deleted in tearDown, including its flag, so the Site
+ * tests that assert the site's own hero are not content-dependent in CI. A dev
+ * install that flagged its own deck exercises the same code path; the tests
+ * that need the fallback install a fixture section in `SiteHomepageTest`.
+ */
+final class PresentationHeroTest extends TestCase
+{
+    /** @var list<int> */
+    private array $ids = [];
+
+    protected function setUp(): void
+    {
+        if (!class_exists(PresentationService::class)) {
+            $this->markTestSkipped('Presentations is not installed — the hero lives in this module.');
+        }
+
+        HomepageSectionRegistry::reset();
+    }
+
+    protected function tearDown(): void
+    {
+        if (class_exists(PresentationService::class)) {
+            $service = new PresentationService();
+
+            foreach ($this->ids as $id) {
+                $service->delete($id);
+            }
+        }
+
+        $this->ids = [];
+        HomepageSectionRegistry::reset();
+    }
+
+    #[Test]
+    public function theHeroComesFromTheFlaggedDeck(): void
+    {
+        $slug = $this->deck('published', hero: true);
+
+        $html = $this->page('/');
+
+        self::assertStringContainsString('class="pr-hero"', $html, 'A flagged deck opens the landing.');
+        self::assertStringContainsString('Hero slide one', $html, 'The band carries the deck’s first slide.');
+        self::assertStringContainsString('/prezentacie/' . $slug, $html, 'The call opens the deck.');
+        self::assertStringContainsString('pr-hero__scrim', $html, 'The media needs its scrim to stay readable.');
+    }
+
+    #[Test]
+    public function aDraftDeckIsNotAHero(): void
+    {
+        $slug = $this->deck('draft', hero: true);
+
+        $html = $this->page('/');
+
+        self::assertStringNotContainsString('class="pr-hero"', $html, 'A draft deck cannot open the landing.');
+        self::assertStringNotContainsString('Hero slide one', $html);
+        self::assertStringContainsString('Každý fakt má jedného vlastníka', $html, 'The site keeps its own hero.');
+        self::assertStringNotContainsString('/prezentacie/' . $slug, $html);
+    }
+
+    #[Test]
+    public function theHeroIsEscapedAndLocal(): void
+    {
+        $slug = $this->deck('published', hero: true, title: 'Hero <script>alert(1)</script>', media: '/etc/passwd');
+
+        $html = $this->page('/');
+
+        self::assertStringContainsString('Hero &lt;script&gt;alert(1)&lt;/script&gt;', $html, 'The title is text, not an element.');
+        self::assertStringNotContainsString('Hero <script>alert(1)</script>', $html);
+        self::assertStringNotContainsString('/etc/passwd', $html, 'A path outside the uploads directory is not rendered.');
+        self::assertStringContainsString('class="pr-hero"', $html);
+        self::assertStringContainsString('/prezentacie/' . $slug, $html);
+    }
+
+    #[Test]
+    public function theHeroNamesTheDeckCount(): void
+    {
+        $this->deck('published', hero: true);
+
+        $html = $this->page('/');
+
+        self::assertStringContainsString('pr-hero__meta', $html);
+        self::assertStringContainsString('2 slidov', $html, 'The band is honest about what the link opens.');
+    }
+
+    private function deck(string $status, bool $hero, string $title = 'Hero slide one', string $media = ''): string
+    {
+        $slug = 'test-' . bin2hex(random_bytes(5));
+        $service = new PresentationService();
+        $id = $service->create([
+            'locale' => 'sk_SK',
+            'slug' => $slug,
+            'title' => 'Test landing deck ' . $slug,
+            'eyebrow' => 'Prezentácia',
+            'summary' => 'A deck that opens the landing for the test suite.',
+            'cta_label' => 'Otvoriť prezentáciu',
+            'hero_media' => $media,
+            'status' => $status,
+        ]);
+
+        $this->ids[] = $id;
+
+        $service->addSlide($id, [
+            'eyebrow' => '01',
+            'title' => $title,
+            'body' => 'One sentence.',
+            'media' => '',
+            'media_alt' => '',
+            'tone' => 'dark',
+            'notes' => '',
+        ]);
+        $service->addSlide($id, [
+            'eyebrow' => '02',
+            'title' => 'Hero slide two',
+            'body' => 'One sentence.',
+            'media' => '',
+            'media_alt' => '',
+            'tone' => 'accent',
+            'notes' => '',
+        ]);
+
+        if ($hero) {
+            $service->setHero($id, true);
+        }
+
+        return $slug;
+    }
+
+    private function page(string $path): string
+    {
+        $kernel = new Kernel(new Router([APP_BASE_PATH . '/src/Modules']));
+        $response = $kernel->handle(Request::create('GET', $path));
+
+        self::assertSame(200, $response->getStatusCode(), $path . ' must render.');
+
+        return $response->getContent();
+    }
+}

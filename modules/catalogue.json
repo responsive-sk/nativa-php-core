@@ -223,6 +223,15 @@
             "source": "modules/Pagination",
             "requires": []
         },
+        "Presentations": {
+            "source": "modules/Presentations",
+            "requires": [
+                "Cardboard",
+                "ContentLocale",
+                "Markdown",
+                "PageCache"
+            ]
+        },
         "Questions": {
             "source": "modules/Questions",
             "requires": [
