@@ -52,7 +52,7 @@ final class PresentationsSchema
         $pdo->exec(<<<SQL
             CREATE TABLE IF NOT EXISTS presentation_slides (
                 {$id},
-                presentation_id INTEGER NOT NULL REFERENCES presentations(id) ON DELETE CASCADE,
+                presentation_id {$dialect->foreignKeyType()} NOT NULL REFERENCES presentations(id) ON DELETE CASCADE,
                 position        INTEGER NOT NULL,
                 eyebrow         VARCHAR(120) NOT NULL DEFAULT '',
                 title           VARCHAR(200) NOT NULL,
