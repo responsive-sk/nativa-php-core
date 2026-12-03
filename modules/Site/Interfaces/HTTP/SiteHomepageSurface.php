@@ -299,20 +299,20 @@ final class SiteHomepageSurface implements HomepageSurface
      */
     private static function kernel(array $copy): string
     {
-        $text = self::text($copy, 'kernel', 'text');
+        $text = self::text($copy, 'kernel_note', 'text');
 
         if ('' === $text) {
             return '';
         }
 
-        $link = is_array($copy['kernel']['link'] ?? null) ? $copy['kernel']['link'] : [];
+        $link = is_array($copy['kernel_note']['link'] ?? null) ? $copy['kernel_note']['link'] : [];
         $href = is_string($link['href'] ?? null) ? $link['href'] : '';
         $label = is_string($link['label'] ?? null) ? $link['label'] : '';
 
         return '<section class="site-section" id="jadro">'
             . self::head(
-                self::text($copy, 'kernel', 'label'),
-                self::text($copy, 'kernel', 'title'),
+                self::text($copy, 'kernel_note', 'label'),
+                self::text($copy, 'kernel_note', 'title'),
                 $text,
             )
             . ('' === $href || '' === $label ? '' : '<p class="site-section__more">'

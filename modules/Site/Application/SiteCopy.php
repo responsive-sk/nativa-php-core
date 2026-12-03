@@ -197,7 +197,7 @@ final class SiteCopy
             // The same note the gallery home states, in the visitor's language:
             // the landing and the gallery are two doors onto one kernel, so the
             // sentence is written once per locale and neither surface invents it.
-            'kernel' => [
+            'kernel_note' => [
                 'label' => 'Jadro',
                 'title' => 'Témy sú moduly',
                 'text' => 'Každá téma stojí na jednom jadre a každá téma je zároveň modul. Jadro nesie štyri plátky, ktoré cestujú celé, a odpovedá na HTTP bez jedinej Composer závislosti. Téma pridáva prezentáciu a nikdy nie vlastnú routu.',
@@ -321,7 +321,7 @@ final class SiteCopy
                 'email_label' => 'E-mail',
                 'phone_label' => 'Phone',
             ],
-            'kernel' => [
+            'kernel_note' => [
                 'label' => 'Kernel',
                 'title' => 'Themes are modules',
                 'text' => 'Every theme sits on one kernel, and every theme is a module too. The kernel ships four slices that travel whole and answers HTTP with no Composer package installed. A theme adds presentation and never a route of its own.',
