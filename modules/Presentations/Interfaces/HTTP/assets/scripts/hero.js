@@ -49,10 +49,24 @@
     var timer = null;
     var stopped = !!reduced;
 
-    function stop() {
+    function clear() {
         if (timer !== null) {
             window.clearInterval(timer);
             timer = null;
+        }
+    }
+
+    function activeDot() {
+        return hero.querySelector('[data-hero-dot][aria-current="true"]');
+    }
+
+    function stop() {
+        clear();
+
+        var active = activeDot();
+
+        if (active) {
+            active.classList.add('is-paused');
         }
     }
 
@@ -61,7 +75,11 @@
             return;
         }
 
-        stop();
+        clear();
+
+        // The bar and the timer start together, so the fill is the time left
+        // on this slide rather than a decoration that drifts from it.
+        paint();
         timer = window.setInterval(function () {
             show(index + 1);
         }, interval);
@@ -69,10 +87,24 @@
 
     function paint() {
         for (var i = 0; i < dots.length; i++) {
+            var dot = dots[i];
+
+            dot.classList.remove('is-running', 'is-paused');
+
             if (i === index) {
-                dots[i].setAttribute('aria-current', 'true');
+                dot.setAttribute('aria-current', 'true');
+                dot.style.setProperty('--pr-hero-interval', interval + 'ms');
+                // Removing and re-adding the class is what restarts a CSS
+                // animation; the read of offsetWidth makes the reset stick.
+                void dot.offsetWidth;
+                dot.classList.add('is-running');
+
+                if (stopped || reduced) {
+                    dot.classList.add('is-paused');
+                }
             } else {
-                dots[i].removeAttribute('aria-current');
+                dot.removeAttribute('aria-current');
+                dot.style.removeProperty('--pr-hero-interval');
             }
         }
     }

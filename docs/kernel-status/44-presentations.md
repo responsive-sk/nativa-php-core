@@ -73,17 +73,18 @@ one opacity change rather than a slider. The pause button is the mechanism
 WCAG 2.2.2 asks for, pointing at the band or focusing inside it pauses until
 the pointer leaves, and leaving the tab stops the timer. A one-slide deck
 ships no script and no button, and a visitor who asked for reduced motion gets
-the first slide with no timer at all. A dot per slide says where the band is
-and jumps to that slide; the dots are hidden in the server markup and revealed
-by the script, so a reader without JavaScript never sees a control that would
-change nothing. The script is inlined with the CSP nonce beside the sheet, so
-the band stays one request.
+the first slide with no timer at all. A bar per slide, the mono idiom, says
+where the band is and fills over the time that slide stays: the fill is the
+timer, so pausing freezes it and a jump restarts it at zero. The bars are
+hidden in the server markup and revealed by the script, so a reader without
+JavaScript never sees a control that would change nothing. The script is
+inlined with the CSP nonce beside the sheet, so the band stays one request.
 
 ## Measured on 2026-12-03
 
 `PresentationDeckTest` is 8 tests and 45 assertions, `PresentationMarkTest`
-is 8 tests and 51 assertions, and `PresentationHeroTest` is 6 tests and 41
-assertions. Together they are 22 tests and 137 assertions, all green against
+is 8 tests and 51 assertions, and `PresentationHeroTest` is 6 tests and 43
+assertions. Together they are 22 tests and 139 assertions, all green against
 the installed slice.
 
 The public read path answered `/prezentacie/demo` with 200 and 19 735 B,
@@ -94,11 +95,11 @@ the test harness with their CSRF field and escaped titles.
 
 `modules/catalogue.json` lists 41 modules, `make catalogue-check` is green,
 and `make lekalo-check` validates 43 model slices. The full suite is 1 978
-tests and 13 738 assertions, with the 19 skips a fresh checkout carries.
+tests and 13 740 assertions, with the 19 skips a fresh checkout carries.
 
-The landing with the demo deck flagged measured 200 and 83 558 B, against
+The landing with the demo deck flagged measured 200 and 85 266 B, against
 77 077 B with the site's own hero: the difference is the band's sheet, its
-first slide, the rotation script and three dots.
+first slide, the rotation script and three bars.
 
 One column joined the boolean ledger: `presentations.is_hero`, with its
 reason, because the flag asks one question and a partial unique index makes

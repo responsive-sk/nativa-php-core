@@ -174,44 +174,70 @@
     outline-offset: 3px;
 }
 
-/* One dot per slide: a 24px hit area with a 9px mark inside, so the control
-   is usable with a thumb while the mark stays quiet. */
+/* One bar per slide, the mono idiom: a pill that fills over the time the
+   slide stays, so the indicator is also the timer. The button keeps a 24px
+   hit height around a 0.3rem track, because the mark alone is too thin for
+   a thumb. */
 .pr-hero__dots {
     display: flex;
     align-items: center;
-    gap: 0.35rem;
-    padding-top: 0.2rem;
+    gap: 0.45rem;
+    padding-top: 0.15rem;
 }
 
 .pr-hero__dot {
-    position: relative;
-    width: 1.5rem;
+    display: inline-flex;
+    align-items: center;
     height: 1.5rem;
     padding: 0;
     border: 0;
-    border-radius: 50%;
+    border-radius: 999px;
     background: transparent;
     cursor: pointer;
 }
 
-.pr-hero__dot::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 0.5625rem;
-    height: 0.5625rem;
-    border: 1px solid rgba(244, 241, 234, 0.55);
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-    transition: background 0.18s ease, border-color 0.18s ease;
+.pr-hero__dot-track {
+    display: block;
+    width: 2.75rem;
+    height: 0.3rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(244, 241, 234, 0.24);
 }
 
-.pr-hero__dot:hover::before,
-.pr-hero__dot:focus-visible::before,
-.pr-hero__dot[aria-current="true"]::before {
+.pr-hero__dot-fill {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: 999px;
     background: #f93904;
-    border-color: #f93904;
+}
+
+.pr-hero__dot[aria-current="true"] .pr-hero__dot-fill {
+    width: 100%;
+}
+
+.pr-hero__dot.is-running .pr-hero__dot-fill {
+    animation: pr-hero-fill var(--pr-hero-interval, 7s) linear forwards;
+}
+
+.pr-hero__dot.is-paused .pr-hero__dot-fill {
+    animation-play-state: paused;
+}
+
+@keyframes pr-hero-fill {
+    from {
+        width: 0;
+    }
+
+    to {
+        width: 100%;
+    }
+}
+
+.pr-hero__dot:hover .pr-hero__dot-track,
+.pr-hero__dot:focus-visible .pr-hero__dot-track {
+    background: rgba(244, 241, 234, 0.4);
 }
 
 .pr-hero__dot:focus-visible {
@@ -246,7 +272,12 @@
     .pr-hero__media,
     .pr-hero__eyebrow,
     .pr-hero__title,
-    .pr-hero__dot::before {
+    .pr-hero__dot-track,
+    .pr-hero__dot-fill {
         transition: none;
+    }
+
+    .pr-hero__dot.is-running .pr-hero__dot-fill {
+        animation: none;
     }
 }

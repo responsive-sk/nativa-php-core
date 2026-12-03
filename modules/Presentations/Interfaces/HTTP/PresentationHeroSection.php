@@ -111,7 +111,9 @@ final readonly class PresentationHeroSection implements HomepageSection
         foreach (array_keys($slides) as $index) {
             $dots .= '<button class="pr-hero__dot" type="button" data-hero-dot="' . $index . '"'
                 . ' aria-label="' . self::e($label . ' ' . ($index + 1)) . '"'
-                . (0 === $index ? ' aria-current="true"' : '') . '></button>';
+                . (0 === $index ? ' aria-current="true"' : '') . '>'
+                . '<span class="pr-hero__dot-track"><span class="pr-hero__dot-fill"></span></span>'
+                . '</button>';
         }
 
         return '<div class="pr-hero__dots" data-hero-dots hidden>' . $dots . '</div>';

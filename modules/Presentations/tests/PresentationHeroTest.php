@@ -121,6 +121,8 @@ final class PresentationHeroTest extends TestCase
         self::assertSame(2, substr_count($html, 'data-hero-dot="'), 'One dot per slide.');
         self::assertStringContainsString('aria-label="Slide 2"', $html);
         self::assertStringContainsString('aria-current="true"', $html, 'The first dot starts as the current slide.');
+        self::assertStringContainsString('pr-hero__dot-track', $html, 'The indicator is the mono pill, not a dot.');
+        self::assertStringContainsString('pr-hero__dot-fill', $html);
 
         $payload = $this->payload($html);
 
