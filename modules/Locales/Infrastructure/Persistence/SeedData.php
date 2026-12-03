@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 namespace Modules\Locales\Infrastructure\Persistence;
 
+use Modules\Core\Domain\PageSurface;
+
 /**
  * SeedData — default translation entries for sk_SK and en_US.
  *
@@ -74,6 +76,8 @@ final class SeedData
             ['key' => 'home.hero_subtitle', 'sk_SK' => 'Malý a čitateľný základ: modulárny monolit, per-module SQLite, routovanie na atribútoch a prísna bezpečnosť, postavené od nuly.', 'en_US' => 'A tiny, auditable foundation: modular monolith, per-module SQLite, attribute-based routing and strict security, built from scratch.', 'group' => 'home'],
             ['key' => 'home.cta_blog', 'sk_SK' => 'Prejsť na blog', 'en_US' => 'Read the blog', 'group' => 'home'],
             ['key' => 'home.cta_admin', 'sk_SK' => 'Otvoriť Mark', 'en_US' => 'Open Mark', 'group' => 'home'],
+            ['key' => 'home.kernel_title', 'sk_SK' => 'Témy sú moduly', 'en_US' => 'Themes are modules', 'group' => PageSurface::HOME],
+            ['key' => 'home.kernel_text', 'sk_SK' => 'Každá téma stojí na jednom jadre a každá téma je zároveň modul. Jadro nesie štyri plátky, ktoré cestujú celé, a odpovedá na HTTP bez jedinej Composer závislosti, kým téma pridáva prezentáciu a nikdy nie vlastnú routu.', 'en_US' => 'Every theme sits on one kernel, and every theme is a module too. The kernel ships four slices that travel whole and answers HTTP with no Composer package installed, while a theme adds presentation and never a route of its own.', 'group' => PageSurface::HOME],
 
             // Homepage — feature sections (blog series: fewer layers + super fast PHP)
             ['key' => 'home.layer1_title', 'sk_SK' => 'Menej vrstiev', 'en_US' => 'Fewer Layers', 'group' => 'home'],
