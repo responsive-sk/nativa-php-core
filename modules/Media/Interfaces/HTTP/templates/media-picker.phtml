@@ -21,7 +21,7 @@ if (!isset($viewRendererGuard)) {
                 </div>
             </div>
             <div id="media-picker-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;"></div>
-            <input type="file" id="media-inline-file" accept="image/jpeg,image/png,image/gif,image/webp" style="display:none;">
+            <input type="file" id="media-inline-file" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm" style="display:none;">
         </div>
     </div>
     <?php $mediaPickerScript = Modules\Core\Application\Services\View\InlineJs::file('Modules/Media/Interfaces/HTTP/assets/scripts/media-picker.js'); ?>
