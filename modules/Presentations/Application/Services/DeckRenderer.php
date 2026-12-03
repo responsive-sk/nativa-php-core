@@ -47,6 +47,12 @@ final readonly class DeckRenderer
         $language = $this->language();
         $title = $this->presentation['title'];
         $total = count($this->slides);
+        $autoplay = (int) $this->presentation['autoplay'];
+        $clock = $autoplay > 0
+            ? ' data-deck-interval="' . $autoplay . '"'
+                . ' data-label-pause="' . self::e(PresentationsCopy::text($copy, 'pause')) . '"'
+                . ' data-label-play="' . self::e(PresentationsCopy::text($copy, 'play')) . '"'
+            : '';
 
         $head = '<!DOCTYPE html>'
             . '<html lang="' . self::e($language) . '">'
@@ -64,7 +70,8 @@ final readonly class DeckRenderer
             . '<body class="pr-body">';
 
         $body = '<main class="pr-deck" data-deck data-slide-count="' . $total . '"'
-            . ' data-transition="' . self::e($this->presentation['transition']) . '">'
+            . ' data-transition="' . self::e($this->presentation['transition']) . '"'
+            . $clock . '>'
             . ([] === $this->slides
                 ? '<section class="pr-slide pr-slide--empty"><div class="pr-slide__inner"><p class="pr-slide__eyebrow">' . self::e($title) . '</p><h1 class="pr-slide__title">' . self::e(PresentationsCopy::text($copy, 'no_slides')) . '</h1></div></section>'
                 : implode('', $this->sections($copy)))
@@ -135,10 +142,17 @@ final readonly class DeckRenderer
     private function controls(array $copy): string
     {
         $total = count($this->slides);
+        $autoplay = (int) $this->presentation['autoplay'];
 
         return '<nav class="pr-controls" data-deck-controls hidden aria-label="' . self::e(PresentationsCopy::text($copy, 'deck_controls')) . '">'
             . '<button type="button" class="pr-controls__button" data-deck-prev aria-label="' . self::e(PresentationsCopy::text($copy, 'prev')) . '">'
             . '<span aria-hidden="true">&larr;</span></button>'
+            . (0 === $autoplay
+                ? ''
+                : '<button type="button" class="pr-controls__button" data-deck-play hidden aria-pressed="false" aria-label="' . self::e(PresentationsCopy::text($copy, 'pause')) . '">'
+                    . '<span data-deck-pause-icon aria-hidden="true">&#10073;&#10073;</span>'
+                    . '<span data-deck-play-icon aria-hidden="true" hidden>&#9654;</span>'
+                    . '</button>')
             . '<span class="pr-controls__count" data-deck-count aria-live="polite">1 / ' . $total . '</span>'
             . '<progress class="pr-controls__progress" data-deck-progress max="' . $total . '" value="1">1 / ' . $total . '</progress>'
             . '<button type="button" class="pr-controls__button" data-deck-next aria-label="' . self::e(PresentationsCopy::text($copy, 'next')) . '">'

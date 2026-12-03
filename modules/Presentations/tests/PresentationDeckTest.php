@@ -273,6 +273,39 @@ final class PresentationDeckTest extends TestCase
     }
 
     #[Test]
+    public function theScriptCarriesTheIntervalAndThePause(): void
+    {
+        $file = AppPaths::instance()->src('Modules/Presentations/Interfaces/HTTP/assets/scripts/deck.js');
+        $script = file_get_contents($file);
+
+        self::assertIsString($script);
+
+        foreach (['data-deck-interval', 'setInterval', 'clearInterval', 'visibilitychange', 'prefers-reduced-motion', 'data-deck-play', 'data-slide-media', 'slides.length - 1', 'play().catch'] as $marker) {
+            self::assertStringContainsString($marker, $script, 'The deck script carries ' . $marker . '.');
+        }
+
+        self::assertStringContainsString("'p' === key", $script, 'P is the clock’s key.');
+        self::assertStringContainsString("'P' === key", $script);
+
+        [$timed] = $this->deck(autoplay: '8');
+        [$still] = $this->deck();
+
+        $timedHtml = $this->html('/prezentacie/' . $timed);
+        $stillHtml = $this->html('/prezentacie/' . $still);
+
+        self::assertStringContainsString('data-deck-interval="8"', $timedHtml);
+        self::assertStringContainsString('data-label-pause="Pozastaviť"', $timedHtml);
+        self::assertStringContainsString('data-label-play="Prehrať"', $timedHtml);
+        self::assertStringContainsString('data-deck-play hidden', $timedHtml, 'The button waits for the script that runs it.');
+        self::assertStringContainsString('data-deck-pause-icon', $timedHtml);
+        self::assertStringContainsString('data-deck-play-icon', $timedHtml);
+        self::assertStringContainsString('Prehrávanie a pauza: P', $timedHtml, 'The help documents the clock.');
+
+        self::assertStringNotContainsString(' data-deck-interval="', $stillHtml, 'A page with no clock carries no clock.');
+        self::assertStringNotContainsString('data-deck-play hidden', $stillHtml);
+    }
+
+    #[Test]
     public function theIndexListsPublishedDecksOnly(): void
     {
         [$published] = $this->deck();
@@ -303,7 +336,7 @@ final class PresentationDeckTest extends TestCase
     /**
      * @return array{0: string}
      */
-    private function deck(string $status = 'published', string $transition = 'none'): array
+    private function deck(string $status = 'published', string $transition = 'none', string $autoplay = '0'): array
     {
         $slug = 'test-' . bin2hex(random_bytes(5));
         $service = new PresentationService();
@@ -316,6 +349,7 @@ final class PresentationDeckTest extends TestCase
             'cta_label' => 'Otvoriť prezentáciu',
             'hero_media' => '',
             'transition' => $transition,
+            'autoplay' => $autoplay,
             'status' => $status,
         ]);
 

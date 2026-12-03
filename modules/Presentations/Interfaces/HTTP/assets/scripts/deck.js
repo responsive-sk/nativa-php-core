@@ -9,7 +9,17 @@ if (deck) {
     const progress = document.querySelector('[data-deck-progress]');
     const notesButton = document.querySelector('[data-deck-notes]');
     const fullscreenButton = document.querySelector('[data-deck-fullscreen]');
+    const playButton = document.querySelector('[data-deck-play]');
+    const pauseIcon = document.querySelector('[data-deck-pause-icon]');
+    const playIcon = document.querySelector('[data-deck-play-icon]');
+    const interval = parseInt(deck.getAttribute('data-deck-interval'), 10) || 0;
+    const reduced = window.matchMedia
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const pauseLabel = deck.getAttribute('data-label-pause') || 'Pause';
+    const playLabel = deck.getAttribute('data-label-play') || 'Play';
     let index = 0;
+    let timer = null;
+    let stopped = !!reduced;
 
     const clamp = (value) => Math.max(0, Math.min(slides.length - 1, value));
 
@@ -45,9 +55,96 @@ if (deck) {
             });
         }
 
+        slides.forEach((slide) => {
+            slide.querySelectorAll('[data-slide-media]').forEach((video) => {
+                video.pause();
+            });
+        });
+
+        const media = slides[index] ? slides[index].querySelector('[data-slide-media]') : null;
+
+        if (media && !reduced) {
+            media.play().catch(() => {});
+        }
+
+        restart();
+
         if (history.replaceState) {
             history.replaceState(null, '', '#p' + (index + 1));
         }
+    };
+
+    const clear = () => {
+        if (null !== timer) {
+            window.clearInterval(timer);
+            timer = null;
+        }
+    };
+
+    const paintButton = () => {
+        if (!playButton) {
+            return;
+        }
+
+        playButton.setAttribute('aria-pressed', stopped ? 'true' : 'false');
+        playButton.setAttribute('aria-label', stopped ? playLabel : pauseLabel);
+
+        if (pauseIcon) {
+            pauseIcon.hidden = stopped;
+        }
+
+        if (playIcon) {
+            playIcon.hidden = !stopped;
+        }
+    };
+
+    const start = () => {
+        if (stopped || reduced || interval <= 0) {
+            return;
+        }
+
+        clear();
+        paintButton();
+        timer = window.setInterval(() => {
+            show(index + 1);
+        }, interval);
+    };
+
+    const restart = () => {
+        if (stopped || reduced || interval <= 0) {
+            return;
+        }
+
+        if (index >= slides.length - 1) {
+            // The end of a deck is a place a talk stops, not one it loops.
+            stopped = true;
+            clear();
+            paintButton();
+
+            return;
+        }
+
+        start();
+    };
+
+    const toggleClock = () => {
+        if (stopped) {
+            stopped = false;
+
+            if (index >= slides.length - 1) {
+                show(0);
+
+                return;
+            }
+
+            start();
+
+            return;
+        }
+
+        stopped = true;
+        clear();
+        paintButton();
     };
 
     const toggleFullscreen = () => {
@@ -106,6 +203,41 @@ if (deck) {
     button('[data-deck-notes]', toggleNotes);
     button('[data-deck-help-toggle]', toggleHelp);
 
+    if (playButton) {
+        playButton.hidden = !!reduced || interval <= 0;
+        paintButton();
+        playButton.addEventListener('click', (event) => {
+            event.preventDefault();
+            toggleClock();
+        });
+    }
+
+    deck.addEventListener('pointerenter', () => {
+        clear();
+    });
+
+    deck.addEventListener('pointerleave', () => {
+        restart();
+    });
+
+    deck.addEventListener('focusin', () => {
+        clear();
+    });
+
+    deck.addEventListener('focusout', (event) => {
+        if (!deck.contains(event.relatedTarget)) {
+            restart();
+        }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            clear();
+        } else {
+            restart();
+        }
+    });
+
     const helpClose = document.querySelector('[data-deck-help-close]');
 
     if (helpClose) {
@@ -156,6 +288,14 @@ if (deck) {
         if ('f' === key || 'F' === key) {
             event.preventDefault();
             toggleFullscreen();
+        }
+
+        if ('p' === key || 'P' === key) {
+            event.preventDefault();
+
+            if (playButton) {
+                toggleClock();
+            }
         }
 
         if ('n' === key || 'N' === key) {
