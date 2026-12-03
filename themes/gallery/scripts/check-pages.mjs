@@ -93,6 +93,11 @@ if (null !== dist) {
 
       if ('' === url || /^(?:#|https?:|mailto:|tel:|data:)/.test(url)) continue;
 
+      // `.well-known` belongs to the platform, not to the tree: the kernel
+      // layout advertises `/.well-known/ard.json`, and the host answering the
+      // demo is the one that serves that directory, not this static build.
+      if (url.includes('/.well-known/')) continue;
+
       const path = url.split('?')[0].split('#')[0];
       const target = normalize(join(at, path));
       const hit = path.endsWith('/')
