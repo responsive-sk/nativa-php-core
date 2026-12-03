@@ -25,7 +25,7 @@ The ohniva-show.sk site, as a runnable client site:
   it is not the responsive.sk archive.
 - Installed slices under `src/Modules/`. The catalogue under `modules/` is the
   source the slices were copied from; the two are identical when the export is
-  published, and `php bin/cms module:show` reports the drift.
+  published, and `php bin/nativa module:show` reports the drift.
 
 The boundary rule is one sentence: a kernel file may not import a module, and a
 module may import the kernel. `make mago-guard` fails on the other direction.
@@ -40,9 +40,9 @@ On a checkout that has never been seeded, `make dev` runs the three first-run
 steps and then serves `http://127.0.0.1:8000`. The same steps by hand:
 
 ```sh
-php bin/cms migrate
-php bin/cms db:import config/seed --force
-php bin/cms settings:profile
+php bin/nativa migrate
+php bin/nativa db:import config/seed --force
+php bin/nativa settings:profile
 php -S 127.0.0.1:8000 -t public
 ```
 
@@ -71,7 +71,7 @@ is a business record and outlives the form definition.
 `vendor/` is not needed. The runtime has zero Composer packages: `src/init.php`
 installs a PSR-4 fallback loader, and `composer install` is development tooling
 only. `/mark` redirects to `/login`; create the first administrator with
-`php bin/cms user:operator`.
+`php bin/nativa user:operator`.
 
 The first migrate builds the SQLite files under `storage/data/`. They are
 runtime state and are never committed.
