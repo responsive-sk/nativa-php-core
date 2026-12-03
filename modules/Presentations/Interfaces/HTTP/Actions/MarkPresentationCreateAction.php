@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace Modules\Presentations\Interfaces\HTTP\Actions;
 
-use Modules\Cardboard\Interfaces\HTTP\CardboardLayout;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
