@@ -46,18 +46,30 @@ final class PresentationService
     }
 
     /**
+     * Every deck, or only the decks of one locale.
+     *
+     * The unfiltered listing is its own statement rather than a
+     * `:locale IS NULL OR p.locale = :locale` predicate, because PostgreSQL
+     * cannot type a parameter that is only ever compared with NULL: measured
+     * as `SQLSTATE[42P08] could not determine data type of parameter $1`
+     * (SQLite accepts it). The branch that leaves the predicate out is also
+     * the cheaper query, since it needs no parameter at all.
+     *
      * @return list<Presentation>
      */
     public function all(?string $locale = null): array
     {
-        $statement = $this->pdo->prepare(
-            'SELECT p.*, (SELECT COUNT(*) FROM presentation_slides AS s WHERE s.presentation_id = p.id) AS slide_count
-             FROM presentations AS p
-             WHERE :locale IS NULL OR p.locale = :locale
-             ORDER BY p.locale, p.updated_at DESC, p.id DESC',
-        );
+        $select = 'SELECT p.*, (SELECT COUNT(*) FROM presentation_slides AS s WHERE s.presentation_id = p.id) AS slide_count
+                    FROM presentations AS p';
+        $order = ' ORDER BY p.locale, p.updated_at DESC, p.id DESC';
 
-        $statement->execute([':locale' => $locale]);
+        if (null === $locale) {
+            $statement = $this->pdo->prepare($select . $order);
+            $statement->execute();
+        } else {
+            $statement = $this->pdo->prepare($select . ' WHERE p.locale = :locale' . $order);
+            $statement->execute([':locale' => $locale]);
+        }
 
         return self::presentations($statement);
     }

@@ -110,6 +110,12 @@ final class PresentationMarkTest extends TestCase
         self::assertStringContainsString(CardboardLayout::csrfField(), $html, 'Every mutating form carries the CSRF field.');
         self::assertStringContainsString('name="direction"', $this->slides($id), 'A slide can be moved with a form that says which way.');
 
+        self::assertContains(
+            $id,
+            array_column((new PresentationService())->all(), 'id'),
+            'The listing without a locale reads every deck, and PostgreSQL types that statement.',
+        );
+
         $heroId = $this->deck('published');
         (new PresentationService())->setHero($heroId, true);
         $flagged = PresentationMarkUi::index((new PresentationService())->all('sk_SK'), 'sk_SK', $this->router);
