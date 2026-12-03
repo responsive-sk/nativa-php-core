@@ -194,6 +194,15 @@ final class SiteCopy
                 'email_label' => 'E-mail',
                 'phone_label' => 'Telefón',
             ],
+            // The same note the gallery home states, in the visitor's language:
+            // the landing and the gallery are two doors onto one kernel, so the
+            // sentence is written once per locale and neither surface invents it.
+            'kernel' => [
+                'label' => 'Jadro',
+                'title' => 'Témy sú moduly',
+                'text' => 'Každá téma stojí na jednom jadre a každá téma je zároveň modul. Jadro nesie štyri plátky, ktoré cestujú celé, a odpovedá na HTTP bez jedinej Composer závislosti. Téma pridáva prezentáciu a nikdy nie vlastnú routu.',
+                'link' => ['label' => 'Hrany jadra: čo modul smie prekročiť', 'href' => '/docs/kernel-edges'],
+            ],
             'seo' => [
                 'title' => $siteName . " \u{2014} weby a aplikácie na mieru",
                 'description' => 'Tvoríme weby, webové aplikácie a integrácie na mieru, od prvého návrhu po nasadenie a ďalší rozvoj.',
@@ -311,6 +320,12 @@ final class SiteCopy
                 'text' => 'Write to us and we will come back with the next step.',
                 'email_label' => 'E-mail',
                 'phone_label' => 'Phone',
+            ],
+            'kernel' => [
+                'label' => 'Kernel',
+                'title' => 'Themes are modules',
+                'text' => 'Every theme sits on one kernel, and every theme is a module too. The kernel ships four slices that travel whole and answers HTTP with no Composer package installed. A theme adds presentation and never a route of its own.',
+                'link' => ['label' => 'Kernel edges: what a module may cross', 'href' => '/docs/kernel-edges'],
             ],
             'seo' => [
                 'title' => $siteName . " \u{2014} websites and web applications",

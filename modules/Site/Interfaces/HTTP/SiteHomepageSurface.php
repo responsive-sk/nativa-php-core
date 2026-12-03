@@ -82,6 +82,7 @@ final class SiteHomepageSurface implements HomepageSurface
                 link: is_array($copy['audience']['link'] ?? null) ? $copy['audience']['link'] : null,
             )
             . self::stack($copy, $context)
+            . self::kernel($copy)
             . self::contact($copy)
             . '</div>';
     }
@@ -284,6 +285,39 @@ final class SiteHomepageSurface implements HomepageSurface
         }
 
         return $html . '</section>';
+    }
+
+    /**
+     * The kernel note: what the themes in this tree sit on.
+     *
+     * The words live in `SiteCopy` per locale, so the landing and the gallery
+     * home state one sentence each in their own language rather than two
+     * translations that can drift. The section is skipped when the copy is
+     * empty, because a band with a title and no sentence is furniture.
+     *
+     * @param array<string, mixed> $copy
+     */
+    private static function kernel(array $copy): string
+    {
+        $text = self::text($copy, 'kernel', 'text');
+
+        if ('' === $text) {
+            return '';
+        }
+
+        $link = is_array($copy['kernel']['link'] ?? null) ? $copy['kernel']['link'] : [];
+        $href = is_string($link['href'] ?? null) ? $link['href'] : '';
+        $label = is_string($link['label'] ?? null) ? $link['label'] : '';
+
+        return '<section class="site-section" id="jadro">'
+            . self::head(
+                self::text($copy, 'kernel', 'label'),
+                self::text($copy, 'kernel', 'title'),
+                $text,
+            )
+            . ('' === $href || '' === $label ? '' : '<p class="site-section__more">'
+                . '<a href="' . self::e($href) . '">' . self::e($label) . '</a></p>')
+            . '</section>';
     }
 
     /**
