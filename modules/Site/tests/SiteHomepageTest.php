@@ -687,6 +687,9 @@ final class SiteHomepageTest extends TestCase
     public function aThrowingSectionDoesNotTakeTheLandingDown(): void
     {
         $log = (string) tempnam(sys_get_temp_dir(), 'homepage-section-');
+        // Routing `error_log()` to a probe file is the only way to assert what
+        // the section wrote; the previous value is restored in the finally.
+        // @mago-expect lint:no-ini-set
         $previous = ini_set('error_log', $log);
         $html = '';
 
@@ -699,6 +702,7 @@ final class SiteHomepageTest extends TestCase
 
             $html = $this->page('/');
         } finally {
+            // @mago-expect lint:no-ini-set
             ini_set('error_log', (string) $previous);
             self::deleteSectionFixture();
             HomepageSectionRegistry::reset();

@@ -183,6 +183,9 @@ final class PresentationHeroTest extends TestCase
 
         self::assertIsString($log);
 
+        // Routing `error_log()` to a probe file is the only way to assert what
+        // the band wrote; `ini_restore()` puts the previous value back.
+        // @mago-expect lint:no-ini-set
         ini_set('error_log', $log);
 
         try {
