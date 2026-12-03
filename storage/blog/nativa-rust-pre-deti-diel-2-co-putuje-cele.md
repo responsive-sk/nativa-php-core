@@ -30,9 +30,8 @@ Kernel má štyri plátky a tie putujú celé.
 `nativa-tooling` drží inštaláciu modulov.
 
 `nativa-kernel-theme` drží domovskú stránku bez modulu.
-K nim pribudli dva binárne balíky.
 `nativa-server` je HTTP server a `nativa-cms` je konzola.
-To je celý zoznam šiestich členov.
+Oba sú binárne balíky a viac členov zoznam nemá.
 
 V PHP strome je v PostgreSQL hranicou modulu schéma a v MariaDB databáza.
 Z databázovej vrstvy prejde do Rust portu zatiaľ len SQLite a rovnaké rozloženie úložiska.
@@ -44,8 +43,7 @@ Moduly sú to, čo v tejto verzii neputuje.
 Zdroj modulu je `modules/<Name>/` a ten sa commituje.
 Mapu modulov vlastní `docs/modules.md`.
 
-Inštalácia je prevádzkový stav, nie zdroj.
-Preto sa `src/Modules/` necommituje a `modules/` áno.
+Inštalácia je prevádzkový stav, nie zdroj, a preto sa necommituje.
 Rovnaké pravidlo drží aj témy.
 Modul sa inštaluje príkazom `php bin/nativa module:add <Name>`.
 
@@ -54,11 +52,9 @@ Modul sa inštaluje príkazom `php bin/nativa module:add <Name>`.
 V PHP strome platí jedna veta.
 Súbor kernelu nesmie menovať modul.
 `make mago-guard` tú vetu overí a zlyhá na každej takej hrane.
-V Ruste taká brána ešte nie je.
 
+V Ruste taká brána nie je a hranica je tam dohoda, nie test.
 Port preto menuje hranice balíkov ako náhradu, ktorú treba postaviť.
-Dovtedy je hranica v Ruste dohoda, nie test.
-A to je dôležitý rozdiel.
 Dohoda, ktorú nikto nemeria, sa nedodrží.
 
 ## Bez Composeru
@@ -68,10 +64,9 @@ Závislosti drží `Cargo.toml` a jediný `Cargo.lock`.
 Zoznam je krátky a čitateľný.
 `serde`, `tokio`, `axum`, `tower`, `rusqlite` a `tracing`.
 
-Každý z nich je závislosť, ktorú vidíš v lock file.
-Žiadny z nich nie je framework.
-To je celý rozdiel medzi knižnicou a rámcom.
-Knižnicu si vyberáš, rámec si vyberá teba.
+Framework je z nich len `axum` a ten drží jednu vrstvu.
+Zvyšok sú knižnice, ktoré voláš priamo.
+A knižnicu si vyberáš ty.
 
 ## Vývoz do dvoch stromov
 
@@ -85,9 +80,9 @@ Zelený check znamená, že export sedí s týmto stromom.
 Nie že je publikovaný.
 Publikovanie je samostatný krok a samostatné rozhodnutie.
 
-Takto vyzerá „čo putuje celé“.
-Štyri plátky, dva binárne balíky a žiadny modul.
-Zvyšok zostáva doma, kde ho `docs/modules.md` pozná.
+## Takto vyzerá celá krabica
+
+Krabica sa zavrie a druhá ruka nabehne.
 Tretí diel otvorí štyri dvere domu a ukáže, čo za nimi odpovedá.
 
 ```sh
