@@ -62,7 +62,7 @@ final class SiteHomepageTest extends TestCase
         $html = $this->page('/');
 
         self::assertMatchesRegularExpression(
-            '/<title>[^<]* ' . "\u{2014}" . ' weby a aplikácie na mieru<\/title>/',
+            '/<title>[^<]*: weby a aplikácie na mieru<\/title>/',
             $html,
             'The landing title names what the site does, not only the site name.',
         );
@@ -106,6 +106,115 @@ final class SiteHomepageTest extends TestCase
             $html,
             'The closing call is where a visitor writes; an empty contact block is a dead end.',
         );
+    }
+
+    /**
+     * The card is the unit a reader scans, so it says one thing. A second
+     * sentence on a card is a paragraph wearing a card's border, and a card
+     * longer than this is the paragraph it was meant to replace.
+     */
+    #[Test]
+    public function everyCardSaysOneSentence(): void
+    {
+        foreach (['sk_SK', 'en_US'] as $locale) {
+            $copy = SiteCopy::for($locale, 'responsive.sk');
+
+            foreach (['services', 'process', 'audience'] as $section) {
+                $group = $copy[$section] ?? null;
+
+                self::assertIsArray($group, $section . ' has cards in ' . $locale . '.');
+
+                $items = $group['items'] ?? [];
+                self::assertIsArray($items, $section . ' lists its cards in ' . $locale . '.');
+
+                foreach ($items as $item) {
+                    self::assertIsArray($item);
+                    $text = (string) ($item['text'] ?? '');
+
+                    self::assertSame(
+                        1,
+                        preg_match_all('/[.!?](?=\s|$)/', $text),
+                        $locale . '/' . $section . ' card is more than one sentence: ' . $text,
+                    );
+                    self::assertLessThanOrEqual(
+                        110,
+                        mb_strlen($text),
+                        $locale . '/' . $section . ' card is longer than a card: ' . $text,
+                    );
+                }
+            }
+        }
+    }
+
+    /**
+     * The hero is where the page says what the work is, so the boundary has to
+     * be said there. A boundary word in a card below it is not the hero's
+     * claim, which is why the assertion reads the hero paragraph alone.
+     */
+    #[Test]
+    public function theHeroNamesTheBoundary(): void
+    {
+        foreach (['/' => 'hranic', '/en' => 'boundar'] as $path => $needle) {
+            $html = $this->page($path);
+
+            self::assertSame(
+                1,
+                preg_match('#<p class="site-hero__text">(.*?)</p>#s', $html, $match),
+                'The hero has no text paragraph to read.',
+            );
+            $hero = $match[1] ?? '';
+
+            self::assertStringContainsStringIgnoringCase(
+                $needle,
+                $hero,
+                'The hero does not name the boundary the page sells: ' . $hero,
+            );
+        }
+    }
+
+    /**
+     * The prose rule bans the em dash everywhere, and copy is prose. The title
+     * test reads one place; this one reads every string the landing carries.
+     */
+    #[Test]
+    public function noCopyCarriesAnEmDash(): void
+    {
+        foreach (['sk_SK', 'en_US'] as $locale) {
+            $json = json_encode(SiteCopy::for($locale, 'responsive.sk'), JSON_UNESCAPED_UNICODE);
+
+            self::assertIsString($json);
+            self::assertStringNotContainsString(
+                "\u{2014}",
+                $json,
+                $locale . ' copy carries an em dash, which the prose rule bans.',
+            );
+        }
+    }
+
+    /**
+     * The head is prose too. The title says the site and the work, separated
+     * by a colon, and the glyph that was there before is gone.
+     */
+    #[Test]
+    public function theHeadNamesTheWorkWithoutAnEmDash(): void
+    {
+        foreach (['/' => 'weby a aplikácie na mieru', '/en' => 'websites and web applications'] as $path => $work) {
+            $html = $this->page($path);
+
+            self::assertSame(1, preg_match('#<title>(.*?)</title>#s', $html, $match));
+            $title = $match[1] ?? '';
+
+            self::assertStringContainsString(
+                ': ' . $work,
+                $title,
+                'The title is the site name, a colon and the work in the visitor\'s language: ' . $title,
+            );
+            self::assertStringNotContainsString(
+                "\u{2014}",
+                $title,
+                'The title is prose, and the prose rule bans the em dash.',
+            );
+        }
     }
 
     /**
@@ -204,6 +313,75 @@ final class SiteHomepageTest extends TestCase
             $html,
             'The English blog has no posts, so tagging nothing is the honest answer.',
         );
+    }
+
+    /**
+     * An edge is a boundary between two parts the copy already names. If a
+     * group is renamed in one locale and the edge is not, the figure would
+     * skip it in silence; this test fails instead.
+     */
+    #[Test]
+    public function everyEdgeNamesAGroup(): void
+    {
+        foreach (['sk_SK', 'en_US'] as $locale) {
+            $copy = SiteCopy::for($locale, 'responsive.sk');
+            $stack = $copy['stack'] ?? null;
+
+            self::assertIsArray($stack);
+
+            $groups = $stack['groups'] ?? [];
+            self::assertIsArray($groups);
+            $titles = [];
+
+            foreach ($groups as $group) {
+                self::assertIsArray($group);
+                $titles[(string) ($group['title'] ?? '')] = true;
+            }
+
+            $edges = $stack['edges'] ?? [];
+            self::assertIsArray($edges);
+            self::assertNotSame([], $edges, 'The copy names at least one boundary in ' . $locale . '.');
+
+            foreach ($edges as $edge) {
+                self::assertIsArray($edge);
+
+                foreach (['from', 'to'] as $side) {
+                    $title = (string) ($edge[$side] ?? '');
+
+                    self::assertArrayHasKey(
+                        $title,
+                        $titles,
+                        $locale . ' edge names a part the copy does not have: ' . $title,
+                    );
+                }
+            }
+        }
+    }
+
+    /**
+     * The boundary is in the band and in the picture, from one copy array. The
+     * band is asserted first, so a run without the build still proves the
+     * claim the figure would otherwise carry alone.
+     */
+    #[Test]
+    public function theStackEdgesAreDrawnFromTheCopy(): void
+    {
+        $cases = [
+            '/' => ['Rozhrania', 'kontrakt'],
+            '/en' => ['Interfaces', 'contract'],
+        ];
+
+        foreach ($cases as $path => [$to, $label]) {
+            $html = $this->page($path);
+
+            self::assertMatchesRegularExpression(
+                '#<ul class="site-stack__edges">.*?<span class="site-stack__edge-from">Frontend</span>.*?'
+                . '<span class="site-stack__edge-to">' . preg_quote($to, '#') . '</span>.*?'
+                . '<span class="site-stack__edge-label">' . preg_quote($label, '#') . '</span>#s',
+                $html,
+                'The band must carry the boundary the copy names in ' . $path . '.',
+            );
+        }
     }
 
     /**
@@ -457,6 +635,14 @@ final class SiteHomepageTest extends TestCase
             'The diagram chunk must be imported on demand, not loaded with the page.',
         );
         self::assertDoesNotMatchRegularExpression('#<script[^>]+src="[^"]*diagram-#', $html);
+
+        // The boundary is dotted, not solid: the tree edge is nesting and the
+        // dotted edge is the cut. The attribute escapes `>` as `&gt;`.
+        self::assertStringContainsString(
+            'g1 -.-&gt;|kontrakt| g2',
+            $html,
+            'The figure must draw the boundary between Frontend and Rozhrania as a dotted arrow.',
+        );
     }
 
     /**

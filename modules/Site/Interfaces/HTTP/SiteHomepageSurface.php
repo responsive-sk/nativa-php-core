@@ -272,7 +272,8 @@ final class SiteHomepageSurface implements HomepageSurface
 
         $html .= '</div>'
             . '<span class="site-band__dots site-band__dots--right" aria-hidden="true"></span>'
-            . '</div>';
+            . '</div>'
+            . self::stackEdges($copy);
 
         // The one number in this section, and it is about THIS page: a measured
         // sentence is the only kind of performance claim the copy is allowed to
@@ -285,6 +286,74 @@ final class SiteHomepageSurface implements HomepageSurface
         }
 
         return $html . '</section>';
+    }
+
+    /**
+     * The boundaries between the stack's groups, as one chip per edge.
+     *
+     * The figure draws the same entries, and this row does not wait for the
+     * bundle: a tree without `public/dist/<theme>/` still says where the cut
+     * is. The pair is resolved through `groupIndex()`, the same map the figure
+     * uses, so a chip cannot name a part the copy does not have.
+     *
+     * @param array<string, mixed> $copy
+     */
+    private static function stackEdges(array $copy): string
+    {
+        $index = self::groupIndex($copy);
+        $boundaries = is_array($copy['stack']['edges'] ?? null) ? $copy['stack']['edges'] : [];
+        $items = '';
+
+        foreach ($boundaries as $edge) {
+            if (!is_array($edge)) {
+                continue;
+            }
+
+            $from = is_string($edge['from'] ?? null) ? $edge['from'] : '';
+            $to = is_string($edge['to'] ?? null) ? $edge['to'] : '';
+            $label = is_string($edge['label'] ?? null) ? trim($edge['label']) : '';
+
+            if (!isset($index[$from], $index[$to]) || '' === $label) {
+                continue;
+            }
+
+            $items .= '<li class="site-stack__edge">'
+                . '<span class="site-stack__edge-from">' . self::e($from) . '</span>'
+                . '<span class="site-stack__edge-arrow" aria-hidden="true">' . "\u{2192}" . '</span>'
+                . '<span class="site-stack__edge-to">' . self::e($to) . '</span>'
+                . '<span class="site-stack__edge-label">' . self::e($label) . '</span>'
+                . '</li>';
+        }
+
+        return '' === $items ? '' : '<ul class="site-stack__edges">' . $items . '</ul>';
+    }
+
+    /**
+     * The group titles as Mermaid node ids: `Backend` is `g0`.
+     *
+     * One map for the chips and the figure, so the two renderers cannot draw
+     * different parts.
+     *
+     * @param array<string, mixed> $copy
+     * @return array<string, string>
+     */
+    private static function groupIndex(array $copy): array
+    {
+        $index = [];
+
+        foreach (is_array($copy['stack']['groups'] ?? null) ? $copy['stack']['groups'] : [] as $position => $group) {
+            if (!is_array($group)) {
+                continue;
+            }
+
+            $title = trim((string) ($group['title'] ?? ''));
+
+            if ('' !== $title) {
+                $index[$title] = 'g' . $position;
+            }
+        }
+
+        return $index;
     }
 
     /**
@@ -331,7 +400,9 @@ final class SiteHomepageSurface implements HomepageSurface
      * the section exactly as it did before this existed. Mermaid is 600 kB of
      * gzip: the figure carries the source in `data-mermaid`, and the inline
      * module imports the chunk only when the figure nears the viewport, so the
-     * landing's first paint keeps its measured request count.
+     * landing's first paint keeps its measured request count. The boundaries
+     * the copy names are drawn as dotted arrows between the group nodes: the
+     * tree says where a part sits, the dots say where the cut is.
      *
      * @param array<string, mixed> $copy
      */
@@ -410,6 +481,29 @@ final class SiteHomepageSurface implements HomepageSurface
                 $nodes[] = $lineNode . '["' . $lineTitle . '"]';
                 $edges[] = '  ' . $groupNode . ' --> ' . $lineNode;
             }
+        }
+
+        // The boundaries the copy names, dotted: the tree says where a part
+        // sits, the dotted edge says where the cut is. A title the copy does
+        // not have is skipped here, and `everyEdgeNamesAGroup` fails on it
+        // before this loop can hide it.
+        $ids = self::groupIndex($copy);
+        $boundaries = is_array($copy['stack']['edges'] ?? null) ? $copy['stack']['edges'] : [];
+
+        foreach ($boundaries as $edge) {
+            if (!is_array($edge)) {
+                continue;
+            }
+
+            $from = is_string($edge['from'] ?? null) ? $edge['from'] : '';
+            $to = is_string($edge['to'] ?? null) ? $edge['to'] : '';
+            $label = is_string($edge['label'] ?? null) ? self::label($edge['label']) : '';
+
+            if (!isset($ids[$from], $ids[$to]) || '' === $label) {
+                continue;
+            }
+
+            $edges[] = '  ' . $ids[$from] . ' -.->|' . $label . '| ' . $ids[$to];
         }
 
         if ([] === $edges) {

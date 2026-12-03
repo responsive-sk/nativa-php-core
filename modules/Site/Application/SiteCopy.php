@@ -21,6 +21,14 @@ namespace Modules\Site\Application;
  * key in each locale. The <title> is built from the configured site name, which
  * is why it follows `/mark` → Settings without an edit here.
  *
+ * ## One sentence per card
+ *
+ * A card is the unit a reader scans, so its text is one sentence and at most
+ * 110 characters. The hero names the boundary the rest of the page sells:
+ * every fact has one owner and every part has a boundary another part may not
+ * cross. `stack.edges` is the same claim in the picture, one boundary between
+ * the frontend and the interfaces.
+ *
  * ## Contacts
  *
  * `contacts()` is the one place an address or a number is written down. The page
@@ -81,7 +89,7 @@ final class SiteCopy
                 'eyebrow' => 'Weby ' . "\u{00B7}" . ' aplikácie ' . "\u{00B7}" . ' integrácie',
                 'title' => 'Weby a aplikácie,',
                 'accent' => 'ktoré rastú s vami',
-                'text' => 'Staviame weby a interné aplikácie na mieru, od prvého návrhu po nasadenie a ďalší rozvoj.',
+                'text' => 'Staviame weby a interné aplikácie na mieru. Každý fakt má jedného vlastníka a každá časť má hranicu, ktorú iná neprekročí.',
                 'primary' => 'Napíšte nám',
                 'secondary' => 'Pozrieť blog',
                 'discover' => 'Ako to funguje',
@@ -90,27 +98,27 @@ final class SiteCopy
                 'label' => 'Služby',
                 'title' => 'Čo pre vás postavíme',
                 'items' => [
-                    ['title' => 'Weby', 'text' => 'Prezentačné a firemné stránky: čitateľná štruktúra a obsah, ktorý upravíte v administrácii.'],
-                    ['title' => 'Integrácie', 'text' => 'Napojenie na to, čo už používate: účtovníctvo, sklad a rozhrania pre ďalšie systémy.'],
-                    ['title' => 'Aplikácie', 'text' => 'Interné nástroje na mieru: evidencie, rezervácie, reporty. Tam, kde tabuľka prestáva stačiť.'],
-                    ['title' => 'Rozvoj', 'text' => 'Údržba, meranie a postupné zlepšovanie toho, čo už beží.'],
+                    ['title' => 'Weby', 'text' => 'Prezentačné stránky, ktoré prinášajú dopyty a ktorých obsah upravíte sami.'],
+                    ['title' => 'Integrácie', 'text' => 'Účtovníctvo, sklad a ďalšie systémy prepojené cez hranicu, nie cez kopírovanie.'],
+                    ['title' => 'Aplikácie', 'text' => 'Interné nástroje na mieru tam, kde tabuľka prestáva stačiť.'],
+                    ['title' => 'Rozvoj', 'text' => 'Údržba a meranie toho, čo už beží, s jasnými hranicami.'],
                 ],
             ],
             'process' => [
                 'label' => 'Postup',
                 'title' => 'Ako pracujeme',
                 'items' => [
-                    ['title' => 'Analýza', 'text' => 'Povieme si, čo má stránka alebo aplikácia robiť a podľa čoho sa to bude merať.'],
-                    ['title' => 'Návrh a vývoj', 'text' => 'Staviame po častiach a každú ukážku si otvoríte skôr, než ide na server.'],
-                    ['title' => 'Nasadenie a starostlivosť', 'text' => 'Spustíme, zmeriame a zostaneme pri vás, vrátane opráv a ďalších verzií.'],
+                    ['title' => 'Analýza', 'text' => 'Povieme si, čo má časť robiť a kde sú hranice medzi časťami.'],
+                    ['title' => 'Návrh a vývoj', 'text' => 'Staviame po častiach, každú ukážku otvoríte skôr než ide na server.'],
+                    ['title' => 'Nasadenie a starostlivosť', 'text' => 'Spustíme, zmeriame a zostaneme pri vás, vrátane ďalších verzií.'],
                 ],
             ],
             'audience' => [
                 'label' => 'Pre koho',
                 'title' => 'S kým najčastejšie pracujeme',
                 'items' => [
-                    ['title' => 'Malé a stredné firmy', 'text' => 'Prezentácia, ktorá prináša dopyty, nie len existuje.'],
-                    ['title' => 'Prevádzky s vlastným procesom', 'text' => 'Rezervácie, sklady a objednávky tam, kde tabuľky prestávajú stačiť.'],
+                    ['title' => 'Malé a stredné firmy', 'text' => 'Prezentácia, ktorá prináša dopyty, nie stránka, ktorá len existuje.'],
+                    ['title' => 'Prevádzky s vlastným procesom', 'text' => 'Rezervácie a sklady tam, kde tabuľky prestávajú stačiť.'],
                     ['title' => 'Tímy s vlastným vývojom', 'text' => 'Doplníme kapacitu alebo prevezmeme časť, ktorá nemá vlastníka.'],
                 ],
                 // The page behind the claim above, not another paragraph about it:
@@ -120,7 +128,7 @@ final class SiteCopy
             'stack' => [
                 'label' => 'Technológie',
                 'title' => 'Na čom to stojí',
-                'text' => 'Vyberáme podľa problému, nie podľa popularity. Všetko, čo nasadíme, viete prevádzkovať aj bez nás.',
+                'text' => 'Vyberáme podľa problému, nie podľa popularity. Hranice medzi časťami držíme na jednom mieste, aby sa dali vymeniť.',
                 // Measured, not asserted: 2026-11-22, this release, on the
                 // built artifact served by `php -S` (no gzip, 155 KiB, 6
                 // requests) through bin/lab/psi-speed-index.sh, Lighthouse
@@ -130,7 +138,7 @@ final class SiteCopy
                 // not a bound; the earlier 736-740 ms figure came from a
                 // hand-rolled CDP loop and no longer describes this release.
                 'diagram_caption' => 'Strom, na ktorom tento web stojí.',
-                'fact' => 'Tento web je postavený na tom istom strome: 6 requestov, kritické CSS priamo v HTML a JavaScript až po obsahu. Diagram nad zoznamom si Mermaid dotiahne až pri scrollovaní, takže prvá obrazovka platí len to, čo vidíte. Na pomalom 4G (1,6 Mbit/s, 4× spomalené CPU) sa najväčší prvok vykreslí za 1,1 s (medián piatich meraní).',
+                'fact' => 'Tento web je postavený na tom istom strome: 6 requestov, kritické CSS priamo v HTML a JavaScript až po obsahu. Diagram si Mermaid dotiahne až pri scrollovaní, preto sa najväčší prvok vykreslí za 1,1 s (medián piatich meraní na pomalom 4G).',
                 // Group, then language, then what we build with it. A flat list
                 // of chips answered "which words do you know", not "what would
                 // you build this in".
@@ -186,6 +194,13 @@ final class SiteCopy
                         ],
                     ],
                 ],
+                // The one boundary the figure draws: the frontend reaches the
+                // interface through its contract, and the backend stays behind
+                // it. A title the copy does not have is skipped by both
+                // renderers, and the edge test fails on it first.
+                'edges' => [
+                    ['from' => 'Frontend', 'to' => 'Rozhrania', 'label' => 'kontrakt'],
+                ],
             ],
             'contact' => [
                 'label' => 'Kontakt',
@@ -200,11 +215,11 @@ final class SiteCopy
             'kernel_note' => [
                 'label' => 'Jadro',
                 'title' => 'Témy sú moduly',
-                'text' => 'Každá téma stojí na jednom jadre a každá téma je zároveň modul. Jadro nesie štyri plátky, ktoré cestujú celé, a odpovedá na HTTP bez jedinej Composer závislosti. Téma pridáva prezentáciu a nikdy nie vlastnú routu.',
+                'text' => 'Každá téma stojí na jednom jadre a je zároveň modul. Jadro nesie štyri plátky, ktoré cestujú celé, a odpovedá na HTTP bez Composer závislosti; téma pridáva prezentáciu, nikdy routu.',
                 'link' => ['label' => 'Hrany jadra: čo modul smie prekročiť', 'href' => '/docs/kernel-edges'],
             ],
             'seo' => [
-                'title' => $siteName . " \u{2014} weby a aplikácie na mieru",
+                'title' => $siteName . ': weby a aplikácie na mieru',
                 'description' => 'Tvoríme weby, webové aplikácie a integrácie na mieru, od prvého návrhu po nasadenie a ďalší rozvoj.',
             ],
         ];
@@ -221,7 +236,7 @@ final class SiteCopy
                 'eyebrow' => 'Websites ' . "\u{00B7}" . ' apps ' . "\u{00B7}" . ' integrations',
                 'title' => 'Websites and apps',
                 'accent' => 'that grow with you',
-                'text' => 'We build custom websites and internal apps, from the first sketch to launch and beyond.',
+                'text' => 'We build custom websites and internal apps. Every fact has one owner, and every part has a boundary no other part may cross.',
                 'primary' => 'Get in touch',
                 'secondary' => 'Read the blog',
                 'discover' => 'Discover how it works',
@@ -230,19 +245,19 @@ final class SiteCopy
                 'label' => 'Services',
                 'title' => 'What we build for you',
                 'items' => [
-                    ['title' => 'Websites', 'text' => 'Company and presentation sites: clear structure and content you can edit yourself.'],
-                    ['title' => 'Integrations', 'text' => 'Connecting to what you already run: accounting, the warehouse and other systems.'],
-                    ['title' => 'Applications', 'text' => 'Custom internal tools: records, bookings, reports. Where a spreadsheet stops working.'],
-                    ['title' => 'Maintenance', 'text' => 'Upkeep, measurement and steady improvement of what is already running.'],
+                    ['title' => 'Websites', 'text' => 'Company sites that bring enquiries, with content you can edit yourself.'],
+                    ['title' => 'Integrations', 'text' => 'Accounting, the warehouse and other systems connected at the boundary, not copied.'],
+                    ['title' => 'Applications', 'text' => 'Custom internal tools where a spreadsheet stops working.'],
+                    ['title' => 'Maintenance', 'text' => 'Upkeep and measurement of what already runs, with clear boundaries.'],
                 ],
             ],
             'process' => [
                 'label' => 'Process',
                 'title' => 'How we work',
                 'items' => [
-                    ['title' => 'Analysis', 'text' => 'We agree on what the site or app has to do, and how we will measure it.'],
-                    ['title' => 'Design and build', 'text' => 'We build it in parts, and you open each preview before it reaches the server.'],
-                    ['title' => 'Launch and care', 'text' => 'We ship it, measure it and stay with you, fixes and next versions included.'],
+                    ['title' => 'Analysis', 'text' => 'We agree on what each part does and where the boundaries between parts are.'],
+                    ['title' => 'Design and build', 'text' => 'We build in parts, and you open each preview before it reaches the server.'],
+                    ['title' => 'Launch and care', 'text' => 'We ship it, measure it and stay with you, next versions included.'],
                 ],
             ],
             'audience' => [
@@ -250,7 +265,7 @@ final class SiteCopy
                 'title' => 'Who we work with most often',
                 'items' => [
                     ['title' => 'Small and mid-sized companies', 'text' => 'A site that brings enquiries, not one that merely exists.'],
-                    ['title' => 'Businesses with their own process', 'text' => 'Bookings, stock and orders where spreadsheets stop working.'],
+                    ['title' => 'Businesses with their own process', 'text' => 'Bookings and stock where spreadsheets stop working.'],
                     ['title' => 'Teams with in-house developers', 'text' => 'We add capacity, or take over the part nobody owns.'],
                 ],
                 'link' => ['label' => 'References: what you can check', 'href' => '/en/references'],
@@ -258,9 +273,9 @@ final class SiteCopy
             'stack' => [
                 'label' => 'Technology',
                 'title' => 'What it stands on',
-                'text' => 'We pick for the problem, not for popularity. Everything we ship, you can run without us.',
+                'text' => 'We pick for the problem, not for popularity. The boundaries between parts stay in one place, so a part can be replaced.',
                 'diagram_caption' => 'The tree this site stands on.',
-                'fact' => 'This site runs on the same tree: 6 requests, the critical CSS inline in the HTML and JavaScript only after the content. The diagram above the list pulls Mermaid in only once you scroll to it, so the first screen pays for what you see. On Slow 4G (1.6 Mbit/s, 4x slower CPU) the largest element paints in 1.1 s (median of five runs).',
+                'fact' => 'This site runs on the same tree: 6 requests, the critical CSS inline in the HTML and JavaScript only after the content. Mermaid arrives only when you scroll to the diagram, so the largest element paints in 1.1 s (median of five runs on Slow 4G).',
                 'groups' => [
                     [
                         'title' => 'Backend',
@@ -313,6 +328,9 @@ final class SiteCopy
                         ],
                     ],
                 ],
+                'edges' => [
+                    ['from' => 'Frontend', 'to' => 'Interfaces', 'label' => 'contract'],
+                ],
             ],
             'contact' => [
                 'label' => 'Contact',
@@ -324,11 +342,11 @@ final class SiteCopy
             'kernel_note' => [
                 'label' => 'Kernel',
                 'title' => 'Themes are modules',
-                'text' => 'Every theme sits on one kernel, and every theme is a module too. The kernel ships four slices that travel whole and answers HTTP with no Composer package installed. A theme adds presentation and never a route of its own.',
+                'text' => 'Every theme sits on one kernel and is a module itself. The kernel ships four slices that travel whole and answers HTTP with no Composer package; a theme adds presentation, never a route of its own.',
                 'link' => ['label' => 'Kernel edges: what a module may cross', 'href' => '/docs/kernel-edges'],
             ],
             'seo' => [
-                'title' => $siteName . " \u{2014} websites and web applications",
+                'title' => $siteName . ': websites and web applications',
                 'description' => 'We build custom websites, web applications and integrations, from the first sketch to launch and beyond.',
             ],
         ];

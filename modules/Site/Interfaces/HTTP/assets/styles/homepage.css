@@ -92,6 +92,13 @@
 .site-stack__item-title{display:block;font-size:.95rem;font-weight:600}
 .site-stack__link{color:inherit;border-bottom:1px solid color-mix(in srgb,var(--site-brand) 45%,transparent)}
 .site-stack__link:hover{color:var(--site-brand)}
+/* The boundaries: one chip per edge, the same pair the figure draws. The
+ * row does not wait for the bundle, so a reader without Mermaid still gets
+ * the claim, and the pair is resolved through the same group map. */
+.site-stack__edges{display:flex;flex-wrap:wrap;gap:.5rem .75rem;width:90vw;max-width:90rem;margin:2.5rem auto 0;padding:0;list-style:none;font-family:var(--site-mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--site-muted)}
+.site-stack__edge{display:inline-flex;align-items:center;gap:.5rem;border:1px solid var(--site-line);padding:.45rem .75rem}
+.site-stack__edge-arrow{color:var(--site-brand)}
+.site-stack__edge-label{color:var(--site-brand);border-left:1px solid var(--site-line);padding-left:.6rem}
 /* Buttons: the theme's 56 px control, uppercase on the display face. */
 .site-button{display:inline-flex;align-items:center;justify-content:center;height:3.5rem;padding:0 2rem;border:0;font-family:var(--site-display);font-size:.875rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--site-muted);transition:background .15s,color .15s}
 .site-button:hover{background:var(--site-surface);color:inherit}
