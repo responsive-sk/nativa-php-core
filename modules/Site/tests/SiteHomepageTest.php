@@ -12,7 +12,9 @@ use Modules\Site\Interfaces\HTTP\SiteHomepageSurface;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Modules\Core\Application\Services\HomepageSurfaceRegistry;
+use Modules\Core\Application\Services\HomepageSectionRegistry;
 use Modules\Core\Application\Services\AssetManager;
+use Modules\Tooling\ModuleInstaller;
 
 /**
  * SiteHomepageTest — `/` answers the site's own page, in the visitor's language.
@@ -38,11 +40,14 @@ final class SiteHomepageTest extends TestCase
         }
 
         HomepageSurfaceRegistry::reset();
+        HomepageSectionRegistry::reset();
     }
 
     protected function tearDown(): void
     {
+        self::deleteSectionFixture();
         HomepageSurfaceRegistry::reset();
+        HomepageSectionRegistry::reset();
     }
 
     #[Test]
@@ -643,6 +648,118 @@ final class SiteHomepageTest extends TestCase
             $html,
             'The figure must draw the boundary between Frontend and Rozhrania as a dotted arrow.',
         );
+    }
+
+    /**
+     * The landing's hero belongs to the site until a module fills the band.
+     *
+     * The fixture claims `hero` at a priority below any installed section and
+     * returns an empty string, so the fallback is asserted without depending
+     * on the dev database: an empty answer must leave the site's own band.
+     */
+    #[Test]
+    public function theLandingHeroFallsBackToItsOwn(): void
+    {
+        try {
+            self::installHeroSection('TempSectionHeroSection', "");
+            HomepageSectionRegistry::reset();
+
+            $html = $this->page('/');
+        } finally {
+            self::deleteSectionFixture();
+            HomepageSectionRegistry::reset();
+        }
+
+        self::assertStringContainsString(
+            '<p class="site-hero__text">Staviame weby',
+            $html,
+            'An empty section answer must leave the site\'s own hero in place.',
+        );
+        self::assertStringContainsString('Každý fakt má jedného vlastníka', $html);
+    }
+
+    /**
+     * A broken section is a decoration that failed, not a page that fails.
+     * The throw is logged and the site's hero renders; a 500 here would make
+     * one module's bug the front door's outage.
+     */
+    #[Test]
+    public function aThrowingSectionDoesNotTakeTheLandingDown(): void
+    {
+        $log = (string) tempnam(sys_get_temp_dir(), 'homepage-section-');
+        $previous = ini_set('error_log', $log);
+        $html = '';
+
+        try {
+            // A distinct class name: the fallback test already loaded the
+            // empty fixture in this process, and a rewritten file would not
+            // replace a class PHP has declared.
+            self::installHeroSection('TempSectionThrowingSection', '', throws: true);
+            HomepageSectionRegistry::reset();
+
+            $html = $this->page('/');
+        } finally {
+            ini_set('error_log', (string) $previous);
+            self::deleteSectionFixture();
+            HomepageSectionRegistry::reset();
+        }
+
+        self::assertStringContainsString('Každý fakt má jedného vlastníka', $html, 'The site hero must render when the section throws.');
+        self::assertStringContainsString(
+            '[site] homepage section skipped',
+            (string) file_get_contents($log),
+            'A skipped section has to leave a line in the log.',
+        );
+        @unlink($log);
+    }
+
+    /**
+     * A fixture section in an installed slice, deleted again by the test. The
+     * class name ends in `Section`, the namespace is under `src/Modules`, and
+     * the attribute is what makes the registry look at it.
+     */
+    private static function installHeroSection(string $class, string $html, bool $throws = false): void
+    {
+        $dir = APP_BASE_PATH . '/src/Modules/TempSection/Interfaces/HTTP';
+
+        if (!is_dir($dir) && !mkdir($dir, 0o775, true) && !is_dir($dir)) {
+            throw new \RuntimeException('Cannot create the hero-section fixture dir: ' . $dir);
+        }
+
+        $body = $throws
+            ? "        throw new \\RuntimeException('fixture section failed');"
+            : '        return ' . var_export($html, true) . ';';
+
+        file_put_contents($dir . '/' . $class . '.php', <<<PHP
+            <?php
+
+            declare(strict_types = 1);
+
+            namespace Modules\\TempSection\\Interfaces\\HTTP;
+
+            use Modules\\Core\\Domain\\Contracts\\HomepageSection;
+            use Modules\\Core\\Infrastructure\\Attributes\\AsHomepageSection;
+            use Modules\\Core\\Interfaces\\HTTP\\PageContext;
+
+            #[AsHomepageSection(name: 'hero', priority: -100)]
+            final class {$class} implements HomepageSection
+            {
+                public function render(PageContext \$context): ?string
+                {
+            {$body}
+                }
+            }
+
+            PHP);
+    }
+
+    private static function deleteSectionFixture(): void
+    {
+        $dir = APP_BASE_PATH . '/src/Modules/TempSection';
+
+        if (is_dir($dir)) {
+            ModuleInstaller::deleteTree($dir);
+        }
     }
 
     /**

@@ -43,6 +43,7 @@ final class TextFirstFqcnTest extends TestCase
     private const array REGISTRIES = [
         ShellContextProviderRegistry::class,
         HomepageSurfaceRegistry::class,
+        \Modules\Core\Application\Services\HomepageSectionRegistry::class,
         ThemeRegistry::class,
         MiddlewareRegistry::class,
         'Modules\\Markdown\\Interfaces\\HTTP\\Markdown\\MarkdownBlockRegistry',

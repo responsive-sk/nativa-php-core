@@ -67,6 +67,7 @@ final class KernelShapeTest extends TestCase
         'src/Modules/Core/Application/Services/AssetManager.php',
         'src/Modules/Core/Application/Services/DiscoveryCache.php',
         'src/Modules/Core/Application/Services/DisposalRegistry.php',
+        'src/Modules/Core/Application/Services/HomepageSectionRegistry.php',
         'src/Modules/Core/Application/Services/HomepageSurfaceRegistry.php',
         'src/Modules/Core/Application/Services/PreferenceVote.php',
         'src/Modules/Core/Application/Services/ShellContextProviderRegistry.php',
@@ -88,6 +89,7 @@ final class KernelShapeTest extends TestCase
         'src/Modules/Core/Domain/ThemePreference.php',
         'src/Modules/Core/Domain/ThemeSetting.php',
         'src/Modules/Core/Domain/ThemeSettingValues.php',
+        'src/Modules/Core/Infrastructure/Attributes/AsHomepageSection.php',
         'src/Modules/Core/Infrastructure/Attributes/AsHomepageSurface.php',
         'src/Modules/Core/Infrastructure/Attributes/AsMiddleware.php',
         'src/Modules/Core/Infrastructure/Attributes/AsMigrator.php',
@@ -218,8 +220,13 @@ final class KernelShapeTest extends TestCase
      * 57 → 58 with the agent discovery follow-up: `AgentSearchTool` is the one
      * owner of the WebMCP name and copy every shipped theme reads, so the
      * vocabulary does not become one literal per theme. One `runtime` row.
+     *
+     * 58 → 60 with the homepage-section port: `HomepageSectionRegistry` is a
+     * `runtime` row and `AsHomepageSection` is a `contract` row, so the landing
+     * can let a module fill one named band without taking the page over. Two
+     * rows, two approvals, and no class left unclassified.
      */
-    private const int MAX_APPROVED = 58;
+    private const int MAX_APPROVED = 60;
 
     /**
      * Rule 1: every `.php` file under `src/Modules/Core` is an interface, enum

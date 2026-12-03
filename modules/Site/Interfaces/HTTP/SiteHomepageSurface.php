@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Modules\Site\Interfaces\HTTP;
 
 use Modules\Core\Application\Services\AssetManager;
+use Modules\Core\Application\Services\HomepageSectionRegistry;
 use Modules\Core\Infrastructure\Attributes\AsHomepageSurface;
 use Modules\Core\Domain\Homepage;
 use Modules\Core\Domain\Contracts\HomepageSurface;
@@ -92,6 +93,26 @@ final class SiteHomepageSurface implements HomepageSurface
      */
     private static function hero(array $copy, PageContext $context): string
     {
+        // A module may own the opening band (`#[AsHomepageSection]`). The
+        // landing keeps its own hero as the floor: no section, an empty
+        // answer, or a section that throws all leave the site's band in
+        // place. The throw is logged and swallowed, because a decoration
+        // must not turn the front door into a 500.
+        $section = HomepageSectionRegistry::hero();
+
+        if (null !== $section) {
+            try {
+                $html = $section->render($context);
+            } catch (\Throwable $e) {
+                error_log('[site] homepage section skipped: ' . $e->getMessage());
+                $html = null;
+            }
+
+            if (is_string($html) && '' !== trim($html)) {
+                return $html;
+            }
+        }
+
         $blogHref = self::blogHref($context);
 
         return '<section class="site-hero">'
