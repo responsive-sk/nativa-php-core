@@ -12,7 +12,7 @@ published: true
 ---
 
 > Video: [Cooperation, Entropy-Driven Altruism and Systemic Fragility](https://www.youtube.com/watch?v=Vbiu_i3Dt30),
-> kanál Prop Jerry De Villa, 8:09, 22. novembra 2026.
+> kanál Prop Jerry De Villa, 8:08, 22. novembra 2026.
 
 Osem minút stačí na to, aby video pomenovalo problém, ktorý inžinieri obchádzajú.
 Systémy, ktoré držia pohromade, nie sú tie najtuhšie.
@@ -24,7 +24,7 @@ Video začína pri mravenisku.
 Jeden mravec nestačí, ale kolónia prežije.
 Autor to nazve entropickou geometriou a celý priestor stlačí do škály od nuly po jednotku.
 
-Nula je dokonalý poriadok a ten je neživotaschopný.
+Nula je dokonalý poriadok a ten neprežije.
 Blízko nuly je tuhosť, ktorá sa nedokáže prispôsobiť.
 Okolo 0,45 začína pásmo, ktoré video nazýva epsilonovou chrbticou.
 
@@ -34,7 +34,7 @@ Video ho meria normalizovaným entropickým vlastným vektorom, skrátene NEE.
 
 Keď NEE vyletí nad 0,65, systém stráca súdržnosť.
 Keď spadne pod 0,45, stráca schopnosť meniť sa.
-Obe krajiny končia rovnako, len sa to volá inak.
+Oba konce škály končia rovnako, len sa to volá inak.
 
 ## Tri mechanizmy
 
@@ -44,21 +44,21 @@ Druhým je zdieľanie rizika, ktoré rozdelí energetické nárazníky po celej 
 
 Tretím je zdieľanie informácií.
 Skupina, ktorá spojí senzorické prepojenia, zníži náklady na monitorovanie prostredia.
-Spolu tieto tri mechanizmy zrážajú celkovú produkciu entropie.
+Spolu tieto tri mechanizmy znižujú celkovú produkciu entropie.
 
 Autor to potom otočí.
 Ak jeden agent exportuje svoj odpad na suseda, vyzerá to ako stabilita.
 Video to nazve potemkinovskou stabilitou.
 
 Lokálne je systém usporiadaný.
-Globálne je neovládaný, lebo bremeno nesie niekto iný.
+Globálne je neusporiadaný, lebo bremeno nesie niekto iný.
 To je presne ten typ krehkosti, ktorý sa v riadení prehliada.
 
 ## Altruizmus ako pravidlo
 
 Z toho video vyvodí prísny nárok.
 Altruizmus je podľa neho povinná termodynamická konfigurácia.
-Systém, ktorý ju neprijme, sa má zrútiť pri kritickej hranici.
+Systém, ktorý ju neprijme, sa zrúti pri kritickej hranici.
 
 To je silná veta a video ju myslí vážne.
 Tvrdí, že nejde o morálny apel, ale o matematickú požiadavku.
@@ -71,7 +71,7 @@ Chýba ale meranie, ktoré by tvrdenie podoprelo.
 ## Kde je text slabý
 
 Čísla 0,45 a 0,65 vyzerajú ako meranie, ale sú to ilustrácie.
-Video neuvádza dátový súbor ani model, z ktorého by vznikli.
+Video neuvádza dátový súbor ani model, z ktorého by čísla vzišli.
 Bez toho je epsilonová chrbtica metafora s presnou tvárou.
 
 To nie je hanba.
@@ -89,11 +89,11 @@ To je silné slovo a v riadení znamená konkrétnu poruchu, ktorú nikto nedefi
 ## Prečo to aj tak stojí za pozretie
 
 Lebo rámec je užitočný.
-Nativa stojí na štyroch dverách a nemá jedno pevné jadro.
+Nativa stojí na štyroch pilieroch a nemá jedno pevné jadro.
 Práve preto drží pohromade, keď sa jeden modul zmení.
 
-Video tomu hovorí export entropie.
-My to voláme hranica, ktorú si modul nesmie prekročiť.
+Video to nazýva exportom entropie.
+My to voláme hranicou, ktorú si modul nesmie prekročiť.
 Podstata je rovnaká, len bez fyzikálnych rovníc.
 
 Pozerať sa na to dá ako na provokáciu.
@@ -104,7 +104,7 @@ Rozdiel medzi tým dvojím je celý článok.
 
 K videu som pripravil slovenské titulky.
 Sú v `storage/blog/subtitles/cooperation-entropy-driven-altruism.sk.srt`.
-Časy sú približné a text potrebuje natívnu korektúru.
+Časy sú približné a text som prešiel jazykovou korektúrou.
 
 Nahrať sa nedajú odtiaľto.
 Kanál patrí autorovi videa.
