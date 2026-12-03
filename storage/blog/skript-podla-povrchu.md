@@ -5,7 +5,7 @@ tags: ["nativa", "themes", "javascript", "vite", "assets", "brány", "architekt�
 excerpt: "Minulé kolo skončilo vetou, že JavaScript sa nedelil. Toto je kolo, ktoré ju zobralo vážne: Griffe poslal dva landingové elementy do vlastného vstupu a erik s jednotkou presunuli Markdown editor do vstupu článku. Článok na Griffe spadol z 28 889 na 9 439 bajtov skriptu, bežné stránky eriku a jednotky stratili 54 percent, a test, ktorý by stratu skriptu nezachytil, sa zmenil na test, ktorý ju zachytí."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
-category: "Architektúra"
+category: "Architecture"
 published: true
 ---
 

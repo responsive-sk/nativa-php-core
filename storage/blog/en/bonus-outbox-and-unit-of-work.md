@@ -350,7 +350,7 @@ This is the table I would put on a wall, if walls were a thing:
 The third window is why the handler has to be idempotent. Not because we
 believe in exactly-once delivery, but because at-least-once is the contract.
 
-A replay can also be done on purpose, via `bin/cms outbox:process`.
+A replay can also be done on purpose, via `bin/nativa outbox:process`.
 
 ### The honest part about what is missing
 

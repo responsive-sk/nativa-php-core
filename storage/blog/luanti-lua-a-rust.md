@@ -135,7 +135,7 @@ argument sám o sebe, kontrakt je.
    módu je zoznam volaní do API, čítaj ho ako zoznam schopností,
    nie ako kód.
 2. **Nasaj svet zo semena** ... vytvor nový svet s rovnakým seedom
-   dvakrát. Potom pusti `bin/cms generate-images` dvakrát a skontroluj
+   dvakrát. Potom pusti `bin/nativa generate-images` dvakrát a skontroluj
    `git diff`: determinizmus má v tomto repe test, nie dojem.
 3. **Nájdi hranicu v svojom projekte** ... jedna otázka: ktorý vstup
    dnes verí viac, než by mal? Tam tvoj sandbox chýba.

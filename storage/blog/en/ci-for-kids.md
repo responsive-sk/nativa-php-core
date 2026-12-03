@@ -70,7 +70,7 @@ It is an expensive job, it boots a server, migrates the databases and seeds fixt
 
 Two of our jobs,`acceptance` and `browser`: need a running application.
 
-The sequence is always the same: create the `storage` directories, run `php bin/cms migrate`, seed with `php bin/cms seed`, add `php bin/cms forms:seed`, then start the server and wait for it to answer.
+The sequence is always the same: create the `storage` directories, run `php bin/nativa migrate`, seed with `php bin/nativa seed`, add `php bin/nativa forms:seed`, then start the server and wait for it to answer.
 
 ```sh
 # .github/workflows/ci.yml — acceptance and browser each start their own server

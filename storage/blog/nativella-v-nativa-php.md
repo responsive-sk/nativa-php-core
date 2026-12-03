@@ -36,7 +36,7 @@ Má request, telo a očakávanie, že mu niekto odpovie.
 
 Integrácia nie je v jadre.
 `modules/Nativella` je katalógový modul a inštaluje sa príkazom
-`php bin/cms module:add Nativella`.
+`php bin/nativa module:add Nativella`.
 Inštalovaná kópia je `src/Modules/Nativella`
 a je to stav inštalácie, ktorý sa necommituje.
 
@@ -133,7 +133,7 @@ a odtiaľ by inak prišla chyba namiesto skipu.
 
 ## Prakticky
 
-1. Nainštaluj modul, keď má build bežať v okne: `php bin/cms module:add Nativella`.
+1. Nainštaluj modul, keď má build bežať v okne: `php bin/nativa module:add Nativella`.
 2. Nechaj marker na runtime. Hlavičku ani query parameter nepridávaj, cestu by otvorili pre stránku.
 3. Akcia nemá biznis logiku. Cesta je potvrdenie, nie druhý controller.
 4. Udalosť spracuj portom a poslucháčom, nie novým endpointom.

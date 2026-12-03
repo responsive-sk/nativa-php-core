@@ -81,7 +81,7 @@ rovnaká, ako má každý iný článok.
 Spustil som generátor ešte pred zmazaním pinu a porovnal bajty:
 
 ```bash
-php bin/cms generate-images --slug hromadne-mazanie-dry-pasca
+php bin/nativa generate-images --slug hromadne-mazanie-dry-pasca
 git status --short storage/blog-images/hromadne-mazanie-dry-pasca.svg
 # prázdny výstup — byte-identická regenerácia
 ```

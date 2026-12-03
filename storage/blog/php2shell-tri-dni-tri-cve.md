@@ -5,7 +5,7 @@ tags: ["php", "bezpečnosť", "cve", "php2shell", "session", "deployment"]
 excerpt: "Dva dni po núdzovom vydaní dvoch RCE v PHP core prišla tretia CVE : a jej mitigácia je konfigurácia, nie kód. Zmerané na tomto stroji: PHP 8.5.12, `^8.5` v composer.json (dnes už `^8.5.12`), nula výskytov `session.upload_progress` a osem volaní `session_start()`."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
-category: "Bezpečnosť"
+category: "Security"
 published: true
 ---
 

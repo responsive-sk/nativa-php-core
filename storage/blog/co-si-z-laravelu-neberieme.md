@@ -5,7 +5,7 @@ tags: ["laravel", "php", "nativa", "architektúra", "discovery"]
 excerpt: "Laravel je prvá odpoveď na otázku, v čom projekt postaviť, a často správna. Tento strom si z neho berie jednu vec a tri nie: kontajner s fasádami, Eloquent a Artisan. Článok ukazuje, čím ich nahradil a čo ho to stojí."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
-category: "Architektúra"
+category: "Architecture"
 published: true
 ---
 
@@ -62,12 +62,12 @@ Dotaz je v pull requeste celý, aj s tým, čo ide do `WHERE`.
 
 Artisan je konzolová vrstva frameworku:
 príkaz nájde aplikáciu a aplikácia nájde kontajner.
-`bin/cms` v tomto strome je argv parser bez závislostí.
+`bin/nativa` v tomto strome je argv parser bez závislostí.
 Beží aj v strome, kde `vendor/` neexistuje,
 lebo modulový nástroj sa nesmie oprieť o balíček, ktorý na serveri nie je.
 Príkazy modulov sú preto obyčajné triedy v `Interfaces/CLI/Command`
 a nie `Symfony\Console` príkazy.
-Neznámu voľbu `bin/cms` odmietne skôr, než niečo spraví.
+Neznámu voľbu `bin/nativa` odmietne skôr, než niečo spraví.
 To je celý rozdiel.
 Menej pohodlia a menej miest, kde sa dá ticho zabudnúť.
 

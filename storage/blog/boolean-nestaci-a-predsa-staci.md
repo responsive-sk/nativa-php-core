@@ -5,7 +5,7 @@ tags: ["nativa", "php", "typy", "rust", "boolean", "architektúra"]
 excerpt: "Z pohľadu Rust typov je boolean príliš úzky. Zmerané v tomto strome: 238 metód vracia bool, 98 z nich je predikát, skutočný enum je jeden. Tri argumenty, prečo je to v poriadku : a jedno miesto, kde bool naozaj klame."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
-category: "Architektúra"
+category: "Architecture"
 published: true
 ---
 

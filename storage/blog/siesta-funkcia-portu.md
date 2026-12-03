@@ -5,7 +5,7 @@ tags: ["nativa", "php", "i18n", "preklady", "port"]
 excerpt: "Slovenský web vykreslil anglickú domovskú stránku a všetky brány boli zelené. Preklad pritom v databáze existoval : chýbalo len to, ako sa naň opýtať. Meranie, oprava a dve negatívne kontroly."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
-category: "Architektúra"
+category: "Architecture"
 published: true
 ---
 

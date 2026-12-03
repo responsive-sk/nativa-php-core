@@ -11,7 +11,7 @@ category: "Architecture"
 translation: "three-layers-of-wrapping"
 ---
 
-Napíšeš `bin/cms migrate` a nič viac nepotrebuješ vedieť.
+Napíšeš `bin/nativa migrate` a nič viac nepotrebuješ vedieť.
 Príkaz zbehne, migrácie sa prejdú, hotovo.
 
 Ale medzi tvojim prstom a SQLite sú štyri vrstvy: PHP, Symfony Console, `MigrateCommand` a samotný migrátor.
@@ -87,7 +87,7 @@ vnútri kľúča bol squashfs.
 Druhá úroveň obaľuje nie dáta, ale **program**. A je tu toto
 repozitár, nie encyklopédia.
 
-`bin/cms` má päť riadkov kódu a robí presne jednu vec, obaľuje
+`bin/nativa` má päť riadkov kódu a robí presne jednu vec, obaľuje
 Symfony Console:
 
 ```php
@@ -101,7 +101,7 @@ $application->run();
 
 Všetko pod tým `#!/usr/bin/env php` je obal. Príkaz `cms migrate`
 neexistuje v Unixe, je to argument `php`-a. Bez wrappera by si
-musel písať `php bin/cms migrate` a vedieť, ktorý PHP.
+musel písať `php bin/nativa migrate` a vedieť, ktorý PHP.
 
 A potom sa na to obalí ďalší. `Makefile` má 32 targetov a jeden
 z nich je sám osebe obal piatich ďalších:
@@ -149,7 +149,7 @@ a nasledujúce dva dôkazy sú z repozitára, v ktorom práve čítáš.
 **Prvý: jednoriadkový príkaz obaľovať nemá.** `dist` je v tomto
 Makefile delegát na `bin/build-dist.sh`: a to je správne, lebo
 skript má 280 riadkov. Ale keby `migrate` bol jeden riadok
-`php bin/cms migrate`, obal by bol strata. Vytvára vrstvu, ktorú
+`php bin/nativa migrate`, obal by bol strata. Vytvára vrstvu, ktorú
 musí niekto udržiavať, a nenesie žiadnu hodnotu.
 
 **Druhý: distributuje sa adresár, nie archív.**
@@ -192,4 +192,4 @@ o dva roky neskôr. A tým si ty.
 - [Flatpak Dokumentácia](https://docs.flatpak.org/en/latest/),
   sandbox, manifest, čo balík aplikácie deklaruje
 - [Nativa Minimal Documentation](/docs/getting-started): zero-dependency
-  bootstrap, ktorého `bin/cms` je obalom
+  bootstrap, ktorého `bin/nativa` je obalom

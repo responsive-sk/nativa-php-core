@@ -5,15 +5,15 @@ tags: ["nativa", "php", "cli", "architektúra", "kernel", "moduly"]
 excerpt: "Ten istý preklep mal v štyroch príkazoch štyri rôzne následky: jeden ho odmietol, druhý spracoval dávku s predvoleným limitom, tretí ho prečítal ako dáta. Parser je teraz jeden a vlastní ho kernel : meranie hovorí 154 346 B pred a 159 059 B po."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
-category: "Architektúra"
+category: "Architecture"
 published: true
 ---
 
 ## Časť I > Štyri parsery, štyri odpovede
 
-Keď som v bin/cms písal tabuľku prijatých volieb,
+Keď som v bin/nativa písal tabuľku prijatých volieb,
 vyzeralo to ako lokálna oprava jedného príkazu.
-`php bin/cms queue:work --lmit=100` vtedy prešlo
+`php bin/nativa queue:work --lmit=100` vtedy prešlo
 a spracovalo dávku s predvoleným limitom 10.
 Výstup vyzeral ako úspech, takže nikto nemal dôvod pozerať sa na argv.
 
@@ -78,7 +78,7 @@ lebo trieda patrí nám a nie upstreamu.
 
 ## Časť III > Tabuľka, ktorá je aj help
 
-`bin/cms` si tabuľku ponechal.
+`bin/nativa` si tabuľku ponechal.
 Nedá sa presunúť do modulu, pretože help a dispatch musia čítať
 to isté, a to isté musí byť na jednom mieste:
 
@@ -132,10 +132,10 @@ a príkaz ju nikdy neprečíta.
 Overené príkazy a ich odpovede:
 
 ```
-$ php bin/cms queue:work --lmit=3
+$ php bin/nativa queue:work --lmit=3
 cms: unknown option "--lmit" for queue:work; known: --limit=
 
-$ php bin/cms module:remove Blog --forse
+$ php bin/nativa module:remove Blog --forse
 cms: unknown option "--forse" for module:remove; known: --force
 ```
 

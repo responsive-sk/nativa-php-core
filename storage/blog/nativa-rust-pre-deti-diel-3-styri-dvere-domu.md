@@ -77,6 +77,7 @@ Security hlavičky píše kernel ako prvý middleware.
 HTML telo dostane čerstvý nonce a v tele nezostane placeholder.
 Session, CSRF a rate limiting neportujeme.
 Tie prídu s modulmi, ktoré ich vlastnia.
+`database` v porte číta SQLite, lebo iný ovládač tam zatiaľ ani nie je.
 
 ## Jeden súbor, žiaden runtime
 
@@ -104,5 +105,6 @@ curl -i -X POST http://127.0.0.1:8000/
 
 → [Diel 1, prečo druhá ruka](/blog/nativa-rust-pre-deti)
 → [Diel 2, čo putuje celé](/blog/nativa-rust-pre-deti-diel-2-co-putuje-cele)
+→ [Diel 4, rebrík, ktorý sa nedá obísť](/blog/nativa-rust-pre-deti-diel-4-rebrik)
 → [DeepSeek Harness a Cordis](/blog/deepseek-harness-a-cordis)
 → [Cordis ... hlboký ponor](/blog/cordis-hlboky-ponor)

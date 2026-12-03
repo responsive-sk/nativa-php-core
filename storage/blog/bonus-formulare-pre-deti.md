@@ -302,7 +302,7 @@ pole, stránka je kratší a edituje sa bez schémy.
 
 ## Prakticky
 
-1. `php bin/cms forms:seed`: štyri ukážkové formuláre a stránky
+1. `php bin/nativa forms:seed`: štyri ukážkové formuláre a stránky
    `/anketa` a `/test`, v ktorých uvidíš anketu aj kvíz vyzrkadľované
    z markdownu.
 2. Vlož `{{form:kontakt}}` do stránky alebo `form: kontakt` do front

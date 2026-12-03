@@ -5,7 +5,7 @@ tags: ["nativa", "php", "architektúra", "moduly", "kernel"]
 excerpt: "Kernel-only strom, ktorý drží dve veci naraz: runtime bez jedinej Composer závislosti a moduly, ktoré sa dajú pridať aj preukázateľne odobrať. Čo z toho vyplýva a čo sme museli najprv vyvrátiť."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
-category: "Architektúra"
+category: "Architecture"
 published: true
 ---
 
@@ -14,8 +14,8 @@ dve modulové vetvy idú celé
 `Modules\Core` a `Modules\Database`
 plus jedna téma.
 Všetko ostatné je modul
-ktorý sa do stromu **skopíruje** (`bin/cms module:add`)
-a dá sa **preukázateľne odstrániť** (`bin/cms module:remove`).
+ktorý sa do stromu **skopíruje** (`bin/nativa module:add`)
+a dá sa **preukázateľne odstrániť** (`bin/nativa module:remove`).
 Tento článok je o tom, čo z toho vyplýva:
 o pravidlách
 ktoré držia hranicu, o meraniach, ktoré ich overujú, a o dvoch veciach
@@ -90,7 +90,7 @@ Bez tohto rozlíšenia by každé `module:add` stage-ovalo runtime stav
 do histórie jadra a tvrdenie „kernel-only strom" by zhnilo jeden commit
 za druhým.
 
-Nástroj `bin/cms` je naschvál čisté PHP bez závislostí
+Nástroj `bin/nativa` je naschvál čisté PHP bez závislostí
 to, čo spravuje moduly, musí bežať aj tam, kde `vendor/` nemusí existovať.
 A práve tam sme našli prvú skutočnú chybu
 `ModuleInstaller::copyTree()` nikdy nevytvoril cieľový adresár

@@ -13,7 +13,7 @@ Kým Mago meralo len jadro
 bolo to meranie deviatich ciest z `phpstan.neon`.
 Katalóg `modules/`
 kód
-ktorý `bin/cms module:add` skopíruje do inštalácie a ktorý tam naozaj beží
+ktorý `bin/nativa module:add` skopíruje do inštalácie a ktorý tam naozaj beží
 neanalyzoval nikto.
 Nebola to otázka vkusu, bol to scope:
 `phpstan`

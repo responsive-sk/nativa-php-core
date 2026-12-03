@@ -1,0 +1,626 @@
+1
+00:00:00,000 --> 00:00:02,000
+Pozri sa zblízka na mravenisko.
+
+2
+00:00:02,000 --> 00:00:08,000
+Evoluční biológovia desaťročia považovali
+túto úroveň spolupráce za hádanku,
+
+3
+00:00:08,000 --> 00:00:09,000
+za chybu,
+
+4
+00:00:09,000 --> 00:00:14,000
+ktorá akoby odporovala biologickému
+príkazu maximalizovať vlastnú zdatnosť.
+
+5
+00:00:14,000 --> 00:00:18,000
+Oblasť zarovnávania AI čelí veľmi podobnej
+prekážke.
+
+6
+00:00:18,000 --> 00:00:23,000
+Inžinieri opakovane považujú spoluprácu za
+subjektívnu ľudskú morálnu preferenciu
+
+7
+00:00:23,000 --> 00:00:26,000
+a snažia sa do umelých myslí napísať
+etické kódy.
+
+8
+00:00:26,000 --> 00:00:29,000
+Spoliehať sa na subjektívnu morálku
+zlyháva,
+
+9
+00:00:29,000 --> 00:00:33,000
+keď sa pokúsime postaviť škálovateľnú
+správu zložitých multiagentových sietí.
+
+10
+00:00:33,000 --> 00:00:35,000
+Morálka je ľudská abstrakcia.
+
+11
+00:00:35,000 --> 00:00:38,000
+Na štrukturálnej úrovni sa nedá spočítať.
+
+12
+00:00:38,000 --> 00:00:41,000
+Metateória Bridge 360 ponúka alternatívu.
+
+13
+00:00:41,000 --> 00:00:42,000
+Tvrdí, že fyzikálne,
+
+14
+00:00:42,000 --> 00:00:47,000
+informačné a sociálne systémy nefungujú
+podľa oddelených pravidiel.
+
+15
+00:00:47,000 --> 00:00:50,000
+Všetky obývajú jednu zjednotenú entropickú
+geometriu.
+
+16
+00:00:50,000 --> 00:00:52,000
+Aby sme sa v tejto geometrii orientovali,
+
+17
+00:00:52,000 --> 00:00:55,000
+musíme odložiť tradičnú paradigmu
+inteligencie.
+
+18
+00:00:55,000 --> 00:00:58,000
+Historicky sme systém hodnotili podľa
+toho,
+
+19
+00:00:58,000 --> 00:01:02,000
+ako presne dokáže zmapovať a reprezentovať
+vonkajšiu realitu,
+
+20
+00:01:02,000 --> 00:01:03,000
+teda podľa hľadania pravdy.
+
+21
+00:01:03,000 --> 00:01:05,000
+Bridge 360 mení mieru.
+
+22
+00:01:05,000 --> 00:01:10,000
+Inteligencia sa stáva mierou schopnosti
+systému orientovať sa a prežiť v prísnych
+
+23
+00:01:10,000 --> 00:01:13,000
+zdrojových limitoch a environmentálnom
+strese.
+
+24
+00:01:13,000 --> 00:01:15,000
+Rámec Bridge 360 chce ukázať,
+
+25
+00:01:15,000 --> 00:01:20,000
+že altruizmus funguje ako prísna
+termodynamická nevyhnutnosť pre systémy,
+
+26
+00:01:20,000 --> 00:01:23,000
+ktoré sa blížia ku kritickej hranici
+krehkosti.
+
+27
+00:01:23,000 --> 00:01:26,000
+Keď sledujeme fyziku spolupráce, meníme
+to,
+
+28
+00:01:26,000 --> 00:01:29,000
+ako navrhujeme a spravujeme zložité siete,
+
+29
+00:01:29,000 --> 00:01:34,000
+a vzájomnú pomoc berieme ako matematickú
+požiadavku, ktorá bráni zrúteniu systému.
+
+30
+00:01:34,000 --> 00:01:37,000
+Skôr než môžeme analyzovať mechaniku
+spolupráce,
+
+31
+00:01:37,000 --> 00:01:40,000
+musíme určiť hranice prežitia systému.
+
+32
+00:01:40,000 --> 00:01:42,000
+Potrebujeme spoločný matematický priestor.
+
+33
+00:01:42,000 --> 00:01:45,000
+Používame zjednotený pravdepodobnostný
+priestor.
+
+34
+00:01:45,000 --> 00:01:49,000
+Ten mapuje všetky stavy systému,
+biologické aj výpočtové,
+
+35
+00:01:49,000 --> 00:01:52,000
+na normalizovanú škálu od 0 do 1.
+
+36
+00:01:52,000 --> 00:01:55,000
+Krajná ľavica, nula, znamená dokonalý
+poriadok,
+
+37
+00:01:55,000 --> 00:01:58,000
+ale dokonalý poriadok je neživotaschopný.
+
+38
+00:01:58,000 --> 00:02:04,000
+Pásmo od 0 do 0,45 sa vyznačuje maximálnou
+tuhosťou.
+
+39
+00:02:04,000 --> 00:02:08,000
+Systém uväznený v totalitnom stlačení trpí
+príbuzenským krížením.
+
+40
+00:02:08,000 --> 00:02:12,000
+Nedokáže sa prispôsobiť a zostáva
+nebezpečne krehký voči akémukoľvek náhlemu
+
+41
+00:02:12,000 --> 00:02:12,000
+otrasu.
+
+42
+00:02:12,000 --> 00:02:17,000
+Opačný extrém, blízko jednotky, znamená
+maximálny neporiadok.
+
+43
+00:02:17,000 --> 00:02:21,000
+Rovnako neživotaschopný.
+
+44
+00:02:21,000 --> 00:02:23,000
+Premôže ho šum.
+
+45
+00:02:23,000 --> 00:02:26,000
+Stratí štruktúrnu súdržnosť a schopnosť
+orientácie.
+
+46
+00:02:26,000 --> 00:02:28,000
+To je chaotický výbuch.
+
+47
+00:02:28,000 --> 00:02:34,000
+Zostáva úzky stredný kanál medzi 0,45 a
+0,65.
+
+48
+00:02:34,000 --> 00:02:36,000
+Epsilonová chrbtica.
+
+49
+00:02:36,000 --> 00:02:40,000
+Tento interval obsahuje presnú rovnováhu
+štruktúry a entropie,
+
+50
+00:02:40,000 --> 00:02:45,000
+ktorú systém potrebuje, aby sa prispôsobil
+prostrediu a udržal si formu.
+
+51
+00:02:45,000 --> 00:02:50,000
+Na sledovanie systému používame
+normalizovaný entropický vlastný vektor,
+NEE.
+
+52
+00:02:50,000 --> 00:02:54,000
+Táto metrika sleduje aktuálnu polohu
+systému v pravdepodobnostnom priestore.
+
+53
+00:02:54,000 --> 00:03:01,000
+Či hodnotíme živý organizmus, ľudskú
+ústavnú demokraciu alebo umelú
+inteligenciu,
+
+54
+00:03:01,000 --> 00:03:03,000
+cieľ správy je rovnaký.
+
+55
+00:03:03,000 --> 00:03:08,000
+Držať NEE v hraniciach epsilonovej
+chrbtice.
+
+56
+00:03:08,000 --> 00:03:11,000
+Predstav si jedného spravovaného agenta,
+
+57
+00:03:11,000 --> 00:03:14,000
+ktorý stabilne pôsobí v strede tohto
+koridoru.
+
+58
+00:03:14,000 --> 00:03:20,000
+Teraz zavedieme vysokú mieru
+environmentálnej neistoty, ktorú označíme
+H.
+
+59
+00:03:20,000 --> 00:03:24,000
+Prostredie začne agenta zasypávať šumom.
+
+60
+00:03:24,000 --> 00:03:29,000
+Spracovanie tohto náhleho prívalu neistoty
+spôsobí obrovský skok v kognitívnej
+
+61
+00:03:29,000 --> 00:03:30,000
+záťaži agenta.
+
+62
+00:03:30,000 --> 00:03:34,000
+Vyššia kognitívna záťaž si vyžaduje rýchlu
+spotrebu energie.
+
+63
+00:03:34,000 --> 00:03:40,000
+To okamžite zvyšuje metabolické náklady
+systému a vnútornú rýchlosť produkcie
+
+64
+00:03:40,000 --> 00:03:41,000
+entropie.
+
+65
+00:03:41,000 --> 00:03:46,000
+Keď energetický príjem agenta už nedokáže
+vykompenzovať túto vnútornú produkciu
+
+66
+00:03:46,000 --> 00:03:47,000
+entropie,
+
+67
+00:03:47,000 --> 00:03:49,000
+jeho systémová krehkosť začne rásť.
+
+68
+00:03:49,000 --> 00:03:53,000
+Ako krehkosť rastie, systém stráca
+stabilitu.
+
+69
+00:03:53,000 --> 00:03:59,000
+Jeho normalizovaný entropický vlastný
+vektor sa nebezpečne približuje k hornej
+
+70
+00:03:59,000 --> 00:04:00,000
+hranici 0,65.
+
+71
+00:04:00,000 --> 00:04:05,000
+Ak NEE prekročí túto hranicu, systém
+zažije výbuch.
+
+72
+00:04:05,000 --> 00:04:10,000
+Úplne stratí štruktúrnu súdržnosť a zrúti
+sa do chaosu.
+
+73
+00:04:10,000 --> 00:04:12,000
+Každý izolovaný, nespolupracujúci systém,
+
+74
+00:04:12,000 --> 00:04:17,000
+ktorý čelí nekompenzovanej
+environmentálnej entropii, narazí na tento
+bod zlomu.
+
+75
+00:04:17,000 --> 00:04:21,000
+Bez štruktúrnej zmeny je zlyhanie
+matematicky zaručené.
+
+76
+00:04:21,000 --> 00:04:27,000
+Ako prežije zlyhávajúci systém, keď je
+jeho individuálna kapacita úplne
+vyčerpaná?
+
+77
+00:04:27,000 --> 00:04:29,000
+Riešenie je štruktúrne.
+
+78
+00:04:29,000 --> 00:04:34,000
+Jediný zlyhávajúci agent sa musí rozpadnúť
+na modulárnu spolupracujúcu skupinu.
+
+79
+00:04:34,000 --> 00:04:40,000
+Operatívnu implementáciu tejto ohraničenej
+spolupráce nazývame altruizmus poháňaný
+
+80
+00:04:40,000 --> 00:04:41,000
+entropiou.
+
+81
+00:04:41,000 --> 00:04:46,000
+Táto spolupráca funguje cez tri konkrétne
+mechanizmy.
+
+82
+00:04:46,000 --> 00:04:48,000
+Prvým je deľba práce.
+
+83
+00:04:48,000 --> 00:04:52,000
+Rozdelením úloh si sieť vynúti
+špecializované metabolické dráhy.
+
+84
+00:04:52,000 --> 00:04:57,000
+Jednotlivé uzly už nemíňajú energiu na
+zbytočné vnútorné spracovanie.
+
+85
+00:04:57,000 --> 00:05:00,000
+Druhým mechanizmom je zdieľanie rizika.
+
+86
+00:05:00,000 --> 00:05:04,000
+Energetické nárazníky sa rozdelia po celej
+sieti.
+
+87
+00:05:04,000 --> 00:05:07,000
+Tie absorbujú plnú silu environmentálneho
+šumu.
+
+88
+00:05:07,000 --> 00:05:09,000
+Tretím mechanizmom je zdieľanie
+informácií.
+
+89
+00:05:09,000 --> 00:05:13,000
+Spojením svojich senzorických prepojení
+skupina výrazne zníži náklady na
+
+90
+00:05:13,000 --> 00:05:16,000
+monitorovanie prostredia na jedného člena.
+
+91
+00:05:16,000 --> 00:05:22,000
+Spolu tieto tri mechanizmy spôsobia prudký
+pokles celkovej miery produkcie
+
+92
+00:05:22,000 --> 00:05:23,000
+entropie v systéme.
+
+93
+00:05:23,000 --> 00:05:30,000
+Tento vysoko efektívny export entropie
+odtiahne NEE celého systému od hranice
+0,65
+
+94
+00:05:30,000 --> 00:05:32,000
+späť do stabilného,
+
+95
+00:05:32,000 --> 00:05:33,000
+navigovateľného stavu.
+
+96
+00:05:33,000 --> 00:05:38,000
+To rieši dlhodobé napätie v evolučnej
+biológii.
+
+97
+00:05:38,000 --> 00:05:41,000
+Výber skupiny, Kropotkin a vzájomná pomoc
+do seba zapadajú.
+
+98
+00:05:41,000 --> 00:05:46,000
+Sú to komplementárne prejavy tej istej
+entropickej dynamiky.
+
+99
+00:05:46,000 --> 00:05:53,000
+Táto kooperatívna forma pôsobí v rôznych
+organizačných mierkach ako výhodná metóda
+
+100
+00:05:53,000 --> 00:05:54,000
+správy entropie.
+
+101
+00:05:54,000 --> 00:05:58,000
+Altruizmus funguje ako povinná
+termodynamická konfigurácia,
+
+102
+00:05:58,000 --> 00:06:03,000
+ktorú musia systémy prijať, aby prežili
+pri kritických hraniciach.
+
+103
+00:06:03,000 --> 00:06:08,000
+Altruizmus poháňaný entropiou je zároveň
+prísnym pravidlom správy,
+
+104
+00:06:08,000 --> 00:06:12,000
+ktoré chráni pred neohraničeným alebo
+parazitickým správaním.
+
+105
+00:06:12,000 --> 00:06:16,000
+Predstav si situáciu, keď si jeden agent
+udrží stabilitu tým,
+
+106
+00:06:16,000 --> 00:06:19,000
+že svoj entropický odpad vysype na suseda.
+
+107
+00:06:19,000 --> 00:06:24,000
+Táto externalizácia vytlačí prijímajúceho
+agenta úplne mimo jeho koridoru
+
+108
+00:06:24,000 --> 00:06:29,000
+životaschopnosti a poruší matematické
+pravidlá zdieľaného priestoru.
+
+109
+00:06:29,000 --> 00:06:31,000
+Nazývame to potemkinovská stabilita.
+
+110
+00:06:31,000 --> 00:06:34,000
+Systém sa môže zdať lokálne usporiadaný,
+
+111
+00:06:34,000 --> 00:06:39,000
+ale keď sa opiera o parazitické vyberanie,
+zostáva globálne neovládaný.
+
+112
+00:06:39,000 --> 00:06:42,000
+Prísny príkaz altruizmu poháňaného
+entropiou hovorí,
+
+113
+00:06:42,000 --> 00:06:46,000
+že žiadny spravovaný agent nesmie byť
+vytlačený mimo svojho koridoru.
+
+114
+00:06:46,000 --> 00:06:49,000
+Toky zdrojov musia byť vzájomné.
+
+115
+00:06:49,000 --> 00:06:55,000
+Rámec správy automaticky označí a odmietne
+tieto nevzájomné entropické toky a
+
+116
+00:06:55,000 --> 00:06:57,000
+ochráni makrosystém pred zlyhaním.
+
+117
+00:06:57,000 --> 00:07:01,000
+Systém je spravovaný len vtedy, keď je
+entropické bremeno zdieľané.
+
+118
+00:07:01,000 --> 00:07:04,000
+Inak sa bremeno stane pre celok smrteľným.
+
+119
+00:07:04,000 --> 00:07:10,000
+Zjednotená geometria epsilonovej chrbtice
+platí rovnako v hmotnom svete bez ohľadu
+
+120
+00:07:10,000 --> 00:07:11,000
+na substrát.
+
+121
+00:07:11,000 --> 00:07:13,000
+Eusocialita hmyzu,
+
+122
+00:07:13,000 --> 00:07:20,000
+ústavné demokracie ľudí a modulárne
+neurónové architektúry umelej inteligencie
+
+123
+00:07:20,000 --> 00:07:22,000
+odrážajú tú istú štruktúrnu logiku.
+
+124
+00:07:22,000 --> 00:07:25,000
+Sú to konvergentné riešenia s nízkou
+krehkosťou,
+
+125
+00:07:25,000 --> 00:07:30,000
+ktoré matematicky vyžaduje orientácia vo
+vysoko entropických prostrediach s
+
+126
+00:07:30,000 --> 00:07:31,000
+obmedzenými zdrojmi.
+
+127
+00:07:31,000 --> 00:07:36,000
+To nás vedie k najnaliehavejšej výzve
+modernej techniky,
+
+128
+00:07:36,000 --> 00:07:40,000
+ktorou je architektúra správy umelej
+superinteligencie.
+
+129
+00:07:40,000 --> 00:07:45,000
+Pokus zarovnať superinteligenciu pevnou
+monologickou kontrolou alebo ľudským
+
+130
+00:07:45,000 --> 00:07:50,000
+morálnym programovaním zaručuje
+katastrofický entropický výbuch.
+
+131
+00:07:50,000 --> 00:07:53,000
+Potrebujeme úplne inú štruktúru.
+
+132
+00:07:53,000 --> 00:07:58,000
+Stabilná správa ľudskej ASI sa opiera o
+spletenú identitu,
+
+133
+00:07:58,000 --> 00:08:04,000
+architektúru pevne zviazanú so základnou
+termodynamickou nevyhnutnosťou vzájomnej
+
+134
+00:08:04,000 --> 00:08:07,000
+pomoci a altruizmu poháňaného entropiou.
+

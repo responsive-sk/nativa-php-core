@@ -6,7 +6,7 @@ tags: ["php", "architektúra", "middleware"]
 excerpt: "Sedem vrstiev obaľuje každý request v Nativa Minimal. Ako funguje middleware pipeline, prečo je dôležitá a čo sa stane, keď jedna vrstva zlyhá."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
-category: "Architektúra"
+category: "Architecture"
 views: "0"
 translation: "middleware-pipeline"
 published: true

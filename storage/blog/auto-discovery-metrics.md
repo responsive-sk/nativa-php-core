@@ -6,7 +6,7 @@ tags: ["php", "architecture", "cardboard", "metrics", "auto-discovery"]
 excerpt: "Každý modul si registruje vlastné agregované stats cards do dashboardu. Žiadna centrálna služba neťahá dáta zo všetkého. Rovnaký auto-discovery pattern ako middleware, len atribút a glob."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
-category: "Architektúra"
+category: "Architecture"
 views: "0"
 translation: "auto-discovery-metrics"
 published: true

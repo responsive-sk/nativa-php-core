@@ -7,7 +7,7 @@ author: "admin"
 translation: "csp-onclick-spravodliva-chyba"
 excerpt: "Why your onclick button works in DEV but crashes in PROD? Because the browser compiles onclick into eval()."
 tags: ""
-category: "architecture"
+category: "Architecture"
 published: true
 lang: "en"
 ---

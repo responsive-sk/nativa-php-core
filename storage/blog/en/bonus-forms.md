@@ -308,7 +308,7 @@ on a page, the page is shorter and editable without a schema.
 
 ## Practically
 
-1. `php bin/cms forms:seed`: four demo forms and the pages `/anketa`
+1. `php bin/nativa forms:seed`: four demo forms and the pages `/anketa`
    and `/test`, where you see a poll and a quiz mirrored from markdown.
 2. Drop `{{form:contact}}` into a page or `form: contact` into an
    article's front matter and open it in another theme. If it works

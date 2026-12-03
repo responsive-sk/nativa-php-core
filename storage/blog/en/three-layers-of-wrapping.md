@@ -11,7 +11,7 @@ category: "Architecture"
 translation: "tri-vrstvy-obalu-pre-deti"
 ---
 
-You type `bin/cms migrate` and need to know nothing else.
+You type `bin/nativa migrate` and need to know nothing else.
 The command runs, the migrations apply, done.
 
 But between your finger and SQLite there are four layers: PHP,
@@ -95,7 +95,7 @@ squashfs.
 The second level wraps not data but a **program**. And here we
 have this repository, not an encyclopedia.
 
-`bin/cms` is five lines long and does exactly one thing, it
+`bin/nativa` is five lines long and does exactly one thing, it
 wraps Symfony Console:
 
 ```php
@@ -110,7 +110,7 @@ $application->run();
 Everything below that `#!/usr/bin/env php` is wrapper. The command
 `cms migrate` does not exist in Unix, it is an argument to
 `php`. Without the wrapper you would have to type
-`php bin/cms migrate` and know which PHP.
+`php bin/nativa migrate` and know which PHP.
 
 Then that gets wrapped again. The `Makefile` has 32 targets, and
 one of them is itself a wrapper around five others:
@@ -160,7 +160,7 @@ gain, and the two proofs below come from the repository you are reading.
 **First: a one-line command is not worth wrapping.** `dist` in
 this Makefile delegates to `bin/build-dist.sh`: correctly, since
 the script is 280 lines. But if `migrate` were one line of
-`php bin/cms migrate`, the wrapper would be pure loss. It creates
+`php bin/nativa migrate`, the wrapper would be pure loss. It creates
 a layer someone must maintain and carries no value in return.
 
 **Second: a directory is distributed, not an archive.**
@@ -204,4 +204,4 @@ who shows up two years from now. And that is you.
 - [Flatpak Documentation](https://docs.flatpak.org/en/latest/),
   sandbox, manifest, what an application package declares
 - [Nativa Minimal Documentation](/docs/getting-started): the
-  zero-dependency bootstrap that `bin/cms` wraps
+  zero-dependency bootstrap that `bin/nativa` wraps

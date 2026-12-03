@@ -5,7 +5,7 @@ tags: ["nativa", "php", "marko", "architektúra", "moduly", "cli", "discovery"]
 excerpt: "Vedľa nativa-core leží marko, framework zo 107 Composer balíkov. Nie je to konkurent, je to cudzí strom s vlastnými rozhodnutiami : tri z nich už máme, jedno stojí za prevzatie a tri by nás stáli viac, než prinášajú."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
-category: "Architektúra"
+category: "Architecture"
 published: true
 ---
 
@@ -117,7 +117,7 @@ Modulové príkazy ho majú aj s testami:
 `ProcessOutboxCommandTest` skúša `--lmit`,
 `AttachCommandTest` skúša `--dry-runn`.
 
-`bin/cms queue:work` ho nemá.
+`bin/nativa queue:work` ho nemá.
 Jeho parser je tento:
 
 ```php
@@ -132,7 +132,7 @@ foreach (array_slice($argv, 2) as $argument) {
 
 Voľba, ktorá sa nezačína na `--limit=`, a predsa začína na `--`,
 nespadne ani do jednej vetvy.
-`php bin/cms queue:work --lmit=100` teda prejde
+`php bin/nativa queue:work --lmit=100` teda prejde
 a spracuje dávku s predvoleným limitom 10.
 Nikto sa to nedozvie, pretože výstup vyzerá ako úspech.
 `module:remove` má ten istý tvar: `in_array('--force', $argv, true)`,
@@ -142,7 +142,7 @@ ktorý nikto neprečíta.
 Cena prevzatia je malá a nič nové do stromu neprináša:
 tabuľka prijatých volieb pri každom príkaze,
 jeden parser, ktorý ju vynúti pred vykonaním,
-a test, ktorý porovná `--` literály v `bin/cms` s tou tabuľkou.
+a test, ktorý porovná `--` literály v `bin/nativa` s tou tabuľkou.
 Riziko je v tom, že dnes sa voľby čítajú na štyroch rôznych miestach
 (`in_array`, `str_starts_with`, delegované `Command` triedy, `usage()`),
 takže tabuľka sa musí stať jediným vlastníkom.
@@ -165,7 +165,7 @@ a prvý, ktorý sa rozejde.
 
 **`composer.json` typu `marko-module`.**
 Nemáme Composer za behu.
-Katalóg je adresár a `bin/cms module:add` je celý inštalátor.
+Katalóg je adresár a `bin/nativa module:add` je celý inštalátor.
 Typ balíka by bol fakt bez nositeľa.
 
 ## Časť V > Čo z toho plynie
@@ -177,7 +177,7 @@ To je dobrá správa, pretože znamená, že rozdiel medzi nami a markom
 nie je v nedostatku nápadov, ale v ich počte.
 
 Štvrtý vzor je malý a konkrétny.
-`bin/cms` mal dvoch vlastníkov toho, čo je prijatá voľba:
+`bin/nativa` mal dvoch vlastníkov toho, čo je prijatá voľba:
 `usage()` a telo príkazu.
 Dnes ich má jedného: `commandOptions()`, z ktorej čítajú help aj parser,
 a `tests/Architecture/CliCommandOptionsTest.php` zlyhá,

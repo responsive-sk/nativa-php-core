@@ -352,7 +352,7 @@ Tretie okno je dôvod, prečo musí byť handler idempotentný. Nie preto, že b
 sme verili v doručenie presne raz, ale preto, že doručovanie aspoň raz je
 zadanie.
 
-Pri prehrávaní sa to dá aj automaticky, cez `bin/cms outbox:process`.
+Pri prehrávaní sa to dá aj automaticky, cez `bin/nativa outbox:process`.
 
 ### Úprimná časť o tom, čo tu chýba
 

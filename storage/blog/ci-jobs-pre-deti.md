@@ -64,7 +64,7 @@ Je to ale drahý job, štartuje server, migruje databázy a seeduje fixtúry, a 
 
 Dva z našich jobov,`acceptance` a `browser`: potrebujú bežiacu aplikáciu.
 
-Sekvencia je vždy rovnaká: vytvor `storage` adresáre, spusti `php bin/cms migrate`, nasaď `php bin/cms seed`, do toho ešte `php bin/cms forms:seed`, potom štart servera a čakanie, kým odpovie.
+Sekvencia je vždy rovnaká: vytvor `storage` adresáre, spusti `php bin/nativa migrate`, nasaď `php bin/nativa seed`, do toho ešte `php bin/nativa forms:seed`, potom štart servera a čakanie, kým odpovie.
 
 ```sh
 # .github/workflows/ci.yml — acceptance aj browser si štartujú server sami

@@ -53,7 +53,7 @@ a každý z nich má inú mieru pravdy.
 
 Meranie prebehlo 22. októbra 2026 s `mago 1.58.2` na PHP 8.5.11.
 Scope bol presne ten istý ako pri `phpstan.neon`
-123 `.php` súborov plus `bin/cms`, deväť ciest
+123 `.php` súborov plus `bin/nativa`, deväť ciest
 ktoré strom naozaj analyzuje.
 Dokumentácia
 je na [mago.carthage.software](https:
@@ -148,7 +148,7 @@ ale medzera v konfigurácii alebo v inferencii.
 | príčina | počet | príklad |
 |---|---|---|
 | `APP_BASE_PATH` z `define()` | 53 | každý testovací súbor |
-| voliteľný modul mimo scope | 54 | `Modules\Outbox\…` v `bin/cms` |
+| voliteľný modul mimo scope | 54 | `Modules\Outbox\…` v `bin/nativa` |
 | limity inferencie / stubov | 78 | `ReflectionClass::newInstanceArgs()` označené ako neplatné |
 | známe, zrkadlí ignore v `phpstan.neon` | 1 | `NavBadgeRegistry::scanFile()` |
 | zámerne | 1 | `new $class()` v `MiddlewareRegistry` |
@@ -336,7 +336,7 @@ tento článok je jeho naratívna verzia, nie druhý zdroj pravdy.
 ---
 
 *Merané 22. októbra 2026 s `mago 1.58.2` na PHP 8.5.11
-scope 123 `.php` súborov + `bin/cms`.
+scope 123 `.php` súborov + `bin/nativa`.
 Pri písaní článku 23. októbra:
 `composer test` 714 testov / 5889 asertí
 `make mago-guard` 0 issues (53 ms), `make mago-lint` 0 issues (30 ms).

@@ -5,7 +5,7 @@ tags: ["nativa", "php", "css", "themes", "assets", "brány", "architektúra"]
 excerpt: "Dva commity z jedného pracovného kola: trinásť súborov stavalo CSS a JavaScript vnútri PHP a potom každá stránka začala nosiť len štýl svojho povrchu. Kód, ktorý nevedel prečítať žiadny editor ani linter, sa presunul do súborov, a Bosonova domovská stránka spadla zo 45 899 na 22 762 bajtov inlinovaného CSS. Článok je záznam o oboch kolách, o bráne, ktorá ich drží, a o chybe, ktorú split odhalil."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
-category: "Architektúra"
+category: "Architecture"
 published: true
 ---
 

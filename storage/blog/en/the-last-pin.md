@@ -84,7 +84,7 @@ regeneration, the same as every other article's.
 I ran the generator before deleting the pin and compared bytes:
 
 ```bash
-php bin/cms generate-images --slug hromadne-mazanie-dry-pasca
+php bin/nativa generate-images --slug hromadne-mazanie-dry-pasca
 git status --short storage/blog-images/hromadne-mazanie-dry-pasca.svg
 # empty output — a byte-identical regeneration
 ```

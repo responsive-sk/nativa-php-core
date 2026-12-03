@@ -5,7 +5,7 @@ tags: ["nativa", "php", "architektúra", "middleware", "routing", "cache"]
 excerpt: "Front controller, tri vrstvy bootstrapu a celý tok requestu od public/index.php po Response : vrátane page cache, CLI vetvy a dôvodu, prečo src/ obsahuje tri súbory."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
-category: "Architektúra"
+category: "Architecture"
 published: true
 ---
 
@@ -82,7 +82,7 @@ $_earlyLogDir = dirname(__DIR__) . '/storage/logs';
 Toto musí bežať **pred** `init.php`
 inak by pád počas samotného bootstrapu nemal kam zapísať.
 Preto je early blok v `http.php`, nie v `init.php`
-CLI (`bin/cms`) tento blok nepotrebuje a nemá dôvod meniť svoje chovanie.
+CLI (`bin/nativa`) tento blok nepotrebuje a nemá dôvod meniť svoje chovanie.
 
 Potom `http.php` načíta dve zdieľané vrstvy:
 
@@ -113,7 +113,7 @@ Middleware (`CsrfMiddleware`
 anonymná home page nemá dôvod zapisovať session súbor.
 
 `init.php` **nespúšťa HTTP aplikáciu** a ani nemôže
-ten istý súbor načítava `bin/cms` a `tests/bootstrap.php`.
+ten istý súbor načítava `bin/nativa` a `tests/bootstrap.php`.
 Keby na konci `init.php` volal `run_http_application()`
 každý CLI príkaz a každý test by sa pokúsil odpovedať na fiktívny request.
 
@@ -128,7 +128,7 @@ function wire_queue_handlers(): void
 ```
 
 Prečo nemôže byť v `http.php`?
-Lebo `bin/cms` ho potrebuje tiež.
+Lebo `bin/nativa` ho potrebuje tiež.
 Keď bolo toto párovanie inline v HTTP entry pointe
 existovalo len v procese, ktorý obsluhoval web.
 Worker v CLI našiel prázdnu mapu handlerov
@@ -366,10 +366,10 @@ prvý request po štarte bol MISS (uložil), druhý už `X-Cache: HIT`.
 
 ## Časť IV > Ako tečie CLI
 
-`bin/cms` je druhý vstupný bod a **nemá nič z HTTP**:
+`bin/nativa` je druhý vstupný bod a **nemá nič z HTTP**:
 
 ```
-bin/cms
+bin/nativa
   → require src/init.php          (autoload, env, error handlers, timezone)
   → require src/composition.php   (definície párovaní)
   → main($argv)                   (switch podľa príkazu)
@@ -383,7 +383,7 @@ ktoré len zapisujú súbory (`generate-images`) alebo len čítajú stav
 nie registrovať handler mapu, ktorú nikdy neprečítajú, by bolo klamstvo o tom
 čo príkaz robí.
 
-`bin/cms` nikdy nevytvorí `Kernel`
+`bin/nativa` nikdy nevytvorí `Kernel`
 nikdy nenačíta `Request` a nikdy nepošle `Response`.
 Preto nemôže zdieľať `http.php`.
 

@@ -1,5 +1,5 @@
 ---
-title: "Nativa Rust pre deti ... diel 2: čo putuje celé"
+title: "Nativa Rust pre deti ... diel 2: čo si mravec zbalí do batohu, aby to mal celé"
 date: "2026-12-04"
 version: "1.0.0"
 series: "Nativa Rust pre deti"
@@ -26,7 +26,7 @@ A čo zostane doma, aj keď sa to volá rovnako.
 
 Kernel má štyri plátky a tie putujú celé.
 `nativa-core` drží routing, hlavičky a odpovede.
-`nativa-database` drží SQLite a migrácie.
+`nativa-database` drží SQLite, MariaDB a PostgreSQL a migrácie.
 `nativa-tooling` drží inštaláciu modulov.
 
 `nativa-kernel-theme` drží domovskú stránku bez modulu.
@@ -34,10 +34,8 @@ K nim pribudli dva binárne balíky.
 `nativa-server` je HTTP server a `nativa-cms` je konzola.
 To je celý zoznam šiestich členov.
 
-V PHP strome podporuje `nativa-database` aj MariaDB a PostgreSQL.
-V PostgreSQL je hranicou modulu schéma.
-V MariaDB je hranicou modulu databáza.
-Rust port zatiaľ beží len na SQLite.
+V PHP strome je v PostgreSQL hranicou modulu schéma a v MariaDB databáza.
+Z databázovej vrstvy prejde do Rust portu zatiaľ len SQLite a rovnaké rozloženie úložiska.
 
 ## Čo zostáva doma
 
@@ -79,8 +77,8 @@ Knižnicu si vyberáš, rámec si vyberá teba.
 
 Tento strom nie je jediný, kde nativa-rust žije.
 `bin/build/export-core.sh` vyrobí verejný profil.
-Ten sa publikuje do `responsive-sk/nativa-core`.
 Druhý profil v `bin/export/resp/` drží klientský port.
+Profil drží každý fakt, ktorým sa dva stromy líšia.
 
 Oba profily overujú `make core-export-check` a `make resp-export-check`.
 Zelený check znamená, že export sedí s týmto stromom.

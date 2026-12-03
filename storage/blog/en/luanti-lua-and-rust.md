@@ -141,7 +141,7 @@ it. A language is not an argument by itself, a contract is.
 1. **Download Luanti and look at a mod** ... any mod's `init.lua` is a
    list of API calls, read it as a capability list, not as code.
 2. **Absorb the world from a seed** ... create a new world with the
-   same seed twice. Then run `bin/cms generate-images` twice and check
+   same seed twice. Then run `bin/nativa generate-images` twice and check
    `git diff`: determinism has a test in this repo, not an impression.
 3. **Find the boundary in your project** ... one question: which input
    today trusts more than it should? That's where your sandbox is
