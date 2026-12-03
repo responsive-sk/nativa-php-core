@@ -85,12 +85,36 @@ final readonly class PresentationHeroSection implements HomepageSection
                 ? ''
                 : '<button class="pr-hero__pause" type="button" data-hero-pause aria-pressed="false" hidden>'
                     . self::e(PresentationsCopy::text($copy, 'pause')) . '</button>')
-            . '</p></div></section>'
+            . '</p>'
+            . ('' === $rotation ? '' : self::dots($slides, $copy))
+            . '</div></section>'
             . ('' === $rotation
                 ? ''
                 : '<script nonce="__CSP_NONCE_PLACEHOLDER__">'
                     . InlineJs::file('Modules/Presentations/Interfaces/HTTP/assets/scripts/hero.js')
                     . '</script>');
+    }
+
+    /**
+     * One dot per slide, hidden until the script reveals it: without
+     * JavaScript the hero has a first slide and no control that jumps to a
+     * slide that would not change.
+     *
+     * @param list<array<string, mixed>> $slides
+     * @param array<string, mixed>       $copy
+     */
+    private static function dots(array $slides, array $copy): string
+    {
+        $label = PresentationsCopy::text($copy, 'slide');
+        $dots = '';
+
+        foreach (array_keys($slides) as $index) {
+            $dots .= '<button class="pr-hero__dot" type="button" data-hero-dot="' . $index . '"'
+                . ' aria-label="' . self::e($label . ' ' . ($index + 1)) . '"'
+                . (0 === $index ? ' aria-current="true"' : '') . '></button>';
+        }
+
+        return '<div class="pr-hero__dots" data-hero-dots hidden>' . $dots . '</div>';
     }
 
     /**

@@ -117,6 +117,10 @@ final class PresentationHeroTest extends TestCase
         self::assertStringContainsString('data-hero-title', $html);
         self::assertStringContainsString('Pozastaviť', $html, 'The control speaks the page’s language.');
         self::assertStringContainsString('prefers-reduced-motion', $html, 'The script honours the preference.');
+        self::assertStringContainsString('data-hero-dots hidden', $html, 'The dots wait for the script that makes them work.');
+        self::assertSame(2, substr_count($html, 'data-hero-dot="'), 'One dot per slide.');
+        self::assertStringContainsString('aria-label="Slide 2"', $html);
+        self::assertStringContainsString('aria-current="true"', $html, 'The first dot starts as the current slide.');
 
         $payload = $this->payload($html);
 
@@ -138,6 +142,7 @@ final class PresentationHeroTest extends TestCase
         self::assertStringContainsString('class="pr-hero"', $html);
         self::assertStringNotContainsString('data-hero-slides', $html, 'One slide has nothing to rotate to.');
         self::assertStringNotContainsString('data-hero-pause', $html, 'A control that pauses nothing is not shipped.');
+        self::assertStringNotContainsString('data-hero-dots', $html);
         self::assertStringNotContainsString('Modules/Presentations/Interfaces/HTTP/assets/scripts/hero.js', $html);
     }
 
