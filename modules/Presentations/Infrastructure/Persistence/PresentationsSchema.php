@@ -40,6 +40,8 @@ final class PresentationsSchema
                 hero_media  VARCHAR(300) NOT NULL DEFAULT '',
                 is_hero     INTEGER NOT NULL DEFAULT 0,
                 mono_motion INTEGER NOT NULL DEFAULT 0,
+                transition  VARCHAR(10) NOT NULL DEFAULT 'none',
+                autoplay    INTEGER NOT NULL DEFAULT 0,
                 status      VARCHAR(20) NOT NULL DEFAULT 'draft',
                 created_at  {$timestamp} DEFAULT CURRENT_TIMESTAMP,
                 updated_at  {$timestamp} DEFAULT CURRENT_TIMESTAMP,
@@ -69,8 +71,20 @@ final class PresentationsSchema
         // already exists, so a deployment that installed an earlier slice needs
         // this conditional ALTER. The check makes it idempotent on all three
         // engines and keeps the fresh install above the only schema definition.
-        if (!in_array('mono_motion', $dialect->columnNames($pdo, 'presentations'), true)) {
+        $columns = $dialect->columnNames($pdo, 'presentations');
+
+        if (!in_array('mono_motion', $columns, true)) {
             $pdo->exec('ALTER TABLE presentations ADD COLUMN mono_motion INTEGER NOT NULL DEFAULT 0');
+        }
+
+        // Both new columns default to no motion and no clock, so a deployed
+        // deck keeps its cut until the operator chooses otherwise.
+        if (!in_array('transition', $columns, true)) {
+            $pdo->exec('ALTER TABLE presentations ADD COLUMN transition VARCHAR(10) NOT NULL DEFAULT \'none\'');
+        }
+
+        if (!in_array('autoplay', $columns, true)) {
+            $pdo->exec('ALTER TABLE presentations ADD COLUMN autoplay INTEGER NOT NULL DEFAULT 0');
         }
 
         if ($dialect->isSqlite()) {

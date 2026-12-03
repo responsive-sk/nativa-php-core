@@ -6,8 +6,10 @@ namespace Modules\Presentations\Tests;
 
 use Modules\Cardboard\Interfaces\HTTP\CardboardLayout;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
+use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Interfaces\HTTP\Router;
 use Modules\Presentations\Application\Services\PresentationService;
+use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationEditAction;
 use Modules\Presentations\Interfaces\HTTP\PresentationMarkUi;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -226,6 +228,95 @@ final class PresentationMarkTest extends TestCase
         self::assertTrue($deck['mono_motion'], 'The panel can turn the option on.');
     }
 
+    /**
+     * A deck's motion and its clock are the panel's to choose, and a value
+     * outside either list is refused rather than coerced: a typo that became
+     * `none` would be a deck that silently stopped moving.
+     */
+    #[Test]
+    public function theDeckFormSavesItsTransitionAndItsAutoplay(): void
+    {
+        $service = new PresentationService();
+        $slug = 'test-motion-' . bin2hex(random_bytes(5));
+        $id = $service->create([
+            'locale' => 'sk_SK',
+            'slug' => $slug,
+            'title' => 'Motion deck ' . $slug,
+            'eyebrow' => 'Eyebrow',
+            'summary' => 'Summary',
+            'cta_label' => 'Open',
+            'hero_media' => '',
+            'status' => 'draft',
+            'transition' => 'fade',
+            'autoplay' => '8',
+        ]);
+        $this->ids[] = $id;
+
+        $deck = $service->find($id);
+        self::assertNotNull($deck);
+        self::assertSame('fade', $deck['transition'], 'The panel can choose a crossfade.');
+        self::assertSame(8, $deck['autoplay'], 'The panel can set a clock.');
+
+        $service->update($id, array_merge(self::deckData($deck), [
+            'transition' => 'rise',
+            'autoplay' => '12',
+        ]));
+        $deck = $service->find($id);
+        self::assertNotNull($deck);
+        self::assertSame('rise', $deck['transition']);
+        self::assertSame(12, $deck['autoplay']);
+
+        ['data' => $data, 'errors' => $errors] = PresentationMarkUi::deckRequest(
+            Request::create('POST', '/mark/presentations/' . $id, [], [
+                'locale' => 'sk_SK',
+                'title' => 'Motion deck',
+                'transition' => 'none',
+                'autoplay' => '0',
+            ]),
+        );
+
+        self::assertSame([], $errors);
+        self::assertSame('none', $data['transition'], 'The form reads the motion it was given.');
+        self::assertSame('0', $data['autoplay']);
+
+        foreach (['spin', '2'] as $wrong) {
+            ['errors' => $refused] = PresentationMarkUi::deckRequest(
+                Request::create('POST', '/mark/presentations/' . $id, [], [
+                    'locale' => 'sk_SK',
+                    'title' => 'Motion deck',
+                    'transition' => $wrong,
+                    'autoplay' => $wrong,
+                ]),
+            );
+
+            self::assertNotSame([], $refused, $wrong . ' is neither a motion nor an interval.');
+        }
+
+        $request = Request::create('POST', '/mark/presentations/' . $id, [], [
+            'locale' => 'sk_SK',
+            'title' => 'Motion deck ' . $slug,
+            'slug' => $slug,
+            'transition' => 'spin',
+        ]);
+        $request->setRouteParams(['id' => (string) $id]);
+        $response = (new MarkPresentationEditAction($this->router))->handle($request);
+
+        self::assertSame(400, $response->getStatusCode(), 'A refused save answers the form.');
+        self::assertStringContainsString('none, fade or rise', (string) $response->getContent());
+
+        $unchanged = $service->find($id);
+        self::assertNotNull($unchanged);
+        self::assertSame('rise', $unchanged['transition'], 'A refused save changes nothing.');
+        self::assertSame(12, $unchanged['autoplay']);
+
+        $html = PresentationMarkUi::deckForm($deck, self::deckData($deck), [], 'sk_SK', $this->router);
+
+        self::assertStringContainsString('name="transition"', $html, 'The deck form offers the motion.');
+        self::assertStringContainsString('name="autoplay"', $html, 'The deck form offers the clock.');
+        self::assertStringContainsString('<option value="rise" selected>', $html);
+        self::assertStringContainsString('value="12"', $html);
+    }
+
     #[Test]
     public function oneDeckIsTheHeroPerLocale(): void
     {
@@ -273,6 +364,8 @@ final class PresentationMarkTest extends TestCase
             'cta_label' => $deck['cta_label'],
             'hero_media' => $deck['hero_media'],
             'mono_motion' => $deck['mono_motion'] ? '1' : '0',
+            'transition' => (string) $deck['transition'],
+            'autoplay' => (string) $deck['autoplay'],
             'status' => $deck['status'],
         ];
     }

@@ -38,6 +38,8 @@ final class PresentationMarkUi
             'cta_label' => $request->bodyString('cta_label'),
             'hero_media' => $request->bodyString('hero_media'),
             'mono_motion' => '1' === $request->bodyString('mono_motion') ? '1' : '0',
+            'transition' => $request->bodyString('transition', 'none'),
+            'autoplay' => $request->bodyString('autoplay', '0'),
             'status' => $request->bodyString('status', 'draft'),
         ];
         $locales = ContentLocaleServices::mapper()->locales();
@@ -57,6 +59,20 @@ final class PresentationMarkUi
 
         if (!in_array($data['status'], ['draft', 'published'], true)) {
             $errors[] = 'The status is draft or published.';
+        }
+
+        // A value outside either list is refused rather than coerced: a typo
+        // that became `none` would be a deck that silently stopped moving.
+        if (!in_array($data['transition'], ['none', 'fade', 'rise'], true)) {
+            $errors[] = 'The slide transition is none, fade or rise.';
+        }
+
+        $autoplay = (int) $data['autoplay'];
+
+        if (1 !== preg_match('/^[0-9]{1,2}$/', $data['autoplay'])
+            || (0 !== $autoplay && ($autoplay < 4 || $autoplay > 30))
+        ) {
+            $errors[] = 'The autoplay interval is 0 (off) or 4 to 30 seconds.';
         }
 
         return ['data' => $data, 'errors' => $errors];
@@ -134,6 +150,13 @@ final class PresentationMarkUi
             . self::select('status', 'Status', self::statusOptions($status))
             . self::field('hero_media', 'Hero image path', $data['hero_media'] ?? '', '/storage/uploads/...')
             . self::checkbox('mono_motion', 'Mono motion', '1' === ($data['mono_motion'] ?? '0'))
+            . self::select('transition', 'Slide transition', self::transitionOptions($data['transition'] ?? 'none'))
+            . self::number(
+                'autoplay',
+                'Autoplay (seconds)',
+                $data['autoplay'] ?? '0',
+                '0 turns the clock off. 4 to 30 seconds advances the deck by itself.',
+            )
             . self::field('summary', 'Summary', $data['summary'] ?? '')
             . '</div>'
             . '<div class="m-filter-bar">'
@@ -320,6 +343,25 @@ final class PresentationMarkUi
         }
 
         return $options;
+    }
+
+    private static function transitionOptions(string $current): string
+    {
+        $options = '';
+
+        foreach (['none' => 'None', 'fade' => 'Crossfade', 'rise' => 'Rise'] as $value => $label) {
+            $options .= '<option value="' . $value . '"' . ($current === $value ? ' selected' : '') . '>' . $label . '</option>';
+        }
+
+        return $options;
+    }
+
+    private static function number(string $name, string $label, string $value, string $hint): string
+    {
+        return '<label class="m-field"><span class="m-field-label">' . self::e($label) . '</span>'
+            . '<input class="m-input" type="number" min="0" max="30" step="1" id="' . self::e($name) . '"'
+            . ' name="' . self::e($name) . '" value="' . self::e($value) . '">'
+            . '<span class="m-hint">' . self::e($hint) . '</span></label>';
     }
 
     private static function field(string $name, string $label, string $value, string $placeholder = ''): string
