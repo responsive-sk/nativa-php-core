@@ -165,12 +165,17 @@ final class PresentationMarkUi
             $heroHref = $router->url('presentations.admin.hero', ['id' => $deck['id']]);
             $deleteHref = $router->url('presentations.admin.delete', ['id' => $deck['id']]);
 
-            $hero = $deck['is_hero']
+            // The flag is set and cleared from this cell, so a deck that is
+            // already the hero still carries a button rather than a badge only.
+            $hero = ($deck['is_hero']
                 ? '<span class="m-badge m-badge-ok">hero</span>'
-                : '<form method="POST" action="' . self::e($heroHref) . '" class="pra-inline">'
-                    . CardboardLayout::csrfField()
-                    . '<input type="hidden" name="locale" value="' . self::e($locale) . '">'
-                    . '<button class="m-btn m-btn-ghost m-btn-sm" type="submit">Use as hero</button></form>';
+                    . '<form method="POST" action="' . self::e($heroHref) . '" class="pra-inline">'
+                    . '<input type="hidden" name="hero" value="0">'
+                : '<form method="POST" action="' . self::e($heroHref) . '" class="pra-inline">')
+                . CardboardLayout::csrfField()
+                . '<input type="hidden" name="locale" value="' . self::e($locale) . '">'
+                . '<button class="m-btn m-btn-ghost m-btn-sm" type="submit">'
+                . ($deck['is_hero'] ? 'Turn off hero' : 'Use as hero') . '</button></form>';
 
             $rows .= '<tr>'
                 . '<td><strong>' . self::e($deck['title']) . '</strong><br><span class="m-text-muted">/prezentacie/' . self::e($deck['slug']) . '</span></td>'

@@ -67,6 +67,11 @@ media when the deck has none; the CTA opens the deck, and the metadata names
 the slide count. A draft deck, a deck without slides, or no flag at all leaves
 the site's own hero in place.
 
+The panel's hero cell is a switch, not a one-way action: the flagged row trades
+its badge for `Turn off hero` and posts `hero=0`, so clearing the band is the
+same click in the same place, and the locale is left with no hero rather than
+handed to the next deck.
+
 When the deck has more than one slide the band rotates: the media, the eyebrow
 and the title are swapped in place every seven seconds, and the transition is
 one opacity change rather than a slider. The pause button is the mechanism
@@ -90,8 +95,8 @@ because it is slower and a deck should ask for it: the option is stored as
 ## Measured on 2026-12-03
 
 `PresentationDeckTest` is 8 tests and 45 assertions, `PresentationMarkTest`
-is 9 tests and 55 assertions, and `PresentationHeroTest` is 8 tests and 47
-assertions. Together they are 25 tests and 147 assertions, all green against
+is 9 tests and 58 assertions, and `PresentationHeroTest` is 8 tests and 47
+assertions. Together they are 25 tests and 150 assertions, all green against
 the installed slice.
 
 The public read path answered `/prezentacie/demo` with 200 and 19 735 B,
@@ -102,7 +107,7 @@ the test harness with their CSRF field and escaped titles.
 
 `modules/catalogue.json` lists 41 modules, `make catalogue-check` is green,
 and `make lekalo-check` validates 43 model slices. The full suite is 1 981
-tests and 13 749 assertions, with the 19 skips a fresh checkout carries.
+tests and 13 752 assertions, with the 19 skips a fresh checkout carries.
 
 The landing with the demo deck flagged measured 200 and 86 746 B, against
 77 077 B with the site's own hero: the difference is the band's sheet, its

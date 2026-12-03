@@ -102,6 +102,14 @@ final class PresentationMarkTest extends TestCase
         self::assertStringContainsString('/mark/presentations/create', $html);
         self::assertStringContainsString(CardboardLayout::csrfField(), $html, 'Every mutating form carries the CSRF field.');
         self::assertStringContainsString('name="direction"', $this->slides($id), 'A slide can be moved with a form that says which way.');
+
+        $heroId = $this->deck('published');
+        (new PresentationService())->setHero($heroId, true);
+        $flagged = PresentationMarkUi::index((new PresentationService())->all('sk_SK'), 'sk_SK', $this->router);
+
+        self::assertStringContainsString('name="hero" value="0"', $flagged, 'The hero row can clear the flag.');
+        self::assertStringContainsString('Turn off hero', $flagged, 'The flagged deck is the one that offers the off button.');
+        self::assertSame(1, substr_count($flagged, 'Turn off hero'), 'Only the flagged deck offers the off button.');
     }
 
     #[Test]

@@ -13,7 +13,11 @@ use Modules\Presentations\Application\Services\PresentationService;
 use Modules\Presentations\Interfaces\HTTP\PresentationMarkUi;
 
 /**
- * POST /mark/presentations/{id}/hero — this deck opens the landing.
+ * POST /mark/presentations/{id}/hero — set or clear the landing's deck.
+ *
+ * The form says which way it goes: `hero=1` (the default, so the plain
+ * "Use as hero" form keeps working) flags the deck, and `hero=0` from the
+ * same cell clears it.
  *
  * The service clears the previous hero in the same locale inside the same
  * transaction, so the locale holds one hero and the partial index is the
@@ -31,21 +35,30 @@ final class MarkPresentationHeroAction
         $locale = $service->localeOf($id);
 
         if (null === $locale) {
-            return $this->back($request, 'sk_SK');
+            // No deck means nothing was flagged or cleared, so the redirect
+            // carries the language and no toast sentence about the band.
+            return $this->back('sk_SK', null);
         }
 
-        $service->setHero($id, true);
+        $hero = '0' !== $request->bodyString('hero', '1');
+        $service->setHero($id, $hero);
         PresentationPageCache::invalidate();
 
-        return $this->back($request, $locale);
+        return $this->back($locale, $hero);
     }
 
-    private function back(Request $request, string $locale): Response
+    private function back(string $locale, ?bool $hero): Response
     {
+        $toast = match ($hero) {
+            true => '&toast=' . rawurlencode('The landing now opens with this deck'),
+            false => '&toast=' . rawurlencode('The landing no longer opens with this deck'),
+            null => '',
+        };
+
         return Response::redirect(
             $this->url('presentations.admin.index')
             . '?locale=' . PresentationMarkUi::language($locale)
-            . '&toast=' . rawurlencode('The landing now opens with this deck'),
+            . $toast,
         );
     }
 }
