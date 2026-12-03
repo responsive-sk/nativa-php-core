@@ -93,6 +93,7 @@ final readonly class DocsCatalog
      */
     private const array PUBLISHED = [
         'intro' => 'intro.md',
+        'quickstart' => 'quickstart.md',
         'core-philosophy' => 'core-philosophy.md',
         'prose-rhythm' => 'prose-rhythm.md',
         'boolean-vocabulary' => 'boolean-vocabulary.md',
@@ -100,6 +101,7 @@ final readonly class DocsCatalog
         'pages' => 'pages.md',
         'themes' => 'themes.md',
         'runtime' => 'runtime.md',
+        'kernel-edges' => 'kernel-edges.md',
         'kernel-status' => 'kernel-status.md',
         'kernel-status/01-import-and-edge-cuts' => 'kernel-status/01-import-and-edge-cuts.md',
         'kernel-status/02-panel-flow-and-self-hosting' => 'kernel-status/02-panel-flow-and-self-hosting.md',
@@ -114,6 +116,7 @@ final readonly class DocsCatalog
         'kernel-shape' => 'kernel-shape.md',
         'name-ownership' => 'name-ownership.md',
         'tree-history' => 'tree-history.md',
+        'press' => 'press.md',
     ];
 
     private string $docsDir;

@@ -1,13 +1,20 @@
 # Nativa PHP Core
 
-The **kernel-only** tree.
-Two modules travel whole, `Modules\Core` and `Modules\Database`,
-plus one theme.
-Everything else is a module:
-copied in from `modules/` with `bin/nativa module:add`,
-deleted with `bin/nativa module:remove`, and provably gone afterwards.
+Nativa PHP is a kernel-only tree, and everything outside the kernel is a
+module.
+`Modules\Core` and `Modules\Database` travel whole, plus one theme.
+Every other surface is a module, copied in from `modules/` with
+`bin/nativa module:add` and deleted again with `module:remove`.
 
-This tree exists to test that claim. The showcase
+```sh
+php -S 127.0.0.1:8000 -t public
+bin/nativa module:add Blog
+```
+
+It boots with no `vendor/`, and that is the claim this tree exists to test.
+The [quickstart](docs/quickstart.md) is the whole install path.
+
+The showcase
 (`evan70/nativa-minimal`, retired on 2026-11-25 and archived in
 `archive/nativa-minimal/`) is a full site; a site cannot demonstrate that
 something is removable, because the thing it would demonstrate on is always

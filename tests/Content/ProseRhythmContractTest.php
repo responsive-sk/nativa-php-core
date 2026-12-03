@@ -37,7 +37,10 @@ final class ProseRhythmContractTest extends TestCase
     {
         return [
             'docs/core-philosophy.md',
+            'docs/kernel-edges.md',
+            'docs/press.md',
             'docs/prose-rhythm.md',
+            'docs/quickstart.md',
             'storage/blog/ako-prispievat-cez-pull-request.md',
             'storage/blog/api-subdomena-nie-je-api.md',
             'storage/blog/boolean-nestaci-a-predsa-staci.md',
@@ -49,6 +52,7 @@ final class ProseRhythmContractTest extends TestCase
             'storage/blog/mago-nad-modulovym-katalogom.md',
             'storage/blog/mago-rust-v-php-strome.md',
             'storage/blog/nativa-php-core.md',
+            'storage/blog/nativa-php-kernel-do-jednej-vety.md',
             'storage/blog/nativa-rust-pre-deti.md',
             'storage/blog/nativa-rust-pre-deti-diel-2-co-putuje-cele.md',
             'storage/blog/nativa-rust-pre-deti-diel-3-styri-dvere-domu.md',
@@ -277,7 +281,10 @@ final class ProseRhythmContractTest extends TestCase
     {
         return [
             'docs/core-philosophy.md' => ['long' => 3, 'metronome' => 0, 'noShort' => 0],
+            'docs/kernel-edges.md' => ['long' => 0, 'metronome' => 0, 'noShort' => 0],
+            'docs/press.md' => ['long' => 0, 'metronome' => 0, 'noShort' => 1],
             'docs/prose-rhythm.md' => ['long' => 0, 'metronome' => 0, 'noShort' => 0],
+            'docs/quickstart.md' => ['long' => 0, 'metronome' => 0, 'noShort' => 0],
             'storage/blog/ako-prispievat-cez-pull-request.md' => ['long' => 0, 'metronome' => 0, 'noShort' => 0],
             'storage/blog/api-subdomena-nie-je-api.md' => ['long' => 0, 'metronome' => 0, 'noShort' => 0],
             'storage/blog/boolean-nestaci-a-predsa-staci.md' => ['long' => 1, 'metronome' => 0, 'noShort' => 0],
@@ -289,6 +296,7 @@ final class ProseRhythmContractTest extends TestCase
             'storage/blog/mago-nad-modulovym-katalogom.md' => ['long' => 2, 'metronome' => 0, 'noShort' => 1],
             'storage/blog/mago-rust-v-php-strome.md' => ['long' => 0, 'metronome' => 0, 'noShort' => 0],
             'storage/blog/nativa-php-core.md' => ['long' => 0, 'metronome' => 0, 'noShort' => 0],
+            'storage/blog/nativa-php-kernel-do-jednej-vety.md' => ['long' => 0, 'metronome' => 0, 'noShort' => 0],
             'storage/blog/nativa-rust-pre-deti.md' => ['long' => 0, 'metronome' => 0, 'noShort' => 0],
             'storage/blog/nativa-rust-pre-deti-diel-2-co-putuje-cele.md' => ['long' => 0, 'metronome' => 0, 'noShort' => 0],
             'storage/blog/nativa-rust-pre-deti-diel-3-styri-dvere-domu.md' => ['long' => 0, 'metronome' => 0, 'noShort' => 0],
@@ -535,7 +543,10 @@ final class ProseRhythmContractTest extends TestCase
     {
         return [
             'docs/core-philosophy.md' => 0,
+            'docs/kernel-edges.md' => 0,
+            'docs/press.md' => 0,
             'docs/prose-rhythm.md' => 0,
+            'docs/quickstart.md' => 0,
             'storage/blog/ako-prispievat-cez-pull-request.md' => 0,
             'storage/blog/api-subdomena-nie-je-api.md' => 0,
             'storage/blog/boolean-nestaci-a-predsa-staci.md' => 0,
@@ -547,6 +558,7 @@ final class ProseRhythmContractTest extends TestCase
             'storage/blog/mago-nad-modulovym-katalogom.md' => 0,
             'storage/blog/mago-rust-v-php-strome.md' => 0,
             'storage/blog/nativa-php-core.md' => 0,
+            'storage/blog/nativa-php-kernel-do-jednej-vety.md' => 0,
             'storage/blog/nativa-rust-pre-deti.md' => 0,
             'storage/blog/nativa-rust-pre-deti-diel-2-co-putuje-cele.md' => 0,
             'storage/blog/nativa-rust-pre-deti-diel-3-styri-dvere-domu.md' => 0,

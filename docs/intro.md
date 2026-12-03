@@ -10,7 +10,7 @@ sitting on top of it. This guide says which is which and where to read next.
 The kernel is the smallest tree that still answers HTTP: routing, the
 request/response pair, the middleware pipeline, per-module SQLite, markdown
 rendering, error pages, and the SEO text surfaces. It ships with zero Composer
-runtime dependencies: `php -S 127.0.0.1:8000 -t public` boots it with no
+runtime dependencies, and the [quickstart](quickstart.md) boots it with no
 `vendor/`, and a kernel-only checkout answers `/`, `/sitemap.xml` and
 `/robots.txt` with **200**. Anything it cannot answer with nothing installed
 (like `/docs` and `/mark`, both modules) answers 404 there, by design.
@@ -52,8 +52,13 @@ visitor may arrive on an older phone or browser. The
 ## Where next
 
 [core-philosophy](core-philosophy.md) states the boundary rule and the port
-pattern behind it; the module guides each follow the same shape: what it
-serves, what it owns, what it refuses. Start with [pages](pages.md) if you
+pattern behind it, and [kernel-edges](kernel-edges.md) is the measured
+inventory of that boundary: the slices, the edges, the ports and what absence
+answers.
+The [quickstart](quickstart.md) is the install path: the boot, the first
+operator and one module in and out.
+The module guides each follow the same shape: what it serves, what it owns,
+what it refuses. Start with [pages](pages.md) if you
 publish content, with the [module contract](modules.md) if you build. The
 measured log lives in [kernel-status](kernel-status.md); [tree history](tree-history.md)
 has the shape that log left, landing by landing.

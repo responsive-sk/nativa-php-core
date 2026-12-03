@@ -119,5 +119,7 @@ it cannot change the rules by which those are found.
   follow.
 - [themes](themes.md) : themes travel as modules; what a theme must carry and
   what protects it.
+- [kernel-edges](kernel-edges.md) : the measured inventory: the slices that
+  travel whole, the edges, the ports and what absence answers.
 - [kernel-status](kernel-status.md) : the measured log: what the tree actually
   answers, read back off a running server rather than paraphrased from a plan.

@@ -232,6 +232,36 @@ final class DocsCatalogContractTest extends TestCase
     }
 
     /**
+     * A card is a rendered guide, so it needs a title and a description.
+     *
+     * `DESCRIPTION_LIMIT = 180` and the first-prose-line rule were the part
+     * of the map nothing read, so a guide whose first line is a fence, a
+     * table or a paragraph of 300 characters rendered an empty or truncated
+     * card and every gate stayed green. One case per published key, because
+     * the card is what a reader sees for that key.
+     */
+    #[Test]
+    #[DataProvider('publishedKeys')]
+    public function everyPublishedKeyRendersACard(string $key): void
+    {
+        $catalog = new DocsCatalog();
+        $entry = $catalog->entry($key);
+
+        self::assertNotNull($entry, sprintf('"%s" answers no card.', $key));
+        self::assertNotSame('', $entry['title'], sprintf('"%s" has no title on its card.', $key));
+        self::assertNotSame('', $entry['description'], sprintf(
+            '"%s" has no description. The card reads the first prose line of the guide, so a'
+            . ' guide that opens with a fence, a table or a heading renders an empty card.',
+            $key,
+        ));
+        self::assertLessThanOrEqual(
+            180,
+            mb_strlen($entry['description']),
+            sprintf('"%s" renders a description longer than the card limit.', $key),
+        );
+    }
+
+    /**
      * The families that must stay private, named one by one rather than left to
      * a reviewer's memory — this is the half of the map that is a POLICY.
      */
