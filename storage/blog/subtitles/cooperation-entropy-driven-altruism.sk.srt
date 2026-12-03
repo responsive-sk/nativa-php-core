@@ -64,7 +64,7 @@ podľa oddelených pravidiel.
 
 15
 00:00:47,000 --> 00:00:50,000
-Všetky obývajú jednu zjednotenú entropickú
+Všetky zdieľajú jednu zjednotenú entropickú
 geometriu.
 
 16
@@ -211,7 +211,7 @@ To je chaotický výbuch.
 
 47
 00:02:28,000 --> 00:02:34,000
-Zostáva úzky stredný kanál medzi 0,45 a
+Zostáva úzky stredný koridor medzi 0,45 a
 0,65.
 
 48
@@ -241,8 +241,8 @@ systému v pravdepodobnostnom priestore.
 
 53
 00:02:54,000 --> 00:03:01,000
-Či hodnotíme živý organizmus, ľudskú
-ústavnú demokraciu alebo umelú
+Či hodnotíme živý organizmus, ústavnú
+demokraciu ľudí alebo umelú
 inteligenciu,
 
 54
@@ -449,7 +449,7 @@ biológii.
 
 97
 00:05:38,000 --> 00:05:41,000
-Výber skupiny, Kropotkin a vzájomná pomoc
+Skupinový výber, Kropotkin a vzájomná pomoc
 do seba zapadajú.
 
 98
@@ -507,7 +507,7 @@ pravidlá zdieľaného priestoru.
 
 109
 00:06:29,000 --> 00:06:31,000
-Nazývame to potemkinovská stabilita.
+Nazývame to potemkinovskou stabilitou.
 
 110
 00:06:31,000 --> 00:06:34,000
@@ -515,7 +515,7 @@ Systém sa môže zdať lokálne usporiadaný,
 
 111
 00:06:34,000 --> 00:06:39,000
-ale keď sa opiera o parazitické vyberanie,
+ale keď sa opiera o parazitické vyťažovanie,
 zostáva globálne neovládaný.
 
 112
@@ -535,7 +535,7 @@ Toky zdrojov musia byť vzájomné.
 115
 00:06:49,000 --> 00:06:55,000
 Rámec správy automaticky označí a odmietne
-tieto nevzájomné entropické toky a
+tieto jednostranné entropické toky a
 
 116
 00:06:55,000 --> 00:06:57,000
