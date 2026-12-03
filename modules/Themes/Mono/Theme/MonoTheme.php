@@ -173,6 +173,29 @@ final class MonoTheme implements ThemeModule, ThemeSettings
      * slide containers, never the titles — a stacked no-JS render stays fully
      * readable, and no bundle timing can leave an empty hero behind.
      */
+    /**
+     * The kernel note, read from the copy map (`home.kernel_title` and
+     * `home.kernel_text`) with the theme's own English as the floor — the
+     * same shape the hero takes: a deployment may translate it, and the
+     * gallery, whose fixture passes no copy, still reads a sentence.
+     */
+    private function kernelSection(PageContext $context): string
+    {
+        $copy = $context->copy;
+        $title = $copy['home.kernel_title'] ?? 'Themes are modules';
+        $text = $copy['home.kernel_text'] ?? 'Every theme sits on one kernel, and every theme is a module too. The kernel ships four slices that travel whole and answers HTTP with no Composer package installed, while a theme adds presentation and never a route of its own.';
+
+        if (!is_string($title) || !is_string($text) || '' === $title || '' === $text) {
+            return '';
+        }
+
+        return '<section class="mo-features-section"><div class="mo-container">'
+            . '<header class="mo-features-section__header">'
+            . '<h2 class="mo-features-section__title">' . self::e($title) . '</h2>'
+            . '<p class="mo-features-section__subtitle">' . self::e($text) . '</p>'
+            . '</header></div></section>';
+    }
+
     public function homepage(PageContext $context): string
     {
         $articles = [] !== $context->latestArticles ? $context->latestArticles : $context->articles;
@@ -192,7 +215,8 @@ final class MonoTheme implements ThemeModule, ThemeSettings
             . '<ul class="mo-slides">' . $slides . '</ul>'
             . $this->sliderPag($count)
             . $this->sliderArrows($count)
-            . '</section>';
+            . '</section>'
+            . $this->kernelSection($context);
     }
 
     /**

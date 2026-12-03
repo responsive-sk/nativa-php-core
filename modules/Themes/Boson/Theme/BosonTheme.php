@@ -116,6 +116,8 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
         'home.solves_title' => 'What you can do with Nativa?',
         'home.solves_text' => 'Start with the kernel, add only the surfaces a product actually has, and keep every one of them replaceable.',
         'home.works_title' => 'Under the hood of Nativa',
+        'home.kernel_title' => 'Themes are modules',
+        'home.kernel_text' => 'Every theme sits on one kernel, and every theme is a module too. The kernel ships four slices that travel whole and answers HTTP with no Composer package installed, while a theme adds presentation and never a route of its own.',
         'home.works_text' => 'A request enters the kernel, passes one middleware pipeline, and lands in a module action. Nothing between those three points is generated, cached or reflected at runtime.',
         'home.api_title' => 'One core, many surfaces',
         'home.api_text' => 'The same ports serve the public site, the Mark panel and the CLI. A theme renders what the kernel hands it; the panel is a module; the command line reads the same catalogue.',
@@ -398,6 +400,11 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
             . self::comparison()
             . self::split($context)
             . self::principles($context)
+            . self::segment(
+                'Kernel',
+                self::t($context, 'home.kernel_title'),
+                '<p>' . self::e(self::t($context, 'home.kernel_text')) . '</p>',
+            )
             . self::closing($context);
     }
 

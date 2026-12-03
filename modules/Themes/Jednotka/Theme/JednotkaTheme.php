@@ -126,6 +126,8 @@ final class JednotkaTheme implements ThemeModule, ThemeSettings
         'home.hero_title' => 'Minimal PHP 8.5 Starter Kit',
         'home.hero_subtitle' => 'A tiny, auditable foundation: modular monolith, per-module SQLite, attribute-based routing and strict security, built from scratch.',
         'home.layer1_title' => 'Fewer Layers',
+        'home.kernel_title' => 'Themes are modules',
+        'home.kernel_text' => 'Every theme sits on one kernel, and every theme is a module too. The kernel ships four slices that travel whole and answers HTTP with no Composer package installed, while a theme adds presentation and never a route of its own.',
         'home.layer1_card1_title' => 'Zero dependencies',
         'home.layer1_card1_text' => 'No Composer runtime, no framework. A hand-rolled PSR-4 autoloader boots the app even without vendor/. The whole production runtime is 5 PHP extensions.',
         'home.layer1_card2_title' => 'Readable surface',
@@ -339,7 +341,8 @@ HTML;
         return self::hero($context, $title)
             . self::featureSection($context, 'layer1')
             . self::featureSection($context, 'layer2')
-            . self::ratioStrip($context);
+            . self::ratioStrip($context)
+            . self::kernelSection($context);
     }
 
     /**
@@ -615,6 +618,27 @@ HTML;
             . '<h2 class="je-section__title">' . self::e($title) . '</h2>'
             . '<div class="je-features" data-cq data-cq-bp="560,860">' . $cards . '</div>'
             . '</section>';
+    }
+
+    /**
+     * The kernel note: one claim the whole gallery tells, in the theme's voice.
+     */
+    private static function kernelSection(PageContext $context): string
+    {
+        $title = self::t($context, 'home.kernel_title');
+        $text = self::t($context, 'home.kernel_text');
+
+        if ('' === $title || '' === $text) {
+            return '';
+        }
+
+        return '<section class="je-unit je-section">'
+            . '<span class="je-label">Kernel</span>'
+            . '<h2 class="je-section__title">' . self::e($title) . '</h2>'
+            . '<div class="je-features" data-cq data-cq-bp="560,860">'
+            . '<div class="je-card">'
+            . '<p class="je-card__text">' . self::e($text) . '</p>'
+            . '</div></div></section>';
     }
 
     /**

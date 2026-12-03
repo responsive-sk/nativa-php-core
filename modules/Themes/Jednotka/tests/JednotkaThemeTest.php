@@ -250,9 +250,13 @@ final class JednotkaThemeTest extends TestCase
         // Both feature layers, three cards each, in the showcase's own words.
         $this->assertStringContainsString('<h2 class="je-section__title">Fewer Layers</h2>', $html);
         $this->assertStringContainsString('<h2 class="je-section__title">Super Fast PHP</h2>', $html);
-        $this->assertSame(6, substr_count($html, 'class="je-card"'), 'Two layers of three cards.');
+        $this->assertSame(7, substr_count($html, 'class="je-card"'), 'Two layers of three cards, plus the kernel note.');
         $this->assertStringContainsString('<h3 class="je-card__title">Zero dependencies</h3>', $html);
         $this->assertStringContainsString('SQLite is pure C', $html);
+
+        // The kernel note closes the argument in the same card shape.
+        $this->assertStringContainsString('<h2 class="je-section__title">Themes are modules</h2>', $html);
+        $this->assertStringContainsString('The kernel ships four slices that travel whole', $html);
 
         // The measure unit — and no invented link, because no href was handed over.
         $this->assertStringContainsString('je-stat__value', $html);
@@ -310,9 +314,9 @@ final class JednotkaThemeTest extends TestCase
         // the theme's own copy, and its layer2 layout is untouched.
         $this->assertStringContainsString('<h2 class="je-section__title">Super Fast PHP</h2>', $html);
         $this->assertSame(
-            4,
+            5,
             substr_count($html, 'class="je-card"'),
-            'The kernel sent one layer1 card; layer2 still comes from the theme.',
+            'The kernel sent one layer1 card; layer2 and the kernel note still come from the theme.',
         );
     }
 
