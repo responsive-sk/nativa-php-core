@@ -145,6 +145,75 @@ final class PresentationDeckTest extends TestCase
     }
 
     #[Test]
+    public function theDeckCarriesItsTransition(): void
+    {
+        [$fade] = $this->deck(transition: 'fade');
+        [$none] = $this->deck();
+
+        self::assertStringContainsString(
+            '<main class="pr-deck" data-deck data-slide-count="3" data-transition="fade">',
+            $this->html('/prezentacie/' . $fade),
+        );
+        self::assertStringContainsString(
+            'data-transition="none"',
+            $this->html('/prezentacie/' . $none),
+            'A deck that chose no motion says so, and cuts.',
+        );
+    }
+
+    #[Test]
+    public function theSheetCrossfadesAndRestoresPrint(): void
+    {
+        $file = AppPaths::instance()->src('Modules/Presentations/Interfaces/HTTP/assets/styles/deck.css');
+        $sheet = file_get_contents($file);
+
+        self::assertIsString($sheet);
+        self::assertStringContainsString(
+            ".pr-deck[data-deck-ready] {\n    position: relative;\n    height: 100svh;\n    overflow: hidden;\n}",
+            $sheet,
+            'The ready deck is the stage its slides are stacked in.',
+        );
+        self::assertStringContainsString(
+            ".pr-deck[data-deck-ready] .pr-slide {\n    position: absolute;",
+            $sheet,
+            'Every slide leaves the flow before it fades.',
+        );
+        self::assertStringContainsString(
+            'visibility 0s linear 0.34s',
+            $sheet,
+            'An inactive slide leaves the accessibility tree after its fade.',
+        );
+        self::assertStringContainsString(
+            'translateY(2.2rem)',
+            $sheet,
+            'The rise starts the slide below its place.',
+        );
+        self::assertStringContainsString(
+            '.pr-deck[data-transition="none"][data-deck-ready] .pr-slide {'
+            . "\n    transition: none;\n}",
+            $sheet,
+            'A deck that chose no motion cuts rather than compositing.',
+        );
+
+        $printStart = strpos($sheet, '@media print {');
+        $reducedStart = strpos($sheet, '@media (prefers-reduced-motion: reduce)');
+
+        self::assertIsInt($printStart);
+        self::assertIsInt($reducedStart);
+        self::assertTrue($printStart < $reducedStart, 'Print comes before reduced motion in the sheet.');
+
+        $print = substr($sheet, $printStart, $reducedStart - $printStart);
+        $reduced = substr($sheet, $reducedStart);
+
+        foreach (['position: static', 'inset: auto', 'visibility: visible', 'opacity: 1', 'transform: none', 'transition: none', 'animation: none'] as $reset) {
+            self::assertStringContainsString($reset, $print, 'Print resets the stage: ' . $reset . '.');
+        }
+
+        self::assertStringContainsString('transition: none !important', $reduced, 'Reduced motion turns transitions off.');
+        self::assertStringContainsString('animation: none !important', $reduced, 'Reduced motion turns animations off.');
+    }
+
+    #[Test]
     public function theIndexListsPublishedDecksOnly(): void
     {
         [$published] = $this->deck();
@@ -175,7 +244,7 @@ final class PresentationDeckTest extends TestCase
     /**
      * @return array{0: string}
      */
-    private function deck(string $status = 'published'): array
+    private function deck(string $status = 'published', string $transition = 'none'): array
     {
         $slug = 'test-' . bin2hex(random_bytes(5));
         $service = new PresentationService();
@@ -187,6 +256,7 @@ final class PresentationDeckTest extends TestCase
             'summary' => 'A deck for the test suite.',
             'cta_label' => 'Otvoriť prezentáciu',
             'hero_media' => '',
+            'transition' => $transition,
             'status' => $status,
         ]);
 

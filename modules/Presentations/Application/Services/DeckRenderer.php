@@ -63,7 +63,8 @@ final readonly class DeckRenderer
             . '</head>'
             . '<body class="pr-body">';
 
-        $body = '<main class="pr-deck" data-deck data-slide-count="' . $total . '">'
+        $body = '<main class="pr-deck" data-deck data-slide-count="' . $total . '"'
+            . ' data-transition="' . self::e($this->presentation['transition']) . '">'
             . ([] === $this->slides
                 ? '<section class="pr-slide pr-slide--empty"><div class="pr-slide__inner"><p class="pr-slide__eyebrow">' . self::e($title) . '</p><h1 class="pr-slide__title">' . self::e(PresentationsCopy::text($copy, 'no_slides')) . '</h1></div></section>'
                 : implode('', $this->sections($copy)))
