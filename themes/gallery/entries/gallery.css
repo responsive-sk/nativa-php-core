@@ -371,6 +371,38 @@ code {
   display: block;
 }
 
+/* ── Language switch ──────────────────────────────────────────────
+ *
+ * The page carries both languages in the markup and the root `lang`
+ * attribute picks one, so a reader without JavaScript still gets a
+ * complete page and a crawler reads one language, never two texts
+ * spliced into one sentence.
+ */
+
+.gal-lang {
+  height: 34px;
+  padding: 0 0.7rem;
+  border-radius: 8px;
+  border: 1px solid var(--gal-border);
+  background: var(--gal-surface-raised);
+  color: var(--gal-ink);
+  font: inherit;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.gal-lang:hover {
+  border-color: var(--gal-accent);
+  color: var(--gal-accent);
+}
+
+html[lang='en'] [data-lang='sk'],
+html[lang='sk'] [data-lang='en'] {
+  display: none;
+}
+
 /* ── Font set page ─────────────────────────────────────────────── */
 
 /*
