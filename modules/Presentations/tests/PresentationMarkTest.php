@@ -31,7 +31,8 @@ final class PresentationMarkTest extends TestCase
     /** @var list<int> */
     private array $ids = [];
 
-    private int $bufferLevel = 0;
+    /** Null until setUp() starts the buffer: a skipped setUp() has none. */
+    private ?int $bufferLevel = null;
 
     protected function setUp(): void
     {
@@ -59,6 +60,10 @@ final class PresentationMarkTest extends TestCase
         }
 
         $this->ids = [];
+
+        if (null === $this->bufferLevel) {
+            return;
+        }
 
         while (ob_get_level() > $this->bufferLevel) {
             ob_end_clean();
