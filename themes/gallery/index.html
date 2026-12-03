@@ -7,14 +7,16 @@
     <meta
       name="description"
       data-en="The starter, erik, magazine and moonshine themes from Nativa Minimal, a zero-dependency PHP 8.5 starter kit, rendered as a static gallery."
-      data-sk="Témy starter, erik, magazine a moonshine z Nativa Minimal, bez-závislostného PHP 8.5 starter kitu, vykreslené ako statická galéria."
+      data-sk="Témy starter, erik, magazine a moonshine z Nativa Minimal, PHP 8.5 starter kitu bez závislostí, vykreslené ako statická galéria."
       content="The starter, erik, magazine and moonshine themes from Nativa Minimal, a zero-dependency PHP 8.5 starter kit, rendered as a static gallery."
     />
     <meta name="theme-color" content="#0b0d12" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
-    <!-- Blocking on purpose: restores data-theme before the first paint. -->
+    <!-- Blocking on purpose: restores data-theme and the language before
+         the first paint, so a Slovak reader never sees the English page. -->
     <script src="/scripts/theme-init.js"></script>
+    <script src="/scripts/lang-init.js"></script>
 
     <link rel="stylesheet" href="/entries/gallery.css" />
   </head>
@@ -32,9 +34,9 @@
           data-lang-toggle
           data-label-en="SK"
           data-label-sk="EN"
-          data-aria-en="Prepnúť do slovenčiny"
-          data-aria-sk="Switch to English"
-          aria-label="Prepnúť do slovenčiny"
+          data-aria-en="Switch to Slovak"
+          data-aria-sk="Prepnúť do angličtiny"
+          aria-label="Switch to Slovak"
         >
           SK
         </button>
@@ -42,7 +44,9 @@
           type="button"
           class="gal-toggle"
           data-theme-toggle
-          aria-label="Toggle colour scheme"
+          data-aria-en="Toggle light and dark mode"
+          data-aria-sk="Prepnúť svetlý a tmavý režim"
+          aria-label="Toggle light and dark mode"
         >
           <svg class="gal-toggle__sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
             <circle cx="12" cy="12" r="5" />
@@ -69,7 +73,7 @@
         </h1>
         <p class="gal-hero__lead">
           <span data-lang="en">Every theme in Nativa Minimal is a self-contained module behind one interface: sixteen methods, from shell chrome to one per page surface. The pages below are hand-written markup wearing each theme's real BEM vocabulary, styled by the theme's real stylesheet.</span>
-          <span data-lang="sk">Každá téma v Nativa Minimal je samostatný modul za jedným rozhraním: šestnásť metód, od rámu stránky po jednu na každý povrch. Stránky nižšie sú ručne písaná značka v skutočnej BEM slovnej zásobe každej témy, štylizovaná jej skutočným štýlom.</span>
+          <span data-lang="sk">Každá téma v Nativa Minimal je samostatný modul za jedným rozhraním: šestnásť metód, od rámu aplikácie až po jednu na každý povrch. Značka stránok nižšie je napísaná ručne, v skutočnej BEM slovnej zásobe každej témy a štylizovaná skutočným štýlom témy.</span>
         </p>
         <ul class="gal-hero__facts">
           <li>
@@ -83,7 +87,7 @@
             <span class="gal-fact__value">0</span>
             <span class="gal-fact__label">
               <span data-lang="en">runtime dependencies</span>
-              <span data-lang="sk">runtime závislostí</span>
+              <span data-lang="sk">závislostí za behu</span>
             </span>
           </li>
           <li>
@@ -145,7 +149,7 @@
         </h2>
         <p class="gal-section__note">
           <span data-lang="en">Selected in the admin panel under Settings → theme. The first is the default and the only one wired in the shipping kit.</span>
-          <span data-lang="sk">Vybrané v administrácii v Settings → theme. Prvá je predvolená a jediná zapojená v dodávanom kite.</span>
+          <span data-lang="sk">Vybrané v administrácii v Settings → Téma. Prvá je predvolená a jediná zapojená v dodávanom kite.</span>
         </p>
 
         <div class="gal-cards">
@@ -160,7 +164,7 @@
               </div>
               <p class="gal-card__desc">
                 <span data-lang="en">The shell the kit ships with. Blue accent, dark-first, a checkbox-driven mobile nav and a floating table of contents. Its <code>st-*</code> vocabulary is the widest of the four.</span>
-                <span data-lang="sk">Rám, ktorý kit dodáva. Modrý akcent, dark-first, mobilná navigácia s checkboxom a plávajúci obsah. Jeho slovná zásoba <code>st-*</code> je najširšia zo štyroch.</span>
+                <span data-lang="sk">Rám, ktorý kit dodáva. Modrý akcent, dark-first, mobilná navigácia s checkboxom a plávajúci obsah stránky. Jeho slovná zásoba <code>st-*</code> je najširšia zo štyroch.</span>
               </p>
             </div>
             <div class="gal-swatches" aria-hidden="true">
@@ -192,7 +196,7 @@
               </div>
               <p class="gal-card__desc">
                 <span data-lang="en">Editorial and image-led: a featured hero grid, category sections and a persistent sidebar. Lime accent on deep navy, Gilroy for headings. Its <code>er-*</code> vocabulary.</span>
-                <span data-lang="sk">Editoriálne a obrazové: mriežka s hlavným článkom, sekcie kategórií a stály bočný panel. Limetkový akcent na tmavomodrej, Gilroy v nadpisoch. Jeho slovná zásoba <code>er-*</code>.</span>
+                <span data-lang="sk">Postavená na editoriále a obrázkoch: mriežka s hlavným článkom, sekcie kategórií a stály bočný panel. Limetkový akcent na tmavomodrej, Gilroy v nadpisoch. Jeho slovná zásoba <code>er-*</code>.</span>
               </p>
             </div>
             <div class="gal-swatches" aria-hidden="true">
@@ -269,7 +273,7 @@
               </div>
               <p class="gal-card__desc">
                 <span data-lang="en">Dark by construction, one stylesheet vendored in the module and a single behaviour script. Orange accent on near-black, Inter for body and Roboto Condensed for headings. Its <code>bo-*</code> vocabulary.</span>
-                <span data-lang="sk">Tmavý od základu, jeden štýl vendored v module a jeden behavior skript. Oranžový akcent na takmer čiernej, Inter pre telo a Roboto Condensed pre nadpisy. Jeho slovná zásoba <code>bo-*</code>.</span>
+                <span data-lang="sk">Tmavý od základu, jeden štýl prevzatý do modulu a jeden behavior skript. Oranžový akcent na takmer čiernej, Inter pre telo a Roboto Condensed pre nadpisy. Jeho slovná zásoba <code>bo-*</code>.</span>
               </p>
             </div>
             <div class="gal-swatches" aria-hidden="true">
@@ -339,7 +343,7 @@
               </div>
               <p class="gal-card__desc">
                 <span data-lang="en">Gold on black, a hero slider, numbered steps and quotes. The stylesheet is a vendored snapshot in the module; the scripts self-gate on their own markup. Its <code>mo-*</code> vocabulary.</span>
-                <span data-lang="sk">Zlatá na čiernej, hero slider, číslované kroky a citáty. Štýl je vendored snapshot v module; skripty sa samy gatujú podľa vlastnej značky. Jeho slovná zásoba <code>mo-*</code>.</span>
+                <span data-lang="sk">Zlatá na čiernej, hero slider, číslované kroky a citáty. Štýl je prevzatý snapshot v module; skripty sa samy spúšťajú podľa vlastnej značky. Jeho slovná zásoba <code>mo-*</code>.</span>
               </p>
             </div>
             <div class="gal-swatches" aria-hidden="true">
@@ -414,7 +418,7 @@
         </h2>
         <p class="gal-section__note">
           <span data-lang="en">Resolved by path: in the app, every <code>/mark</code> route gets this theme regardless of the public selection. The page below is a static demo of that design system; it is served from a path that reads like what it is, not from <code>/mark</code>.</span>
-          <span data-lang="sk">Riešené podľa cesty: v aplikácii každá <code>/mark</code> route dostane túto tému bez ohľadu na verejnú voľbu. Stránka nižšie je statická ukážka toho design systému; servíruje sa z cesty, ktorá číta ako to, čo je, nie z <code>/mark</code>.</span>
+          <span data-lang="sk">Riešené podľa cesty: v aplikácii každá <code>/mark</code> route dostane túto tému bez ohľadu na verejnú voľbu. Stránka nižšie je statická ukážka toho design systému; servíruje sa z cesty, ktorá vyzerá ako to, čo je, nie z <code>/mark</code>.</span>
         </p>
 
         <div class="gal-cards">
@@ -429,7 +433,7 @@
               </div>
               <p class="gal-card__desc">
                 <span data-lang="en">The back office. A fixed sidebar with collapsible nav groups, a sticky topbar, stat cards that pair a number with its chart, and a command palette on Ctrl+K. Four pages: dashboard, article list, article editor, users. Violet accent, dark-first, its <code>m-*</code> design tokens. Its design language is inspired by <a href="https://getmoonshine.app/" rel="noopener" target="_blank">MoonShine</a>.</span>
-                <span data-lang="sk">Back office. Pevný bočný panel so zbaliteľnými skupinami, sticky topbar, štatistické karty, ktoré spájajú číslo s grafom, a paleta príkazov na Ctrl+K. Štyri stránky: dashboard, zoznam článkov, editor článku, používatelia. Fialový akcent, dark-first, jeho <code>m-*</code> tokeny. Jeho jazyk je inšpirovaný <a href="https://getmoonshine.app/" rel="noopener" target="_blank">MoonShine</a>.</span>
+                <span data-lang="sk">Back office. Pevný bočný panel so zbaliteľnými skupinami, sticky topbar, štatistické karty, ktoré spájajú číslo s grafom, a paleta príkazov na Ctrl+K. Štyri stránky: dashboard, zoznam článkov, editor článku, používatelia. Fialový akcent, dark-first, jeho <code>m-*</code> tokeny. Jeho dizajn je inšpirovaný <a href="https://getmoonshine.app/" rel="noopener" target="_blank">MoonShine</a>.</span>
               </p>
             </div>
             <div class="gal-swatches" aria-hidden="true">
@@ -491,7 +495,7 @@
         </h2>
         <p class="gal-section__note">
           <span data-lang="en">No screenshots, no re-implementations. The stylesheets and scripts on every page are the theme's own, copied out of the application repository by a sync script; the markup is hand-written to the same class names the PHP templates emit. Change a token upstream, sync, and the gallery changes with it.</span>
-          <span data-lang="sk">Žiadne screenshoty, žiadne reimplementácie. Štýly a skripty na každej stránke sú vlastné témy, skopírované zo stromu aplikácie skriptom sync; značka je ručne písaná na tie isté triedy, ktoré emitujú PHP šablóny. Zmena tokenu upstream, sync, a galéria sa zmení s ním.</span>
+          <span data-lang="sk">Žiadne screenshoty, žiadne reimplementácie. Štýly a skripty na každej stránke sú vlastné témy, skopírované zo stromu aplikácie skriptom sync; značka je napísaná ručne na tie isté triedy, ktoré emitujú PHP šablóny. Zmena tokenu upstream, sync, a galéria sa zmení s ním.</span>
         </p>
       </section>
     </main>
@@ -508,6 +512,5 @@
     </footer>
 
     <script src="/scripts/theme-toggle.js"></script>
-    <script src="/scripts/lang-toggle.js"></script>
   </body>
 </html>
