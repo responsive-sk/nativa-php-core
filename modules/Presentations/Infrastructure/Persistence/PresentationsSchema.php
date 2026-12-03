@@ -39,6 +39,7 @@ final class PresentationsSchema
                 cta_label   VARCHAR(80) NOT NULL DEFAULT '',
                 hero_media  VARCHAR(300) NOT NULL DEFAULT '',
                 is_hero     INTEGER NOT NULL DEFAULT 0,
+                mono_motion INTEGER NOT NULL DEFAULT 0,
                 status      VARCHAR(20) NOT NULL DEFAULT 'draft',
                 created_at  {$timestamp} DEFAULT CURRENT_TIMESTAMP,
                 updated_at  {$timestamp} DEFAULT CURRENT_TIMESTAMP,
@@ -63,6 +64,14 @@ final class PresentationsSchema
             SQL);
 
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_presentations_locale ON presentations(locale, status)');
+
+        // `CREATE TABLE IF NOT EXISTS` does not add a column to a table that
+        // already exists, so a deployment that installed an earlier slice needs
+        // this conditional ALTER. The check makes it idempotent on all three
+        // engines and keeps the fresh install above the only schema definition.
+        if (!in_array('mono_motion', $dialect->columnNames($pdo, 'presentations'), true)) {
+            $pdo->exec('ALTER TABLE presentations ADD COLUMN mono_motion INTEGER NOT NULL DEFAULT 0');
+        }
 
         if ($dialect->isSqlite()) {
             $pdo->exec(

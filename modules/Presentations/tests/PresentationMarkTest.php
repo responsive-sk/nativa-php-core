@@ -131,6 +131,7 @@ final class PresentationMarkTest extends TestCase
             'summary' => 'Summary',
             'cta_label' => 'Open',
             'hero_media' => '/storage/uploads/hero.jpg',
+            'mono_motion' => '1',
             'status' => 'draft',
         ]);
         $this->ids[] = $id;
@@ -145,10 +146,12 @@ final class PresentationMarkTest extends TestCase
             'summary' => 'Summary',
             'cta_label' => 'Open',
             'hero_media' => '/storage/uploads/hero.jpg',
+            'mono_motion' => '1',
             'status' => 'draft',
         ], [], 'sk_SK', $this->router);
 
         self::assertStringContainsString('Deck &lt;script&gt;alert(1)&lt;/script&gt;', $html);
+        self::assertStringContainsString('name="mono_motion" value="1" checked', $html, 'The deck carries its own motion option.');
         self::assertStringNotContainsString('Deck <script>alert(1)</script>', $html);
         self::assertStringContainsString('value="/storage/uploads/hero.jpg"', $html);
         self::assertStringContainsString('value="published"', $html, 'The status select offers the published word.');
@@ -201,6 +204,21 @@ final class PresentationMarkTest extends TestCase
     }
 
     #[Test]
+    public function theStoreKeepsTheMonoMotionOption(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $deck = $service->find($id);
+        self::assertNotNull($deck);
+        self::assertFalse($deck['mono_motion'], 'A deck starts without the mono motion.');
+
+        $service->update($id, array_merge(self::deckData($deck), ['mono_motion' => '1']));
+        $deck = $service->find($id);
+        self::assertNotNull($deck);
+        self::assertTrue($deck['mono_motion'], 'The panel can turn the option on.');
+    }
+
+    #[Test]
     public function oneDeckIsTheHeroPerLocale(): void
     {
         $first = $this->deck('published');
@@ -229,6 +247,26 @@ final class PresentationMarkTest extends TestCase
 
         self::assertSame($slovak, ContentLocaleServices::mapper()->languageCode('sk_SK'));
         self::assertNotSame($slovak, $english);
+    }
+
+    /**
+     * @param array<string, mixed> $deck
+     *
+     * @return array<string, string>
+     */
+    private static function deckData(array $deck): array
+    {
+        return [
+            'locale' => $deck['locale'],
+            'slug' => $deck['slug'],
+            'title' => $deck['title'],
+            'eyebrow' => $deck['eyebrow'],
+            'summary' => $deck['summary'],
+            'cta_label' => $deck['cta_label'],
+            'hero_media' => $deck['hero_media'],
+            'mono_motion' => $deck['mono_motion'] ? '1' : '0',
+            'status' => $deck['status'],
+        ];
     }
 
     private function deck(string $status): int

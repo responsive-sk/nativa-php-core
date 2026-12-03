@@ -80,6 +80,7 @@ final class MarkPresentationEditAction
             'summary' => (string) $deck['summary'],
             'cta_label' => (string) $deck['cta_label'],
             'hero_media' => (string) $deck['hero_media'],
+            'mono_motion' => $deck['mono_motion'] ? '1' : '0',
             'status' => (string) $deck['status'],
         ];
     }

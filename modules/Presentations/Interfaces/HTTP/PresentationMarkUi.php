@@ -37,6 +37,7 @@ final class PresentationMarkUi
             'summary' => $request->bodyString('summary'),
             'cta_label' => $request->bodyString('cta_label'),
             'hero_media' => $request->bodyString('hero_media'),
+            'mono_motion' => '1' === $request->bodyString('mono_motion') ? '1' : '0',
             'status' => $request->bodyString('status', 'draft'),
         ];
         $locales = ContentLocaleServices::mapper()->locales();
@@ -132,6 +133,7 @@ final class PresentationMarkUi
             . self::field('cta_label', 'Call label', $data['cta_label'] ?? '')
             . self::select('status', 'Status', self::statusOptions($status))
             . self::field('hero_media', 'Hero image path', $data['hero_media'] ?? '', '/storage/uploads/...')
+            . self::checkbox('mono_motion', 'Mono motion', '1' === ($data['mono_motion'] ?? '0'))
             . self::field('summary', 'Summary', $data['summary'] ?? '')
             . '</div>'
             . '<div class="m-filter-bar">'
@@ -322,6 +324,15 @@ final class PresentationMarkUi
             . ' value="' . self::e($value) . '"'
             . ('' === $placeholder ? '' : ' placeholder="' . self::e($placeholder) . '"')
             . '></label>';
+    }
+
+    private static function checkbox(string $name, string $label, bool $checked): string
+    {
+        return '<div class="m-check">'
+            . '<input type="hidden" name="' . self::e($name) . '" value="0">'
+            . '<input type="checkbox" id="' . self::e($name) . '" name="' . self::e($name) . '" value="1"'
+            . ($checked ? ' checked' : '') . '>'
+            . '<label for="' . self::e($name) . '">' . self::e($label) . '</label></div>';
     }
 
     private static function select(string $name, string $label, string $options): string

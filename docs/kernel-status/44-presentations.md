@@ -81,16 +81,17 @@ JavaScript never sees a control that would change nothing. The script is
 inlined with the CSP nonce beside the sheet, so the band stays one request.
 
 That bar is the quiet motion. The mono idiom (a 0.6s cross-fade with a 4%
-shift and the text entering in three steps) is opt-in, because it is slower
-and a deployment should ask for it: `PRESENTATIONS_HERO_MOTION=true` adds
-`pr-hero--mono-motion`, and without it the band keeps the 0.18s fade. The
-flag is off by default, so the measured landing below is unchanged.
+shift and the text entering in three steps) is a checkbox on the deck form,
+because it is slower and a deck should ask for it: the option is stored as
+`presentations.mono_motion`, off by default, and it adds
+`pr-hero--mono-motion` to the band. Without the option the band keeps the
+0.18s fade, so the measured landing below is unchanged.
 
 ## Measured on 2026-12-03
 
 `PresentationDeckTest` is 8 tests and 45 assertions, `PresentationMarkTest`
-is 8 tests and 51 assertions, and `PresentationHeroTest` is 8 tests and 47
-assertions. Together they are 22 tests and 143 assertions, all green against
+is 9 tests and 55 assertions, and `PresentationHeroTest` is 8 tests and 47
+assertions. Together they are 25 tests and 147 assertions, all green against
 the installed slice.
 
 The public read path answered `/prezentacie/demo` with 200 and 19 735 B,
@@ -100,15 +101,14 @@ to `/login`, so the policy row covers them, and the admin screens render in
 the test harness with their CSRF field and escaped titles.
 
 `modules/catalogue.json` lists 41 modules, `make catalogue-check` is green,
-and `make lekalo-check` validates 43 model slices. The full suite is 1 980
-tests and 13 744 assertions, with the 19 skips a fresh checkout carries.
+and `make lekalo-check` validates 43 model slices. The full suite is 1 981
+tests and 13 749 assertions, with the 19 skips a fresh checkout carries.
 
 The landing with the demo deck flagged measured 200 and 86 746 B, against
 77 077 B with the site's own hero: the difference is the band's sheet, its
 first slide, the rotation script, three bars and the opt-in motion rules the
-stylesheet carries whether or not the flag is on. With
-`PRESENTATIONS_HERO_MOTION=true` the same landing measured 86 767 B, the
-class alone.
+stylesheet carries whether or not a deck asks for them. With the checkbox on,
+the same landing measured 86 767 B, the class alone.
 
 One column joined the boolean ledger: `presentations.is_hero`, with its
 reason, because the flag asks one question and a partial unique index makes

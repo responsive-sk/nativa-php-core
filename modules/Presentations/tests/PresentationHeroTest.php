@@ -5,11 +5,9 @@ declare(strict_types = 1);
 namespace Modules\Presentations\Tests;
 
 use Modules\Core\Application\Services\HomepageSectionRegistry;
-use Modules\Core\Infrastructure\Env;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Interfaces\HTTP\Kernel;
 use Modules\Core\Interfaces\HTTP\Router;
-use Modules\Presentations\Application\Services\PresentationPageCache;
 use Modules\Presentations\Application\Services\PresentationService;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -133,33 +131,23 @@ final class PresentationHeroTest extends TestCase
     }
 
     #[Test]
-    public function theMonoMotionStaysOptIn(): void
+    public function aDeckKeepsTheQuietFadeByDefault(): void
     {
         $this->deck('published', hero: true);
 
         self::assertStringNotContainsString(
             'class="pr-hero pr-hero--mono-motion"',
             $this->page('/'),
-            'A deployment keeps the quiet fade until it asks for the mono motion.',
+            'A deck keeps the quiet fade until the operator asks for the mono motion.',
         );
     }
 
     #[Test]
-    public function theMonoMotionOptionTurnsItOn(): void
+    public function theMonoMotionFollowsItsDeck(): void
     {
-        $this->deck('published', hero: true);
-        putenv('PRESENTATIONS_HERO_MOTION=true');
-        Env::reset();
-        PresentationPageCache::invalidate();
+        $this->deck('published', hero: true, mono: true);
 
-        try {
-            $html = $this->page('/');
-        } finally {
-            putenv('PRESENTATIONS_HERO_MOTION');
-            Env::reset();
-        }
-
-        self::assertStringContainsString('class="pr-hero pr-hero--mono-motion"', $html);
+        self::assertStringContainsString('class="pr-hero pr-hero--mono-motion"', $this->page('/'));
     }
 
     #[Test]
@@ -193,7 +181,7 @@ final class PresentationHeroTest extends TestCase
         return $decoded;
     }
 
-    private function deck(string $status, bool $hero, string $title = 'Hero slide one', string $media = ''): string
+    private function deck(string $status, bool $hero, bool $mono = false, string $title = 'Hero slide one', string $media = ''): string
     {
         $slug = 'test-' . bin2hex(random_bytes(5));
         $service = new PresentationService();
@@ -205,6 +193,7 @@ final class PresentationHeroTest extends TestCase
             'summary' => 'A deck that opens the landing for the test suite.',
             'cta_label' => 'Otvoriť prezentáciu',
             'hero_media' => $media,
+            'mono_motion' => $mono ? '1' : '0',
             'status' => $status,
         ]);
 

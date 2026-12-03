@@ -15,7 +15,7 @@ use Modules\Presentations\Infrastructure\Persistence\PresentationsSchema;
  * browser all read the same order. Slides are Markdown (the renderer asks the
  * Markdown module) and media is a validated local `/storage/uploads/…` path.
  *
- * @phpstan-type Presentation array{id: int, locale: string, slug: string, title: string, eyebrow: string, summary: string, cta_label: string, hero_media: string, is_hero: bool, status: string, slide_count: int}
+ * @phpstan-type Presentation array{id: int, locale: string, slug: string, title: string, eyebrow: string, summary: string, cta_label: string, hero_media: string, is_hero: bool, mono_motion: bool, status: string, slide_count: int}
  * @phpstan-type Slide array{id: int, presentation_id: int, position: int, eyebrow: string, title: string, body: string, media: string, media_alt: string, tone: string, notes: string}
  */
 final class PresentationService
@@ -220,13 +220,13 @@ final class PresentationService
     }
 
     /**
-     * @param array{locale: string, slug: string, title: string, eyebrow: string, summary: string, cta_label: string, hero_media: string, status: string} $data
+     * @param array{locale: string, slug: string, title: string, eyebrow: string, summary: string, cta_label: string, hero_media: string, status: string, mono_motion?: string} $data
      */
     public function create(array $data): int
     {
         $statement = $this->pdo->prepare(
-            'INSERT INTO presentations (locale, slug, title, eyebrow, summary, cta_label, hero_media, status)
-             VALUES (:locale, :slug, :title, :eyebrow, :summary, :cta_label, :hero_media, :status)',
+            'INSERT INTO presentations (locale, slug, title, eyebrow, summary, cta_label, hero_media, mono_motion, status)
+             VALUES (:locale, :slug, :title, :eyebrow, :summary, :cta_label, :hero_media, :mono_motion, :status)',
         );
 
         $statement->execute([
@@ -237,6 +237,7 @@ final class PresentationService
             ':summary' => $data['summary'],
             ':cta_label' => $data['cta_label'],
             ':hero_media' => $data['hero_media'],
+            ':mono_motion' => '1' === ($data['mono_motion'] ?? '0') ? 1 : 0,
             ':status' => $data['status'],
         ]);
 
@@ -244,14 +245,15 @@ final class PresentationService
     }
 
     /**
-     * @param array{locale: string, slug: string, title: string, eyebrow: string, summary: string, cta_label: string, hero_media: string, status: string} $data
+     * @param array{locale: string, slug: string, title: string, eyebrow: string, summary: string, cta_label: string, hero_media: string, status: string, mono_motion?: string} $data
      */
     public function update(int $id, array $data): void
     {
         $statement = $this->pdo->prepare(
             'UPDATE presentations
              SET locale = :locale, slug = :slug, title = :title, eyebrow = :eyebrow, summary = :summary,
-                 cta_label = :cta_label, hero_media = :hero_media, status = :status, updated_at = CURRENT_TIMESTAMP
+                 cta_label = :cta_label, hero_media = :hero_media, mono_motion = :mono_motion,
+                 status = :status, updated_at = CURRENT_TIMESTAMP
              WHERE id = :id',
         );
 
@@ -263,6 +265,7 @@ final class PresentationService
             ':summary' => $data['summary'],
             ':cta_label' => $data['cta_label'],
             ':hero_media' => $data['hero_media'],
+            ':mono_motion' => '1' === ($data['mono_motion'] ?? '0') ? 1 : 0,
             ':status' => $data['status'],
             ':id' => $id,
         ]);
@@ -545,6 +548,7 @@ final class PresentationService
             'cta_label' => (string) ($row['cta_label'] ?? ''),
             'hero_media' => (string) ($row['hero_media'] ?? ''),
             'is_hero' => 1 === (int) ($row['is_hero'] ?? 0),
+            'mono_motion' => 1 === (int) ($row['mono_motion'] ?? 0),
             'status' => (string) ($row['status'] ?? 'draft'),
             'slide_count' => (int) ($row['slide_count'] ?? 0),
         ];
