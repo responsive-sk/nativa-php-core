@@ -183,15 +183,13 @@ final class PresentationHeroTest extends TestCase
 
         self::assertIsString($log);
 
-        $previous = ini_get('error_log');
-
         ini_set('error_log', $log);
 
         try {
             $this->deck('published', hero: true, media: '/storage/uploads/' . $clip, slideMedia: '/storage/uploads/' . $clip);
             $dropped = $this->page('/');
         } finally {
-            ini_set('error_log', false === $previous ? '' : $previous);
+            ini_restore('error_log');
         }
 
         self::assertStringContainsString(
