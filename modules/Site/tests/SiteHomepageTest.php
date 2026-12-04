@@ -53,7 +53,7 @@ final class SiteHomepageTest extends TestCase
     #[Test]
     public function theLandingIsTheSitesOwnPageAndNotTheThemesPitch(): void
     {
-        $html = $this->page('/');
+        $html = $this->pageWithItsOwnHero('/');
 
         self::assertStringContainsString('Weby a aplikácie', $html, 'The Slovak landing copy must render at `/`.');
         self::assertStringContainsString('id="kontakt"', $html, 'The closing call is the page\'s contact target.');
@@ -155,12 +155,15 @@ final class SiteHomepageTest extends TestCase
      * The hero is where the page says what the work is, so the boundary has to
      * be said there. A boundary word in a card below it is not the hero's
      * claim, which is why the assertion reads the hero paragraph alone.
+     *
+     * The band is rendered with the hero unclaimed: a module that fills it owns
+     * the words in it, and the claim being asserted is the site's own copy.
      */
     #[Test]
     public function theHeroNamesTheBoundary(): void
     {
         foreach (['/' => 'hranic', '/en' => 'boundar'] as $path => $needle) {
-            $html = $this->page($path);
+            $html = $this->pageWithItsOwnHero($path);
 
             self::assertSame(
                 1,
@@ -441,6 +444,9 @@ final class SiteHomepageTest extends TestCase
      * canonical and og:url as `/`, so the English page told a crawler it WAS the
      * Slovak one — and a canonical that contradicts `hreflang` wins, taking the
      * English home out of the index while every gate stayed green.
+     *
+     * The title this reads is the hero's, so the band is rendered with the hero
+     * unclaimed: a section that fills it carries its own language.
      */
     #[Test]
     public function theCanonicalIsTheLanguagesOwnUrlAndNotTheDefaultOne(): void
@@ -464,7 +470,7 @@ final class SiteHomepageTest extends TestCase
     #[Test]
     public function theEnglishRootRendersTheEnglishCopy(): void
     {
-        $html = $this->page('/en');
+        $html = $this->pageWithItsOwnHero('/en');
 
         self::assertStringContainsString('Websites and apps', $html, '`/en` must answer English copy.');
         self::assertStringNotContainsString('Weby a aplikácie', $html, '`/en` must not answer the Slovak group.');
@@ -796,6 +802,30 @@ final class SiteHomepageTest extends TestCase
         preg_match('/<link rel="canonical" href="([^"]*)">/', $html, $match);
 
         return $match[1] ?? '';
+    }
+
+    /**
+     * The landing with the site's own band, whatever a module claims.
+     *
+     * `HomepageSectionRegistry` lets an installed module fill the `hero` band,
+     * and Presentations does when a deck is published. That is the design: the
+     * site's hero is the floor under it. A test about the site's own copy has to
+     * read that floor, and the fixture at priority -100 answers an empty string,
+     * which is the one answer that leaves the floor in place. Without it the
+     * suite would read whichever module the local database has a deck for and
+     * pass or fail on operator state.
+     */
+    private function pageWithItsOwnHero(string $path): string
+    {
+        try {
+            self::installHeroSection('TempSectionQuietHeroSection', '');
+            HomepageSectionRegistry::reset();
+
+            return $this->page($path);
+        } finally {
+            self::deleteSectionFixture();
+            HomepageSectionRegistry::reset();
+        }
     }
 
     private function page(string $path): string
