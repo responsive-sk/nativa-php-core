@@ -116,6 +116,7 @@
         "Frontend/packages/minimal",
         "Frontend/packages/mono",
         "Frontend/packages/nativa",
+        "Frontend/packages/ohniva",
         ".github/workflows/gallery-pages.yml",
         ".github/workflows/gallery-pages-check.yml",
         ".github/workflows/themes-publish.yml",

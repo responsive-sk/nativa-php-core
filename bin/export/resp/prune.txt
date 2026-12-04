@@ -62,7 +62,10 @@ public/dist/nativa
 
 # Theme sources the site does not build. The workspace keeps boson, build and
 # starter; starter is not a shipped theme, but Forms' block test reads
-# starter/src/form.css as its fixture.
+# starter/src/form.css as its fixture. ohniva is here for the same reason as
+# the rest: the profile names only Boson, so the catalogue prune removes
+# modules/Themes/Ohniva, and the package that imports its critical CSS builds
+# nothing in this tree.
 Frontend/packages/basic
 Frontend/packages/erik
 Frontend/packages/griffe
@@ -71,6 +74,7 @@ Frontend/packages/magazine
 Frontend/packages/minimal
 Frontend/packages/mono
 Frontend/packages/nativa
+Frontend/packages/ohniva
 
 # Replaced by bin/export/resp/<same name>. Each one names something the client
 # tree does not have, or asserts a floor only this tree meets.
