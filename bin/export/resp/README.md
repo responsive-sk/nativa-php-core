@@ -14,8 +14,8 @@ The responsive.sk site, as a runnable client port:
 - The site module set: `Audit`, `Auth`, `Blog`, `Boson`, `Cardboard`,
   `Comments`, `ContentLocale`, `Docs`, `Forms`, `Health`, `Locales`, `Markdown`,
   `Media`, `Navigation`, `Notifications`, `Outbox`, `PageCache`, `Pages`,
-  `Pagination`, `Questions`, `Queue`, `RestApi`, `Security`, `Settings`,
-  `Site`, `Uploads`, `Users` and `Validation`.
+  `Pagination`, `Presentations`, `Questions`, `Queue`, `RestApi`, `Security`,
+  `Settings`, `Site`, `Uploads`, `Users` and `Validation`.
 - Installed slices under `src/Modules/`. The catalogue under `modules/` is the
   source the slices were copied from; the two are identical when the export is
   published, and `php bin/nativa module:show` reports the drift.
@@ -37,6 +37,10 @@ php -S 127.0.0.1:8000 -t public bin/dev/dev-server-router.php
 `config/deploy.php` once, so a fresh clone boots as `responsive.sk` with Boson
 and the `Europe/Bratislava` timezone. Do not run it on an update: it would
 overwrite the settings an operator changed in `/mark`.
+
+`config/seed` carries the presentations: five decks and their 53 slides, read
+from the live site on 2026-12-04. Import it once after the first migrate.
+Re-running it replaces the decks an editor changed in `/mark`.
 
 `vendor/` is not needed. The runtime has zero Composer packages: `src/init.php`
 installs a PSR-4 fallback loader, and `composer install` is development tooling

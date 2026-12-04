@@ -1,0 +1,87 @@
+{
+    "format": 1,
+    "source_driver": "sqlite",
+    "created_at": "2026-12-04T22:55:34+00:00",
+    "databases": [
+        {
+            "name": "presentations",
+            "driver": "sqlite",
+            "file": "presentations.ndjson",
+            "sha256": "e3907561bd760d174b4ff9162f6bb383af5e3f5d76e52a35be9ddec183eb291e",
+            "tables": [
+                {
+                    "name": "presentations",
+                    "columns": [
+                        "id",
+                        "locale",
+                        "slug",
+                        "title",
+                        "eyebrow",
+                        "summary",
+                        "cta_label",
+                        "hero_media",
+                        "is_hero",
+                        "status",
+                        "created_at",
+                        "updated_at",
+                        "mono_motion",
+                        "transition",
+                        "autoplay",
+                        "split"
+                    ],
+                    "types": {
+                        "id": "INTEGER",
+                        "locale": "VARCHAR(10)",
+                        "slug": "VARCHAR(120)",
+                        "title": "VARCHAR(200)",
+                        "eyebrow": "VARCHAR(120)",
+                        "summary": "VARCHAR(400)",
+                        "cta_label": "VARCHAR(80)",
+                        "hero_media": "VARCHAR(300)",
+                        "is_hero": "INTEGER",
+                        "status": "VARCHAR(20)",
+                        "created_at": "DATETIME",
+                        "updated_at": "DATETIME",
+                        "mono_motion": "INTEGER",
+                        "transition": "VARCHAR(10)",
+                        "autoplay": "INTEGER",
+                        "split": "INTEGER"
+                    },
+                    "dependencies": [],
+                    "rows": 5
+                },
+                {
+                    "name": "presentation_slides",
+                    "columns": [
+                        "id",
+                        "presentation_id",
+                        "position",
+                        "eyebrow",
+                        "title",
+                        "body",
+                        "media",
+                        "media_alt",
+                        "tone",
+                        "notes"
+                    ],
+                    "types": {
+                        "id": "INTEGER",
+                        "presentation_id": "INTEGER",
+                        "position": "INTEGER",
+                        "eyebrow": "VARCHAR(120)",
+                        "title": "VARCHAR(200)",
+                        "body": "TEXT",
+                        "media": "VARCHAR(300)",
+                        "media_alt": "VARCHAR(200)",
+                        "tone": "VARCHAR(10)",
+                        "notes": "TEXT"
+                    },
+                    "dependencies": [
+                        "presentations"
+                    ],
+                    "rows": 53
+                }
+            ]
+        }
+    ]
+}

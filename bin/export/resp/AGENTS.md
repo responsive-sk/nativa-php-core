@@ -19,7 +19,8 @@ until it is lost, it is a fork nobody measures.
   Modules page working. `php bin/nativa module:show` must report identical.
 - A kernel file may not import a module. `make mago-guard` enforces it.
 - `storage/` is runtime state. The content here is a seed; the live site owns
-  its own `storage/`.
+  its own `storage/`. `config/seed` carries the presentation decks, and
+  `php bin/nativa db:import config/seed --force` applies them once.
 - `public/dist/moonshine` is the committed admin bundle. `public/dist/boson`
   is built by `make assets` and gitignored.
 

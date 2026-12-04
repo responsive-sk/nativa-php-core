@@ -11,6 +11,7 @@
     "install_modules": true,
     "migrate_before_tests": true,
     "minimum_tests": 1100,
+    "database_seed": "bin/export/resp/database-seed",
     "deploy": {
         "theme": "boson",
         "site_name": "responsive.sk",
@@ -37,6 +38,7 @@
         "PageCache",
         "Pages",
         "Pagination",
+        "Presentations",
         "Questions",
         "Queue",
         "RestApi",
@@ -62,6 +64,7 @@
         "bin/nativa",
         "config",
         "config/deploy.php",
+        "config/seed",
         "tests",
         "LICENSE",
         "storage/pages",
