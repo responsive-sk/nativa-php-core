@@ -189,6 +189,9 @@ hint `Off stacks the title over the body.`
 
 The renderer names the class, not a wrapper: `pr-slide--split` when the
 deck is split, `pr-slide--stack` when it is not.
+The hero band reads the same setting: `pr-hero--split` keeps the eyebrow,
+the title and the actions in the first column and the rotated body in the
+second, and `pr-hero--stack` keeps the one column band it had before.
 The split class is a two-column grid whose first column carries the
 eyebrow and the title and whose second carries the body, centred against
 the title.
@@ -202,13 +205,16 @@ and headless Chromium:
 |---|---|
 | `/prezentacie/patterny` | 200, 39 620 B, 15 slides, 15 split classes |
 | `/en/prezentacie/patterns` | 200, 39 655 B, 15 slides, 15 split classes |
+| `/` with the flagged deck | 200, 99 362 B, `pr-hero--mono-motion pr-hero--split` |
 | the sheet | 13 718 B, the 900 px query and the print stack |
 | print preview, both decks | 15 pages each |
 | the panel form test | the checked box, the hidden 0 and the hint |
 | the older table test | the second install adds `split` |
 
-The width walk was run on the server's response and the class counts,
-not in a browser, so the layout at 390 px and 1280 px was not inspected.
+The deck and the band were inspected at 1280 px in headless Chromium,
+where the body sits in the right half of both.
+The 390 px walk was not run, and the 900 px stack is the sheet rule the
+tests pin rather than a screenshot.
 
 ## The gate that was already red
 
@@ -230,9 +236,9 @@ a log line, and reports the gate rather than working around it.
 ## What was not checked
 
 The crossfade at 390 px and 1280 px was not inspected in a browser.
-The split at 390 px and 1280 px was not inspected either, and the body's
-reservation for the slide number was applied without measuring the
-overlap; the print preview stacks and counts 15 pages in each deck.
+The split at 390 px was not inspected, and the body's reservation for the
+slide number was applied without measuring the overlap; the print preview
+stacks and counts 15 pages in each deck.
 A real clip playing and looping in fullscreen in Chrome and Firefox was
 not run.
 The media picker was not opened in the panel.

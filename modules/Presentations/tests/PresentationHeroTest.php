@@ -33,10 +33,23 @@ final class PresentationHeroTest extends TestCase
     /** @var list<string> */
     private array $files = [];
 
+    /** @var array<string, int> the operator's flagged deck per locale, restored in tearDown */
+    private array $heroes = [];
+
     protected function setUp(): void
     {
         if (!class_exists(PresentationService::class)) {
             $this->markTestSkipped('Presentations is not installed — the hero lives in this module.');
+        }
+
+        $service = new PresentationService();
+
+        foreach (['sk_SK', 'en_US'] as $locale) {
+            $hero = $service->hero($locale);
+
+            if (null !== $hero) {
+                $this->heroes[$locale] = (int) $hero['presentation']['id'];
+            }
         }
 
         HomepageSectionRegistry::reset();
@@ -61,6 +74,19 @@ final class PresentationHeroTest extends TestCase
         }
 
         $this->files = [];
+
+        // The fixtures flag themselves hero, and flagging one deck clears the
+        // flag of the operator's deck in that locale. Give the operator their
+        // band back before the Site tests read it.
+        $service = new PresentationService();
+
+        foreach ($this->heroes as $locale => $id) {
+            if (null !== $service->find($id)) {
+                $service->setHero($id, true);
+            }
+        }
+
+        $this->heroes = [];
         HomepageSectionRegistry::reset();
     }
 
@@ -71,7 +97,7 @@ final class PresentationHeroTest extends TestCase
 
         $html = $this->page('/');
 
-        self::assertStringContainsString('class="pr-hero"', $html, 'A flagged deck opens the landing.');
+        self::assertStringContainsString('<section class="pr-hero', $html, 'A flagged deck opens the landing.');
         self::assertStringContainsString('Hero slide one', $html, 'The band carries the deck’s first slide.');
         self::assertStringContainsString('/prezentacie/' . $slug, $html, 'The call opens the deck.');
         self::assertStringContainsString('pr-hero__scrim', $html, 'The media needs its scrim to stay readable.');
@@ -84,7 +110,7 @@ final class PresentationHeroTest extends TestCase
 
         $html = $this->page('/');
 
-        self::assertStringNotContainsString('class="pr-hero"', $html, 'A draft deck cannot open the landing.');
+        self::assertStringNotContainsString('<section class="pr-hero', $html, 'A draft deck cannot open the landing.');
         self::assertStringNotContainsString('Hero slide one', $html);
         self::assertStringContainsString('Každý fakt má jedného vlastníka', $html, 'The site keeps its own hero.');
         self::assertStringNotContainsString('/prezentacie/' . $slug, $html);
@@ -100,7 +126,7 @@ final class PresentationHeroTest extends TestCase
         self::assertStringContainsString('Hero &lt;script&gt;alert(1)&lt;/script&gt;', $html, 'The title is text, not an element.');
         self::assertStringNotContainsString('Hero <script>alert(1)</script>', $html);
         self::assertStringNotContainsString('/etc/passwd', $html, 'A path outside the uploads directory is not rendered.');
-        self::assertStringContainsString('class="pr-hero"', $html);
+        self::assertStringContainsString('<section class="pr-hero', $html);
         self::assertStringContainsString('/prezentacie/' . $slug, $html);
     }
 
@@ -160,13 +186,67 @@ final class PresentationHeroTest extends TestCase
 
         $html = $this->page('/');
 
-        self::assertStringContainsString('class="pr-hero"', $html, 'The summary is optional for the band.');
+        self::assertStringContainsString('<section class="pr-hero', $html, 'The summary is optional for the band.');
         self::assertStringContainsString(
             '<div class="pr-hero__text" data-hero-text><p>One sentence.</p>',
             $html,
             'The band reads the slide body whether or not a summary is set.',
         );
         self::assertStringNotContainsString('pr-hero__text">A deck that opens the landing', $html);
+    }
+
+    #[Test]
+    public function theBandSplitsItsBodyIntoTheRightHalf(): void
+    {
+        $this->deck('published', hero: true);
+
+        $html = $this->page('/');
+
+        self::assertStringContainsString(
+            'class="pr-hero pr-hero--split"',
+            $html,
+            'The band splits until the deck says otherwise.',
+        );
+        self::assertStringContainsString('<div class="pr-hero__text" data-hero-text>', $html);
+
+        $sheet = file_get_contents(
+            AppPaths::instance()->src('Modules/Presentations/Interfaces/HTTP/assets/styles/hero.css'),
+        );
+
+        self::assertIsString($sheet);
+        self::assertStringContainsString(
+            implode("\n", [
+                '.pr-hero--split .pr-hero__inner {',
+                '    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);',
+                '    grid-template-areas:',
+                '        "eyebrow text"',
+                '        "title text"',
+                '        "actions text"',
+                '        "dots text";',
+            ]),
+            $sheet,
+            'The claim keeps the first column and the body the second.',
+        );
+
+        $narrow = substr($sheet, (int) strpos($sheet, '@media (max-width: 900px)'));
+
+        self::assertStringContainsString('.pr-hero--split .pr-hero__inner {', $narrow, 'A narrow band stacks the body.');
+        self::assertStringContainsString('grid-template-areas:', $narrow);
+    }
+
+    #[Test]
+    public function aStackedDeckStacksTheBand(): void
+    {
+        $this->deck('published', hero: true, split: '0');
+
+        $html = $this->page('/');
+
+        self::assertStringContainsString('class="pr-hero pr-hero--stack"', $html, 'The band follows the deck off.');
+        self::assertStringContainsString(
+            '<div class="pr-hero__text" data-hero-text>',
+            $html,
+            'A stacked band still carries the body, under the title.',
+        );
     }
 
     #[Test]
@@ -206,7 +286,7 @@ final class PresentationHeroTest extends TestCase
     {
         $this->deck('published', hero: true, mono: true);
 
-        self::assertStringContainsString('class="pr-hero pr-hero--mono-motion"', $this->page('/'));
+        self::assertStringContainsString('class="pr-hero pr-hero--mono-motion pr-hero--split"', $this->page('/'));
     }
 
     #[Test]
@@ -263,7 +343,7 @@ final class PresentationHeroTest extends TestCase
 
         $html = $this->page('/');
 
-        self::assertStringContainsString('class="pr-hero"', $html);
+        self::assertStringContainsString('<section class="pr-hero', $html);
         self::assertStringNotContainsString('data-hero-slides', $html, 'One slide has nothing to rotate to.');
         self::assertStringNotContainsString('data-hero-pause', $html, 'A control that pauses nothing is not shipped.');
         self::assertStringNotContainsString('data-hero-dots', $html);
@@ -294,7 +374,7 @@ final class PresentationHeroTest extends TestCase
         return $file;
     }
 
-    private function deck(string $status, bool $hero, bool $mono = false, string $title = 'Hero slide one', string $media = '', string $slideMedia = '', string $summary = 'A deck that opens the landing for the test suite.'): string
+    private function deck(string $status, bool $hero, bool $mono = false, string $title = 'Hero slide one', string $media = '', string $slideMedia = '', string $summary = 'A deck that opens the landing for the test suite.', string $split = '1'): string
     {
         $slug = 'test-' . bin2hex(random_bytes(5));
         $service = new PresentationService();
@@ -307,6 +387,7 @@ final class PresentationHeroTest extends TestCase
             'cta_label' => 'Otvoriť prezentáciu',
             'hero_media' => $media,
             'mono_motion' => $mono ? '1' : '0',
+            'split' => $split,
             'status' => $status,
         ]);
 

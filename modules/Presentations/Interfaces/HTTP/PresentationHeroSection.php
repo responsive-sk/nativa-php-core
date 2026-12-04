@@ -63,11 +63,12 @@ final readonly class PresentationHeroSection implements HomepageSection
 
         $rotation = count($slides) > 1 ? $this->rotation($presentation, $slides, $copy, $renderer) : '';
         $motion = $presentation['mono_motion'] ? ' pr-hero--mono-motion' : '';
+        $layout = $presentation['split'] ? ' pr-hero--split' : ' pr-hero--stack';
 
         return '<style nonce="__CSP_NONCE_PLACEHOLDER__">'
             . InlineCss::file('Modules/Presentations/Interfaces/HTTP/assets/styles/hero.css')
             . '</style>'
-            . '<section class="pr-hero' . $motion . '" id="prezentacia"'
+            . '<section class="pr-hero' . $motion . $layout . '" id="prezentacia"'
             // 7000ms stays a literal here: a constant would be one more
             // declaration for a number with one reader and one writer.
             . ('' === $rotation ? '' : ' data-hero data-hero-interval="7000"'
