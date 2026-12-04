@@ -57,9 +57,13 @@ final class PresentationHeroTest extends TestCase
 
     protected function tearDown(): void
     {
-        if (class_exists(PresentationService::class)) {
-            $service = new PresentationService();
+        // PHPUnit runs tearDown() even when setUp() skipped, and in an export
+        // that carries the catalogue without installing this module the class
+        // below does not exist. Every service call is guarded for that reason;
+        // the file cleanup is not, because it needs nothing from the module.
+        $service = class_exists(PresentationService::class) ? new PresentationService() : null;
 
+        if (null !== $service) {
             foreach ($this->ids as $id) {
                 $service->delete($id);
             }
@@ -78,11 +82,11 @@ final class PresentationHeroTest extends TestCase
         // The fixtures flag themselves hero, and flagging one deck clears the
         // flag of the operator's deck in that locale. Give the operator their
         // band back before the Site tests read it.
-        $service = new PresentationService();
-
-        foreach ($this->heroes as $locale => $id) {
-            if (null !== $service->find($id)) {
-                $service->setHero($id, true);
+        if (null !== $service) {
+            foreach ($this->heroes as $locale => $id) {
+                if (null !== $service->find($id)) {
+                    $service->setHero($id, true);
+                }
             }
         }
 
