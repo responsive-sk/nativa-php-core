@@ -40,6 +40,7 @@ final class PresentationsSchema
                 hero_media  VARCHAR(300) NOT NULL DEFAULT '',
                 is_hero     INTEGER NOT NULL DEFAULT 0,
                 mono_motion INTEGER NOT NULL DEFAULT 0,
+                split       INTEGER NOT NULL DEFAULT 1,
                 transition  VARCHAR(10) NOT NULL DEFAULT 'none',
                 autoplay    INTEGER NOT NULL DEFAULT 0,
                 status      VARCHAR(20) NOT NULL DEFAULT 'draft',
@@ -85,6 +86,12 @@ final class PresentationsSchema
 
         if (!in_array('autoplay', $columns, true)) {
             $pdo->exec('ALTER TABLE presentations ADD COLUMN autoplay INTEGER NOT NULL DEFAULT 0');
+        }
+
+        // The split defaults to on, so a deck that installed an earlier slice
+        // opens with the body in the right half without an edit.
+        if (!in_array('split', $columns, true)) {
+            $pdo->exec('ALTER TABLE presentations ADD COLUMN split INTEGER NOT NULL DEFAULT 1');
         }
 
         if ($dialect->isSqlite()) {

@@ -4,8 +4,8 @@
  * The band is server-rendered with its first slide, so a crawler and a no-JS
  * reader get a complete hero and this file adds nothing to the page besides
  * motion. It reads the remaining slides from the section's data attribute,
- * swaps the media and the two text nodes on an interval, and stops whenever
- * the visitor points at it, focuses something inside it, or leaves the tab.
+ * swaps the media and the three text nodes on an interval, and stops whenever
+ * the visitor points at or focuses one of its controls, or leaves the tab.
  *
  * The pause button is the mechanism WCAG 2.2.2 asks for: motion that starts
  * by itself needs a way to stop it. Under `prefers-reduced-motion` there is no
@@ -37,6 +37,7 @@
     var media = hero.querySelector('[data-hero-media]');
     var eyebrow = hero.querySelector('[data-hero-eyebrow]');
     var title = hero.querySelector('[data-hero-title]');
+    var text = hero.querySelector('[data-hero-text]');
     var toggle = hero.querySelector('[data-hero-pause]');
     var dotsBox = hero.querySelector('[data-hero-dots]');
     var dots = hero.querySelectorAll('[data-hero-dot]');
@@ -137,6 +138,13 @@
                 title.textContent = slide.title;
             }
 
+            if (text) {
+                // The body is server-rendered Markdown, so it arrives as HTML;
+                // a no-JS reader already has the first slide's body here.
+                text.innerHTML = slide.body || '';
+                text.hidden = !slide.body;
+            }
+
             hero.classList.remove('is-switching');
         }, reduced ? 0 : 180);
     }
@@ -175,14 +183,38 @@
         });
     }
 
-    hero.addEventListener('pointerenter', stop);
-    hero.addEventListener('pointerleave', start);
-    hero.addEventListener('focusin', stop);
-    hero.addEventListener('focusout', function (event) {
-        if (!hero.contains(event.relatedTarget)) {
-            start();
-        }
-    });
+    // One pause rule, shared with the deck's script (deck.js) and the theme
+    // sliders: a pointer or a focus pauses only over the controls, never over
+    // the band or the stage. Both fill the viewport, so the pointer rests
+    // inside them almost by definition, and pausing the whole surface froze
+    // the timer on the first move after load. The difference that stays, on
+    // purpose: the band loops, because a visitor arrives mid-deck, while the
+    // deck stops on its last slide because a talk ends there.
+    var surfaces = [];
+
+    if (dotsBox) {
+        surfaces.push(dotsBox);
+    }
+
+    if (toggle) {
+        surfaces.push(toggle);
+    }
+
+    function onControls(node) {
+        return !!(node && node.closest
+            && node.closest('[data-hero-dots], [data-hero-pause]'));
+    }
+
+    for (var s = 0; s < surfaces.length; s++) {
+        surfaces[s].addEventListener('pointerenter', stop);
+        surfaces[s].addEventListener('pointerleave', start);
+        surfaces[s].addEventListener('focusin', stop);
+        surfaces[s].addEventListener('focusout', function (event) {
+            if (!onControls(event.relatedTarget)) {
+                start();
+            }
+        });
+    }
 
     document.addEventListener('visibilitychange', function () {
         if (document.hidden) {

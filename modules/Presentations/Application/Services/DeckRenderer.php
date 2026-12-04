@@ -96,10 +96,11 @@ final readonly class DeckRenderer
     {
         $sections = [];
         $total = count($this->slides);
+        $layout = ' pr-slide--' . ($this->presentation['split'] ? 'split' : 'stack');
 
         foreach ($this->slides as $index => $slide) {
             $number = $index + 1;
-            $sections[] = '<section class="pr-slide" id="p' . $number . '" data-slide data-tone="' . self::e($slide['tone']) . '"'
+            $sections[] = '<section class="pr-slide' . $layout . '" id="p' . $number . '" data-slide data-tone="' . self::e($slide['tone']) . '"'
                 . ' role="group" aria-roledescription="slide"'
                 . ' aria-label="' . $number . ' / ' . $total . '">'
                 . $this->media($slide, $number)

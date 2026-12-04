@@ -74,13 +74,33 @@ Reduced motion turns it off on the children too.
 A deck with an interval renders `data-deck-interval`, the two labels and
 a play button that is hidden until the script reveals it, with two glyph
 spans so no label is assembled in JavaScript.
-The script follows the hero's rules: pointer, focus and a hidden tab stop
-it, a manual move gives a fresh interval, and the last slide stops it
-rather than looping.
+The attribute carries seconds, the unit the panel validates, and the
+script multiplies by 1000 before it starts the timer: a deck set to 5
+advanced every 5 ms until that boundary was written down.
+The deck and the landing band share one pause rule: a pointer or a focus
+pauses the clock only over the controls, never over the stage or the
+band, because both fill the viewport and the pointer rests inside them
+almost by definition. A hidden tab stops both, a manual move gives a
+fresh interval, and the notes panel is no pause surface: the speaker
+reads ahead while the talk keeps its tempo.
+One difference stays, on purpose: the band loops, while the deck stops
+on its last slide rather than looping, because the end of a talk is a
+place it ends.
 Pressing play on the last slide returns to the first before the timer
 starts.
 Reduced motion starts no timer and shows no button.
 `P` toggles the clock, and the help lists it in both languages.
+
+## The band's words
+
+The band carries the slide body, rendered by `MarkdownRenderer`, so the
+paragraph under the title is the slide's own text rather than a summary
+line: `summary` is optional, and the index line and the meta description
+read it only when it is set.
+The rotation payload carries each slide's rendered body, and the script
+swaps `[data-hero-text]` together with the title it rotates.
+Measured 2026-12-04: both bands equal slide 1's body paragraph for
+paragraph, and the Presentations suite is 35 tests, 256 assertions.
 
 ## A slide that plays
 
@@ -144,7 +164,7 @@ fail a download.
 | `make security-audit` | clean |
 | `make dependency-audit` | clean |
 | `make lekalo-check` | 43 modules, whole project valid |
-| Presentations tests | 32 tests, 241 assertions |
+| Presentations tests | 41 tests, 293 assertions |
 | Uploads tests | 4 tests, 14 assertions |
 | Media tests | 70 tests, 239 assertions |
 
@@ -155,6 +175,40 @@ asset.
 
 The range answer is four bytes of the 2 113 B clip, not the clip: the
 slice is read by offset and length.
+
+## The split stage
+
+The deck carries `split`, one setting that the panel saves per deck, and it
+is on until the operator turns it off.
+`PresentationsSchema` adds the column with `DEFAULT 1`, and the install
+alters an older table conditionally, so a deck that predates the setting
+opens split without an edit.
+`PresentationService` reads and writes the setting, defaulting a missing
+value to on, and `PresentationMarkUi` names it `Split layout` with the
+hint `Off stacks the title over the body.`
+
+The renderer names the class, not a wrapper: `pr-slide--split` when the
+deck is split, `pr-slide--stack` when it is not.
+The split class is a two-column grid whose first column carries the
+eyebrow and the title and whose second carries the body, centred against
+the title.
+The 900 px query and the print block collapse the grid back into one
+column, because a narrow page and a printed page have no second column.
+
+Measured 2026-12-04 on this checkout, the dev server at `127.0.0.1:8123`
+and headless Chromium:
+
+| check | result |
+|---|---|
+| `/prezentacie/patterny` | 200, 39 620 B, 15 slides, 15 split classes |
+| `/en/prezentacie/patterns` | 200, 39 655 B, 15 slides, 15 split classes |
+| the sheet | 13 718 B, the 900 px query and the print stack |
+| print preview, both decks | 15 pages each |
+| the panel form test | the checked box, the hidden 0 and the hint |
+| the older table test | the second install adds `split` |
+
+The width walk was run on the server's response and the class counts,
+not in a browser, so the layout at 390 px and 1280 px was not inspected.
 
 ## The gate that was already red
 
@@ -175,8 +229,10 @@ a log line, and reports the gate rather than working around it.
 
 ## What was not checked
 
-The crossfade at 390 px and 1280 px was not inspected in a browser, and
-neither was the print preview.
+The crossfade at 390 px and 1280 px was not inspected in a browser.
+The split at 390 px and 1280 px was not inspected either, and the body's
+reservation for the slide number was applied without measuring the
+overlap; the print preview stacks and counts 15 pages in each deck.
 A real clip playing and looping in fullscreen in Chrome and Firefox was
 not run.
 The media picker was not opened in the panel.

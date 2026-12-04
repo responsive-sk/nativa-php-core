@@ -70,7 +70,7 @@ final class PresentationDeckTest extends TestCase
 
         $html = $this->html('/prezentacie/' . $slug);
 
-        self::assertSame(3, substr_count($html, 'class="pr-slide"'), 'Every slide is in the document.');
+        self::assertSame(3, substr_count($html, 'class="pr-slide pr-slide--split"'), 'Every slide is in the document.');
         self::assertSame(
             3,
             substr_count($html, '<h1 class="pr-slide__title">') + substr_count($html, '<h2 class="pr-slide__title">'),
@@ -120,7 +120,7 @@ final class PresentationDeckTest extends TestCase
         self::assertStringContainsString('<script type="module"', $html);
         self::assertStringContainsString('data-note="p1"', $html);
         self::assertStringContainsString(
-            '<section class="pr-slide" id="p1" data-slide data-tone="dark"',
+            '<section class="pr-slide pr-slide--split" id="p1" data-slide data-tone="dark"',
             $html,
             'The tone is a token on the slide, so a theme swap cannot restyle it.',
         );
@@ -284,6 +284,122 @@ final class PresentationDeckTest extends TestCase
     }
 
     #[Test]
+    public function theSlideSplitsItsBodyIntoTheRightHalf(): void
+    {
+        [$slug] = $this->deck();
+
+        $html = $this->html('/prezentacie/' . $slug);
+
+        self::assertStringContainsString(
+            '<section class="pr-slide pr-slide--split" id="p1"',
+            $html,
+            'A slide is split until the deck says otherwise.',
+        );
+        self::assertStringContainsString('<div class="pr-slide__body">', $html, 'The slide keeps its body element.');
+
+        $sheet = $this->sheet();
+
+        self::assertStringContainsString(
+            implode("\n", [
+                '.pr-slide--split .pr-slide__inner {',
+                '    display: grid;',
+                '    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);',
+                '    grid-template-areas:',
+                '        "eyebrow body"',
+                '        "title body";',
+            ]),
+            $sheet,
+            'The title keeps the first column and the body the second.',
+        );
+        self::assertStringContainsString(
+            implode("\n", [
+                '.pr-slide--split .pr-slide__body {',
+                '    grid-area: body;',
+                '    margin-top: 0;',
+                '    align-self: center;',
+            ]),
+            $sheet,
+            'The body sits in the second area and centres against the title.',
+        );
+
+        $noBody = $this->deckWithSlide(['title' => 'No words', 'body' => '']);
+        $noBodyHtml = $this->html('/prezentacie/' . $noBody);
+
+        self::assertStringContainsString('class="pr-slide pr-slide--split"', $noBodyHtml, 'The empty right half is still the split stage.');
+        self::assertStringNotContainsString('<div class="pr-slide__body">', $noBodyHtml, 'A slide without a body emits no body block.');
+    }
+
+    #[Test]
+    public function theSheetStacksAColumnOnANarrowPage(): void
+    {
+        $sheet = $this->sheet();
+        $narrow = substr($sheet, (int) strpos($sheet, '@media (max-width: 900px)'));
+        $print = substr($sheet, (int) strpos($sheet, '@media print {'));
+
+        self::assertStringContainsString(
+            implode("\n", [
+                '    .pr-slide--split .pr-slide__inner {',
+                '        grid-template-columns: minmax(0, 1fr);',
+                '        grid-template-areas:',
+                '            "eyebrow"',
+                '            "title"',
+                '            "body";',
+                '    }',
+            ]),
+            $narrow,
+            'A narrow page stacks the eyebrow, the title and the body.',
+        );
+        self::assertStringContainsString(
+            implode("\n", [
+                '.pr-slide--split .pr-slide__body {',
+                '        margin-top: clamp(1.2rem, 2.6vw, 2.2rem);',
+            ]),
+            $narrow,
+            'The stacked body keeps the gap it has today.',
+        );
+        self::assertStringContainsString('.pr-slide--split .pr-slide__inner {', $print, 'Print stacks the columns.');
+        self::assertStringContainsString('grid-template-areas:', $print);
+    }
+
+    #[Test]
+    public function aDeckWithTheSplitOffNamesTheStack(): void
+    {
+        [$split] = $this->deck();
+        [$stack] = $this->deck(split: '0');
+
+        self::assertSame(3, substr_count($this->html('/prezentacie/' . $split), 'class="pr-slide pr-slide--split"'), 'A deck starts split.');
+
+        $stacked = $this->html('/prezentacie/' . $stack);
+
+        self::assertSame(3, substr_count($stacked, 'class="pr-slide pr-slide--stack"'), 'Every slide keeps the operator’s stack.');
+        self::assertSame(0, substr_count($stacked, 'class="pr-slide pr-slide--split"'), 'A stacked deck names no split.');
+    }
+
+    #[Test]
+    public function theLayoutAddsNoLogLine(): void
+    {
+        [$slug] = $this->deck();
+        $log = tempnam(sys_get_temp_dir(), 'pr-split-');
+
+        self::assertIsString($log);
+
+        // Routing `error_log()` to a probe file is the only way to assert that
+        // the layout wrote nothing; `ini_restore()` puts the old value back.
+        // @mago-expect lint:no-ini-set
+        ini_set('error_log', $log);
+
+        try {
+            $this->html('/prezentacie/' . $slug);
+        } finally {
+            ini_restore('error_log');
+        }
+
+        self::assertSame('', (string) file_get_contents($log), 'A grid rule cannot fail, so the layout logs nothing.');
+
+        unlink($log);
+    }
+
+    #[Test]
     public function theScriptCarriesTheIntervalAndThePause(): void
     {
         $file = AppPaths::instance()->src('Modules/Presentations/Interfaces/HTTP/assets/scripts/deck.js');
@@ -295,6 +411,11 @@ final class PresentationDeckTest extends TestCase
             self::assertStringContainsString($marker, $script, 'The deck script carries ' . $marker . '.');
         }
 
+        self::assertStringContainsString(
+            ') * 1000',
+            $script,
+            'The attribute carries seconds, the unit the panel validates; the timer counts milliseconds.',
+        );
         self::assertStringContainsString("'p' === key", $script, 'P is the clock’s key.');
         self::assertStringContainsString("'P' === key", $script);
 
@@ -314,6 +435,26 @@ final class PresentationDeckTest extends TestCase
 
         self::assertStringNotContainsString(' data-deck-interval="', $stillHtml, 'A page with no clock carries no clock.');
         self::assertStringNotContainsString('data-deck-play hidden', $stillHtml);
+    }
+
+    #[Test]
+    public function theStageDoesNotPauseOnAPointerRestingOverIt(): void
+    {
+        $script = file_get_contents(
+            AppPaths::instance()->src('Modules/Presentations/Interfaces/HTTP/assets/scripts/deck.js'),
+        );
+
+        self::assertIsString($script);
+        self::assertStringNotContainsString(
+            "deck.addEventListener('pointerenter'",
+            $script,
+            'The stage fills the viewport, so a pointer resting over it froze the clock.',
+        );
+        self::assertStringContainsString(
+            "'[data-deck-controls], [data-deck-help]'",
+            $script,
+            'The deck pauses on its controls only, the rule the landing band keeps.',
+        );
     }
 
     #[Test]
@@ -440,7 +581,18 @@ final class PresentationDeckTest extends TestCase
         return $file;
     }
 
-    private function deck(string $status = 'published', string $transition = 'none', string $autoplay = '0'): array
+    private function sheet(): string
+    {
+        $sheet = file_get_contents(
+            AppPaths::instance()->src('Modules/Presentations/Interfaces/HTTP/assets/styles/deck.css'),
+        );
+
+        self::assertIsString($sheet);
+
+        return $sheet;
+    }
+
+    private function deck(string $status = 'published', string $transition = 'none', string $autoplay = '0', string $split = '1'): array
     {
         $slug = 'test-' . bin2hex(random_bytes(5));
         $service = new PresentationService();
@@ -454,6 +606,7 @@ final class PresentationDeckTest extends TestCase
             'hero_media' => '',
             'transition' => $transition,
             'autoplay' => $autoplay,
+            'split' => $split,
             'status' => $status,
         ]);
 

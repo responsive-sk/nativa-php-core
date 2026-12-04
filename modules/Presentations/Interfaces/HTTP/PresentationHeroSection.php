@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Modules\Presentations\Interfaces\HTTP;
 
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
+use Modules\Markdown\Application\Services\MarkdownRenderer;
 use Modules\Core\Application\Services\View\InlineCss;
 use Modules\Core\Application\Services\View\InlineJs;
 use Modules\Core\Domain\Contracts\HomepageSection;
@@ -55,8 +56,12 @@ final readonly class PresentationHeroSection implements HomepageSection
             : PresentationsCopy::text($copy, 'open');
         $eyebrow = '' !== $first['eyebrow'] ? $first['eyebrow'] : $presentation['eyebrow'];
         $media = self::media($presentation, $first);
+        // The band reads the slide body the deck page renders, so the summary
+        // stays optional and the band cannot state a second, drifting line.
+        $renderer = new MarkdownRenderer();
+        $body = self::body($renderer, $first);
 
-        $rotation = count($slides) > 1 ? $this->rotation($presentation, $slides, $copy) : '';
+        $rotation = count($slides) > 1 ? $this->rotation($presentation, $slides, $copy, $renderer) : '';
         $motion = $presentation['mono_motion'] ? ' pr-hero--mono-motion' : '';
 
         return '<style nonce="__CSP_NONCE_PLACEHOLDER__">'
@@ -78,7 +83,7 @@ final readonly class PresentationHeroSection implements HomepageSection
             . '<div class="pr-hero__inner">'
             . '<p class="pr-hero__eyebrow" data-hero-eyebrow' . ('' === $eyebrow ? ' hidden' : '') . '>' . self::e($eyebrow) . '</p>'
             . '<h1 class="pr-hero__title" data-hero-title>' . self::e($first['title']) . '</h1>'
-            . ('' === $presentation['summary'] ? '' : '<p class="pr-hero__text">' . self::e($presentation['summary']) . '</p>')
+            . ('' === $body ? '' : '<div class="pr-hero__text" data-hero-text>' . $body . '</div>')
             . '<p class="pr-hero__actions">'
             . '<a class="pr-hero__button" href="' . self::e($href) . '">' . self::e($cta) . '</a>'
             . '<span class="pr-hero__meta">' . self::e(PresentationsCopy::slideCount($copy, count($slides))) . '</span>'
@@ -124,7 +129,7 @@ final readonly class PresentationHeroSection implements HomepageSection
      * @param array<string, mixed>       $presentation
      * @param list<array<string, mixed>> $slides
      */
-    private function rotation(array $presentation, array $slides, array $copy): string
+    private function rotation(array $presentation, array $slides, array $copy, MarkdownRenderer $renderer): string
     {
         $rows = [];
 
@@ -134,6 +139,7 @@ final readonly class PresentationHeroSection implements HomepageSection
                 'alt' => self::alt($presentation, $slide),
                 'eyebrow' => '' !== (string) $slide['eyebrow'] ? (string) $slide['eyebrow'] : (string) $presentation['eyebrow'],
                 'title' => (string) $slide['title'],
+                'body' => self::body($renderer, $slide),
             ];
         }
 
@@ -141,6 +147,17 @@ final readonly class PresentationHeroSection implements HomepageSection
             $rows,
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT,
         );
+    }
+
+    /**
+     * The slide body, rendered by the module that also renders the deck page:
+     * the band and the slide cannot disagree about what the Markdown means.
+     *
+     * @param array<string, mixed> $slide
+     */
+    private static function body(MarkdownRenderer $renderer, array $slide): string
+    {
+        return '' === (string) $slide['body'] ? '' : $renderer->render((string) $slide['body']);
     }
 
     /**

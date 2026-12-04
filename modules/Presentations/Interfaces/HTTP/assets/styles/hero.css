@@ -87,6 +87,14 @@
     color: rgba(244, 241, 234, 0.82);
 }
 
+.pr-hero__text p {
+    margin: 0;
+}
+
+.pr-hero__text p + p {
+    margin-top: 0.4em;
+}
+
 .pr-hero__actions {
     display: flex;
     flex-wrap: wrap;

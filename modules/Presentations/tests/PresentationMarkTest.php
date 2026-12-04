@@ -9,6 +9,7 @@ use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Interfaces\HTTP\Router;
 use Modules\Presentations\Application\Services\PresentationService;
+use Modules\Presentations\Infrastructure\Persistence\PresentationsSchema;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationEditAction;
 use Modules\Presentations\Interfaces\HTTP\PresentationMarkUi;
 use PHPUnit\Framework\Attributes\Test;
@@ -359,6 +360,83 @@ final class PresentationMarkTest extends TestCase
         self::assertNotSame($slovak, $english);
     }
 
+    #[Test]
+    public function theStoreKeepsTheSplitOption(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $deck = $service->find($id);
+
+        self::assertNotNull($deck);
+        self::assertTrue($deck['split'], 'A deck starts split.');
+
+        $service->update($id, array_merge(self::deckData($deck), ['split' => '0']));
+        $deck = $service->find($id);
+
+        self::assertNotNull($deck);
+        self::assertFalse($deck['split'], 'The panel can stack the columns.');
+
+        $form = PresentationMarkUi::deckForm($deck, self::deckData($deck), [], 'sk_SK', $this->router);
+
+        self::assertStringContainsString('Split layout', $form, 'The panel names the setting.');
+        self::assertStringContainsString('Off stacks the title over the body.', $form, 'The hint says what off means.');
+        self::assertStringContainsString('name="split" value="0"', $form, 'The hidden field posts the stack.');
+        self::assertStringNotContainsString('name="split" value="1" checked', $form, 'A stacked deck unchecks the box.');
+
+        $service->update($id, array_merge(self::deckData($deck), ['split' => '1']));
+        $deck = $service->find($id);
+
+        self::assertNotNull($deck);
+        self::assertTrue($deck['split'], 'The panel can split the columns again.');
+
+        $data = self::deckData($deck);
+        unset($data['split']);
+        $service->update($id, $data);
+        $deck = $service->find($id);
+
+        self::assertNotNull($deck);
+        self::assertTrue($deck['split'], 'A missing value reads on, so a row written before the column is split.');
+
+        $checked = PresentationMarkUi::deckForm($deck, self::deckData($deck), [], 'sk_SK', $this->router);
+
+        self::assertStringContainsString('name="split" value="1" checked', $checked, 'The split is the box the form starts checked.');
+    }
+
+    #[Test]
+    public function theSchemaAddsTheSplitColumnToAnOlderDatabase(): void
+    {
+        $pdo = new \PDO('sqlite::memory:');
+        $pdo->exec(
+            "CREATE TABLE presentations (\n"
+            . "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
+            . "    locale VARCHAR(10) NOT NULL,\n"
+            . "    slug VARCHAR(120) NOT NULL,\n"
+            . "    title VARCHAR(200) NOT NULL,\n"
+            . "    eyebrow VARCHAR(120) NOT NULL DEFAULT '',\n"
+            . "    summary VARCHAR(400) NOT NULL DEFAULT '',\n"
+            . "    cta_label VARCHAR(80) NOT NULL DEFAULT '',\n"
+            . "    hero_media VARCHAR(300) NOT NULL DEFAULT '',\n"
+            . "    is_hero INTEGER NOT NULL DEFAULT 0,\n"
+            . "    mono_motion INTEGER NOT NULL DEFAULT 0,\n"
+            . "    transition VARCHAR(10) NOT NULL DEFAULT 'none',\n"
+            . "    autoplay INTEGER NOT NULL DEFAULT 0,\n"
+            . "    status VARCHAR(20) NOT NULL DEFAULT 'draft',\n"
+            . "    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,\n"
+            . "    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,\n"
+            . "    UNIQUE (locale, slug)\n"
+            . ')'
+        );
+
+        PresentationsSchema::install($pdo);
+        PresentationsSchema::install($pdo);
+
+        $statement = $pdo->query('PRAGMA table_info(presentations)');
+        self::assertNotFalse($statement);
+        $columns = array_column($statement->fetchAll(\PDO::FETCH_ASSOC), 'name');
+
+        self::assertContains('split', $columns, 'The conditional ALTER adds the split to an older table.');
+    }
+
     /**
      * @param array<string, mixed> $deck
      *
@@ -375,6 +453,7 @@ final class PresentationMarkTest extends TestCase
             'cta_label' => $deck['cta_label'],
             'hero_media' => $deck['hero_media'],
             'mono_motion' => $deck['mono_motion'] ? '1' : '0',
+            'split' => $deck['split'] ? '1' : '0',
             'transition' => (string) $deck['transition'],
             'autoplay' => (string) $deck['autoplay'],
             'status' => $deck['status'],

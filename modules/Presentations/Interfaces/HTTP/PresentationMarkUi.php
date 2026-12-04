@@ -39,6 +39,7 @@ final class PresentationMarkUi
             'cta_label' => $request->bodyString('cta_label'),
             'hero_media' => $request->bodyString('hero_media'),
             'mono_motion' => '1' === $request->bodyString('mono_motion') ? '1' : '0',
+            'split' => '0' === $request->bodyString('split', '1') ? '0' : '1',
             'transition' => $request->bodyString('transition', 'none'),
             'autoplay' => $request->bodyString('autoplay', '0'),
             'status' => $request->bodyString('status', 'draft'),
@@ -53,6 +54,9 @@ final class PresentationMarkUi
         if ('' === trim($data['title'])) {
             $errors[] = 'The deck needs a title.';
         }
+
+        // `summary` is optional: the hero band reads the slide body, and the
+        // index line and the meta description render it only when it is set.
 
         if ('' !== $data['slug'] && 1 !== preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $data['slug'])) {
             $errors[] = 'The slug may use letters, digits, dashes and underscores only.';
@@ -151,6 +155,8 @@ final class PresentationMarkUi
             . self::select('status', 'Status', self::statusOptions($status))
             . self::field('hero_media', 'Hero image path', $data['hero_media'] ?? '', '/storage/uploads/...')
             . self::checkbox('mono_motion', 'Mono motion', '1' === ($data['mono_motion'] ?? '0'))
+            . self::checkbox('split', 'Split layout', '1' === ($data['split'] ?? '1'))
+            . '<p class="m-hint">Off stacks the title over the body.</p>'
             . self::select('transition', 'Slide transition', self::transitionOptions($data['transition'] ?? 'none'))
             . self::number(
                 'autoplay',
@@ -158,7 +164,7 @@ final class PresentationMarkUi
                 $data['autoplay'] ?? '0',
                 '0 turns the clock off. 4 to 30 seconds advances the deck by itself.',
             )
-            . self::field('summary', 'Summary', $data['summary'] ?? '')
+            . self::field('summary', 'Summary (optional)', $data['summary'] ?? '')
             . '</div>'
             . '<div class="m-filter-bar">'
             . '<button class="m-btn m-btn-primary" type="submit">Save deck</button>'

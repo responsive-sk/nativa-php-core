@@ -167,6 +167,34 @@ body.pr-body {
     max-width: 68rem;
 }
 
+/* The split stage: the eyebrow and the title keep the first column and the
+   body takes the second, centred against the title. Without the class the
+   sheet keeps its one column flow, which is the operator's stack. */
+.pr-slide--split .pr-slide__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+        "eyebrow body"
+        "title body";
+    column-gap: clamp(2rem, 6vw, 6rem);
+    align-items: center;
+}
+
+.pr-slide--split .pr-slide__eyebrow {
+    grid-area: eyebrow;
+}
+
+.pr-slide--split .pr-slide__title {
+    grid-area: title;
+}
+
+.pr-slide--split .pr-slide__body {
+    grid-area: body;
+    margin-top: 0;
+    align-self: center;
+    padding-bottom: clamp(2.4rem, 4vw, 3.6rem);
+}
+
 .pr-slide__eyebrow {
     display: flex;
     align-items: center;
@@ -490,6 +518,21 @@ body.pr-body {
     color: #0a0a0a;
 }
 
+@media (max-width: 900px) {
+    .pr-slide--split .pr-slide__inner {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "eyebrow"
+            "title"
+            "body";
+    }
+
+    .pr-slide--split .pr-slide__body {
+        margin-top: clamp(1.2rem, 2.6vw, 2.2rem);
+        padding-bottom: 0;
+    }
+}
+
 @media (max-width: 640px) {
     .pr-slide__title {
         max-width: 14ch;
@@ -581,6 +624,19 @@ body.pr-body {
     .pr-slide__title {
         max-width: none;
         font-size: 3rem;
+    }
+
+    .pr-slide--split .pr-slide__inner {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "eyebrow"
+            "title"
+            "body";
+    }
+
+    .pr-slide--split .pr-slide__body {
+        margin-top: clamp(1.2rem, 2.6vw, 2.2rem);
+        padding-bottom: 0;
     }
 }
 

@@ -12,7 +12,11 @@ if (deck) {
     const playButton = document.querySelector('[data-deck-play]');
     const pauseIcon = document.querySelector('[data-deck-pause-icon]');
     const playIcon = document.querySelector('[data-deck-play-icon]');
-    const interval = parseInt(deck.getAttribute('data-deck-interval'), 10) || 0;
+    // The panel, the schema and the attribute speak seconds (`0` or 4 to 30);
+    // the timer speaks milliseconds. Without the multiply a deck set to 5
+    // advanced every 5 ms, raced to its last slide and looked like a deck with
+    // no clock at all.
+    const interval = (parseInt(deck.getAttribute('data-deck-interval'), 10) || 0) * 1000;
     const reduced = window.matchMedia
         && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const pauseLabel = deck.getAttribute('data-label-pause') || 'Pause';
@@ -212,22 +216,45 @@ if (deck) {
         });
     }
 
-    deck.addEventListener('pointerenter', () => {
-        clear();
-    });
+    // One pause rule, shared with the landing band's script (hero.js) and the
+    // theme sliders: a pointer or a focus pauses the clock only over the
+    // controls, never over the stage. The stage is 100svh, so the pointer
+    // rests inside it almost by definition, and pausing the whole surface
+    // froze the clock on the first move after load. The notes panel is no
+    // pause surface: the speaker reads ahead while the talk keeps its tempo.
+    // The difference that stays, on purpose: the band loops, while the deck
+    // stops on its last slide, because the end of a talk is a place it ends.
+    const pauseSurfaces = [];
 
-    deck.addEventListener('pointerleave', () => {
-        restart();
-    });
+    if (controls) {
+        pauseSurfaces.push(controls);
+    }
 
-    deck.addEventListener('focusin', () => {
-        clear();
-    });
+    if (help) {
+        pauseSurfaces.push(help);
+    }
 
-    deck.addEventListener('focusout', (event) => {
-        if (!deck.contains(event.relatedTarget)) {
+    const onControls = (node) => !!(node && node.closest
+        && node.closest('[data-deck-controls], [data-deck-help]'));
+
+    pauseSurfaces.forEach((surface) => {
+        surface.addEventListener('pointerenter', () => {
+            clear();
+        });
+
+        surface.addEventListener('pointerleave', () => {
             restart();
-        }
+        });
+
+        surface.addEventListener('focusin', () => {
+            clear();
+        });
+
+        surface.addEventListener('focusout', (event) => {
+            if (!onControls(event.relatedTarget)) {
+                restart();
+            }
+        });
     });
 
     document.addEventListener('visibilitychange', () => {

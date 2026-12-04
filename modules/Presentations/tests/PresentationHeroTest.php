@@ -127,6 +127,12 @@ final class PresentationHeroTest extends TestCase
         self::assertStringContainsString('aria-pressed="false"', $html);
         self::assertStringContainsString('data-hero-media', $html);
         self::assertStringContainsString('data-hero-title', $html);
+        self::assertStringContainsString(
+            '<div class="pr-hero__text" data-hero-text><p>One sentence.</p>',
+            $html,
+            'The band carries the rendered slide body under its title.',
+        );
+        self::assertStringNotContainsString('<p class="pr-hero__text">', $html, 'The summary is a line of its own no more.');
         self::assertStringContainsString('Pozastaviť', $html, 'The control speaks the page’s language.');
         self::assertStringContainsString('prefers-reduced-motion', $html, 'The script honours the preference.');
         self::assertStringContainsString('data-hero-dots hidden', $html, 'The dots wait for the script that makes them work.');
@@ -140,6 +146,47 @@ final class PresentationHeroTest extends TestCase
 
         self::assertSame(['Hero slide one', 'Hero slide two'], array_column($payload, 'title'));
         self::assertSame(['01', '02'], array_column($payload, 'eyebrow'));
+        self::assertSame(
+            ["<p>One sentence.</p>\n", "<p>One sentence.</p>\n"],
+            array_column($payload, 'body'),
+            'The rotation carries the rendered body, not raw Markdown.',
+        );
+    }
+
+    #[Test]
+    public function aDeckWithoutASummaryStillOpensWithItsBody(): void
+    {
+        $this->deck('published', hero: true, summary: '');
+
+        $html = $this->page('/');
+
+        self::assertStringContainsString('class="pr-hero"', $html, 'The summary is optional for the band.');
+        self::assertStringContainsString(
+            '<div class="pr-hero__text" data-hero-text><p>One sentence.</p>',
+            $html,
+            'The band reads the slide body whether or not a summary is set.',
+        );
+        self::assertStringNotContainsString('pr-hero__text">A deck that opens the landing', $html);
+    }
+
+    #[Test]
+    public function theBandDoesNotPauseOnAPointerRestingOverIt(): void
+    {
+        $script = file_get_contents(
+            AppPaths::instance()->src('Modules/Presentations/Interfaces/HTTP/assets/scripts/hero.js'),
+        );
+
+        self::assertIsString($script);
+        self::assertStringNotContainsString(
+            "hero.addEventListener('pointerenter'",
+            $script,
+            'A pointer resting over the band froze the rotation on the first move after load.',
+        );
+        self::assertStringContainsString(
+            "'[data-hero-dots], [data-hero-pause]'",
+            $script,
+            'Hover and focus pause on the controls only.',
+        );
     }
 
     #[Test]
@@ -224,7 +271,7 @@ final class PresentationHeroTest extends TestCase
     }
 
     /**
-     * @return list<array{media: string, alt: string, eyebrow: string, title: string}>
+     * @return list<array{media: string, alt: string, eyebrow: string, title: string, body: string}>
      */
     private function payload(string $html): array
     {
@@ -232,7 +279,7 @@ final class PresentationHeroTest extends TestCase
         $decoded = json_decode(html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'), true);
         self::assertIsArray($decoded);
 
-        /** @var list<array{media: string, alt: string, eyebrow: string, title: string}> $decoded */
+        /** @var list<array{media: string, alt: string, eyebrow: string, title: string, body: string}> $decoded */
         return $decoded;
     }
 
@@ -247,7 +294,7 @@ final class PresentationHeroTest extends TestCase
         return $file;
     }
 
-    private function deck(string $status, bool $hero, bool $mono = false, string $title = 'Hero slide one', string $media = '', string $slideMedia = ''): string
+    private function deck(string $status, bool $hero, bool $mono = false, string $title = 'Hero slide one', string $media = '', string $slideMedia = '', string $summary = 'A deck that opens the landing for the test suite.'): string
     {
         $slug = 'test-' . bin2hex(random_bytes(5));
         $service = new PresentationService();
@@ -256,7 +303,7 @@ final class PresentationHeroTest extends TestCase
             'slug' => $slug,
             'title' => 'Test landing deck ' . $slug,
             'eyebrow' => 'Prezentácia',
-            'summary' => 'A deck that opens the landing for the test suite.',
+            'summary' => $summary,
             'cta_label' => 'Otvoriť prezentáciu',
             'hero_media' => $media,
             'mono_motion' => $mono ? '1' : '0',

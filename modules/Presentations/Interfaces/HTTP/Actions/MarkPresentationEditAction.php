@@ -81,6 +81,7 @@ final class MarkPresentationEditAction
             'cta_label' => (string) $deck['cta_label'],
             'hero_media' => (string) $deck['hero_media'],
             'mono_motion' => $deck['mono_motion'] ? '1' : '0',
+            'split' => $deck['split'] ? '1' : '0',
             'transition' => (string) $deck['transition'],
             'autoplay' => (string) $deck['autoplay'],
             'status' => (string) $deck['status'],
