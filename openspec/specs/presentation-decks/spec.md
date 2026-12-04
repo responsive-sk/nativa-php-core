@@ -1,0 +1,334 @@
+# presentation-decks Specification
+
+## Purpose
+
+A deck is authored once in the panel and shown two ways: as a fullscreen
+presentation at its own address, and, when flagged, as the opening band of
+the site's landing. Both read the same rows, so the front door cannot say
+something the deck does not.
+
+## Requirements
+
+### Requirement: A deck renders its slides in order
+
+A published presentation SHALL render every slide at `/prezentacie/<slug>`
+in its stored order, one slide per section, each with its eyebrow, title,
+body and optional media. A draft or an unknown slug SHALL answer 404, not a
+preview. The deck SHALL be a complete document with its own head, stylesheet
+and script, and SHALL NOT be wrapped in the theme's shell.
+
+#### Scenario: A published deck renders its slides
+
+- GIVEN a published deck with three slides
+- WHEN `/prezentacie/<slug>` is requested
+- THEN the response is a 200 and carries the three slides in order
+- AND each slide carries its own text and its index
+- PINS: modules/Presentations/tests/PresentationDeckTest.php::aPublishedDeckRendersItsSlidesInOrder
+
+#### Scenario: A draft is not a public page
+
+- GIVEN a deck whose status is `draft`
+- WHEN its slug is requested
+- THEN the response is a 404
+- AND the body names no slide
+- PINS: modules/Presentations/tests/PresentationDeckTest.php::aDraftDeckIsANotFound
+
+#### Scenario: The deck is resolved in its own locale
+
+- GIVEN a Slovak deck and no English deck with the same slug
+- WHEN `/en/prezentacie/<slug>` is requested
+- THEN the response is a 404
+- AND the Slovak address still answers 200
+- PINS: modules/Presentations/tests/PresentationDeckTest.php::theDeckIsResolvedInItsOwnLocale
+
+### Requirement: The deck is readable without JavaScript
+
+The server SHALL render every slide into the document, and the sheet SHALL
+stack them in reading order when the script has not run. The controls
+SHALL be hidden until the script reveals them. No slide text SHALL be built
+in JavaScript.
+
+#### Scenario: No script still reads
+
+- GIVEN the deck HTML as served
+- WHEN the document is read without the script
+- THEN every slide is in the body in order
+- AND the controls and the notes panel are hidden
+- AND the root does not carry the script's ready marker
+- PINS: modules/Presentations/tests/PresentationDeckTest.php::theDeckReadsWithoutJavaScriptAndKeepsItsPrintRules
+
+### Requirement: The deck's controls are an enhancement
+
+The deck script SHALL provide next and previous on the arrow keys, space
+and page keys, `Home` and `End`, a hash deep link (`#p3`), a progress
+indicator, fullscreen on `f`, speaker notes on `n`, and print styles that
+place one slide on each page. Motion SHALL be off under
+`prefers-reduced-motion`.
+
+#### Scenario: The script carries the controls and the sheet carries print
+
+- GIVEN the deck's script and stylesheet
+- WHEN both are read
+- THEN every key the deck documents has a handler
+- AND the sheet hides the controls when printing and breaks after each
+  slide
+- AND the sheet turns transitions off under reduced motion
+- PINS: modules/Presentations/tests/PresentationDeckTest.php::theDeckScriptCarriesEveryControl
+
+### Requirement: A flagged deck opens the landing
+
+A published deck flagged as the hero for its locale SHALL render the
+landing's hero band through the `homepage-sections` port. The band SHALL
+carry the deck's first slide, its summary and a call that opens the deck.
+No flagged deck, a draft deck, or a deck with no slides SHALL answer null,
+and the site's own hero SHALL stay.
+
+#### Scenario: The hero comes from the flagged deck
+
+- GIVEN a published deck flagged as the hero with a first slide
+- WHEN `/` is rendered
+- THEN the opening band carries that slide's eyebrow and title
+- AND its call links to the deck
+- PINS: modules/Presentations/tests/PresentationHeroTest.php::theHeroComesFromTheFlaggedDeck
+
+#### Scenario: A draft is not a hero
+
+- GIVEN a deck flagged as the hero whose status is `draft`
+- WHEN `/` is rendered
+- THEN the site's own hero is on the page
+- AND the draft's title is absent
+- PINS: modules/Presentations/tests/PresentationHeroTest.php::aDraftDeckIsNotAHero
+
+#### Scenario: The hero is escaped and local
+
+- GIVEN a flagged deck whose first slide title carries markup and whose
+  media path leaves `/storage`
+- WHEN the hero is rendered
+- THEN the markup is text and not an element
+- AND the outside path is not rendered
+- PINS: modules/Presentations/tests/PresentationHeroTest.php::theHeroIsEscapedAndLocal
+
+### Requirement: The admin authors decks and slides
+
+The module SHALL offer a Presentations entry in the panel with deck and
+slide forms under `/mark`, behind the panel's own gate and CSRF. Saving a
+deck SHALL clear the previous hero in the same locale. Moving or deleting a
+slide SHALL keep positions contiguous from 1. Every write SHALL invalidate
+the cached `/` and `/prezentacie` pages.
+
+#### Scenario: A second hero moves the flag
+
+- GIVEN one published hero in a locale
+- WHEN another published deck is flagged as the hero
+- THEN the first deck is no longer the hero
+- AND the locale has one hero
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::oneDeckIsTheHeroPerLocale
+
+#### Scenario: Positions stay contiguous
+
+- GIVEN three slides
+- WHEN the third is moved up and the middle one is deleted
+- THEN the remaining slides are numbered 1 and 2
+- AND the deck renders in that order
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theStoreKeepsSlidesNumberedAndMovesThem
+
+#### Scenario: A write invalidates the pages it changes
+
+- GIVEN a cached `/` and a cached `/prezentacie`
+- WHEN a slide is saved
+- THEN both cache entries are gone
+- AND an unrelated page keeps its entry
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::aWriteInvalidatesThePagesItChanges
+
+### Requirement: The deck copy follows the prose rule
+
+No deck field in either locale SHALL carry an em dash, and every slide
+SHALL be one idea: a title, and a body that is a sentence, a list, a quote
+or a code line, never a paragraph of a page.
+
+#### Scenario: No deck copy carries an em dash
+
+- GIVEN decks authored in both locales
+- WHEN every field is read
+- THEN no field carries an em dash
+- PINS: modules/Presentations/tests/PresentationDeckTest.php::noDeckCopyCarriesAnEmDash
+
+### Requirement: A deck carries one transition and one interval
+
+A deck SHALL store its `transition` as `none`, `fade` or `rise` and its
+`autoplay` as `0` (off) or 4 to 30 seconds. Both SHALL default to no
+motion and no clock, so a deployed deck keeps its cut until the operator
+chooses otherwise, and a value outside either set SHALL be refused rather
+than coerced.
+
+#### Scenario: A deck carries its transition
+
+- GIVEN a deck saved with `fade` and `8`
+- WHEN its page renders
+- THEN `data-transition="fade"` and `data-deck-interval="8"` are on the deck
+- AND a deck saved with no choice carries `none` and no interval
+- PINS: modules/Presentations/tests/PresentationDeckTest.php::theDeckCarriesItsTransition
+
+#### Scenario: A choice outside the list is refused
+
+- GIVEN a panel form posted with `spin` or with `2` seconds
+- WHEN it is saved
+- THEN the response is a 400 with a message
+- AND the deck is unchanged
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theDeckFormSavesItsTransitionAndItsAutoplay
+
+### Requirement: The deck crossfades between slides when motion is set
+
+With `fade` or `rise` the deck SHALL stack its slides and fade the
+entering slide over the leaving one, and with `none` it SHALL cut. The
+stage SHALL be declared only under the script's ready marker, and an
+inactive slide SHALL leave the accessibility tree and take no tap. A
+printed deck SHALL reset the stage to static and opaque.
+
+#### Scenario: The sheet crossfades and still prints
+
+- GIVEN a deck saved with `rise` and a script that has marked it ready
+- WHEN the next slide is shown
+- THEN the leaving slide fades out as the entering one fades in
+- AND an inactive slide is not visible to a screen reader
+- AND the print block restores a static, opaque slide
+- PINS: modules/Presentations/tests/PresentationDeckTest.php::theSheetCrossfadesAndRestoresPrint
+
+### Requirement: A slide's content enters in order
+
+With `fade` or `rise` the slide's eyebrow, title and body SHALL enter
+with a delay of 0, 90 and 180 milliseconds, and the slide number SHALL
+not animate. Under `prefers-reduced-motion` no transition and no
+animation SHALL run, and a slide SHALL show its words at once.
+
+#### Scenario: The words arrive in order
+
+- GIVEN a deck saved with `fade` and an active slide
+- WHEN the slide is shown
+- THEN its eyebrow, title and body animate with growing delays
+- AND its number does not animate
+- AND a reduced-motion browser shows all three at once
+- PINS: modules/Presentations/tests/PresentationDeckTest.php::theContentEntersInOrderOnItsSlide
+
+### Requirement: The deck advances by itself only when it is told to
+
+When an interval is set the deck SHALL advance on that interval, SHALL
+stop at the last slide, and SHALL carry a play button that is `hidden`
+until the script reveals it. Pointing at the deck, focusing inside it or
+hiding the tab SHALL stop the clock, and a manual move SHALL restart it,
+so a reader gets the full interval on the slide they chose. Under
+`prefers-reduced-motion` there SHALL be no clock and no button.
+
+#### Scenario: The clock stops at the end and the button stops it
+
+- GIVEN a deck saved with an interval of 8 seconds
+- WHEN it reaches its last slide
+- THEN the clock stops and the button reads `play`
+- AND pressing it shows the first slide and starts the clock again
+- AND a hidden tab runs no clock at all
+- PINS: modules/Presentations/tests/PresentationDeckTest.php::theScriptCarriesTheIntervalAndThePause
+
+### Requirement: A slide's media may be a short video
+
+A slide whose `media` is an existing `.mp4` or `.webm` under the uploads
+root SHALL render a muted, looping, inline `<video>` behind the scrim, and
+an image SHALL render an `<img>` with its alternative text. A video SHALL
+need no alternative text, and the script SHALL play only the active
+slide's video, so a deck of three slides downloads one clip.
+
+#### Scenario: A video slide renders a player
+
+- GIVEN a slide whose media is an existing clip under the uploads root
+- WHEN the deck renders
+- THEN the slide carries a muted, looping `<video>` with no autoplay
+- AND the script plays the active slide's video only
+- AND the print block hides the video
+- PINS: modules/Presentations/tests/PresentationDeckTest.php::aVideoSlideRendersAVideoElement
+
+### Requirement: The landing band shows a still
+
+The hero band SHALL render an image only: a slide whose media is a video
+SHALL fall back to the deck's own hero image, and a video in that field
+SHALL be dropped with the section's log line.
+
+#### Scenario: A video slide leaves the band a still
+
+- GIVEN a flagged deck whose first slide carries a video
+- WHEN the landing renders
+- THEN the band carries an `<img>` with the deck's hero image
+- AND no `<video>` is in the band
+- PINS: modules/Presentations/tests/PresentationHeroTest.php::aVideoSlideFallsBackToTheStill
+
+### Requirement: A slide gives the body the right half
+
+The deck SHALL lay every slide out in two columns: the eyebrow and the
+title in the left column, the body in the right column, vertically
+centred against the title. The deck MAY stack the columns when the deck's
+`split` setting is off. A narrow viewport and a printed page SHALL stack
+them. A slide without a body SHALL keep its title in the left column and
+render no empty body block.
+
+#### Scenario: A slide puts its body in the right half
+
+- GIVEN a published deck whose `split` is on
+- WHEN the deck page renders
+- THEN every slide carries `pr-slide--split`
+- AND the sheet places the eyebrow and the title in the first grid area
+  and the body in the second
+- PINS: modules/Presentations/tests/PresentationDeckTest.php::theSlideSplitsItsBodyIntoTheRightHalf
+
+#### Scenario: The sheet stacks a narrow page and a printed one
+
+- GIVEN a split deck
+- WHEN the viewport is 900 px or narrower, or the page is printed
+- THEN the sheet overrides the grid with one column
+- AND the title precedes the body in that column
+- PINS: modules/Presentations/tests/PresentationDeckTest.php::theSheetStacksAColumnOnANarrowPage
+
+#### Scenario: A slide without a body keeps its title on the left
+
+- GIVEN a slide whose body is empty
+- WHEN the deck page renders
+- THEN the title keeps the first column
+- AND no body block is emitted for the empty half
+- PINS: modules/Presentations/tests/PresentationDeckTest.php::theSlideSplitsItsBodyIntoTheRightHalf
+
+### Requirement: The band gives its rotated body the right half
+
+The hero band SHALL follow the deck's `split` and place the body it
+rotates in the right half, with the claim and its actions in the left
+half. A narrow viewport SHALL stack them.
+
+#### Scenario: The band gives the rotated body the right half
+
+- GIVEN a flagged deck whose `split` is on
+- WHEN the landing renders its hero band
+- THEN the band carries `pr-hero--split`
+- AND the sheet places the eyebrow, the title and the actions in the
+  first grid area and the body in the second
+- PINS: modules/Presentations/tests/PresentationHeroTest.php::theBandSplitsItsBodyIntoTheRightHalf
+
+### Requirement: The split is a deck setting, on by default
+
+The `split` setting SHALL live on the deck row, default to on, and be
+carried by the panel's deck form as a checked box labelled `Split
+layout` with the hint `Off stacks the title over the body.` The service
+SHALL read a missing value as on, so a row written before the column
+existed reads split.
+
+#### Scenario: Stacking is the operator's choice and split is the default
+
+- GIVEN the panel's deck form
+- WHEN the operator saves a deck without touching the split box
+- THEN the deck stores the split on
+- AND a deck saved with the box cleared carries `pr-slide--stack` and
+  puts the body back under the title
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theStoreKeepsTheSplitOption
+
+#### Scenario: A row written before the column existed reads split
+
+- GIVEN a deck row without a `split` value
+- WHEN the service reads the deck
+- THEN the setting reads on
+- AND the deck renders as split rather than stacked
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theStoreKeepsTheSplitOption

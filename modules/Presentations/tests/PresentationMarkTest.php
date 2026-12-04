@@ -8,6 +8,7 @@ use Modules\Cardboard\Interfaces\HTTP\CardboardLayout;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Interfaces\HTTP\Router;
+use Modules\Presentations\Application\Services\PresentationPageCache;
 use Modules\Presentations\Application\Services\PresentationService;
 use Modules\Presentations\Infrastructure\Persistence\PresentationsSchema;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationEditAction;
@@ -223,6 +224,54 @@ final class PresentationMarkTest extends TestCase
         $service->deleteSlide((int) $moved[0]['id']);
 
         self::assertSame([1], array_column($service->slides($id), 'position'), 'The rest close the hole.');
+    }
+
+    /**
+     * A deck write drops the two pages a deck appears on, and nothing else.
+     *
+     * Deleting the entries is PageCache's own answer, proved against a cache
+     * this suite does not own. What belongs to this module is the list and
+     * the fact that every write names it: a slide save that forgot
+     * `PresentationPageCache::invalidate()` would keep serving a landing band
+     * the panel has already changed, and one that called `flush()` would cost
+     * every other page its render.
+     */
+    #[Test]
+    public function aWriteInvalidatesThePagesItChanges(): void
+    {
+        self::assertSame(
+            ['/', '/prezentacie'],
+            PresentationPageCache::paths(),
+            'A deck write changes the landing band and the deck pages, and no other page.',
+        );
+
+        $writes = [
+            'MarkPresentationCreateAction.php',
+            'MarkPresentationEditAction.php',
+            'MarkPresentationDeleteAction.php',
+            'MarkPresentationHeroAction.php',
+            'MarkSlideCreateAction.php',
+            'MarkSlideEditAction.php',
+            'MarkSlideMoveAction.php',
+            'MarkSlideDeleteAction.php',
+        ];
+
+        foreach ($writes as $file) {
+            $source = (string) file_get_contents(
+                APP_BASE_PATH . '/modules/Presentations/Interfaces/HTTP/Actions/' . $file,
+            );
+
+            self::assertStringContainsString(
+                'PresentationPageCache::invalidate()',
+                $source,
+                $file . ' changes the deck set without invalidating the pages it changes.',
+            );
+            self::assertStringNotContainsString(
+                'flush()',
+                $source,
+                $file . ' flushes the whole page cache; a deck write names its two pages.',
+            );
+        }
     }
 
     #[Test]
