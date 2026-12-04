@@ -45,10 +45,35 @@ final class RobotsActionTest extends TestCase
             $response->getContent(),
         );
         self::assertStringContainsString(
-            'Agentmap: http://responsive.sk' . DiscoveryManifestAction::ARD_PATH . "\n",
+            '# Agentmap: http://responsive.sk' . DiscoveryManifestAction::ARD_PATH . "\n",
             $response->getContent(),
             'The crawl policy points an agent at the manifest the shell links.',
         );
+    }
+
+    /**
+     * RFC 9309 has no extension point, so a parser that meets a directive it
+     * does not know reports the whole file as invalid: `Agentmap:` answered
+     * Google's checker with one error and no crawler ever read it. The agent
+     * pointer therefore rides in a comment, which every parser skips.
+     */
+    #[Test]
+    public function itWritesOnlyTheDirectivesTheGrammarDefines(): void
+    {
+        $lines = explode("\n", self::body(new RobotsAction()));
+        self::assertNotEmpty($lines);
+
+        foreach ($lines as $line) {
+            if ('' === trim($line) || str_starts_with(ltrim($line), '#')) {
+                continue;
+            }
+
+            self::assertMatchesRegularExpression(
+                '/^(User-agent|Allow|Disallow|Sitemap): \S/',
+                $line,
+                'A line outside the grammar is an error to the checker: ' . $line,
+            );
+        }
     }
 
     #[Test]

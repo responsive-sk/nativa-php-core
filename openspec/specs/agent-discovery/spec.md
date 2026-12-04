@@ -39,19 +39,30 @@ Both responses SHALL be cacheable for one hour.
 
 ### Requirement: Crawl and page surfaces point at the manifest
 
-`robots.txt` SHALL carry an `Agentmap:` line naming the absolute ARD URL, and
-the public shell SHALL carry `<link rel="ard">` with the same path. The path
-SHALL come from the action that owns it, never from a second literal.
+`robots.txt` SHALL name the absolute ARD URL in a comment line, and SHALL
+carry no directive outside the crawl grammar. The public shell SHALL carry
+`<link rel="ard">` with the same path. The path SHALL come from the action that
+owns it, never from a second literal. A pointer a parser rejects is worse than
+a comment: the crawl grammar has no extension point, so an unknown directive
+makes a checker report the whole policy as invalid while no crawler reads it.
 
 #### Scenario: Both pointers name the served path
 
 - GIVEN a rendered public page and a `robots.txt` response
 - WHEN each is read
-- THEN the head link and the Agentmap line name the same well-known path
+- THEN the head link and the comment name the same well-known path
 - AND the path resolves in the router
 
 - PINS: tests/Http/DiscoveryManifestTest.php::thePublicShellPointsAtTheArdManifest
 - PINS: tests/Http/RobotsActionTest.php::itCachesTheCrawlPolicyForOneHour
+
+#### Scenario: The crawl policy keeps to what a parser knows
+
+- GIVEN a `robots.txt` response
+- WHEN every line that is not a comment or blank is read
+- THEN each one is a `User-agent`, `Allow`, `Disallow` or `Sitemap` directive
+
+- PINS: tests/Http/RobotsActionTest.php::itWritesOnlyTheDirectivesTheGrammarDefines
 
 ### Requirement: A public search form is exposed as a WebMCP tool
 

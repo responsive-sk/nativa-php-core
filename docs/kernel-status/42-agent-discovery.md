@@ -50,6 +50,11 @@ Agentmap: http://localhost/.well-known/ard.json
 The robots line is absolute and built from the request's origin,
 so a deployment does not carry a host literal in the policy.
 
+Boot 81 moved that line into a comment and dropped the directive it had been.
+`Agentmap:` is not part of the crawl grammar, so a checker reported the whole
+file as invalid while no crawler read the pointer.
+The comment says the same thing and every parser skips it.
+
 ## The search form as a callable tool
 
 WebMCP reads three declarative attributes off markup: `toolname`
