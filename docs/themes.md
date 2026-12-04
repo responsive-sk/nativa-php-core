@@ -47,6 +47,31 @@ Ohniva    8 files  120 KB   Theme/OhnivaTheme.php, assets/critical/{ohniva,ohniv
                             assets/scripts/ohniva.js, assets/vendor/ (2), 1 test
 ```
 
+### The three font names a module surface reads
+
+A module sheet rendered inside a theme cannot name `--bo-font-title` or
+`--na-display`: that is one theme's private token, so the band looks right
+under Boson and wrong under every other theme. The contract is three names,
+the same three in every theme, declared at `:root`:
+
+| name | what it is |
+|---|---|
+| `--theme-font-title` | the face headings and display copy use |
+| `--theme-font-body` | the face running text uses |
+| `--theme-font-mono` | the monospace face, where the theme owns one |
+
+Boson, Erik, Griffe, Mono, Nativa and Ohniva declare the first two, each
+mapped to the faces that theme already owns. The mono name is declared by the
+themes that own a mono face (Boson, Mono, Nativa, Ohniva); a reader falls back
+to a neutral stack when the active theme declares none. Jednotka ships no CSS
+of its own, because `criticalCss()` returns the kernel's sheets, so it keeps
+that neutral stack as well.
+
+The first reader is the hero band: `presentations/hero.css` sets the title,
+the body and the eyebrow through these three, and
+`PresentationHeroTest::theHeroTakesItsFacesFromTheSharedThemeNames` holds the
+sheet to them.
+
 Two asymmetries the contract does **not** cover, and they are the reason a separate theme
 repository is not free:
 

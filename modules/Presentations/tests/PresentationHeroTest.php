@@ -141,6 +141,42 @@ final class PresentationHeroTest extends TestCase
         self::assertStringContainsString('2 slidov', $html, 'The band is honest about what the link opens.');
     }
 
+    /**
+     * The band belongs to a module, the faces belong to the theme: the sheet
+     * reads the three shared names and never a theme's own prefix, so the same
+     * deck looks like the active theme under all seven and not just under
+     * Boson.
+     */
+    #[Test]
+    public function theHeroTakesItsFacesFromTheSharedThemeNames(): void
+    {
+        $this->deck('published', hero: true);
+
+        $html = $this->page('/');
+
+        // The theme's own sheet legitimately spells its own tokens, so the
+        // question is about the one block this module inlines.
+        preg_match_all('#<style[^>]*>(.*?)</style>#s', $html, $blocks);
+
+        $sheet = '';
+
+        foreach ($blocks[1] as $block) {
+            if (str_contains($block, '.pr-hero__title')) {
+                $sheet = $block;
+            }
+        }
+
+        self::assertStringContainsString('.pr-hero__title', $sheet, 'The slice is the module sheet.');
+        self::assertStringContainsString('font-family: var(--theme-font-title', $sheet);
+        self::assertStringContainsString('font-family: var(--theme-font-body', $sheet);
+        self::assertStringContainsString('font-family: var(--theme-font-mono', $sheet);
+        self::assertStringNotContainsString(
+            'var(--bo-font',
+            $sheet,
+            'A module sheet names the shared name, never the active theme\'s token.',
+        );
+    }
+
     #[Test]
     public function aMultiSlideHeroCarriesItsRotationAndAPause(): void
     {

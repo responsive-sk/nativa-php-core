@@ -56,6 +56,14 @@
         url("/themes/ohniva/fonts/engebrechtre.eot?#iefix") format("embedded-opentype");
 }
 
+/* The three names a module surface reads, mapped to the faces the blocks above
+   load: Lato for copy, Latin Modern Dunhill for display, the system mono. */
+:root {
+    --theme-font-title: "latin_modern_roman_dunhil10Rg", Georgia, "Times New Roman", Times, serif;
+    --theme-font-body: "latolight", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --theme-font-mono: Menlo, Monaco, "Courier New", monospace;
+}
+
 html {
     background: #000;
 }

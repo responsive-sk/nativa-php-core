@@ -25,6 +25,11 @@
     --na-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --na-display: ui-serif, Georgia, Cambria, "Times New Roman", serif;
     --na-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    /* The three names a module surface reads, so no module sheet has to spell a
+       theme prefix. */
+    --theme-font-title: var(--na-display);
+    --theme-font-body: var(--na-font);
+    --theme-font-mono: var(--na-mono);
     color-scheme: light;
 }
 

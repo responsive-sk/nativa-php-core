@@ -142,6 +142,11 @@
   --bo-font-main: Inter, "Inter Fallback", BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --bo-font-title: "Roboto Condensed", "Roboto Condensed Fallback", "Segoe UI", Roboto, sans-serif;
   --bo-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  /* The three names a module surface reads, so no module sheet has to spell a
+     theme prefix. The hero band is the first reader. */
+  --theme-font-title: var(--bo-font-title);
+  --theme-font-body: var(--bo-font-main);
+  --theme-font-mono: var(--bo-font-mono);
   --bo-ui: 56px;
   --bo-header: 100px;
   --bo-header-small: 70px;

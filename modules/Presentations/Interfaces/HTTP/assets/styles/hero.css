@@ -11,7 +11,10 @@
     isolation: isolate;
     background: #08090c;
     color: #f4f1ea;
-    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    /* The band reads the theme's faces through the three shared names, so this
+       sheet never spells a theme's own token. The stack after the comma is what
+       a tree with no theme installed keeps. */
+    font-family: var(--theme-font-body, Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
 }
 
 .pr-hero__media,
@@ -91,6 +94,7 @@
     margin: 0;
     font-size: 0.75rem;
     font-weight: 600;
+    font-family: var(--theme-font-mono, ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace);
     letter-spacing: 0.2em;
     text-transform: uppercase;
     color: #a8a29e;
@@ -107,7 +111,9 @@
 .pr-hero__title {
     margin: 0;
     max-width: 17ch;
-    font-family: Georgia, "Times New Roman", serif;
+    /* The active theme's title face under the shared name; the serif is the
+       fallback for a theme that declares none. */
+    font-family: var(--theme-font-title, Georgia, "Times New Roman", serif);
     font-size: clamp(2.8rem, 7vw, 6.8rem);
     font-weight: 600;
     line-height: 0.96;

@@ -19,6 +19,10 @@
     --gr-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, "Inter Fallback", Roboto, sans-serif;
     --gr-display: clamp(2.5rem, 7vw, 5.5rem);
     --gr-ease: cubic-bezier(.22, .61, .21, 1);
+    /* The shared names a module surface reads. Griffe draws every surface in
+       one system face, so the title is the body. */
+    --theme-font-body: var(--gr-font);
+    --theme-font-title: var(--theme-font-body);
 }
 
 [data-theme="dark"] {
