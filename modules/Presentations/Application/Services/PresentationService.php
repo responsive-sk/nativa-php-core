@@ -13,7 +13,8 @@ use Modules\Presentations\Infrastructure\Persistence\PresentationsSchema;
  * A deck is a row per locale and slug; its slides are rows with a position.
  * The service is the only writer, so the deck renderer, the hero band and the
  * browser all read the same order. Slides are Markdown (the renderer asks the
- * Markdown module) and media is a validated local `/storage/uploads/…` path.
+ * Markdown module) and media is a validated local `/storage/uploads/…` path or
+ * an absolute `https://` URL.
  *
  * @phpstan-type Presentation array{id: int, locale: string, slug: string, title: string, eyebrow: string, summary: string, cta_label: string, hero_media: string, is_hero: bool, mono_motion: bool, split: bool, transition: string, autoplay: int, status: string, slide_count: int}
  * @phpstan-type Slide array{id: int, presentation_id: int, position: int, eyebrow: string, title: string, body: string, media: string, media_alt: string, tone: string, notes: string}

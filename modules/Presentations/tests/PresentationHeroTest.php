@@ -135,6 +135,20 @@ final class PresentationHeroTest extends TestCase
     }
 
     #[Test]
+    public function aRemoteHeroImageIsRendered(): void
+    {
+        $this->deck('published', hero: true, media: 'https://res.cloudinary.com/epithemic/image/upload/blog/ebpf-attestation');
+
+        $html = $this->page('/');
+
+        self::assertStringContainsString(
+            'data-hero-media src="https://res.cloudinary.com/epithemic/image/upload/blog/ebpf-attestation"',
+            $html,
+            'A hero image on a CDN is the band, not an empty slot.',
+        );
+    }
+
+    #[Test]
     public function theHeroNamesTheDeckCount(): void
     {
         $this->deck('published', hero: true);

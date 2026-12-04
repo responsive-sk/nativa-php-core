@@ -227,12 +227,21 @@ final readonly class DeckRenderer
     }
 
     /**
-     * The local path or nothing. A media path must stay under the uploads
-     * directory: an outside path is dropped with a log line, never rendered as
-     * a broken image or as an open redirect.
+     * The path or URL a slide can render, or nothing.
+     *
+     * A local media path must stay under the uploads directory: an outside
+     * path is dropped with a log line, never rendered as a broken image or as
+     * an open redirect. An absolute `https://` URL is content an operator
+     * pasted, a CDN asset such as a Cloudinary image, and it renders as it was
+     * stored. The kernel's CSP owns the hosts the browser may load, so this
+     * only proves the scheme and the host are there.
      */
     public static function mediaPath(string $path): string
     {
+        if (self::isRemotePath($path)) {
+            return $path;
+        }
+
         if (!str_starts_with($path, '/storage/uploads/') || str_contains($path, '..')) {
             return '';
         }
@@ -246,6 +255,23 @@ final readonly class DeckRenderer
         }
 
         return $path;
+    }
+
+    /**
+     * An absolute https URL with a host, and no whitespace or markup that
+     * could end the attribute it is written into.
+     */
+    private static function isRemotePath(string $path): bool
+    {
+        if (!str_starts_with($path, 'https://') || 1 === preg_match("/[\\s\"'<>]/", $path)) {
+            return false;
+        }
+
+        $parts = parse_url($path);
+
+        return is_array($parts)
+            && 'https' === ($parts['scheme'] ?? '')
+            && '' !== ($parts['host'] ?? '');
     }
 
     private function canonical(): string

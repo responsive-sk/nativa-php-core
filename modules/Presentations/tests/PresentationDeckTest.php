@@ -511,6 +511,26 @@ final class PresentationDeckTest extends TestCase
     }
 
     #[Test]
+    public function aRemoteHttpsImageIsRenderedAndOtherSchemesAreNot(): void
+    {
+        $remote = $this->deckWithSlide([
+            'title' => 'From the CDN',
+            'media' => 'https://res.cloudinary.com/epithemic/image/upload/blog/ebpf-attestation',
+            'media_alt' => 'Attestation',
+        ]);
+        $script = $this->deckWithSlide(['title' => 'Scheme', 'media' => 'javascript:alert(1)']);
+        $relative = $this->deckWithSlide(['title' => 'Host', 'media' => '//example.test/a.jpg']);
+
+        self::assertStringContainsString(
+            '<img class="pr-slide__media" src="https://res.cloudinary.com/epithemic/image/upload/blog/ebpf-attestation" alt="Attestation"',
+            $this->html('/prezentacie/' . $remote),
+            'A pasted CDN URL is the image, not a broken local path.',
+        );
+        self::assertStringNotContainsString('javascript:', $this->html('/prezentacie/' . $script));
+        self::assertStringNotContainsString('example.test/a.jpg', $this->html('/prezentacie/' . $relative));
+    }
+
+    #[Test]
     public function theIndexListsPublishedDecksOnly(): void
     {
         [$published] = $this->deck();

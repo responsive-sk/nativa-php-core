@@ -153,7 +153,7 @@ final class PresentationMarkUi
             . self::field('eyebrow', 'Eyebrow', $data['eyebrow'] ?? '')
             . self::field('cta_label', 'Call label', $data['cta_label'] ?? '')
             . self::select('status', 'Status', self::statusOptions($status))
-            . self::field('hero_media', 'Hero image path', $data['hero_media'] ?? '', '/storage/uploads/...')
+            . self::field('hero_media', 'Hero image path', $data['hero_media'] ?? '', '/storage/uploads/... or https://...')
             . self::checkbox('mono_motion', 'Mono motion', '1' === ($data['mono_motion'] ?? '0'))
             . self::checkbox('split', 'Split layout', '1' === ($data['split'] ?? '1'))
             . '<p class="m-hint">Off stacks the title over the body.</p>'
@@ -317,7 +317,7 @@ final class PresentationMarkUi
             . self::field('eyebrow', 'Eyebrow', $data['eyebrow'] ?? '')
             . self::field('title', 'Title', $data['title'] ?? '')
             . self::select('tone', 'Tone', $options)
-            . self::field('media', 'Image or video path', $data['media'] ?? '', '/storage/uploads/...')
+            . self::field('media', 'Image or video path', $data['media'] ?? '', '/storage/uploads/... or https://...')
             . '<button type="button" class="m-btn m-btn-ghost" data-action="open-media-picker" data-target="media" style="white-space:nowrap;font-size:12px;">Pick from Media</button>'
             . self::field('media_alt', 'Image alternative', $data['media_alt'] ?? '')
             . self::textarea('body', 'Body (Markdown)', $data['body'] ?? '')
