@@ -20,6 +20,15 @@ The showcase
 something is removable, because the thing it would demonstrate on is always
 installed.
 
+## Not NativePHP
+
+The name is close, the projects are not.
+[NativePHP](https://nativephp.com) packages a PHP application as a desktop or
+mobile app.
+Nativa PHP is a kernel: a PHP runtime that boots without `vendor/` and whose
+modules can be installed and removed.
+There is no app packager here and no mobile runtime.
+
 ## Where this came from
 
 The kernel slice was imported verbatim from `../nativa-minimal` on 2026-10-11:
