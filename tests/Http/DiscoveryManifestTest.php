@@ -61,6 +61,43 @@ final class DiscoveryManifestTest extends TestCase
         );
     }
 
+    /**
+     * The regression this pins: `php -S -t public` answers a missing file from
+     * the front controller only while the directory above it does not exist.
+     * The tree ships `public/.well-known/appspecific/com.chrome.devtools.json`,
+     * so the built-in server answered both discovery paths with its own 404
+     * and an agent auditing a checkout found no catalog to validate.
+     */
+    #[Test]
+    public function theDevServerAnswersTheWellKnownPaths(): void
+    {
+        $server = self::startDevServer();
+
+        try {
+            foreach ([
+                DiscoveryManifestAction::ARD_PATH => 'application/json',
+                DiscoveryManifestAction::AI_CATALOG_PATH => 'application/ai-catalog+json',
+            ] as $path => $mediaType) {
+                [$status, $headers, $body] = self::get(self::$devUrl . $path);
+
+                self::assertSame(200, $status, 'The dev server must answer ' . $path . '.');
+                self::assertStringContainsString($mediaType, strtolower($headers));
+
+                $manifest = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+
+                self::assertIsArray($manifest);
+                self::assertSame(
+                    [],
+                    $manifest['entries'] ?? null,
+                    'The path a dev origin answers is the manifest, not the server\'s 404.',
+                );
+            }
+        } finally {
+            proc_terminate($server);
+            proc_close($server);
+        }
+    }
+
     #[Test]
     public function theRouterServesBothWellKnownPaths(): void
     {
@@ -85,5 +122,89 @@ final class DiscoveryManifestTest extends TestCase
     private static function handle(string $path): \Modules\Core\Infrastructure\Http\Response
     {
         return (new DiscoveryManifestAction())->handle(Request::create('GET', $path));
+    }
+
+    private static string $devUrl = '';
+
+    /**
+     * The real `php -S` the tree documents, started with the router `make dev`
+     * uses. A subprocess rather than an in-process call, because the defect was
+     * in the server's own path resolution and no in-process test can see it.
+     *
+     * @return resource
+     */
+    private static function startDevServer()
+    {
+        $probe = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
+
+        if (false === $probe) {
+            self::fail(sprintf('Could not reserve a loopback port: %s (%d).', $error, $errno));
+        }
+
+        $name = (string) stream_socket_get_name($probe, false);
+        fclose($probe);
+
+        $port = (int) substr($name, (int) strrpos($name, ':') + 1);
+        $root = dirname(__DIR__, 2);
+
+        $server = proc_open(
+            [
+                PHP_BINARY,
+                '-d',
+                'opcache.enable_cli=0',
+                '-S',
+                '127.0.0.1:' . $port,
+                '-t',
+                'public',
+                'bin/dev/dev-server-router.php',
+            ],
+            [
+                0 => ['file', '/dev/null', 'r'],
+                1 => ['file', '/dev/null', 'w'],
+                2 => ['file', '/dev/null', 'w'],
+            ],
+            $pipes,
+            $root,
+        );
+
+        if (!is_resource($server)) {
+            self::fail('Could not start the dev server with php -S.');
+        }
+
+        self::$devUrl = 'http://127.0.0.1:' . $port;
+
+        $deadline = microtime(true) + 5.0;
+
+        while (microtime(true) < $deadline) {
+            $connection = @fsockopen('127.0.0.1', $port, $errno, $error, 0.1);
+
+            if (is_resource($connection)) {
+                fclose($connection);
+
+                return $server;
+            }
+
+            usleep(20_000);
+        }
+
+        self::fail('The dev server did not accept a connection within five seconds.');
+    }
+
+    /**
+     * @return array{int, string, string}
+     */
+    private static function get(string $url): array
+    {
+        $context = stream_context_create(['http' => ['ignore_errors' => true, 'timeout' => 5]]);
+        $body = file_get_contents($url, false, $context);
+        $headers = implode("\n", $http_response_header);
+
+        if (!is_string($body)) {
+            self::fail('No response from ' . $url . '.');
+        }
+
+        preg_match('#^HTTP/\S+\s+(\d{3})#', $headers, $matches);
+
+        return [(int) ($matches[1] ?? 0), $headers, $body];
     }
 }

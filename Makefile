@@ -336,4 +336,4 @@ impact-report: ## Lekalo change-radius report for the working tree (BASE=<ref>, 
 
 ##@ Development
 dev: ## Start the local dev server (localhost:8000)
-	$(PHP) -S 127.0.0.1:8000 -t public/
+	$(PHP) -S 127.0.0.1:8000 -t public/ bin/dev/dev-server-router.php

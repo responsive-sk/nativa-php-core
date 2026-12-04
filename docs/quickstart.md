@@ -11,7 +11,7 @@ You need PHP at the floor `composer.json` sets, and nothing else.
 Run this in the checkout root.
 
 ```sh
-php -S 127.0.0.1:8000 -t public
+php -S 127.0.0.1:8000 -t public bin/dev/dev-server-router.php
 ```
 
 Open `http://127.0.0.1:8000/` and the kernel answers.

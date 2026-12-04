@@ -30,7 +30,7 @@ module may import the kernel. `make mago-guard` fails on the other direction.
 ```sh
 php bin/nativa migrate
 php bin/nativa settings:profile
-php -S 127.0.0.1:8000 -t public
+php -S 127.0.0.1:8000 -t public bin/dev/dev-server-router.php
 ```
 
 `migrate` seeds the kernel defaults. `settings:profile` applies

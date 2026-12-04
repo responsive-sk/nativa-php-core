@@ -43,7 +43,7 @@ steps and then serves `http://127.0.0.1:8000`. The same steps by hand:
 php bin/nativa migrate
 php bin/nativa db:import config/seed --force
 php bin/nativa settings:profile
-php -S 127.0.0.1:8000 -t public
+php -S 127.0.0.1:8000 -t public bin/dev/dev-server-router.php
 ```
 
 `make dev` checks the seed's marker row first: an initialised site is served

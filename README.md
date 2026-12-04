@@ -7,7 +7,7 @@ Every other surface is a module, copied in from `modules/` with
 `bin/nativa module:add` and deleted again with `module:remove`.
 
 ```sh
-php -S 127.0.0.1:8000 -t public
+php -S 127.0.0.1:8000 -t public bin/dev/dev-server-router.php
 bin/nativa module:add Blog
 ```
 
@@ -81,7 +81,7 @@ renders with no provider installed at all.
 ## Run it
 
 ```sh
-php -S 127.0.0.1:8000 -t public    # no vendor/ needed: the runtime is the point
+php -S 127.0.0.1:8000 -t public bin/dev/dev-server-router.php    # no vendor/ needed: the runtime is the point
 ```
 
 `composer install` is for development only (phpstan, rector, php-cs-fixer,
