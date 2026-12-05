@@ -181,6 +181,37 @@ the deck page, so an assertion that the page does not contain `pr-grid--`
 fails on the stylesheet rather than on the markup.
 The assertion names `class="pr-slide__grid` instead, which only markup prints.
 
+## The read at 1280 and 390 px
+
+The form was opened the way an operator opens it: a server on temp databases,
+a seeded account, and a published deck whose slide carries a 2 x 2 with all
+four cells filled.
+The page was screenshotted at 1280 x 1400 and 390 x 1200, and the deck at
+1280 x 800 and 390 x 844.
+
+What the read shows:
+
+- The layout select is the first field, it says `2 x 2`, and its hint is one
+  line at 1280 and two at 390.
+- The slide's own fields follow, and the cells follow them as four `<details>`
+  blocks with a `Row 2, column 1` summary. A cell with content opens, an empty
+  one stays closed, so a 4 x 4 of empty cells is sixteen summaries and not
+  sixteen textareas; the page grows when the operator opens a cell.
+- At 390 the panel collapses to its hamburger, the form is one column, the
+  path input and its picker button stay on one row, and no field is clipped at
+  the right edge. The textareas measure 228 px, which is the panel's own
+  field width, not the grid's.
+- The deck at 1280 places the heading, the text, the quote and the second text
+  in the four cells, the quote keeps its rule, and the grid block is centred in
+  the slide with the caption bar over the lower half, as `auto` already lays
+  it.
+- The deck at 390 stacks the same cells in reading order, keeps the quote's
+  indentation, and nothing leaves the viewport.
+
+The eyebrow is absent from both deck reads by design: a grid that carries a
+cell prints the cells, and the slide's eyebrow, title and body are the empty
+grid's fallback. The title stays the slide's accessible name.
+
 ## What the round measured
 
 - Module suite: 70 tests and 515 assertions, from 55 and 392.
@@ -197,10 +228,10 @@ The assertion names `class="pr-slide__grid` instead, which only markup prints.
   can enforce; a span needs an overlap rule and a renderer that resolves it.
 - No dragging a section between cells. The cell is chosen by the field set it
   owns, and the reading order is the grid's.
-- The panel was not read in a browser at 1280 px or 390 px: this checkout has
-  no `/mark` session to open, and the suite has no browser. What is verified is
-  the markup the action renders, the picker's per-cell targets and the tests
-  above; the visual read is recorded as not done rather than claimed.
+- The read above is a screenshot, not a keyboard walk: focus order, the
+  picker's dialog and the reveal of a closed cell were not driven by hand. The
+  markup, the per-cell picker targets and the panel's own field styles are
+  what the read confirms.
 - A 4x4 of long paragraphs clips. The sheet does not auto-fit text, the panel
   hint says a cell holds a line or two, and a paragraph belongs in 2x2.
 - The private client's database seed still carries five decks without cells.

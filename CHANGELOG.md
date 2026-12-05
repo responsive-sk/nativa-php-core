@@ -28,8 +28,9 @@ reads a grid slide's first text or quote cell when the slide has no body.
 `deck.css` measured 16 613 B, the module 70 tests and 515 assertions, the
 suite 2 035 tests and 14 215 assertions.
 
-Spans, dragging a cell and a browser read of the panel stay open; the round
-records them in `docs/kernel-status/47-slide-grid-sections.md`.
+The form and the deck were read at 1280 px and 390 px from a seeded session.
+Spans and dragging a cell stay open; the round records both in
+`docs/kernel-status/47-slide-grid-sections.md`.
 
 ### A deck's slides reorder in one drag
 
