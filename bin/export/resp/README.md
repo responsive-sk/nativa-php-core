@@ -38,8 +38,10 @@ php -S 127.0.0.1:8000 -t public bin/dev/dev-server-router.php
 and the `Europe/Bratislava` timezone. Do not run it on an update: it would
 overwrite the settings an operator changed in `/mark`.
 
-`config/seed` carries the presentations: five decks and their 53 slides, read
-from the live site on 2026-12-04. Import it once after the first migrate.
+`config/seed` carries the presentations: five decks and 53 slides, read from
+the live site on 2026-12-04. Six of the slides were laid out as a grid of
+sections on 2026-12-05 (`2x2`, `2x1` and `1x2`, in both locales), so a fresh
+import shows a grid beside the split. Import it once after the first migrate.
 Re-running it replaces the decks an editor changed in `/mark`.
 
 `vendor/` is not needed. The runtime has zero Composer packages: `src/init.php`

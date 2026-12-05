@@ -1,13 +1,13 @@
 {
     "format": 1,
     "source_driver": "sqlite",
-    "created_at": "2026-12-04T23:03:33+00:00",
+    "created_at": "2026-12-05T01:18:04+00:00",
     "databases": [
         {
             "name": "presentations",
             "driver": "sqlite",
             "file": "presentations.ndjson",
-            "sha256": "b41d13d9663d79ce5cdfbf94c234fc250299e9f0abf6cc4260320dcfe0234f56",
+            "sha256": "ff5f35e253153675e46a5e7fd0c1aece876b6d789712b6a563395791e76c03fc",
             "tables": [
                 {
                     "name": "presentations",
@@ -21,13 +21,13 @@
                         "cta_label",
                         "hero_media",
                         "is_hero",
-                        "status",
-                        "created_at",
-                        "updated_at",
                         "mono_motion",
+                        "split",
                         "transition",
                         "autoplay",
-                        "split"
+                        "status",
+                        "created_at",
+                        "updated_at"
                     ],
                     "types": {
                         "id": "INTEGER",
@@ -39,13 +39,13 @@
                         "cta_label": "VARCHAR(80)",
                         "hero_media": "VARCHAR(300)",
                         "is_hero": "INTEGER",
-                        "status": "VARCHAR(20)",
-                        "created_at": "DATETIME",
-                        "updated_at": "DATETIME",
                         "mono_motion": "INTEGER",
+                        "split": "INTEGER",
                         "transition": "VARCHAR(10)",
                         "autoplay": "INTEGER",
-                        "split": "INTEGER"
+                        "status": "VARCHAR(20)",
+                        "created_at": "DATETIME",
+                        "updated_at": "DATETIME"
                     },
                     "dependencies": [],
                     "rows": 5
@@ -62,7 +62,8 @@
                         "media",
                         "media_alt",
                         "tone",
-                        "notes"
+                        "notes",
+                        "layout"
                     ],
                     "types": {
                         "id": "INTEGER",
@@ -74,12 +75,40 @@
                         "media": "VARCHAR(300)",
                         "media_alt": "VARCHAR(200)",
                         "tone": "VARCHAR(10)",
-                        "notes": "TEXT"
+                        "notes": "TEXT",
+                        "layout": "VARCHAR(10)"
                     },
                     "dependencies": [
                         "presentations"
                     ],
                     "rows": 53
+                },
+                {
+                    "name": "presentation_slide_sections",
+                    "columns": [
+                        "id",
+                        "slide_id",
+                        "grid_row",
+                        "grid_column",
+                        "kind",
+                        "body",
+                        "media",
+                        "media_alt"
+                    ],
+                    "types": {
+                        "id": "INTEGER",
+                        "slide_id": "INTEGER",
+                        "grid_row": "INTEGER",
+                        "grid_column": "INTEGER",
+                        "kind": "VARCHAR(10)",
+                        "body": "TEXT",
+                        "media": "VARCHAR(300)",
+                        "media_alt": "VARCHAR(200)"
+                    },
+                    "dependencies": [
+                        "presentation_slides"
+                    ],
+                    "rows": 16
                 }
             ]
         }
