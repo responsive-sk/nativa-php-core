@@ -238,6 +238,16 @@ body.pr-body {
 .pr-cell-c3 { grid-column: 3; }
 .pr-cell-c4 { grid-column: 4; }
 
+/* A span extends the cell's end line, so the start placed above stays. The
+   narrow and print blocks reset both lines with `grid-row: auto` and
+   `grid-column: auto`, which clears a span with the same shorthand. */
+.pr-span-r2 { grid-row-end: span 2; }
+.pr-span-r3 { grid-row-end: span 3; }
+.pr-span-r4 { grid-row-end: span 4; }
+.pr-span-c2 { grid-column-end: span 2; }
+.pr-span-c3 { grid-column-end: span 3; }
+.pr-span-c4 { grid-column-end: span 4; }
+
 .pr-slide__section {
     min-width: 0;
 }

@@ -137,8 +137,10 @@ final class PresentationMarkUi
      *
      * The coordinates are the field names, so a client cannot move a section
      * by renaming one: a coordinate outside the layout is skipped, and an
-     * unknown kind is refused. A blank cell is not an error, because leaving
-     * a cell empty is the normal case.
+     * unknown kind is refused. A section also carries the rectangle it covers,
+     * so a span past the edge or two sections over one cell are refused here
+     * rather than thrown by the store mid save. A blank cell is not an error,
+     * because leaving a cell empty is the normal case.
      *
      * @return array{sections: list<SectionInput>, errors: list<string>}
      */
@@ -152,6 +154,7 @@ final class PresentationMarkUi
 
         $sections = [];
         $errors = [];
+        $placed = [];
 
         foreach ($cells as $row => $columns) {
             if (!is_array($columns)) {
@@ -202,9 +205,56 @@ final class PresentationMarkUi
                     continue;
                 }
 
+                $rowSpan = is_numeric($fields['row_span'] ?? null) ? (int) $fields['row_span'] : 1;
+                $columnSpan = is_numeric($fields['column_span'] ?? null) ? (int) $fields['column_span'] : 1;
+
+                if ($rowSpan < 1 || $columnSpan < 1) {
+                    $errors[] = 'A section covers at least one row and one column.';
+
+                    continue;
+                }
+
+                if (!$layout->coversArea($gridRow, $gridColumn, $rowSpan, $columnSpan)) {
+                    $errors[] = 'A section cannot span past the edge of the layout.';
+
+                    continue;
+                }
+
+                $overlap = null;
+
+                foreach ($placed as $other) {
+                    if ($gridRow < $other['row'] + $other['row_span']
+                        && $gridRow + $rowSpan > $other['row']
+                        && $gridColumn < $other['column'] + $other['column_span']
+                        && $gridColumn + $columnSpan > $other['column']
+                    ) {
+                        $overlap = sprintf(
+                            'Two sections cover row %d, column %d.',
+                            max($gridRow, $other['row']),
+                            max($gridColumn, $other['column']),
+                        );
+
+                        break;
+                    }
+                }
+
+                if (null !== $overlap) {
+                    $errors[] = $overlap;
+
+                    continue;
+                }
+
+                $placed[] = [
+                    'row' => $gridRow,
+                    'column' => $gridColumn,
+                    'row_span' => $rowSpan,
+                    'column_span' => $columnSpan,
+                ];
                 $sections[] = [
                     'grid_row' => $gridRow,
                     'grid_column' => $gridColumn,
+                    'row_span' => $rowSpan,
+                    'column_span' => $columnSpan,
                     'kind' => $sectionKind->value,
                     'body' => $body,
                     'media' => SlideSectionKind::Media === $sectionKind ? $media : '',
@@ -444,7 +494,8 @@ final class PresentationMarkUi
             . '<div class="pra-form__grid">'
             . self::select('layout', 'Layout', self::layoutOptions($layout))
             . '<p class="m-hint">Auto keeps the deck\'s split and keeps a grid\'s cells for later.'
-            . ' A grid places one section in each cell, and the slide\'s title stays its name.</p>'
+            . ' A grid places a section in a cell, a section may cover several cells,'
+            . ' and the slide\'s title stays its name.</p>'
             . self::field('eyebrow', 'Eyebrow', $data['eyebrow'] ?? '')
             . self::field('title', 'Title', $data['title'] ?? '')
             . self::select('tone', 'Tone', $options)
@@ -476,7 +527,9 @@ final class PresentationMarkUi
      * The server renders the cells of the layout the slide already has, so a
      * layout is chosen and saved once before its cells appear. A cell's field
      * names carry its coordinates, which is why the parser reads them from the
-     * names instead of trusting a hidden index.
+     * names instead of trusting a hidden index. Its span selects stop at the
+     * edge of the layout, so the form cannot offer a rectangle the store would
+     * refuse.
      *
      * @param list<array<string, mixed>> $sections
      */
@@ -493,7 +546,8 @@ final class PresentationMarkUi
         }
 
         $html = '<div class="pra-sections">'
-            . '<p class="m-hint">A cell holds a line or two. The slide clips what does not fit.</p>';
+            . '<p class="m-hint">A cell holds a line or two. A section may cover several'
+            . ' cells; leave the cells under it empty. The slide clips what does not fit.</p>';
 
         for ($row = 1; $row <= $layout->rows(); ++$row) {
             for ($column = 1; $column <= $layout->columns(); ++$column) {
@@ -505,6 +559,14 @@ final class PresentationMarkUi
                     . '<summary>Row ' . $row . ', column ' . $column . '</summary>'
                     . '<div class="pra-form__grid">'
                     . self::select($prefix . '[kind]', 'Kind', self::kindOptions((string) ($section['kind'] ?? '')))
+                    . self::select($prefix . '[row_span]', 'Rows covered', self::spanOptions(
+                        $layout->rows() - $row + 1,
+                        (int) ($section['row_span'] ?? 1),
+                    ))
+                    . self::select($prefix . '[column_span]', 'Columns covered', self::spanOptions(
+                        $layout->columns() - $column + 1,
+                        (int) ($section['column_span'] ?? 1),
+                    ))
                     . self::textarea($prefix . '[body]', 'Section text (Markdown)', (string) ($section['body'] ?? ''))
                     . '<label class="m-field"><span class="m-field-label">Image or video path</span>'
                     . '<input class="m-input" type="text" id="' . $mediaId . '"'
@@ -539,6 +601,24 @@ final class PresentationMarkUi
         foreach (SlideSectionKind::cases() as $kind) {
             $options .= '<option value="' . $kind->value . '"'
                 . ($current === $kind->value ? ' selected' : '') . '>' . self::e($kind->label()) . '</option>';
+        }
+
+        return $options;
+    }
+
+    /**
+     * The spans a cell may cover, bounded by the layout's remaining rows or
+     * columns and by the stored value.
+     */
+    private static function spanOptions(int $max, int $current): string
+    {
+        $max = max(1, $max);
+        $current = min(max(1, $current), $max);
+        $options = '';
+
+        for ($span = 1; $span <= $max; ++$span) {
+            $options .= '<option value="' . $span . '"'
+                . ($span === $current ? ' selected' : '') . '>' . $span . '</option>';
         }
 
         return $options;

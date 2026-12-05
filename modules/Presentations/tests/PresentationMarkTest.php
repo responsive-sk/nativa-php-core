@@ -400,7 +400,7 @@ final class PresentationMarkTest extends TestCase
         $slideId = (int) $service->slides($id)[0]['id'];
         $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
         $service->replaceSections($slideId, [
-            $this->section(1, 1, 'heading', 'Three claims'),
+            $this->section(1, 1, 'heading', 'Three claims', 1, 2),
         ]);
 
         $request = Request::create('GET', '/mark/presentations/' . $id . '/slides/' . $slideId);
@@ -419,6 +419,19 @@ final class PresentationMarkTest extends TestCase
         self::assertSame(4, substr_count($html, '<summary>Row '), 'A 2 x 2 renders four cell field sets.');
         self::assertStringContainsString('name="cells[1][1][kind]"', $html);
         self::assertStringContainsString('name="cells[2][2][media]"', $html);
+        self::assertStringContainsString('name="cells[1][1][row_span]"', $html, 'A cell offers the rows it may cover.');
+        self::assertStringContainsString('name="cells[1][1][column_span]"', $html, 'A cell offers the columns it may cover.');
+        self::assertStringContainsString('<option value="2" selected>2</option>', $html, 'The stored column span is selected.');
+        self::assertMatchesRegularExpression(
+            '/name="cells\[1\]\[1\]\[row_span\]"><option value="1" selected>1<\/option><option value="2">2<\/option><\/select>/',
+            $html,
+            'The first cell may cover both rows.',
+        );
+        self::assertMatchesRegularExpression(
+            '/name="cells\[2\]\[2\]\[column_span\]"><option value="1" selected>1<\/option><\/select>/',
+            $html,
+            'The last cell cannot span past the layout.',
+        );
         self::assertStringContainsString('data-target="cell-2-2-media"', $html, 'Each cell picks into its own field.');
         self::assertStringContainsString('Row 2, column 2', $html);
 
@@ -444,12 +457,21 @@ final class PresentationMarkTest extends TestCase
         $response = (new MarkSlideEditAction($this->router))->handle($this->slidePost($id, $slideId, [
             'layout' => SlideLayout::Grid2x2->value,
             'cells' => [
-                1 => [1 => ['kind' => 'heading', 'body' => 'Three claims', 'media' => '', 'media_alt' => '']],
+                1 => [1 => [
+                    'kind' => 'heading',
+                    'body' => 'Three claims',
+                    'media' => '',
+                    'media_alt' => '',
+                    'row_span' => 1,
+                    'column_span' => 2,
+                ]],
                 2 => [1 => [
                     'kind' => 'media',
                     'body' => '',
                     'media' => 'https://example.test/a.jpg',
                     'media_alt' => 'A hall',
+                    'row_span' => 1,
+                    'column_span' => 1,
                 ]],
             ],
         ]));
@@ -461,7 +483,67 @@ final class PresentationMarkTest extends TestCase
 
         self::assertSame([1, 2], array_column($sections, 'grid_row'), 'Both cells are stored in reading order.');
         self::assertSame('heading', $sections[0]['kind']);
+        self::assertSame(2, $sections[0]['column_span'], 'The heading covers both columns.');
+        self::assertSame(1, $sections[1]['column_span']);
         self::assertSame('A hall', $sections[1]['media_alt']);
+    }
+
+    #[Test]
+    public function aSpanOutsideThePostedLayoutIsRefused(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+
+        $response = (new MarkSlideEditAction($this->router))->handle($this->slidePost($id, $slideId, [
+            'layout' => SlideLayout::Grid2x2->value,
+            'cells' => [1 => [2 => [
+                'kind' => 'text',
+                'body' => 'Two columns from the last one',
+                'media' => '',
+                'media_alt' => '',
+                'row_span' => 1,
+                'column_span' => 2,
+            ]]],
+        ]));
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertStringContainsString('span past the edge', $response->getContent());
+        self::assertSame([], $service->sections($slideId), 'A refused save writes no cell.');
+    }
+
+    #[Test]
+    public function twoSectionsOverOneCellAreRefused(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+
+        $response = (new MarkSlideEditAction($this->router))->handle($this->slidePost($id, $slideId, [
+            'layout' => SlideLayout::Grid2x2->value,
+            'cells' => [
+                1 => [1 => [
+                    'kind' => 'text',
+                    'body' => 'Two rows',
+                    'media' => '',
+                    'media_alt' => '',
+                    'row_span' => 2,
+                    'column_span' => 1,
+                ]],
+                2 => [1 => [
+                    'kind' => 'text',
+                    'body' => 'The cell below',
+                    'media' => '',
+                    'media_alt' => '',
+                    'row_span' => 1,
+                    'column_span' => 1,
+                ]],
+            ],
+        ]));
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertStringContainsString('Two sections cover row 2, column 1.', $response->getContent());
+        self::assertSame([], $service->sections($slideId), 'A refused save writes no cell.');
     }
 
     #[Test]
@@ -821,6 +903,44 @@ final class PresentationMarkTest extends TestCase
         self::assertContains('split', $columns, 'The conditional ALTER adds the split to an older table.');
     }
 
+    #[Test]
+    public function theSchemaAddsTheSpanColumnsToAnOlderSectionTable(): void
+    {
+        $pdo = new \PDO('sqlite::memory:');
+        $pdo->exec(
+            "CREATE TABLE presentation_slide_sections (\n"
+            . "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
+            . "    slide_id INTEGER NOT NULL,\n"
+            . "    grid_row INTEGER NOT NULL,\n"
+            . "    grid_column INTEGER NOT NULL,\n"
+            . "    kind VARCHAR(10) NOT NULL,\n"
+            . "    body TEXT NOT NULL DEFAULT '',\n"
+            . "    media VARCHAR(300) NOT NULL DEFAULT '',\n"
+            . "    media_alt VARCHAR(200) NOT NULL DEFAULT '',\n"
+            . "    UNIQUE (slide_id, grid_row, grid_column)\n"
+            . ')'
+        );
+        $pdo->exec(
+            "INSERT INTO presentation_slide_sections (slide_id, grid_row, grid_column, kind)
+             VALUES (1, 1, 1, 'text')",
+        );
+
+        PresentationsSchema::install($pdo);
+        PresentationsSchema::install($pdo);
+
+        $statement = $pdo->query('PRAGMA table_info(presentation_slide_sections)');
+        self::assertNotFalse($statement);
+        $columns = array_column($statement->fetchAll(\PDO::FETCH_ASSOC), 'name');
+
+        self::assertContains('row_span', $columns, 'An older section table gains its row span.');
+        self::assertContains('column_span', $columns, 'An older section table gains its column span.');
+
+        $stored = $pdo->query('SELECT row_span, column_span FROM presentation_slide_sections')->fetch(\PDO::FETCH_ASSOC);
+        self::assertIsArray($stored);
+        self::assertSame(1, (int) $stored['row_span'], 'A stored section keeps the one cell it had.');
+        self::assertSame(1, (int) $stored['column_span']);
+    }
+
     private function setLayout(PresentationService $service, int $slideId, SlideLayout $layout): void
     {
         $service->updateSlide($slideId, [
@@ -836,13 +956,21 @@ final class PresentationMarkTest extends TestCase
     }
 
     /**
-     * @return array{grid_row: int, grid_column: int, kind: string, body: string, media: string, media_alt: string}
+     * @return array{grid_row: int, grid_column: int, row_span: int, column_span: int, kind: string, body: string, media: string, media_alt: string}
      */
-    private function section(int $row, int $column, string $kind, string $body): array
-    {
+    private function section(
+        int $row,
+        int $column,
+        string $kind,
+        string $body,
+        int $rowSpan = 1,
+        int $columnSpan = 1,
+    ): array {
         return [
             'grid_row' => $row,
             'grid_column' => $column,
+            'row_span' => $rowSpan,
+            'column_span' => $columnSpan,
             'kind' => $kind,
             'body' => $body,
             'media' => '',

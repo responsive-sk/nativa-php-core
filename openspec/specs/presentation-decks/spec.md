@@ -338,7 +338,8 @@ existed reads split.
 A slide SHALL carry one layout from `auto`, `2x1`, `1x2`, `2x2`, `3x3` and
 `4x4`, columns first. `auto` SHALL render the slide as it renders today. A
 grid layout SHALL render at most one section per cell, positioned by the
-section's row and its column, and a narrow viewport and a printed page SHALL
+section's row and its column. A section MAY cover a rectangle of cells, and no
+two sections SHALL share a cell. A narrow viewport and a printed page SHALL
 stack the cells in reading order.
 
 #### Scenario: The grid renders one cell per section
@@ -351,6 +352,16 @@ stack the cells in reading order.
   `pr-cell-r2 pr-cell-c1`
 - AND cells 1,2 and 2,2 emit nothing
 - PINS: modules/Presentations/tests/PresentationGridTest.php::theDeckRendersTheGridAndItsCells
+
+#### Scenario: A section may cover several cells
+
+- GIVEN a published slide whose layout is `2x2`, with a heading in cell 1,1
+  covering both columns and a quote in cell 2,1
+- WHEN the deck page renders
+- THEN the heading carries `pr-cell-r1 pr-cell-c1 pr-span-c2`
+- AND it is one element, not one per covered cell
+- AND the quote keeps `pr-cell-r2 pr-cell-c1`
+- PINS: modules/Presentations/tests/PresentationGridTest.php::aSectionMayCoverSeveralCells
 
 #### Scenario: A slide with auto keeps today's markup
 
@@ -372,10 +383,11 @@ stack the cells in reading order.
 
 The panel's slide form SHALL offer the six layouts and, when the slide's
 layout is a grid, one field set per cell carrying the section's kind, its
-Markdown body, its media and its alternative text. A section with content and
-no kind SHALL be refused, and a stored section whose cell the posted layout
-does not cover SHALL be dropped and counted in the answer. A save whose layout
-is `auto` SHALL leave the stored cells untouched.
+Markdown body, its media, its alternative text and the rows and columns it
+covers. A section with content and no kind SHALL be refused, a span past the
+layout or over another section SHALL be refused, and a stored section whose
+rectangle the posted layout does not cover SHALL be dropped and counted in the
+answer. A save whose layout is `auto` SHALL leave the stored cells untouched.
 
 #### Scenario: The form renders the cells of the slide's layout
 
@@ -385,6 +397,14 @@ is `auto` SHALL leave the stored cells untouched.
 - AND it carries four field sets named `cells[1][1]` to `cells[2][2]`
 - AND each field set offers the four kinds and its own picker target
 - AND a slide whose layout is `auto` carries no field set
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theSlideFormOffersTheLayoutsAndTheCells
+
+#### Scenario: The form offers the spans a cell can cover
+
+- GIVEN a slide whose layout is `2x2`
+- WHEN its edit screen renders
+- THEN cell 1,1 offers rows 1 to 2 and columns 1 to 2
+- AND cell 2,2 offers a row and a column span of 1 only
 - PINS: modules/Presentations/tests/PresentationMarkTest.php::theSlideFormOffersTheLayoutsAndTheCells
 
 #### Scenario: The layout and its cells are stored by one POST
@@ -422,6 +442,23 @@ is `auto` SHALL leave the stored cells untouched.
 - AND the cells inside `2x2` stay
 - AND the toast names one dropped section
 - PINS: modules/Presentations/tests/PresentationMarkTest.php::aSectionOutsideThePostedLayoutIsDroppedAndReported
+- PINS: modules/Presentations/tests/PresentationGridTest.php::aSpanTheNewLayoutNoLongerCoversIsDropped
+
+#### Scenario: A span past the layout is refused
+
+- GIVEN a `2x2` slide form
+- WHEN a cell in 1,2 posts a column span of 2
+- THEN the response is a 400 with a message
+- AND no cell of that slide is written
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::aSpanOutsideThePostedLayoutIsRefused
+
+#### Scenario: Two sections may not share a cell
+
+- GIVEN a `2x2` slide form
+- WHEN one section posts a two row span from 1,1 and another starts at 2,1
+- THEN the response is a 400 naming the shared cell
+- AND no cell of that slide is written
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::twoSectionsOverOneCellAreRefused
 
 ### Requirement: A grid slide keeps a fallback for its own words
 

@@ -67,17 +67,21 @@ final class PresentationsSchema
             )
             SQL);
 
-        // One section per cell. The unique key is the placement rule itself,
-        // so a form bug cannot store two sections in one cell and the renderer
-        // never has to choose. `grid_row` and `grid_column` are not `row` and
-        // `position`, because the first is a SQL keyword and the second is the
-        // slide's own order.
+        // One section starts in each cell. The unique key is the placement
+        // rule itself, so a form bug cannot store two sections in one cell and
+        // the renderer never has to choose. A section may cover a rectangle of
+        // cells; the service refuses an overlap, because a start cell is the
+        // only coordinate the key can see. `grid_row` and `grid_column` are not
+        // `row` and `position`, because the first is a SQL keyword and the
+        // second is the slide's own order.
         $pdo->exec(<<<SQL
             CREATE TABLE IF NOT EXISTS presentation_slide_sections (
                 {$id},
                 slide_id    {$dialect->foreignKeyType()} NOT NULL REFERENCES presentation_slides(id) ON DELETE CASCADE,
                 grid_row    INTEGER NOT NULL,
                 grid_column INTEGER NOT NULL,
+                row_span    INTEGER NOT NULL DEFAULT 1,
+                column_span INTEGER NOT NULL DEFAULT 1,
                 kind        VARCHAR(10) NOT NULL,
                 body        TEXT NOT NULL DEFAULT '',
                 media       VARCHAR(300) NOT NULL DEFAULT '',
@@ -120,6 +124,18 @@ final class PresentationsSchema
 
         if (!in_array('layout', $slideColumns, true)) {
             $pdo->exec('ALTER TABLE presentation_slides ADD COLUMN layout VARCHAR(10) NOT NULL DEFAULT \'auto\'');
+        }
+
+        // A section installed before spans keeps the one cell it already
+        // occupied: both defaults describe the rectangle it had.
+        $sectionColumns = $dialect->columnNames($pdo, 'presentation_slide_sections');
+
+        if (!in_array('row_span', $sectionColumns, true)) {
+            $pdo->exec('ALTER TABLE presentation_slide_sections ADD COLUMN row_span INTEGER NOT NULL DEFAULT 1');
+        }
+
+        if (!in_array('column_span', $sectionColumns, true)) {
+            $pdo->exec('ALTER TABLE presentation_slide_sections ADD COLUMN column_span INTEGER NOT NULL DEFAULT 1');
         }
 
         if ($dialect->isSqlite()) {

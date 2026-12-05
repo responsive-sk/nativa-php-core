@@ -62,6 +62,12 @@ final class PresentationGridTest extends TestCase
         self::assertFalse(SlideLayout::Auto->isGrid(), 'Auto is the slide it always was.');
         self::assertSame(0, SlideLayout::Auto->columns());
         self::assertSame(0, SlideLayout::Auto->rows());
+        self::assertTrue(SlideLayout::Grid2x2->coversArea(1, 1, 2, 2), 'A 2 x 2 covers its whole grid.');
+        self::assertTrue(SlideLayout::Grid2x2->coversArea(1, 2, 2, 1), 'A span may fill the last column.');
+        self::assertFalse(SlideLayout::Grid2x2->coversArea(1, 2, 1, 2), 'A span cannot leave the last column.');
+        self::assertFalse(SlideLayout::Grid2x2->coversArea(2, 1, 2, 1), 'A span cannot leave the last row.');
+        self::assertFalse(SlideLayout::Grid2x2->coversArea(1, 1, 0, 1), 'A span is at least one cell.');
+        self::assertFalse(SlideLayout::Auto->coversArea(1, 1, 1, 1), 'Auto has no grid to cover.');
 
         foreach (SlideLayout::cases() as $layout) {
             if (!$layout->isGrid()) {
@@ -215,6 +221,98 @@ final class PresentationGridTest extends TestCase
     }
 
     #[Test]
+    public function aSectionMayCoverSeveralCells(): void
+    {
+        [$id, $slug] = $this->deck();
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+
+        $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
+        $service->replaceSections($slideId, [
+            $this->cell(1, 1, SlideSectionKind::Heading, body: 'Across both columns', columnSpan: 2),
+            $this->cell(2, 1, SlideSectionKind::Quote, body: 'Under it'),
+        ]);
+
+        $stored = $service->sections($slideId);
+
+        self::assertSame(1, $stored[0]['row_span']);
+        self::assertSame(2, $stored[0]['column_span']);
+        self::assertSame(1, $stored[1]['column_span'], 'A section that does not span keeps one cell.');
+
+        $html = $this->html('/prezentacie/' . $slug);
+
+        self::assertStringContainsString(
+            'class="pr-slide__section pr-section--heading pr-cell-r1 pr-cell-c1 pr-span-c2"',
+            $html,
+            'The heading starts in 1,1 and ends after the second column.',
+        );
+        self::assertSame(2, substr_count($html, 'data-section '), 'A span is one element, not one per cell.');
+    }
+
+    #[Test]
+    public function aSpanPastTheLayoutIsRefusedAndWritesNothing(): void
+    {
+        [$id] = $this->deck();
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+        $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
+
+        try {
+            $service->replaceSections($slideId, [
+                $this->cell(1, 2, SlideSectionKind::Text, body: 'Two columns from the last one', columnSpan: 2),
+            ]);
+            self::fail('A span that leaves the grid has to be refused.');
+        } catch (\InvalidArgumentException $exception) {
+            self::assertStringContainsString('spans past', $exception->getMessage());
+        }
+
+        self::assertSame([], $service->sections($slideId), 'A refused list writes nothing.');
+    }
+
+    #[Test]
+    public function twoSectionsMayNotCoverOneCell(): void
+    {
+        [$id] = $this->deck();
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+        $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
+
+        try {
+            $service->replaceSections($slideId, [
+                $this->cell(1, 1, SlideSectionKind::Text, body: 'Two rows', rowSpan: 2),
+                $this->cell(2, 1, SlideSectionKind::Quote, body: 'Shared cell'),
+            ]);
+            self::fail('Two rectangles over one cell have to be refused.');
+        } catch (\InvalidArgumentException $exception) {
+            self::assertStringContainsString('row 2, column 1', $exception->getMessage());
+        }
+
+        self::assertSame([], $service->sections($slideId), 'A refused list writes nothing.');
+    }
+
+    #[Test]
+    public function aSpanTheNewLayoutNoLongerCoversIsDropped(): void
+    {
+        [$id] = $this->deck();
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+
+        $this->setLayout($service, $slideId, SlideLayout::Grid3x3);
+        $service->replaceSections($slideId, [
+            $this->cell(1, 1, SlideSectionKind::Text, body: 'Three rows', rowSpan: 3),
+        ]);
+
+        $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
+
+        $dropped = $service->replaceSections($slideId, [
+            $this->cell(1, 1, SlideSectionKind::Text, body: 'Kept'),
+        ]);
+
+        self::assertSame(1, $dropped, 'The tall section is the one the 2 x 2 no longer covers.');
+        self::assertCount(1, $service->sections($slideId));
+    }
+
+    #[Test]
     public function anEmptyGridKeepsTheSlidesOwnWords(): void
     {
         [$id, $slug] = $this->deck();
@@ -330,7 +428,7 @@ final class PresentationGridTest extends TestCase
     }
 
     /**
-     * @return array{grid_row: int, grid_column: int, kind: string, body: string, media: string, media_alt: string}
+     * @return array{grid_row: int, grid_column: int, row_span: int, column_span: int, kind: string, body: string, media: string, media_alt: string}
      */
     private function cell(
         int $row,
@@ -339,10 +437,14 @@ final class PresentationGridTest extends TestCase
         string $body = '',
         string $media = '',
         string $mediaAlt = '',
+        int $rowSpan = 1,
+        int $columnSpan = 1,
     ): array {
         return [
             'grid_row' => $row,
             'grid_column' => $column,
+            'row_span' => $rowSpan,
+            'column_span' => $columnSpan,
             'kind' => $kind->value,
             'body' => $body,
             'media' => $media,

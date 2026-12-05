@@ -80,4 +80,19 @@ enum SlideLayout: string
             && $row <= $this->rows()
             && $column <= $this->columns();
     }
+
+    /**
+     * Whether a whole 1 based rectangle belongs to this arrangement.
+     *
+     * A rectangle is covered when both of its opposite corners are: a grid is
+     * rectangular, so the start and the end cell are the only bounds a span
+     * can leave. A span shorter than one cell is never covered.
+     */
+    public function coversArea(int $row, int $column, int $rowSpan, int $columnSpan): bool
+    {
+        return $rowSpan >= 1
+            && $columnSpan >= 1
+            && $this->covers($row, $column)
+            && $this->covers($row + $rowSpan - 1, $column + $columnSpan - 1);
+    }
 }

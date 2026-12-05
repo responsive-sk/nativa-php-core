@@ -134,10 +134,11 @@ final readonly class DeckRenderer
     /**
      * One slide as a grid, its sections placed by the cell each names.
      *
-     * A cell the layout does not cover is skipped rather than clamped, and a
-     * section that renders nothing (an empty kind, an empty body, a media path
-     * the uploads root refuses) leaves no element. A grid with nothing left
-     * falls back to the slide's own words, so choosing a layout can never
+     * A section covers the rectangle its row, column and spans name. A
+     * rectangle the layout does not cover is skipped rather than clamped, and
+     * a section that renders nothing (an empty kind, an empty body, a media
+     * path the uploads root refuses) leaves no element. A grid with nothing
+     * left falls back to the slide's own words, so choosing a layout can never
      * blank a slide.
      *
      * @param Slide $slide
@@ -147,7 +148,15 @@ final readonly class DeckRenderer
         $cells = '';
 
         foreach ($this->sectionMap[$slide['id']] ?? [] as $section) {
-            if (!$layout->covers($section['grid_row'], $section['grid_column'])) {
+            $rowSpan = max(1, (int) ($section['row_span'] ?? 1));
+            $columnSpan = max(1, (int) ($section['column_span'] ?? 1));
+
+            if (!$layout->coversArea(
+                $section['grid_row'],
+                $section['grid_column'],
+                $rowSpan,
+                $columnSpan,
+            )) {
                 continue;
             }
 
@@ -157,8 +166,11 @@ final readonly class DeckRenderer
                 continue;
             }
 
+            $span = (1 < $rowSpan ? ' pr-span-r' . $rowSpan : '')
+                . (1 < $columnSpan ? ' pr-span-c' . $columnSpan : '');
+
             $cells .= '<div class="pr-slide__section pr-section--' . self::e($section['kind'])
-                . ' pr-cell-r' . $section['grid_row'] . ' pr-cell-c' . $section['grid_column'] . '"'
+                . ' pr-cell-r' . $section['grid_row'] . ' pr-cell-c' . $section['grid_column'] . $span . '"'
                 . ' data-section data-kind="' . self::e($section['kind']) . '">' . $inner . '</div>';
         }
 

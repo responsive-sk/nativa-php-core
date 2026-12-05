@@ -20,8 +20,8 @@ use Modules\Presentations\Infrastructure\Persistence\PresentationsSchema;
  *
  * @phpstan-type Presentation array{id: int, locale: string, slug: string, title: string, eyebrow: string, summary: string, cta_label: string, hero_media: string, is_hero: bool, mono_motion: bool, split: bool, transition: string, autoplay: int, status: string, slide_count: int}
  * @phpstan-type Slide array{id: int, presentation_id: int, position: int, eyebrow: string, title: string, body: string, media: string, media_alt: string, tone: string, notes: string, layout: string}
- * @phpstan-type Section array{id: int, slide_id: int, grid_row: int, grid_column: int, kind: string, body: string, media: string, media_alt: string}
- * @phpstan-type SectionInput array{grid_row: int, grid_column: int, kind: string, body: string, media: string, media_alt: string}
+ * @phpstan-type Section array{id: int, slide_id: int, grid_row: int, grid_column: int, row_span: int, column_span: int, kind: string, body: string, media: string, media_alt: string}
+ * @phpstan-type SectionInput array{grid_row: int, grid_column: int, row_span: int, column_span: int, kind: string, body: string, media: string, media_alt: string}
  */
 final class PresentationService
 {
@@ -559,9 +559,11 @@ final class PresentationService
      *
      * The slide's own layout decides which stored cells the new arrangement
      * still covers, and the count of the ones it does not is returned before
-     * the delete, because after it the information is gone. A repeated cell is
-     * refused before any write: the unique key would otherwise turn a caller's
-     * bug into a database exception mid transaction.
+     * the delete, because after it the information is gone. A repeated start
+     * cell, a span outside the layout and two rectangles over one cell are
+     * refused before any write: the unique key sees only the start coordinate,
+     * so a caller's bug would otherwise reach a database exception mid
+     * transaction or a renderer that has to choose.
      *
      * The method does not touch the deck row. `updateSlide()` already owns
      * that timestamp, and a panel save writes both.
@@ -580,12 +582,19 @@ final class PresentationService
         $dropped = 0;
 
         foreach ($this->sections($slideId) as $section) {
-            if (!$layout->covers($section['grid_row'], $section['grid_column'])) {
+            if (!$layout->coversArea(
+                $section['grid_row'],
+                $section['grid_column'],
+                $section['row_span'],
+                $section['column_span'],
+            )) {
                 ++$dropped;
             }
         }
 
         $seen = [];
+        $placed = [];
+        $normalized = [];
 
         foreach ($sections as $section) {
             $cell = $section['grid_row'] . ':' . $section['grid_column'];
@@ -595,6 +604,58 @@ final class PresentationService
             }
 
             $seen[$cell] = true;
+
+            $rowSpan = (int) ($section['row_span'] ?? 1);
+            $columnSpan = (int) ($section['column_span'] ?? 1);
+
+            if ($rowSpan < 1 || $columnSpan < 1) {
+                throw new \InvalidArgumentException('A section covers at least one row and one column.');
+            }
+
+            if ($layout->isGrid() && !$layout->coversArea(
+                $section['grid_row'],
+                $section['grid_column'],
+                $rowSpan,
+                $columnSpan,
+            )) {
+                throw new \InvalidArgumentException(sprintf(
+                    'A section at row %d, column %d spans past the %s layout.',
+                    $section['grid_row'],
+                    $section['grid_column'],
+                    $layout->value,
+                ));
+            }
+
+            foreach ($placed as $other) {
+                if ($section['grid_row'] < $other['row'] + $other['row_span']
+                    && $section['grid_row'] + $rowSpan > $other['row']
+                    && $section['grid_column'] < $other['column'] + $other['column_span']
+                    && $section['grid_column'] + $columnSpan > $other['column']
+                ) {
+                    throw new \InvalidArgumentException(sprintf(
+                        'Two sections cover row %d, column %d.',
+                        max($section['grid_row'], $other['row']),
+                        max($section['grid_column'], $other['column']),
+                    ));
+                }
+            }
+
+            $placed[] = [
+                'row' => $section['grid_row'],
+                'column' => $section['grid_column'],
+                'row_span' => $rowSpan,
+                'column_span' => $columnSpan,
+            ];
+            $normalized[] = [
+                'grid_row' => $section['grid_row'],
+                'grid_column' => $section['grid_column'],
+                'row_span' => $rowSpan,
+                'column_span' => $columnSpan,
+                'kind' => $section['kind'],
+                'body' => $section['body'],
+                'media' => $section['media'],
+                'media_alt' => $section['media_alt'],
+            ];
         }
 
         $this->pdo->beginTransaction();
@@ -605,15 +666,17 @@ final class PresentationService
 
             $insert = $this->pdo->prepare(
                 'INSERT INTO presentation_slide_sections
-                 (slide_id, grid_row, grid_column, kind, body, media, media_alt)
-                 VALUES (:slide_id, :grid_row, :grid_column, :kind, :body, :media, :media_alt)',
+                 (slide_id, grid_row, grid_column, row_span, column_span, kind, body, media, media_alt)
+                 VALUES (:slide_id, :grid_row, :grid_column, :row_span, :column_span, :kind, :body, :media, :media_alt)',
             );
 
-            foreach ($sections as $section) {
+            foreach ($normalized as $section) {
                 $insert->execute([
                     ':slide_id' => $slideId,
                     ':grid_row' => $section['grid_row'],
                     ':grid_column' => $section['grid_column'],
+                    ':row_span' => $section['row_span'],
+                    ':column_span' => $section['column_span'],
                     ':kind' => $section['kind'],
                     ':body' => $section['body'],
                     ':media' => $section['media'],
@@ -785,6 +848,8 @@ final class PresentationService
             'slide_id' => (int) ($row['slide_id'] ?? 0),
             'grid_row' => (int) ($row['grid_row'] ?? 0),
             'grid_column' => (int) ($row['grid_column'] ?? 0),
+            'row_span' => max(1, (int) ($row['row_span'] ?? 1)),
+            'column_span' => max(1, (int) ($row['column_span'] ?? 1)),
             'kind' => (string) ($row['kind'] ?? SlideSectionKind::Text->value),
             'body' => (string) ($row['body'] ?? ''),
             'media' => (string) ($row['media'] ?? ''),
