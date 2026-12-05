@@ -457,6 +457,35 @@ final class PresentationService
         $this->touch($slide['presentation_id']);
     }
 
+    /**
+     * Write a whole slide list in the order the panel posted.
+     *
+     * The list is checked against the deck's own ids before anything is
+     * written: a missing id, a repeated one, a different length or another
+     * deck's slide answers `false` and changes nothing. A match is written
+     * through `renumber()`, so the unique position rule and the one
+     * transaction stay in the method that already owns them.
+     *
+     * @param list<int> $orderedIds
+     */
+    public function reorderSlides(int $presentationId, array $orderedIds): bool
+    {
+        $stored = $this->slideIds($presentationId);
+        $posted = $orderedIds;
+
+        sort($posted);
+        sort($stored);
+
+        if ($posted !== $stored) {
+            return false;
+        }
+
+        $this->renumber($presentationId, $orderedIds);
+        $this->touch($presentationId);
+
+        return true;
+    }
+
     private function nextPosition(int $presentationId): int
     {
         $statement = $this->pdo->prepare(

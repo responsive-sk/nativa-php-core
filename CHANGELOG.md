@@ -5,6 +5,36 @@ says so here too, because a changelog that only lists what worked is a brochure.
 
 ## Unreleased
 
+### A deck's slides reorder in one drag
+
+The panel's slide list had one step per round trip: an up arrow and a down
+arrow per row, each a POST and a full reload. Every row is now a drag target,
+and the drop posts the deck's slide ids in their new order to one route.
+
+`PresentationService::reorderSlides()` writes that list through `renumber()`,
+the method `moveSlide()` already used, and refuses anything that is not
+exactly the deck's own slides: a missing id, a repeated one, a wrong length or
+another deck's slide changes nothing and answers 400. The route is
+`POST /mark/presentations/{id}/order` and not `/slides/order`, which is the
+shape the screen suggests: `MarkSlideEditAction` answers
+`GET|POST /mark/presentations/{id}/slides/{slideId}`, the router takes the
+first pattern that matches in filesystem scan order, and a checkout that
+scanned the edit route first would read `order` as a slide id and answer 404.
+
+The 4 614 B `slide-order.js` is a classic script inlined from the module, with
+no library and no new entry in `Frontend/packages`. It creates the handle
+itself, so a page whose script did not run shows no affordance it cannot
+honour, and the up and down buttons stay as the keyboard and no JavaScript
+path. `fetch` follows the 302, so success navigates to the answer that carries
+the toast and the renumbered rows, and a 400 or a failed request puts the rows
+back where the page rendered them.
+
+The drag was not watched in a browser in this checkout, and the round says so
+in `docs/kernel-status/46-slide-order-drag.md` rather than claiming it. Touch,
+undo and cross-deck dragging stay open. `NameOwnershipContractTest` caught the
+round's own draft spelling `_token` twice; the test now reads the field name
+off `CardboardLayout::csrfField()` instead of raising the ceiling.
+
 ### The hero title's two lines stop touching
 
 The landing's `.site-hero__title` is a flex column of two rows, and its

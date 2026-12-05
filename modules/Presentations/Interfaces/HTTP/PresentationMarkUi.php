@@ -7,6 +7,7 @@ namespace Modules\Presentations\Interfaces\HTTP;
 use Modules\Cardboard\Application\Services\CardboardLocale;
 use Modules\Cardboard\Interfaces\HTTP\CardboardLayout;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
+use Modules\Core\Application\Services\View\InlineJs;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Kernel\Contracts\RouterInterface;
 use Modules\Media\Interfaces\HTTP\MediaEditorHelper;
@@ -238,13 +239,28 @@ final class PresentationMarkUi
     }
 
     /**
+     * The deck's slides, in stored order, with the order route it posts to.
+     *
+     * The table and the rows carry the ids and the route; the handle and its
+     * `draggable` attribute are the script's, so a page whose script did not
+     * run offers the buttons and nothing it cannot honour. The status region
+     * is where the script prints a refusal, because this screen has no other
+     * place for a message that arrives without a reload.
+     *
      * @param Presentation $presentation
      * @param list<Slide>  $slides
+     * @param list<string> $errors
      */
-    public static function slides(array $presentation, array $slides, string $locale, RouterInterface $router): string
-    {
+    public static function slides(
+        array $presentation,
+        array $slides,
+        string $locale,
+        RouterInterface $router,
+        array $errors = [],
+    ): string {
         $rows = '';
         $total = count($slides);
+        $orderHref = $router->url('presentations.admin.slide.order', ['id' => $presentation['id']]);
 
         foreach ($slides as $index => $slide) {
             $editHref = $router->url('presentations.admin.slide.edit', ['id' => $presentation['id'], 'slideId' => $slide['id']])
@@ -252,7 +268,8 @@ final class PresentationMarkUi
             $moveHref = $router->url('presentations.admin.slide.move', ['id' => $presentation['id'], 'slideId' => $slide['id']]);
             $deleteHref = $router->url('presentations.admin.slide.delete', ['id' => $presentation['id'], 'slideId' => $slide['id']]);
 
-            $rows .= '<tr>'
+            $rows .= '<tr data-slide-id="' . $slide['id'] . '"'
+                . ' data-slide-title="' . self::e($slide['title']) . '">'
                 . '<td>' . $slide['position'] . '</td>'
                 . '<td><strong>' . self::e($slide['title']) . '</strong><br><span class="m-text-muted">' . self::e($slide['tone']) . '</span></td>'
                 . '<td><a class="m-btn m-btn-ghost m-btn-sm" href="' . self::e($editHref) . '">' . CardboardLayout::iconEdit() . '</a>'
@@ -274,13 +291,16 @@ final class PresentationMarkUi
             . '?locale=' . self::language($locale);
         $back = $router->url('presentations.admin.index') . '?locale=' . self::language($locale);
         $content = '<p class="m-text-muted">' . self::e($presentation['title']) . '</p>'
+            . CardboardLayout::messages($errors, 'err')
             . '<div class="m-filter-bar">'
             . '<a class="m-btn m-btn-primary" href="' . self::e($create) . '">New slide</a>'
             . '<a class="m-btn m-btn-ghost" href="' . self::e($back) . '">Back to decks</a>'
             . '</div>'
+            . '<div data-slide-order-status role="status" aria-live="polite" class="m-text-muted"></div>'
             . ('' === $rows
                 ? CardboardLayout::emptyState('No slide yet', 'A deck without slides has no hero.')
-                : '<table class="m-table"><thead><tr><th>#</th><th>Slide</th><th></th></tr></thead><tbody>' . $rows . '</tbody></table>');
+                : '<table class="m-table" data-slide-order data-order-url="' . self::e($orderHref) . '"><thead><tr><th>#</th><th>Slide</th><th></th></tr></thead><tbody>' . $rows . '</tbody></table>')
+            . CardboardLayout::script(InlineJs::file('Modules/Presentations/Interfaces/HTTP/assets/scripts/slide-order.js'));
 
         return CardboardLayout::render('Slides', $content, 'presentations', router: $router);
     }

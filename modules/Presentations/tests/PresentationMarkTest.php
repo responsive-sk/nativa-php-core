@@ -6,12 +6,14 @@ namespace Modules\Presentations\Tests;
 
 use Modules\Cardboard\Interfaces\HTTP\CardboardLayout;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
+use Modules\Core\Application\Services\View\InlineJs;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Interfaces\HTTP\Router;
 use Modules\Presentations\Application\Services\PresentationPageCache;
 use Modules\Presentations\Application\Services\PresentationService;
 use Modules\Presentations\Infrastructure\Persistence\PresentationsSchema;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationEditAction;
+use Modules\Presentations\Interfaces\HTTP\Actions\MarkSlideOrderAction;
 use Modules\Presentations\Interfaces\HTTP\PresentationMarkUi;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -86,6 +88,7 @@ final class PresentationMarkTest extends TestCase
             'presentations.admin.slide.edit',
             'presentations.admin.slide.move',
             'presentations.admin.slide.delete',
+            'presentations.admin.slide.order',
         ];
 
         foreach ($names as $name) {
@@ -97,6 +100,7 @@ final class PresentationMarkTest extends TestCase
         self::assertSame('/mark/presentations/7/slides', $this->router->url('presentations.admin.slides', ['id' => 7]));
         self::assertSame('/mark/presentations/7/slides/3', $this->router->url('presentations.admin.slide.edit', ['id' => 7, 'slideId' => 3]));
         self::assertSame('/mark/presentations/7/slides/3/move', $this->router->url('presentations.admin.slide.move', ['id' => 7, 'slideId' => 3]));
+        self::assertSame('/mark/presentations/7/order', $this->router->url('presentations.admin.slide.order', ['id' => 7]));
     }
 
     #[Test]
@@ -227,6 +231,169 @@ final class PresentationMarkTest extends TestCase
     }
 
     /**
+     * A posted list is written as given and answered with the screen.
+     *
+     * The order is the ids the table renders, so a client cannot invent a
+     * slide, and the answer is a 302 so the browser reads the renumbered rows
+     * from the server rather than from its own guess.
+     */
+    #[Test]
+    public function theOrderRouteKeepsTheListItWasGiven(): void
+    {
+        $id = $this->deck('published');
+        $service = new PresentationService();
+        $ids = array_column($service->slides($id), 'id');
+        $reversed = array_reverse($ids);
+
+        $response = (new MarkSlideOrderAction($this->router))->handle(
+            self::orderRequest($id, implode(',', $reversed)),
+        );
+
+        self::assertSame(302, $response->getStatusCode(), 'A saved order goes back to the screen.');
+        $location = (string) $response->getHeader('Location');
+        self::assertStringContainsString('/mark/presentations/' . $id . '/slides', $location);
+        self::assertStringContainsString('toast=Slides%20reordered', $location);
+
+        $stored = $service->slides($id);
+        self::assertSame([1, 2], array_column($stored, 'position'), 'The rows renumber from one.');
+        self::assertSame($reversed, array_column($stored, 'id'), 'The posted order is the stored order.');
+
+        $html = $this->slides($id);
+        $first = strpos($html, 'data-slide-id="' . $reversed[0] . '"');
+        $second = strpos($html, 'data-slide-id="' . $reversed[1] . '"');
+
+        self::assertIsInt($first);
+        self::assertIsInt($second);
+        self::assertLessThan($second, $first, 'The screen renders the posted order.');
+    }
+
+    #[Test]
+    public function theOrderRouteRefusesAListThatIsNotTheDeck(): void
+    {
+        $id = $this->deck('published');
+        $other = $this->deck('published');
+        $service = new PresentationService();
+        $ids = array_column($service->slides($id), 'id');
+        $foreign = array_column($service->slides($other), 'id')[0];
+
+        $response = (new MarkSlideOrderAction($this->router))->handle(
+            self::orderRequest($id, implode(',', [$foreign, $ids[1]])),
+        );
+
+        self::assertSame(400, $response->getStatusCode(), 'A foreign slide is refused.');
+        self::assertStringContainsString('not this deck', $response->getContent());
+        self::assertSame($ids, array_column($service->slides($id), 'id'), 'A refused list moves nothing.');
+        self::assertSame([1, 2], array_column($service->slides($id), 'position'));
+    }
+
+    #[Test]
+    public function theOrderRouteRefusesADuplicateOrMissingSlide(): void
+    {
+        $id = $this->deck('published');
+        $service = new PresentationService();
+        $ids = array_column($service->slides($id), 'id');
+        $action = new MarkSlideOrderAction($this->router);
+
+        foreach ([$ids[0] . ',' . $ids[0], (string) $ids[0]] as $order) {
+            $response = $action->handle(self::orderRequest($id, $order));
+
+            self::assertSame(400, $response->getStatusCode(), 'A list that is not the deck is refused: ' . $order);
+        }
+
+        self::assertSame($ids, array_column($service->slides($id), 'id'), 'Neither refusal writes.');
+        self::assertSame([1, 2], array_column($service->slides($id), 'position'), 'The deck still numbers from one.');
+    }
+
+    /**
+     * The screen marks its rows and names the route, and ships no handle.
+     *
+     * `draggable` and the handle are the script's, because a page whose script
+     * did not run must not show an affordance it cannot honour, and because
+     * `draggable` on a `<tr>` is uneven across browsers. The two move forms
+     * and their tokens stay, and they are what keeps the screen usable with
+     * scripting off.
+     */
+    #[Test]
+    public function theSlidesScreenMarksItsRowsAndKeepsItsButtons(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slides = $service->slides($id);
+
+        $html = $this->slides($id);
+
+        self::assertStringContainsString('data-slide-order ', $html, 'The table names the list the script reorders.');
+        self::assertStringContainsString('data-order-url="/mark/presentations/' . $id . '/order"', $html);
+        self::assertStringContainsString('data-slide-id="' . $slides[0]['id'] . '"', $html);
+        self::assertStringContainsString('data-slide-title="' . $slides[0]['title'] . '"', $html);
+        self::assertStringContainsString('data-slide-order-status', $html, 'A refusal has a place to land.');
+        self::assertStringContainsString('role="status"', $html);
+        self::assertStringContainsString('aria-live="polite"', $html);
+        self::assertSame(4, substr_count($html, 'name="direction"'), 'Both move forms stay in every row.');
+        // Six forms belong to the two rows (up, down, delete); the panel's own
+        // chrome adds at least one more, and a row that lost its token would
+        // drop below that floor.
+        self::assertGreaterThanOrEqual(6, substr_count($html, CardboardLayout::csrfField()), 'Every row keeps its token.');
+        self::assertStringContainsString('<script nonce="__CSP_NONCE_PLACEHOLDER__">', $html, 'The screen carries the script tag.');
+        self::assertStringNotContainsString('draggable="true"', $html, 'The server ships no draggable row.');
+        self::assertStringNotContainsString('class="pra-drag-handle"', $html, 'The server ships no handle for a script that may not run.');
+    }
+
+    /**
+     * The script's contract, read as text.
+     *
+     * The tree has no browser in its suite, so the names the markup and the
+     * script agree on are asserted rather than executed. A renamed attribute
+     * or a dropped token field fails here instead of in a panel somebody has
+     * to drag by hand.
+     */
+    #[Test]
+    public function theOrderScriptPostsTheRowsItWasGiven(): void
+    {
+        $script = InlineJs::file('Modules/Presentations/Interfaces/HTTP/assets/scripts/slide-order.js');
+
+        self::assertNotSame('', $script, 'The installed slice ships the order script.');
+
+        // The token field's name is `CsrfMiddleware`'s, and its constant is
+        // private: read the name off the field the layout prints rather than
+        // spelling it a second time, which `NameOwnershipContractTest` counts.
+        self::assertSame(
+            1,
+            preg_match('/name="([^"]+)"/', CardboardLayout::csrfField(), $matched),
+            'The layout prints a named CSRF field.',
+        );
+        self::assertStringContainsString($matched[1], $script, 'The script posts the token field the row carries.');
+
+        foreach ([
+            '[data-slide-id]',
+            '[data-slide-order]',
+            'data-order-url',
+            'pra-drag-handle',
+            'dragstart',
+            'dragover',
+            'dragend',
+            'location.assign',
+        ] as $needle) {
+            self::assertStringContainsString($needle, $script, 'The script does not use ' . $needle . '.');
+        }
+
+        self::assertStringNotContainsString('import ', $script, 'The panel ships classic scripts, not modules.');
+    }
+
+    /**
+     * A POST to the order route, as the table's script builds it.
+     */
+    private static function orderRequest(int $id, string $order): Request
+    {
+        $request = Request::create('POST', '/mark/presentations/' . $id . '/order', [], [
+            'order' => $order,
+        ]);
+        $request->setRouteParams(['id' => (string) $id]);
+
+        return $request;
+    }
+
+    /**
      * A deck write drops the two pages a deck appears on, and nothing else.
      *
      * Deleting the entries is PageCache's own answer, proved against a cache
@@ -254,6 +421,7 @@ final class PresentationMarkTest extends TestCase
             'MarkSlideEditAction.php',
             'MarkSlideMoveAction.php',
             'MarkSlideDeleteAction.php',
+            'MarkSlideOrderAction.php',
         ];
 
         foreach ($writes as $file) {
