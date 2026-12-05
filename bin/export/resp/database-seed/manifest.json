@@ -1,13 +1,13 @@
 {
     "format": 1,
     "source_driver": "sqlite",
-    "created_at": "2026-12-05T01:18:04+00:00",
+    "created_at": "2026-12-05T23:43:08+00:00",
     "databases": [
         {
             "name": "presentations",
             "driver": "sqlite",
             "file": "presentations.ndjson",
-            "sha256": "ff5f35e253153675e46a5e7fd0c1aece876b6d789712b6a563395791e76c03fc",
+            "sha256": "97af69602a1f628d72fa843eb9aaf8c281613c82aefa2feacf59c097f39e938a",
             "tables": [
                 {
                     "name": "presentations",
@@ -90,6 +90,8 @@
                         "slide_id",
                         "grid_row",
                         "grid_column",
+                        "row_span",
+                        "column_span",
                         "kind",
                         "body",
                         "media",
@@ -100,6 +102,8 @@
                         "slide_id": "INTEGER",
                         "grid_row": "INTEGER",
                         "grid_column": "INTEGER",
+                        "row_span": "INTEGER",
+                        "column_span": "INTEGER",
                         "kind": "VARCHAR(10)",
                         "body": "TEXT",
                         "media": "VARCHAR(300)",
@@ -108,7 +112,7 @@
                     "dependencies": [
                         "presentation_slides"
                     ],
-                    "rows": 16
+                    "rows": 17
                 }
             ]
         }

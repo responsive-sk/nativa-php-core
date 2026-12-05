@@ -40,8 +40,10 @@ overwrite the settings an operator changed in `/mark`.
 
 `config/seed` carries the presentations: five decks and 53 slides, read from
 the live site on 2026-12-04. Six of the slides were laid out as a grid of
-sections on 2026-12-05 (`2x2`, `2x1` and `1x2`, in both locales), so a fresh
-import shows a grid beside the split. Import it once after the first migrate.
+sections on 2026-12-05 (`2x2`, `2x1` and `1x2`, in both locales), and one more
+on 2026-12-06 as a single heading covering a whole `2x2`, so a fresh import
+shows a grid, a span and a split side by side. Import it once after the first
+migrate.
 Re-running it replaces the decks an editor changed in `/mark`.
 
 `vendor/` is not needed. The runtime has zero Composer packages: `src/init.php`
