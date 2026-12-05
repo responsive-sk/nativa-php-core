@@ -212,6 +212,57 @@ The eyebrow is absent from both deck reads by design: a grid that carries a
 cell prints the cells, and the slide's eyebrow, title and body are the empty
 grid's fallback. The title stays the slide's accessible name.
 
+## The keyboard walk, driven by hand
+
+The read above is a picture. This one is key events: Chromium 158 in headless
+mode, driven over the DevTools protocol with real `Input.dispatchKeyEvent`
+calls, against the same temp databases and a `2x2` slide whose four cells are
+filled, with one image in the media library. The operator signed in through
+the login form, typed both fields, tabbed to `Sign in` and pressed Enter.
+
+What holds:
+
+- The tab order is the document order and the reading order. The panel's own
+  chrome comes first and costs 31 stops, from the skip link to `Logout`; the
+  form then runs the layout select, the eyebrow, the title, the tone, the
+  media path and its picker, the alternative text, the body and the notes, and
+  only then the cells. Each open cell is six stops: its summary, the kind, the
+  body, the media path, the picker button and the alternative text.
+- A folded cell leaves the tab order. Tab from a closed summary lands on the
+  next cell's summary, not on a field nobody can see, so a 4x4 with every cell
+  folded is sixteen stops and a 4x4 with every cell open is ninety six.
+- A `<details>` toggles from the keyboard. Enter closes it and opens it again,
+  Space does the same, and its four fields are in the order only while it is
+  open.
+- Focus is visible: the focused picker button carries a 2 px solid outline and
+  the kind select a 3 px ring.
+- Each cell's picker button carries its own target. The button in row 2,
+  column 1 opens the library for `cell-2-1-media`, and the one path that fills
+  a value puts it there: the cell's field takes the URL and the slide's own
+  media field stays empty.
+
+What the walk found open, and did not fix:
+
+- A library item is a `div` with `tabIndex -1`, no role and no key handler.
+  `focus()` on it does not take focus, so the keyboard can open the library
+  and cannot choose from it. Choosing needs a pointer.
+- Opening does not move focus. After Enter the focus stays on the button
+  behind the overlay, and Tab walks the page behind it: from the row 2, column
+  1 alternative text, through the rest of the 2x2, to `Save slide`. Nothing
+  inside the dialog is reached.
+- Escape does nothing. The modal stays open.
+- The way out is a detour. From `Save slide` three more tabs reach `Close`
+  (`Cancel`, `Upload new`, `Close`), and after Enter the focus falls to `body`
+  instead of returning to the button that opened the modal.
+- The modal is a `div` whose `style.display` is toggled between `block` and
+  `none`. It carries no `role="dialog"`, no `aria-modal` and no label, and
+  nothing behind it is made inert while it is open.
+
+None of that is the grid's own markup: the field sets, the summaries and the
+per-cell target are what they claim. It is the picker Media shares with five
+editors, and a fix there is a change of its own rather than a line in this
+one.
+
 ## What the round measured
 
 - Module suite: 70 tests and 515 assertions, from 55 and 392.
@@ -228,12 +279,12 @@ grid's fallback. The title stays the slide's accessible name.
   can enforce; a span needs an overlap rule and a renderer that resolves it.
 - No dragging a section between cells. The cell is chosen by the field set it
   owns, and the reading order is the grid's.
-- The read above is a screenshot, not a keyboard walk: focus order, the
-  picker's dialog and the reveal of a closed cell were not driven by hand. The
-  markup, the per-cell picker targets and the panel's own field styles are
-  what the read confirms.
+- The keyboard walk above covers the tab order, a folded cell and the
+  picker's opening, but not the picker's list: its items are not reachable, so
+  the value was filled by a pointer. That is Media's shared surface and stays
+  open.
 - A 4x4 of long paragraphs clips. The sheet does not auto-fit text, the panel
   hint says a cell holds a line or two, and a paragraph belongs in 2x2.
-- The private client's database seed still carries five decks without cells.
-  A seed is data with its own export, and it installs against the new column
-  because `layout` has a default.
+- The private client's database seed carried five decks without cells when
+  this round shipped. A later regeneration laid six slides out in a grid, and
+  it installs against the new column because `layout` has a default.
