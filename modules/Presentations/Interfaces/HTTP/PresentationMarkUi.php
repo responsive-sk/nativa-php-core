@@ -511,7 +511,10 @@ final class PresentationMarkUi
             . '<a class="m-btn m-btn-ghost" href="' . self::e($back) . '">Cancel</a>'
             . '</div>'
             . '</form>'
-            . MediaEditorHelper::editorScript($router, null);
+            . MediaEditorHelper::editorScript($router, null)
+            . ($layout->isGrid()
+                ? CardboardLayout::script(InlineJs::file('Modules/Presentations/Interfaces/HTTP/assets/scripts/slide-grid.js'))
+                : '');
 
         return CardboardLayout::render(
             null === $slide ? 'New slide' : 'Edit slide',
@@ -545,7 +548,8 @@ final class PresentationMarkUi
             $stored[$section['grid_row'] . ':' . $section['grid_column']] = $section;
         }
 
-        $html = '<div class="pra-sections">'
+        $html = self::spanMap($layout, $sections)
+            . '<div class="pra-sections">'
             . '<p class="m-hint">A cell holds a line or two. A section may cover several'
             . ' cells; leave the cells under it empty. The slide clips what does not fit.</p>';
 
@@ -580,6 +584,99 @@ final class PresentationMarkUi
         }
 
         return $html . '</div>';
+    }
+
+    /**
+     * The board an operator drags a section's edge on.
+     *
+     * Every stored section is one box placed where the deck places it, with a
+     * handle on its right and bottom edge. A handle is a button, so the
+     * keyboard reaches it and the arrow keys move it, and the script writes
+     * the same two selects the POST already carries. A page whose script did
+     * not run keeps the selects and loses only the gesture.
+     *
+     * The board is a grid of fixed tracks drawn with inline styles, since the
+     * panel's sheet is the theme's and a module does not add entries to it.
+     * An empty cell is a placeholder, so the operator can see the rectangle a
+     * section covers against the layout it covers it in.
+     *
+     * @param list<array<string, mixed>> $sections
+     */
+    private static function spanMap(SlideLayout $layout, array $sections): string
+    {
+        $rows = $layout->rows();
+        $columns = $layout->columns();
+        $occupied = [];
+        $boxes = '';
+
+        foreach ($sections as $section) {
+            $row = (int) ($section['grid_row'] ?? 0);
+            $column = (int) ($section['grid_column'] ?? 0);
+            $rowSpan = max(1, (int) ($section['row_span'] ?? 1));
+            $columnSpan = max(1, (int) ($section['column_span'] ?? 1));
+
+            if (!$layout->coversArea($row, $column, $rowSpan, $columnSpan)) {
+                continue;
+            }
+
+            for ($coveredRow = $row; $coveredRow < $row + $rowSpan; ++$coveredRow) {
+                for ($coveredColumn = $column; $coveredColumn < $column + $columnSpan; ++$coveredColumn) {
+                    $occupied[$coveredRow . ':' . $coveredColumn] = true;
+                }
+            }
+
+            $kind = SlideSectionKind::tryFrom((string) ($section['kind'] ?? ''));
+            $label = null === $kind ? '' : $kind->label();
+            $summary = 'Row ' . $row . ', column ' . $column;
+
+            $boxes .= '<div class="pra-map__section" data-span-section'
+                . ' data-row="' . $row . '" data-column="' . $column . '"'
+                . ' data-row-span="' . $rowSpan . '" data-column-span="' . $columnSpan . '"'
+                . ' style="grid-area:' . $row . ' / ' . $column . ' / span ' . $rowSpan
+                . ' / span ' . $columnSpan . ';position:relative;padding:8px;'
+                . 'border:1px solid #c8c8c8;border-radius:8px;background:#f6f6f6;'
+                . 'overflow:hidden;min-width:0;min-height:0">'
+                . '<span class="m-text-muted" style="display:block;font-size:11px">' . self::e($summary) . '</span>'
+                . ('' === $label ? '' : '<strong style="display:block;font-size:12px">' . self::e($label) . '</strong>')
+                . '<button type="button" data-span-handle="column"'
+                . ' aria-label="Resize columns of the section at ' . self::e($summary) . '"'
+                . ' title="Drag the right edge"'
+                . ' style="position:absolute;top:0;right:0;bottom:0;width:10px;border:0;'
+                . 'padding:0;background:transparent;cursor:col-resize;touch-action:none"></button>'
+                . '<button type="button" data-span-handle="row"'
+                . ' aria-label="Resize rows of the section at ' . self::e($summary) . '"'
+                . ' title="Drag the bottom edge"'
+                . ' style="position:absolute;left:0;right:0;bottom:0;height:10px;border:0;'
+                . 'padding:0;background:transparent;cursor:row-resize;touch-action:none"></button>'
+                . '</div>';
+        }
+
+        if ('' === $boxes) {
+            return '';
+        }
+
+        $empty = '';
+
+        for ($row = 1; $row <= $rows; ++$row) {
+            for ($column = 1; $column <= $columns; ++$column) {
+                if (isset($occupied[$row . ':' . $column])) {
+                    continue;
+                }
+
+                $empty .= '<div class="pra-map__cell" aria-hidden="true"'
+                    . ' style="grid-area:' . $row . ' / ' . $column . ';'
+                    . 'border:1px dashed #d0d0d0;border-radius:8px"></div>';
+            }
+        }
+
+        return '<div class="pra-span-map" data-span-map data-rows="' . $rows . '"'
+            . ' data-columns="' . $columns . '"'
+            . ' style="display:grid;grid-template-columns:repeat(' . $columns . ',minmax(0,1fr));'
+            . 'grid-auto-rows:64px;gap:6px;margin:0 0 8px">' . $empty . $boxes . '</div>'
+            . '<p class="m-hint">Drag the right or bottom edge of a box to change how many'
+            . ' cells its section covers. The two selects in the field set below show the'
+            . ' same numbers, and a box cannot grow over another section.</p>'
+            . '<div data-span-status role="status" aria-live="polite" class="m-text-muted"></div>';
     }
 
     private static function layoutOptions(SlideLayout $current): string

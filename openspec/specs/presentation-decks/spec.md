@@ -387,7 +387,10 @@ Markdown body, its media, its alternative text and the rows and columns it
 covers. A section with content and no kind SHALL be refused, a span past the
 layout or over another section SHALL be refused, and a stored section whose
 rectangle the posted layout does not cover SHALL be dropped and counted in the
-answer. A save whose layout is `auto` SHALL leave the stored cells untouched.
+answer. A grid form SHALL also render a board of the stored sections whose
+right and bottom edges resize the same span values, and the selects SHALL stay
+as the control a page without the script reads. A save whose layout is `auto`
+SHALL leave the stored cells untouched.
 
 #### Scenario: The form renders the cells of the slide's layout
 
@@ -406,6 +409,17 @@ answer. A save whose layout is `auto` SHALL leave the stored cells untouched.
 - THEN cell 1,1 offers rows 1 to 2 and columns 1 to 2
 - AND cell 2,2 offers a row and a column span of 1 only
 - PINS: modules/Presentations/tests/PresentationMarkTest.php::theSlideFormOffersTheLayoutsAndTheCells
+
+#### Scenario: An operator resizes a span on the form's board
+
+- GIVEN a `2x2` slide with a heading in cell 1,1 covering both columns
+- WHEN its edit screen renders
+- THEN the board marks a box at row 1, column 1 with row span 1 and column
+  span 2
+- AND the box carries a right and a bottom handle
+- AND the two cells under the heading are empty placeholders
+- AND the page ships the script that writes the span selects
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theSpanMapLetsAnOperatorDragAnEdge
 
 #### Scenario: The layout and its cells are stored by one POST
 

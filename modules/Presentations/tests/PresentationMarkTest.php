@@ -443,6 +443,64 @@ final class PresentationMarkTest extends TestCase
         self::assertStringNotContainsString('name="cells[', $createHtml, 'A new slide has no cells to render yet.');
     }
 
+    /**
+     * The board an operator drags on.
+     *
+     * One box per stored section, one handle per edge, and a script that
+     * writes the two span selects the POST already reads. The cells a section
+     * covers stay placeholders, so the rectangle can be read against the
+     * layout it sits in.
+     */
+    #[Test]
+    public function theSpanMapLetsAnOperatorDragAnEdge(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+        $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
+        $service->replaceSections($slideId, [
+            $this->section(1, 1, 'heading', 'Three claims', 1, 2),
+        ]);
+
+        $request = Request::create('GET', '/mark/presentations/' . $id . '/slides/' . $slideId);
+        $request->setRouteParams(['id' => (string) $id, 'slideId' => (string) $slideId]);
+        $html = (new MarkSlideEditAction($this->router))->handle($request)->getContent();
+
+        self::assertStringContainsString('data-span-map data-rows="2" data-columns="2"', $html);
+        self::assertStringContainsString('data-span-section', $html);
+        self::assertStringContainsString('data-row="1" data-column="1" data-row-span="1" data-column-span="2"', $html);
+        self::assertSame(1, substr_count($html, 'data-span-handle="row"'), 'A section has one bottom edge.');
+        self::assertSame(1, substr_count($html, 'data-span-handle="column"'), 'A section has one right edge.');
+        self::assertSame(2, substr_count($html, 'class="pra-map__cell"'), 'The cells under a 1 x 2 heading stay placeholders.');
+        self::assertStringContainsString('data-span-status', $html);
+        self::assertStringContainsString('role="status"', $html);
+        self::assertSame(
+            1,
+            substr_count($html, 'name="cells[1][1][row_span]"'),
+            'The handle writes the select the POST reads.',
+        );
+
+        $script = InlineJs::file('Modules/Presentations/Interfaces/HTTP/assets/scripts/slide-grid.js');
+
+        self::assertNotSame('', $script, 'The installed slice ships the span script.');
+
+        foreach ([
+            '[data-span-map]',
+            '[data-span-section]',
+            '[data-span-handle]',
+            'row_span',
+            'column_span',
+            'gridArea',
+            'pointerdown',
+            'setPointerCapture',
+            'ArrowRight',
+        ] as $needle) {
+            self::assertStringContainsString($needle, $script, 'The script does not use ' . $needle . '.');
+        }
+
+        self::assertStringNotContainsString('import ', $script, 'The panel ships classic scripts, not modules.');
+    }
+
     #[Test]
     public function theLayoutAndItsSectionsAreStored(): void
     {
