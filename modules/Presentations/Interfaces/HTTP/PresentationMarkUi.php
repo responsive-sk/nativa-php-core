@@ -12,6 +12,8 @@ use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Kernel\Contracts\RouterInterface;
 use Modules\Media\Interfaces\HTTP\MediaEditorHelper;
 use Modules\Presentations\Application\Services\PresentationService;
+use Modules\Presentations\Domain\SlideLayout;
+use Modules\Presentations\Domain\SlideSectionKind;
 
 /**
  * PresentationMarkUi — the panel's deck and slide screens, one owner.
@@ -23,6 +25,8 @@ use Modules\Presentations\Application\Services\PresentationService;
  *
  * @phpstan-import-type Presentation from PresentationService
  * @phpstan-import-type Slide from PresentationService
+ * @phpstan-import-type Section from PresentationService
+ * @phpstan-import-type SectionInput from PresentationService
  */
 final class PresentationMarkUi
 {
@@ -85,7 +89,7 @@ final class PresentationMarkUi
     }
 
     /**
-     * @return array{data: array<string, string>, errors: list<string>}
+     * @return array{data: array<string, string>, errors: list<string>, sections: list<SectionInput>}
      */
     public static function slideRequest(Request $request): array
     {
@@ -97,6 +101,7 @@ final class PresentationMarkUi
             'media_alt' => $request->bodyString('media_alt'),
             'tone' => $request->bodyString('tone', 'dark'),
             'notes' => $request->bodyString('notes'),
+            'layout' => $request->bodyString('layout', SlideLayout::Auto->value),
         ];
         $errors = [];
 
@@ -112,7 +117,103 @@ final class PresentationMarkUi
             $errors[] = 'A slide with an image needs alternative text.';
         }
 
-        return ['data' => $data, 'errors' => $errors];
+        $layout = SlideLayout::tryFrom($data['layout']);
+
+        if (null === $layout) {
+            $errors[] = 'The slide layout is auto, 2 columns, 2 rows, 2 x 2, 3 x 3 or 4 x 4.';
+        }
+
+        ['sections' => $sections, 'errors' => $sectionErrors] = self::slideSections($request, $layout);
+
+        return [
+            'data' => $data,
+            'errors' => array_merge($errors, $sectionErrors),
+            'sections' => $sections,
+        ];
+    }
+
+    /**
+     * The cells of a posted grid, read against the posted layout's bounds.
+     *
+     * The coordinates are the field names, so a client cannot move a section
+     * by renaming one: a coordinate outside the layout is skipped, and an
+     * unknown kind is refused. A blank cell is not an error, because leaving
+     * a cell empty is the normal case.
+     *
+     * @return array{sections: list<SectionInput>, errors: list<string>}
+     */
+    private static function slideSections(Request $request, ?SlideLayout $layout): array
+    {
+        $cells = $request->body('cells');
+
+        if (!is_array($cells) || null === $layout || !$layout->isGrid()) {
+            return ['sections' => [], 'errors' => []];
+        }
+
+        $sections = [];
+        $errors = [];
+
+        foreach ($cells as $row => $columns) {
+            if (!is_array($columns)) {
+                continue;
+            }
+
+            foreach ($columns as $column => $fields) {
+                if (!is_array($fields)) {
+                    continue;
+                }
+
+                $gridRow = (int) $row;
+                $gridColumn = (int) $column;
+
+                if (!$layout->covers($gridRow, $gridColumn)) {
+                    continue;
+                }
+
+                $kind = is_string($fields['kind'] ?? null) ? $fields['kind'] : '';
+                $body = is_string($fields['body'] ?? null) ? $fields['body'] : '';
+                $media = is_string($fields['media'] ?? null) ? $fields['media'] : '';
+                $mediaAlt = is_string($fields['media_alt'] ?? null) ? $fields['media_alt'] : '';
+                $sectionKind = '' === $kind ? null : SlideSectionKind::tryFrom($kind);
+
+                if (null === $sectionKind) {
+                    if ('' === trim($body) && '' === trim($media) && '' === trim($mediaAlt)) {
+                        continue;
+                    }
+
+                    $errors[] = 'A section with text or media needs a kind.';
+
+                    continue;
+                }
+
+                if (SlideSectionKind::Media === $sectionKind) {
+                    if ('' === trim($media)) {
+                        $errors[] = 'A media section needs an image or a clip.';
+
+                        continue;
+                    }
+
+                    if ('' === trim($mediaAlt)) {
+                        $errors[] = 'A section with an image needs alternative text.';
+
+                        continue;
+                    }
+                } elseif ('' === trim($body)) {
+                    continue;
+                }
+
+                $sections[] = [
+                    'grid_row' => $gridRow,
+                    'grid_column' => $gridColumn,
+                    'kind' => $sectionKind->value,
+                    'body' => $body,
+                    'media' => SlideSectionKind::Media === $sectionKind ? $media : '',
+                    'media_alt' => SlideSectionKind::Media === $sectionKind ? $mediaAlt : '',
+                ];
+            }
+        }
+
+        return ['sections' => $sections, 'errors' => $errors];
     }
 
     public static function requestLocale(Request $request): string
@@ -306,9 +407,10 @@ final class PresentationMarkUi
     }
 
     /**
-     * @param Presentation         $presentation
-     * @param array<string, string> $data
-     * @param list<string>          $errors
+     * @param Presentation              $presentation
+     * @param array<string, string>     $data
+     * @param list<string>              $errors
+     * @param list<array<string, mixed>> $sections
      */
     public static function slideForm(
         array $presentation,
@@ -317,6 +419,7 @@ final class PresentationMarkUi
         array $errors,
         string $locale,
         RouterInterface $router,
+        array $sections = [],
     ): string {
         $action = null === $slide
             ? $router->url('presentations.admin.slide.create', ['id' => $presentation['id']])
@@ -330,10 +433,18 @@ final class PresentationMarkUi
             $options .= '<option value="' . $value . '"' . ($tone === $value ? ' selected' : '') . '>' . $label . '</option>';
         }
 
+        $layout = SlideLayout::tryFrom(
+            (string) ($data['layout'] ?? ($slide['layout'] ?? SlideLayout::Auto->value)),
+        ) ?? SlideLayout::Auto;
+        $sectionFields = self::sectionFields($layout, $sections);
+
         $content = '<form method="POST" action="' . self::e($action) . '" class="pra-form">'
             . CardboardLayout::csrfField()
             . CardboardLayout::messages($errors, 'err')
             . '<div class="pra-form__grid">'
+            . self::select('layout', 'Layout', self::layoutOptions($layout))
+            . '<p class="m-hint">Auto keeps the deck\'s split and keeps a grid\'s cells for later.'
+            . ' A grid places one section in each cell, and the slide\'s title stays its name.</p>'
             . self::field('eyebrow', 'Eyebrow', $data['eyebrow'] ?? '')
             . self::field('title', 'Title', $data['title'] ?? '')
             . self::select('tone', 'Tone', $options)
@@ -343,6 +454,7 @@ final class PresentationMarkUi
             . self::textarea('body', 'Body (Markdown)', $data['body'] ?? '')
             . self::textarea('notes', 'Speaker notes', $data['notes'] ?? '')
             . '</div>'
+            . $sectionFields
             . '<div class="m-filter-bar">'
             . '<button class="m-btn m-btn-primary" type="submit">Save slide</button>'
             . '<a class="m-btn m-btn-ghost" href="' . self::e($back) . '">Cancel</a>'
@@ -356,6 +468,80 @@ final class PresentationMarkUi
             'presentations',
             router: $router,
         );
+    }
+
+    /**
+     * One field set per cell of a grid, in reading order.
+     *
+     * The server renders the cells of the layout the slide already has, so a
+     * layout is chosen and saved once before its cells appear. A cell's field
+     * names carry its coordinates, which is why the parser reads them from the
+     * names instead of trusting a hidden index.
+     *
+     * @param list<array<string, mixed>> $sections
+     */
+    private static function sectionFields(SlideLayout $layout, array $sections): string
+    {
+        if (!$layout->isGrid()) {
+            return '';
+        }
+
+        $stored = [];
+
+        foreach ($sections as $section) {
+            $stored[$section['grid_row'] . ':' . $section['grid_column']] = $section;
+        }
+
+        $html = '<div class="pra-sections">'
+            . '<p class="m-hint">A cell holds a line or two. The slide clips what does not fit.</p>';
+
+        for ($row = 1; $row <= $layout->rows(); ++$row) {
+            for ($column = 1; $column <= $layout->columns(); ++$column) {
+                $section = $stored[$row . ':' . $column] ?? null;
+                $prefix = 'cells[' . $row . '][' . $column . ']';
+                $mediaId = 'cell-' . $row . '-' . $column . '-media';
+
+                $html .= '<details class="pra-section"' . (null === $section ? '' : ' open') . '>'
+                    . '<summary>Row ' . $row . ', column ' . $column . '</summary>'
+                    . '<div class="pra-form__grid">'
+                    . self::select($prefix . '[kind]', 'Kind', self::kindOptions((string) ($section['kind'] ?? '')))
+                    . self::textarea($prefix . '[body]', 'Section text (Markdown)', (string) ($section['body'] ?? ''))
+                    . '<label class="m-field"><span class="m-field-label">Image or video path</span>'
+                    . '<input class="m-input" type="text" id="' . $mediaId . '"'
+                    . ' name="' . $prefix . '[media]" value="' . self::e((string) ($section['media'] ?? '')) . '"'
+                    . ' placeholder="/storage/uploads/... or https://..."></label>'
+                    . '<button type="button" class="m-btn m-btn-ghost" data-action="open-media-picker"'
+                    . ' data-target="' . $mediaId . '" style="white-space:nowrap;font-size:12px;">Pick from Media</button>'
+                    . self::field($prefix . '[media_alt]', 'Image alternative', (string) ($section['media_alt'] ?? ''))
+                    . '</div></details>';
+            }
+        }
+
+        return $html . '</div>';
+    }
+
+    private static function layoutOptions(SlideLayout $current): string
+    {
+        $options = '';
+
+        foreach (SlideLayout::cases() as $layout) {
+            $options .= '<option value="' . $layout->value . '"'
+                . ($layout === $current ? ' selected' : '') . '>' . self::e($layout->label()) . '</option>';
+        }
+
+        return $options;
+    }
+
+    private static function kindOptions(string $current): string
+    {
+        $options = '<option value="">Empty</option>';
+
+        foreach (SlideSectionKind::cases() as $kind) {
+            $options .= '<option value="' . $kind->value . '"'
+                . ($current === $kind->value ? ' selected' : '') . '>' . self::e($kind->label()) . '</option>';
+        }
+
+        return $options;
     }
 
     public static function language(string $locale): string

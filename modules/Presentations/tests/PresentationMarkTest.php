@@ -8,11 +8,15 @@ use Modules\Cardboard\Interfaces\HTTP\CardboardLayout;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Application\Services\View\InlineJs;
 use Modules\Core\Infrastructure\Http\Request;
+use Modules\Core\Interfaces\HTTP\Kernel;
 use Modules\Core\Interfaces\HTTP\Router;
 use Modules\Presentations\Application\Services\PresentationPageCache;
 use Modules\Presentations\Application\Services\PresentationService;
+use Modules\Presentations\Domain\SlideLayout;
 use Modules\Presentations\Infrastructure\Persistence\PresentationsSchema;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationEditAction;
+use Modules\Presentations\Interfaces\HTTP\Actions\MarkSlideCreateAction;
+use Modules\Presentations\Interfaces\HTTP\Actions\MarkSlideEditAction;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkSlideOrderAction;
 use Modules\Presentations\Interfaces\HTTP\PresentationMarkUi;
 use PHPUnit\Framework\Attributes\Test;
@@ -381,6 +385,169 @@ final class PresentationMarkTest extends TestCase
     }
 
     /**
+     * The layout select and the cells of the grid the slide already has.
+     *
+     * The GET is read through the action, not through the renderer, because
+     * the action's `slideData()` is what fills the form: a missing `layout`
+     * there would open the form on `auto` while the store says `2x2`, and the
+     * next save would silently stack the slide again.
+     */
+    #[Test]
+    public function theSlideFormOffersTheLayoutsAndTheCells(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+        $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
+        $service->replaceSections($slideId, [
+            $this->section(1, 1, 'heading', 'Three claims'),
+        ]);
+
+        $request = Request::create('GET', '/mark/presentations/' . $id . '/slides/' . $slideId);
+        $request->setRouteParams(['id' => (string) $id, 'slideId' => (string) $slideId]);
+
+        $response = (new MarkSlideEditAction($this->router))->handle($request);
+
+        self::assertSame(200, $response->getStatusCode());
+        $html = $response->getContent();
+
+        foreach (SlideLayout::cases() as $layout) {
+            self::assertStringContainsString('<option value="' . $layout->value . '"', $html);
+        }
+
+        self::assertStringContainsString('<option value="2x2" selected>', $html, 'The form opens on the stored layout.');
+        self::assertSame(4, substr_count($html, '<summary>Row '), 'A 2 x 2 renders four cell field sets.');
+        self::assertStringContainsString('name="cells[1][1][kind]"', $html);
+        self::assertStringContainsString('name="cells[2][2][media]"', $html);
+        self::assertStringContainsString('data-target="cell-2-2-media"', $html, 'Each cell picks into its own field.');
+        self::assertStringContainsString('Row 2, column 2', $html);
+
+        $create = Request::create('GET', '/mark/presentations/' . $id . '/slides/create');
+        $create->setRouteParams(['id' => (string) $id]);
+        $createHtml = (new MarkSlideCreateAction($this->router))->handle($create)->getContent();
+
+        self::assertStringContainsString('<option value="4x4"', $createHtml, 'A new slide may choose a grid.');
+        self::assertStringNotContainsString('name="cells[', $createHtml, 'A new slide has no cells to render yet.');
+    }
+
+    #[Test]
+    public function theLayoutAndItsSectionsAreStored(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+
+        // The cells appear after the layout is saved once, so the store is in
+        // the state the edit screen renders before the operator fills them.
+        $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
+
+        $response = (new MarkSlideEditAction($this->router))->handle($this->slidePost($id, $slideId, [
+            'layout' => SlideLayout::Grid2x2->value,
+            'cells' => [
+                1 => [1 => ['kind' => 'heading', 'body' => 'Three claims', 'media' => '', 'media_alt' => '']],
+                2 => [1 => [
+                    'kind' => 'media',
+                    'body' => '',
+                    'media' => 'https://example.test/a.jpg',
+                    'media_alt' => 'A hall',
+                ]],
+            ],
+        ]));
+
+        self::assertSame(302, $response->getStatusCode());
+        self::assertSame('2x2', $service->findSlide($slideId)['layout']);
+
+        $sections = $service->sections($slideId);
+
+        self::assertSame([1, 2], array_column($sections, 'grid_row'), 'Both cells are stored in reading order.');
+        self::assertSame('heading', $sections[0]['kind']);
+        self::assertSame('A hall', $sections[1]['media_alt']);
+    }
+
+    #[Test]
+    public function aSectionWithoutAKindIsRefused(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+
+        $response = (new MarkSlideEditAction($this->router))->handle($this->slidePost($id, $slideId, [
+            'layout' => SlideLayout::Grid2x2->value,
+            'cells' => [1 => [1 => ['kind' => '', 'body' => 'Words without a kind', 'media' => '', 'media_alt' => '']]],
+        ]));
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertStringContainsString('needs a kind', $response->getContent());
+        self::assertSame([], $service->sections($slideId), 'A refused save writes no cell.');
+    }
+
+    #[Test]
+    public function aSectionOutsideThePostedLayoutIsDroppedAndReported(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+
+        $this->setLayout($service, $slideId, SlideLayout::Grid3x3);
+        $service->replaceSections($slideId, [
+            $this->section(1, 1, 'heading', 'Kept'),
+            $this->section(3, 3, 'text', 'Outside the smaller grid'),
+        ]);
+
+        $response = (new MarkSlideEditAction($this->router))->handle($this->slidePost($id, $slideId, [
+            'layout' => SlideLayout::Grid2x2->value,
+            'cells' => [1 => [1 => ['kind' => 'heading', 'body' => 'Kept', 'media' => '', 'media_alt' => '']]],
+        ]));
+
+        self::assertSame(302, $response->getStatusCode());
+        self::assertStringContainsString('dropped%3A%201', (string) $response->getHeader('Location'), 'The toast names the loss.');
+        self::assertSame(
+            [[1, 1]],
+            array_map(static fn (array $section): array => [$section['grid_row'], $section['grid_column']], $service->sections($slideId)),
+            'The cell outside the 2 x 2 is gone and the one inside stayed.',
+        );
+    }
+
+    #[Test]
+    public function switchingToAutoKeepsTheCellsDormant(): void
+    {
+        // Published, because the test reads the deck page to prove that `auto`
+        // keeps today's markup and that the return renders the cells again.
+        $id = $this->deck('published');
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+        $action = new MarkSlideEditAction($this->router);
+
+        $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
+        $service->replaceSections($slideId, [
+            $this->section(1, 1, 'heading', 'One'),
+            $this->section(1, 2, 'text', 'Two'),
+            $this->section(2, 1, 'quote', 'Three'),
+            $this->section(2, 2, 'text', 'Four'),
+        ]);
+
+        // The auto form renders no cells, so this is exactly what it posts.
+        $auto = $action->handle($this->slidePost($id, $slideId, ['layout' => SlideLayout::Auto->value]));
+
+        self::assertSame(302, $auto->getStatusCode());
+        self::assertSame('auto', $service->findSlide($slideId)['layout']);
+        self::assertCount(4, $service->sections($slideId), 'The cells are dormant, not deleted.');
+        // The sheet is inlined in the page, so the assertion names the markup
+        // and not the class the stylesheet also spells.
+        self::assertStringNotContainsString(
+            'class="pr-slide__grid',
+            $this->deckPage($id),
+            'Auto renders today\'s markup.',
+        );
+
+        $grid = $action->handle($this->slidePost($id, $slideId, ['layout' => SlideLayout::Grid2x2->value]));
+
+        self::assertSame(302, $grid->getStatusCode());
+        self::assertCount(4, $service->sections($slideId), 'Returning to the grid keeps them.');
+        self::assertStringContainsString('class="pr-slide__grid pr-grid--2x2"', $this->deckPage($id));
+    }
+
+    /**
      * A POST to the order route, as the table's script builds it.
      */
     private static function orderRequest(int $id, string $order): Request
@@ -652,6 +819,68 @@ final class PresentationMarkTest extends TestCase
         $columns = array_column($statement->fetchAll(\PDO::FETCH_ASSOC), 'name');
 
         self::assertContains('split', $columns, 'The conditional ALTER adds the split to an older table.');
+    }
+
+    private function setLayout(PresentationService $service, int $slideId, SlideLayout $layout): void
+    {
+        $service->updateSlide($slideId, [
+            'eyebrow' => '01',
+            'title' => 'Slide one',
+            'body' => 'One sentence.',
+            'media' => '',
+            'media_alt' => '',
+            'tone' => 'dark',
+            'notes' => '',
+            'layout' => $layout->value,
+        ]);
+    }
+
+    /**
+     * @return array{grid_row: int, grid_column: int, kind: string, body: string, media: string, media_alt: string}
+     */
+    private function section(int $row, int $column, string $kind, string $body): array
+    {
+        return [
+            'grid_row' => $row,
+            'grid_column' => $column,
+            'kind' => $kind,
+            'body' => $body,
+            'media' => '',
+            'media_alt' => '',
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    private function slidePost(int $id, int $slideId, array $body): Request
+    {
+        $request = Request::create('POST', '/mark/presentations/' . $id . '/slides/' . $slideId, [], $body + [
+            'eyebrow' => '01',
+            'title' => 'Slide one',
+            'body' => 'One sentence.',
+            'media' => '',
+            'media_alt' => '',
+            'tone' => 'dark',
+            'notes' => '',
+            'layout' => SlideLayout::Auto->value,
+        ]);
+        $request->setRouteParams(['id' => (string) $id, 'slideId' => (string) $slideId]);
+
+        return $request;
+    }
+
+    private function deckPage(int $id): string
+    {
+        $deck = (new PresentationService())->find($id);
+        self::assertNotNull($deck);
+
+        $kernel = new Kernel(new Router([APP_BASE_PATH . '/src/Modules']));
+        $response = $kernel->handle(Request::create('GET', '/prezentacie/' . $deck['slug']));
+
+        self::assertSame(200, $response->getStatusCode());
+
+        return $response->getContent();
     }
 
     /**

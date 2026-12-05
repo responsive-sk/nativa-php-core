@@ -29,6 +29,6 @@ final readonly class PresentationsDatabaseMigrator implements MigratorInterface
 
         PresentationsSchema::install($this->pdo);
 
-        $output->writeln('<info>  ✓ Created tables: presentations, presentation_slides</info>');
+        $output->writeln('<info>  ✓ Created tables: presentations, presentation_slides, presentation_slide_sections</info>');
     }
 }

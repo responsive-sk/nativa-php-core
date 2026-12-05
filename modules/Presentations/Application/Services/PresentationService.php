@@ -5,6 +5,8 @@ declare(strict_types = 1);
 namespace Modules\Presentations\Application\Services;
 
 use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
+use Modules\Presentations\Domain\SlideLayout;
+use Modules\Presentations\Domain\SlideSectionKind;
 use Modules\Presentations\Infrastructure\Persistence\PresentationsSchema;
 
 /**
@@ -17,7 +19,9 @@ use Modules\Presentations\Infrastructure\Persistence\PresentationsSchema;
  * an absolute `https://` URL.
  *
  * @phpstan-type Presentation array{id: int, locale: string, slug: string, title: string, eyebrow: string, summary: string, cta_label: string, hero_media: string, is_hero: bool, mono_motion: bool, split: bool, transition: string, autoplay: int, status: string, slide_count: int}
- * @phpstan-type Slide array{id: int, presentation_id: int, position: int, eyebrow: string, title: string, body: string, media: string, media_alt: string, tone: string, notes: string}
+ * @phpstan-type Slide array{id: int, presentation_id: int, position: int, eyebrow: string, title: string, body: string, media: string, media_alt: string, tone: string, notes: string, layout: string}
+ * @phpstan-type Section array{id: int, slide_id: int, grid_row: int, grid_column: int, kind: string, body: string, media: string, media_alt: string}
+ * @phpstan-type SectionInput array{grid_row: int, grid_column: int, kind: string, body: string, media: string, media_alt: string}
  */
 final class PresentationService
 {
@@ -170,6 +174,64 @@ final class PresentationService
         }
 
         return $slides;
+    }
+
+    /**
+     * The sections of one cell list, in reading order.
+     *
+     * @return list<Section>
+     */
+    public function sections(int $slideId): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT * FROM presentation_slide_sections WHERE slide_id = :id ORDER BY grid_row, grid_column',
+        );
+
+        $statement->execute([':id' => $slideId]);
+
+        $sections = [];
+
+        foreach ($statement->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            if (is_array($row)) {
+                $sections[] = self::sectionRow($row);
+            }
+        }
+
+        return $sections;
+    }
+
+    /**
+     * Every section of a deck, keyed by slide id, in one statement.
+     *
+     * The deck page renders every slide, so the alternative is one query per
+     * slide or a renderer that owns a database. The map is the whole deck and
+     * a slide without a grid is simply absent from it.
+     *
+     * @return array<int, list<Section>>
+     */
+    public function sectionsOf(int $presentationId): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT s.* FROM presentation_slide_sections AS s
+             INNER JOIN presentation_slides AS p ON p.id = s.slide_id
+             WHERE p.presentation_id = :id
+             ORDER BY s.slide_id, s.grid_row, s.grid_column',
+        );
+
+        $statement->execute([':id' => $presentationId]);
+
+        $map = [];
+
+        foreach ($statement->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $section = self::sectionRow($row);
+            $map[$section['slide_id']][] = $section;
+        }
+
+        return $map;
     }
 
     /**
@@ -343,7 +405,7 @@ final class PresentationService
     }
 
     /**
-     * @param array{eyebrow: string, title: string, body: string, media: string, media_alt: string, tone: string, notes: string} $data
+     * @param array{eyebrow: string, title: string, body: string, media: string, media_alt: string, tone: string, notes: string, layout?: string} $data
      */
     public function addSlide(int $presentationId, array $data): int
     {
@@ -351,8 +413,8 @@ final class PresentationService
 
         $statement = $this->pdo->prepare(
             'INSERT INTO presentation_slides
-             (presentation_id, position, eyebrow, title, body, media, media_alt, tone, notes)
-             VALUES (:presentation_id, :position, :eyebrow, :title, :body, :media, :media_alt, :tone, :notes)',
+             (presentation_id, position, eyebrow, title, body, media, media_alt, tone, notes, layout)
+             VALUES (:presentation_id, :position, :eyebrow, :title, :body, :media, :media_alt, :tone, :notes, :layout)',
         );
 
         $statement->execute([
@@ -365,6 +427,7 @@ final class PresentationService
             ':media_alt' => $data['media_alt'],
             ':tone' => $data['tone'],
             ':notes' => $data['notes'],
+            ':layout' => $data['layout'] ?? SlideLayout::Auto->value,
         ]);
 
         $this->touch($presentationId);
@@ -373,7 +436,7 @@ final class PresentationService
     }
 
     /**
-     * @param array{eyebrow: string, title: string, body: string, media: string, media_alt: string, tone: string, notes: string} $data
+     * @param array{eyebrow: string, title: string, body: string, media: string, media_alt: string, tone: string, notes: string, layout?: string} $data
      */
     public function updateSlide(int $id, array $data): void
     {
@@ -386,7 +449,7 @@ final class PresentationService
         $statement = $this->pdo->prepare(
             'UPDATE presentation_slides
              SET eyebrow = :eyebrow, title = :title, body = :body, media = :media,
-                 media_alt = :media_alt, tone = :tone, notes = :notes
+                 media_alt = :media_alt, tone = :tone, notes = :notes, layout = :layout
              WHERE id = :id',
         );
 
@@ -398,6 +461,7 @@ final class PresentationService
             ':media_alt' => $data['media_alt'],
             ':tone' => $data['tone'],
             ':notes' => $data['notes'],
+            ':layout' => $data['layout'] ?? SlideLayout::Auto->value,
             ':id' => $id,
         ]);
 
@@ -420,6 +484,10 @@ final class PresentationService
             return;
         }
 
+        // The cells go before the slide for the same reason the slides go
+        // before a deck: `ON DELETE CASCADE` is a pragma on SQLite and a rule
+        // on the other two drivers, so the service is what guarantees it.
+        $this->pdo->prepare('DELETE FROM presentation_slide_sections WHERE slide_id = :id')->execute([':id' => $id]);
         $this->pdo->prepare('DELETE FROM presentation_slides WHERE id = :id')->execute([':id' => $id]);
 
         $this->renumber($slide['presentation_id']);
@@ -484,6 +552,83 @@ final class PresentationService
         $this->touch($presentationId);
 
         return true;
+    }
+
+    /**
+     * Replace a slide's cells with the list the panel posted.
+     *
+     * The slide's own layout decides which stored cells the new arrangement
+     * still covers, and the count of the ones it does not is returned before
+     * the delete, because after it the information is gone. A repeated cell is
+     * refused before any write: the unique key would otherwise turn a caller's
+     * bug into a database exception mid transaction.
+     *
+     * The method does not touch the deck row. `updateSlide()` already owns
+     * that timestamp, and a panel save writes both.
+     *
+     * @param list<SectionInput> $sections
+     */
+    public function replaceSections(int $slideId, array $sections): int
+    {
+        $slide = $this->findSlide($slideId);
+
+        if (null === $slide) {
+            return 0;
+        }
+
+        $layout = SlideLayout::tryFrom($slide['layout']) ?? SlideLayout::Auto;
+        $dropped = 0;
+
+        foreach ($this->sections($slideId) as $section) {
+            if (!$layout->covers($section['grid_row'], $section['grid_column'])) {
+                ++$dropped;
+            }
+        }
+
+        $seen = [];
+
+        foreach ($sections as $section) {
+            $cell = $section['grid_row'] . ':' . $section['grid_column'];
+
+            if (isset($seen[$cell])) {
+                throw new \InvalidArgumentException('A section list names one cell twice: ' . $cell);
+            }
+
+            $seen[$cell] = true;
+        }
+
+        $this->pdo->beginTransaction();
+
+        try {
+            $this->pdo->prepare('DELETE FROM presentation_slide_sections WHERE slide_id = :id')
+                ->execute([':id' => $slideId]);
+
+            $insert = $this->pdo->prepare(
+                'INSERT INTO presentation_slide_sections
+                 (slide_id, grid_row, grid_column, kind, body, media, media_alt)
+                 VALUES (:slide_id, :grid_row, :grid_column, :kind, :body, :media, :media_alt)',
+            );
+
+            foreach ($sections as $section) {
+                $insert->execute([
+                    ':slide_id' => $slideId,
+                    ':grid_row' => $section['grid_row'],
+                    ':grid_column' => $section['grid_column'],
+                    ':kind' => $section['kind'],
+                    ':body' => $section['body'],
+                    ':media' => $section['media'],
+                    ':media_alt' => $section['media_alt'],
+                ]);
+            }
+
+            $this->pdo->commit();
+        } catch (\Throwable $e) {
+            $this->pdo->rollBack();
+
+            throw $e;
+        }
+
+        return $dropped;
     }
 
     private function nextPosition(int $presentationId): int
@@ -624,6 +769,26 @@ final class PresentationService
             'media_alt' => (string) ($row['media_alt'] ?? ''),
             'tone' => (string) ($row['tone'] ?? 'dark'),
             'notes' => (string) ($row['notes'] ?? ''),
+            'layout' => (string) ($row['layout'] ?? SlideLayout::Auto->value),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return Section
+     */
+    private static function sectionRow(array $row): array
+    {
+        return [
+            'id' => (int) ($row['id'] ?? 0),
+            'slide_id' => (int) ($row['slide_id'] ?? 0),
+            'grid_row' => (int) ($row['grid_row'] ?? 0),
+            'grid_column' => (int) ($row['grid_column'] ?? 0),
+            'kind' => (string) ($row['kind'] ?? SlideSectionKind::Text->value),
+            'body' => (string) ($row['body'] ?? ''),
+            'media' => (string) ($row['media'] ?? ''),
+            'media_alt' => (string) ($row['media_alt'] ?? ''),
         ];
     }
 }

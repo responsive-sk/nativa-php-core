@@ -5,6 +5,32 @@ says so here too, because a changelog that only lists what worked is a brochure.
 
 ## Unreleased
 
+### A slide lays its content out in a grid of sections
+
+A slide was one fixed arrangement: eyebrow and title on the left, the body on
+the right, and the whole deck decided by its `split` setting. A slide now
+carries a `layout` from `auto`, `2x1`, `1x2`, `2x2`, `3x3` and `4x4`, and a
+grid slide stores one section per cell in `presentation_slide_sections`,
+keyed by row and column. Four kinds: a heading, Markdown text, a pull quote
+and a still or clip.
+
+`PresentationService::replaceSections()` replaces a slide's cells in one
+transaction and returns the stored cells the new layout no longer covers, so
+a shrunk grid says what it dropped in the toast. The panel's slide form
+offers the layout and, once the slide has a grid, one field set per cell in
+the same POST, with no new route and no new script. `auto` leaves the cells
+dormant, so the select is reversible rather than a delete button.
+
+The deck renders a grid as a CSS grid with one cell per section, stacks the
+cells in reading order on a narrow page and on paper, and prints the slide's
+own words in the first cell when the grid has nothing else. The landing band
+reads a grid slide's first text or quote cell when the slide has no body.
+`deck.css` measured 16 613 B, the module 70 tests and 515 assertions, the
+suite 2 035 tests and 14 215 assertions.
+
+Spans, dragging a cell and a browser read of the panel stay open; the round
+records them in `docs/kernel-status/47-slide-grid-sections.md`.
+
 ### A deck's slides reorder in one drag
 
 The panel's slide list had one step per round trip: an up arrow and a down

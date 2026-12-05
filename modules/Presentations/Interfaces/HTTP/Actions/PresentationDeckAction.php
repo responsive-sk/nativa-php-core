@@ -45,8 +45,9 @@ final class PresentationDeckAction
         }
 
         $slides = $service->slides($presentation['id']);
+        $sections = $service->sectionsOf($presentation['id']);
 
-        return Response::html((new DeckRenderer($request, $locale, $presentation, $slides))->render());
+        return Response::html((new DeckRenderer($request, $locale, $presentation, $slides, $sections))->render());
     }
 
     private static function notFound(Request $request, string $locale): Response

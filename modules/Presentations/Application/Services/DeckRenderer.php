@@ -11,6 +11,8 @@ use Modules\Core\Infrastructure\Paths\AppPaths;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Markdown\Application\Services\MarkdownRenderer;
 use Modules\Presentations\Application\PresentationsCopy;
+use Modules\Presentations\Domain\SlideLayout;
+use Modules\Presentations\Domain\SlideSectionKind;
 
 /**
  * DeckRenderer — the deck as one standalone document.
@@ -26,18 +28,21 @@ use Modules\Presentations\Application\PresentationsCopy;
  *
  * @phpstan-import-type Presentation from PresentationService
  * @phpstan-import-type Slide from PresentationService
+ * @phpstan-import-type Section from PresentationService
  */
 final readonly class DeckRenderer
 {
     /**
-     * @param Presentation    $presentation
-     * @param list<Slide>     $slides
+     * @param Presentation              $presentation
+     * @param list<Slide>               $slides
+     * @param array<int, list<Section>> $sectionMap
      */
     public function __construct(
         private Request $request,
         private string $locale,
         private array $presentation,
         private array $slides,
+        private array $sectionMap = [],
     ) {
     }
 
@@ -100,6 +105,14 @@ final readonly class DeckRenderer
 
         foreach ($this->slides as $index => $slide) {
             $number = $index + 1;
+            $slideLayout = SlideLayout::tryFrom($slide['layout']) ?? SlideLayout::Auto;
+
+            if ($slideLayout->isGrid()) {
+                $sections[] = $this->gridSlide($slide, $slideLayout, $number, $total);
+
+                continue;
+            }
+
             $sections[] = '<section class="pr-slide' . $layout . '" id="p' . $number . '" data-slide data-tone="' . self::e($slide['tone']) . '"'
                 . ' role="group" aria-roledescription="slide"'
                 . ' aria-label="' . $number . ' / ' . $total . '">'
@@ -116,6 +129,125 @@ final readonly class DeckRenderer
         }
 
         return $sections;
+    }
+
+    /**
+     * One slide as a grid, its sections placed by the cell each names.
+     *
+     * A cell the layout does not cover is skipped rather than clamped, and a
+     * section that renders nothing (an empty kind, an empty body, a media path
+     * the uploads root refuses) leaves no element. A grid with nothing left
+     * falls back to the slide's own words, so choosing a layout can never
+     * blank a slide.
+     *
+     * @param Slide $slide
+     */
+    private function gridSlide(array $slide, SlideLayout $layout, int $number, int $total): string
+    {
+        $cells = '';
+
+        foreach ($this->sectionMap[$slide['id']] ?? [] as $section) {
+            if (!$layout->covers($section['grid_row'], $section['grid_column'])) {
+                continue;
+            }
+
+            $inner = $this->sectionContent($section);
+
+            if ('' === $inner) {
+                continue;
+            }
+
+            $cells .= '<div class="pr-slide__section pr-section--' . self::e($section['kind'])
+                . ' pr-cell-r' . $section['grid_row'] . ' pr-cell-c' . $section['grid_column'] . '"'
+                . ' data-section data-kind="' . self::e($section['kind']) . '">' . $inner . '</div>';
+        }
+
+        if ('' === $cells) {
+            $cells = $this->fallbackCell($slide, $number);
+        }
+
+        return '<section class="pr-slide pr-slide--grid" id="p' . $number . '" data-slide data-tone="' . self::e($slide['tone']) . '"'
+            . ' role="group" aria-roledescription="slide"'
+            . ' aria-label="' . $number . ' / ' . $total . '">'
+            . '<div class="pr-slide__inner">'
+            . '<div class="pr-slide__grid pr-grid--' . $layout->value . '">' . $cells . '</div>'
+            . '<p class="pr-slide__number" aria-hidden="true">' . $number . ' / ' . $total . '</p>'
+            . '</div>'
+            . '</section>';
+    }
+
+    /**
+     * @param Section $section
+     */
+    private function sectionContent(array $section): string
+    {
+        $kind = SlideSectionKind::tryFrom($section['kind']);
+
+        if (null === $kind) {
+            return '';
+        }
+
+        if (SlideSectionKind::Media === $kind) {
+            return $this->sectionMedia($section);
+        }
+
+        if ('' === trim($section['body'])) {
+            return '';
+        }
+
+        $rendered = (new MarkdownRenderer())->render($section['body']);
+
+        return match ($kind) {
+            SlideSectionKind::Heading => '<p class="pr-slide__section-heading">' . self::e($section['body']) . '</p>',
+            SlideSectionKind::Text => '<div class="pr-slide__section-body">' . $rendered . '</div>',
+            SlideSectionKind::Quote => '<blockquote class="pr-slide__section-quote">' . $rendered . '</blockquote>',
+            SlideSectionKind::Media => '',
+        };
+    }
+
+    /**
+     * The still or clip a media cell shows, through the same two checks the
+     * slide's own media uses. A path outside the uploads root is logged and
+     * dropped, and the cell is not emitted.
+     *
+     * @param Section $section
+     */
+    private function sectionMedia(array $section): string
+    {
+        $path = self::mediaPath($section['media']);
+
+        if ('' === $path) {
+            return '';
+        }
+
+        if (self::isVideoPath($path)) {
+            return '<video class="pr-section__media" data-slide-media muted loop playsinline'
+                . ' preload="metadata" aria-hidden="true">'
+                . '<source src="' . self::e($path) . '"></video>';
+        }
+
+        return '<img class="pr-section__media" src="' . self::e($path) . '"'
+            . ' alt="' . self::e($section['media_alt']) . '"'
+            . ' loading="lazy" decoding="async">';
+    }
+
+    /**
+     * The slide's own words in the first cell of a grid with nothing else.
+     *
+     * The title keeps the element it has on an `auto` slide, because the first
+     * slide of a deck is its document heading and the others are not.
+     *
+     * @param Slide $slide
+     */
+    private function fallbackCell(array $slide, int $number): string
+    {
+        return '<div class="pr-slide__section pr-section--fallback pr-cell-r1 pr-cell-c1" data-section>'
+            . ('' === $slide['eyebrow'] ? '' : '<p class="pr-slide__eyebrow">' . self::e($slide['eyebrow']) . '</p>')
+            . (1 === $number ? '<h1 class="pr-slide__title">' : '<h2 class="pr-slide__title">')
+            . self::e($slide['title'])
+            . (1 === $number ? '</h1>' : '</h2>')
+            . ('' === $slide['body'] ? '' : '<div class="pr-slide__body">' . (new MarkdownRenderer())->render($slide['body']) . '</div>')
+            . '</div>';
     }
 
     /**

@@ -62,7 +62,27 @@ final class PresentationsSchema
                 media_alt       VARCHAR(200) NOT NULL DEFAULT '',
                 tone            VARCHAR(10) NOT NULL DEFAULT 'dark',
                 notes           TEXT NOT NULL DEFAULT '',
+                layout          VARCHAR(10) NOT NULL DEFAULT 'auto',
                 UNIQUE (presentation_id, position)
+            )
+            SQL);
+
+        // One section per cell. The unique key is the placement rule itself,
+        // so a form bug cannot store two sections in one cell and the renderer
+        // never has to choose. `grid_row` and `grid_column` are not `row` and
+        // `position`, because the first is a SQL keyword and the second is the
+        // slide's own order.
+        $pdo->exec(<<<SQL
+            CREATE TABLE IF NOT EXISTS presentation_slide_sections (
+                {$id},
+                slide_id    {$dialect->foreignKeyType()} NOT NULL REFERENCES presentation_slides(id) ON DELETE CASCADE,
+                grid_row    INTEGER NOT NULL,
+                grid_column INTEGER NOT NULL,
+                kind        VARCHAR(10) NOT NULL,
+                body        TEXT NOT NULL DEFAULT '',
+                media       VARCHAR(300) NOT NULL DEFAULT '',
+                media_alt   VARCHAR(200) NOT NULL DEFAULT '',
+                UNIQUE (slide_id, grid_row, grid_column)
             )
             SQL);
 
@@ -92,6 +112,14 @@ final class PresentationsSchema
         // opens with the body in the right half without an edit.
         if (!in_array('split', $columns, true)) {
             $pdo->exec('ALTER TABLE presentations ADD COLUMN split INTEGER NOT NULL DEFAULT 1');
+        }
+
+        // A slide installed before this round keeps the arrangement it always
+        // rendered: `auto` is the deck's split or stack, not an empty grid.
+        $slideColumns = $dialect->columnNames($pdo, 'presentation_slides');
+
+        if (!in_array('layout', $slideColumns, true)) {
+            $pdo->exec('ALTER TABLE presentation_slides ADD COLUMN layout VARCHAR(10) NOT NULL DEFAULT \'auto\'');
         }
 
         if ($dialect->isSqlite()) {

@@ -11,6 +11,7 @@ use Modules\Core\Interfaces\HTTP\Attributes\Route;
 use Modules\Core\Interfaces\HTTP\ResolvesRouteUrls;
 use Modules\Presentations\Application\Services\PresentationPageCache;
 use Modules\Presentations\Application\Services\PresentationService;
+use Modules\Presentations\Domain\SlideLayout;
 use Modules\Presentations\Interfaces\HTTP\PresentationMarkUi;
 
 /**
@@ -38,22 +39,55 @@ final class MarkSlideEditAction
         }
 
         if (!$request->isMethod('POST')) {
-            return Response::html(PresentationMarkUi::slideForm($deck, $slide, self::slideData($slide), [], $locale, $this->router()));
+            return Response::html(PresentationMarkUi::slideForm(
+                $deck,
+                $slide,
+                self::slideData($slide),
+                [],
+                $locale,
+                $this->router(),
+                $service->sections($slideId),
+            ));
         }
 
-        ['data' => $data, 'errors' => $errors] = PresentationMarkUi::slideRequest($request);
+        [
+            'data' => $data,
+            'errors' => $errors,
+            'sections' => $postedSections,
+        ] = PresentationMarkUi::slideRequest($request);
 
         if ([] !== $errors) {
-            return Response::html(PresentationMarkUi::slideForm($deck, $slide, $data, $errors, $locale, $this->router()), 400);
+            return Response::html(
+                PresentationMarkUi::slideForm($deck, $slide, $data, $errors, $locale, $this->router(), $postedSections),
+                400,
+            );
         }
 
+        $storedLayout = SlideLayout::tryFrom($slide['layout']) ?? SlideLayout::Auto;
+        $postedLayout = SlideLayout::tryFrom($data['layout']) ?? SlideLayout::Auto;
+
         $service->updateSlide($slideId, $data);
+
+        // Only a slide that was already a grid rendered its cells, so only
+        // that save posts a complete cell list. An `auto` form renders no
+        // field sets and posts no `cells`, and replacing the rows with that
+        // empty list would delete the dormant sections the operator kept.
+        $dropped = $storedLayout->isGrid() && $postedLayout->isGrid()
+            ? $service->replaceSections($slideId, $postedSections)
+            : 0;
+
         PresentationPageCache::invalidate();
+
+        $toast = 'Slide saved';
+
+        if ($dropped > 0) {
+            $toast .= '. Sections outside the new layout were dropped: ' . $dropped;
+        }
 
         return Response::redirect(
             $this->url('presentations.admin.slides', ['id' => $id])
             . '?locale=' . PresentationMarkUi::language($locale)
-            . '&toast=' . rawurlencode('Slide saved'),
+            . '&toast=' . rawurlencode($toast),
         );
     }
 
@@ -72,6 +106,7 @@ final class MarkSlideEditAction
             'media_alt' => (string) $slide['media_alt'],
             'tone' => (string) $slide['tone'],
             'notes' => (string) $slide['notes'],
+            'layout' => (string) $slide['layout'],
         ];
     }
 }

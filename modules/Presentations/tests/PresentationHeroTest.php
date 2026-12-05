@@ -405,6 +405,55 @@ final class PresentationHeroTest extends TestCase
     }
 
     /**
+     * A grid slide's band reads its first text cell, not an empty band.
+     *
+     * The band is an image with one claim over it, so it reads the first cell
+     * that is words. A media cell does not become the band's still: that stays
+     * the deck's own `hero_media`, which the video rule already guards.
+     */
+    #[Test]
+    public function theBandFallsBackToTheFirstTextSection(): void
+    {
+        $this->deck('published', hero: true);
+        $id = (int) end($this->ids);
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+
+        $service->updateSlide($slideId, [
+            'eyebrow' => '01',
+            'title' => 'Hero slide one',
+            'body' => '',
+            'media' => '',
+            'media_alt' => '',
+            'tone' => 'dark',
+            'notes' => '',
+            'layout' => '2x2',
+        ]);
+        $service->replaceSections($slideId, [
+            [
+                'grid_row' => 1,
+                'grid_column' => 1,
+                'kind' => 'media',
+                'body' => '',
+                'media' => 'https://example.test/a.jpg',
+                'media_alt' => 'A hall',
+            ],
+            [
+                'grid_row' => 1,
+                'grid_column' => 2,
+                'kind' => 'text',
+                'body' => 'A line from the section.',
+                'media' => '',
+                'media_alt' => '',
+            ],
+        ]);
+
+        $html = $this->page('/');
+
+        self::assertStringContainsString('A line from the section.', $html, 'The band reads the first text cell.');
+    }
+
+    /**
      * @return list<array{media: string, alt: string, eyebrow: string, title: string, body: string}>
      */
     private function payload(string $html): array

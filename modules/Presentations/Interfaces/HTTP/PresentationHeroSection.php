@@ -14,6 +14,7 @@ use Modules\Core\Interfaces\HTTP\PageContext;
 use Modules\Presentations\Application\PresentationsCopy;
 use Modules\Presentations\Application\Services\DeckRenderer;
 use Modules\Presentations\Application\Services\PresentationService;
+use Modules\Presentations\Domain\SlideSectionKind;
 
 /**
  * PresentationHeroSection — the landing's opening band, filled by a deck.
@@ -48,6 +49,7 @@ final readonly class PresentationHeroSection implements HomepageSection
 
         $presentation = $hero['presentation'];
         $slides = $service->slides((int) $presentation['id']);
+        $sections = $service->sectionsOf((int) $presentation['id']);
         $first = $slides[0] ?? $hero['slide'];
         $copy = PresentationsCopy::for($locale);
         $href = $context->request->absoluteUrl(self::deckPath($locale, $presentation['slug']));
@@ -59,9 +61,9 @@ final readonly class PresentationHeroSection implements HomepageSection
         // The band reads the slide body the deck page renders, so the summary
         // stays optional and the band cannot state a second, drifting line.
         $renderer = new MarkdownRenderer();
-        $body = self::body($renderer, $first);
+        $body = self::body($renderer, $first, $sections[(int) $first['id']] ?? []);
 
-        $rotation = count($slides) > 1 ? $this->rotation($presentation, $slides, $copy, $renderer) : '';
+        $rotation = count($slides) > 1 ? $this->rotation($presentation, $slides, $copy, $renderer, $sections) : '';
         $motion = $presentation['mono_motion'] ? ' pr-hero--mono-motion' : '';
         $layout = $presentation['split'] ? ' pr-hero--split' : ' pr-hero--stack';
 
@@ -127,10 +129,11 @@ final readonly class PresentationHeroSection implements HomepageSection
     }
 
     /**
-     * @param array<string, mixed>       $presentation
-     * @param list<array<string, mixed>> $slides
+     * @param array<string, mixed>                 $presentation
+     * @param list<array<string, mixed>>           $slides
+     * @param array<int, list<array<string, mixed>>> $sections
      */
-    private function rotation(array $presentation, array $slides, array $copy, MarkdownRenderer $renderer): string
+    private function rotation(array $presentation, array $slides, array $copy, MarkdownRenderer $renderer, array $sections): string
     {
         $rows = [];
 
@@ -140,7 +143,7 @@ final readonly class PresentationHeroSection implements HomepageSection
                 'alt' => self::alt($presentation, $slide),
                 'eyebrow' => '' !== (string) $slide['eyebrow'] ? (string) $slide['eyebrow'] : (string) $presentation['eyebrow'],
                 'title' => (string) $slide['title'],
-                'body' => self::body($renderer, $slide),
+                'body' => self::body($renderer, $slide, $sections[(int) $slide['id']] ?? []),
             ];
         }
 
@@ -154,11 +157,32 @@ final readonly class PresentationHeroSection implements HomepageSection
      * The slide body, rendered by the module that also renders the deck page:
      * the band and the slide cannot disagree about what the Markdown means.
      *
-     * @param array<string, mixed> $slide
+     * A grid slide may have no body of its own, so the band reads the first
+     * text or quote cell instead of opening empty. The cells are read in the
+     * order the renderer prints them, so the band quotes the slide.
+     *
+     * @param array<string, mixed>       $slide
+     * @param list<array<string, mixed>> $sections
      */
-    private static function body(MarkdownRenderer $renderer, array $slide): string
+    private static function body(MarkdownRenderer $renderer, array $slide, array $sections = []): string
     {
-        return '' === (string) $slide['body'] ? '' : $renderer->render((string) $slide['body']);
+        if ('' !== (string) $slide['body']) {
+            return $renderer->render((string) $slide['body']);
+        }
+
+        foreach ($sections as $section) {
+            $kind = SlideSectionKind::tryFrom((string) ($section['kind'] ?? ''));
+
+            if (SlideSectionKind::Text !== $kind && SlideSectionKind::Quote !== $kind) {
+                continue;
+            }
+
+            if ('' !== trim((string) ($section['body'] ?? ''))) {
+                return $renderer->render((string) $section['body']);
+            }
+        }
+
+        return '';
     }
 
     /**

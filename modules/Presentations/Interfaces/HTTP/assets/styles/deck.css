@@ -195,6 +195,103 @@ body.pr-body {
     padding-bottom: clamp(2.4rem, 4vw, 3.6rem);
 }
 
+/* The grid: one cell per section, placed by the row and the column the
+   renderer writes as classes. The track counts are explicit so a sparse grid
+   keeps its shape, and the rows are `minmax(0, 1fr)` so a full 4x4 cannot grow
+   the slide, which clips whatever does not fit. */
+.pr-slide__grid {
+    display: grid;
+    gap: clamp(1rem, 2.4vw, 2.4rem);
+    align-content: center;
+}
+
+.pr-grid--2x1 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pr-grid--1x2 {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.pr-grid--2x2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.pr-grid--3x3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+
+.pr-grid--4x4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+}
+
+.pr-cell-r1 { grid-row: 1; }
+.pr-cell-r2 { grid-row: 2; }
+.pr-cell-r3 { grid-row: 3; }
+.pr-cell-r4 { grid-row: 4; }
+.pr-cell-c1 { grid-column: 1; }
+.pr-cell-c2 { grid-column: 2; }
+.pr-cell-c3 { grid-column: 3; }
+.pr-cell-c4 { grid-column: 4; }
+
+.pr-slide__section {
+    min-width: 0;
+}
+
+.pr-slide__section-heading {
+    margin: 0;
+    font-size: clamp(1.1rem, 1.8vw, 1.6rem);
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.pr-slide__section-body,
+.pr-slide__section-quote {
+    margin: 0;
+    font-size: clamp(0.95rem, 1.4vw, 1.15rem);
+    line-height: 1.55;
+}
+
+.pr-slide__section-body > :first-child,
+.pr-slide__section-quote > :first-child {
+    margin-top: 0;
+}
+
+.pr-slide__section-body > :last-child,
+.pr-slide__section-quote > :last-child {
+    margin-bottom: 0;
+}
+
+.pr-slide__section-quote {
+    padding-left: clamp(0.9rem, 1.6vw, 1.4rem);
+    border-left: 2px solid var(--pr-accent);
+}
+
+.pr-section__media {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+    object-fit: cover;
+}
+
+.pr-slide__grid .pr-slide__eyebrow {
+    margin-bottom: clamp(0.6rem, 1.2vw, 1rem);
+}
+
+.pr-slide__grid .pr-slide__title {
+    margin-bottom: clamp(0.6rem, 1.2vw, 1rem);
+}
+
+.pr-slide__grid .pr-slide__body {
+    margin-top: clamp(0.6rem, 1.2vw, 1rem);
+    padding-bottom: 0;
+}
+
 .pr-slide__eyebrow {
     display: flex;
     align-items: center;
@@ -531,6 +628,17 @@ body.pr-body {
         margin-top: clamp(1.2rem, 2.6vw, 2.2rem);
         padding-bottom: 0;
     }
+
+    /* A narrow page stacks the grid, and the cells follow reading order
+       because the renderer emits them row major. */
+    .pr-slide__grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pr-slide__grid > * {
+        grid-row: auto;
+        grid-column: auto;
+    }
 }
 
 @media (max-width: 640px) {
@@ -637,6 +745,22 @@ body.pr-body {
     .pr-slide--split .pr-slide__body {
         margin-top: clamp(1.2rem, 2.6vw, 2.2rem);
         padding-bottom: 0;
+    }
+
+    /* Paper gets the same reading order as a narrow page, and a cell's still
+       is contained rather than cropped. */
+    .pr-slide__grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pr-slide__grid > * {
+        grid-row: auto;
+        grid-column: auto;
+    }
+
+    .pr-section__media {
+        max-height: 45vh;
+        object-fit: contain;
     }
 }
 
