@@ -332,3 +332,127 @@ existed reads split.
 - THEN the setting reads on
 - AND the deck renders as split rather than stacked
 - PINS: modules/Presentations/tests/PresentationMarkTest.php::theStoreKeepsTheSplitOption
+
+### Requirement: A slide may lay its content out as a grid
+
+A slide SHALL carry one layout from `auto`, `2x1`, `1x2`, `2x2`, `3x3` and
+`4x4`, columns first. `auto` SHALL render the slide as it renders today. A
+grid layout SHALL render at most one section per cell, positioned by the
+section's row and its column, and a narrow viewport and a printed page SHALL
+stack the cells in reading order.
+
+#### Scenario: The grid renders one cell per section
+
+- GIVEN a published slide whose layout is `2x2`, with a heading in cell 1,1
+  and a still in cell 2,1
+- WHEN the deck page renders
+- THEN the slide carries `pr-grid--2x2`
+- AND the heading carries `pr-cell-r1 pr-cell-c1` and the still carries
+  `pr-cell-r2 pr-cell-c1`
+- AND cells 1,2 and 2,2 emit nothing
+- PINS: modules/Presentations/tests/PresentationGridTest.php::theDeckRendersTheGridAndItsCells
+
+#### Scenario: A slide with auto keeps today's markup
+
+- GIVEN a slide whose layout is `auto`
+- WHEN the deck page renders
+- THEN the slide carries the deck's split or stack class
+- AND no grid element appears on it
+- PINS: modules/Presentations/tests/PresentationDeckTest.php::theSlideSplitsItsBodyIntoTheRightHalf
+
+#### Scenario: The sheet stacks the grid on a narrow page and on paper
+
+- GIVEN a grid slide in a deck
+- WHEN the viewport is 900 px or narrower, or the page is printed
+- THEN the sheet overrides the grid with one column
+- AND every cell drops its row and its column and follows reading order
+- PINS: modules/Presentations/tests/PresentationGridTest.php::theGridStacksOnANarrowPageAndInPrint
+
+### Requirement: The panel authors a slide's grid
+
+The panel's slide form SHALL offer the six layouts and, when the slide's
+layout is a grid, one field set per cell carrying the section's kind, its
+Markdown body, its media and its alternative text. A section with content and
+no kind SHALL be refused, and a stored section whose cell the posted layout
+does not cover SHALL be dropped and counted in the answer. A save whose layout
+is `auto` SHALL leave the stored cells untouched.
+
+#### Scenario: The form renders the cells of the slide's layout
+
+- GIVEN a slide whose layout is `2x2`
+- WHEN its edit screen renders
+- THEN the form offers the six layout values
+- AND it carries four field sets named `cells[1][1]` to `cells[2][2]`
+- AND each field set offers the four kinds and its own picker target
+- AND a slide whose layout is `auto` carries no field set
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theSlideFormOffersTheLayoutsAndTheCells
+
+#### Scenario: The layout and its cells are stored by one POST
+
+- GIVEN the slide edit form with layout `2x2` and two cells filled
+- WHEN it is saved
+- THEN the response redirects to the slides screen
+- AND the service reads layout `2x2`
+- AND it reads both cells with their kinds and bodies
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theLayoutAndItsSectionsAreStored
+
+#### Scenario: A section without a kind is refused
+
+- GIVEN a posted cell with a body and an empty kind
+- WHEN the slide is saved
+- THEN the response is a 400 with a message
+- AND no cell of that slide is written
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::aSectionWithoutAKindIsRefused
+
+#### Scenario: A save as auto leaves the grid's cells dormant
+
+- GIVEN a `2x2` slide with four sections
+- WHEN the form posts layout `auto`
+- THEN the deck renders the slide as today
+- AND the four stored cells are still there
+- AND a second save as `2x2` carrying no cells, which is what the `auto` form
+  posts, stores the layout and renders the four cells in place
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::switchingToAutoKeepsTheCellsDormant
+
+#### Scenario: A cell outside the new layout is dropped and counted
+
+- GIVEN a `3x3` slide with a section in cell 3,3
+- WHEN the form posts layout `2x2`
+- THEN the cell is gone from the store
+- AND the cells inside `2x2` stay
+- AND the toast names one dropped section
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::aSectionOutsideThePostedLayoutIsDroppedAndReported
+
+### Requirement: A grid slide keeps a fallback for its own words
+
+A grid slide with no section that renders SHALL print its own eyebrow, title
+and body in its first cell, and its title SHALL stay the slide's accessible
+name. A media section SHALL render the still or clip a slide's media renders
+and SHALL drop a path outside the uploads root with the section's log line.
+The landing band SHALL read the first text or quote section when the slide's
+own body is empty.
+
+#### Scenario: An empty grid keeps the slide's own words
+
+- GIVEN a slide whose layout is `4x4` and which has no sections
+- WHEN the deck page renders
+- THEN its first cell carries the slide's eyebrow, title and body
+- AND no other cell is emitted
+- PINS: modules/Presentations/tests/PresentationGridTest.php::anEmptyGridKeepsTheSlidesOwnWords
+
+#### Scenario: A media section drops a path outside the uploads root
+
+- GIVEN a `2x2` slide with one media section whose path leaves
+  `/storage/uploads/`
+- WHEN the deck page renders
+- THEN the section emits no element
+- AND the grid falls back to the slide's own words
+- PINS: modules/Presentations/tests/PresentationGridTest.php::aMediaSectionDropsAPathOutsideTheUploadsRoot
+
+#### Scenario: The band reads the first text section when the slide has no body
+
+- GIVEN a flagged deck whose first slide is a grid slide with no body and a
+  text section
+- WHEN the landing renders
+- THEN the band carries that section's body
+- PINS: modules/Presentations/tests/PresentationHeroTest.php::theBandFallsBackToTheFirstTextSection
