@@ -139,7 +139,10 @@ final class PresentationMarkUi
      * by renaming one: a coordinate outside the layout is skipped, and an
      * unknown kind is refused. A section also carries the rectangle it covers,
      * so a span past the edge or two sections over one cell are refused here
-     * rather than thrown by the store mid save. A blank cell is not an error,
+     * rather than thrown by the store mid save. A cell may also name a move
+     * target; the section is re-anchored before the bounds and overlap checks,
+     * so a move is the same placement rule as a first write and carries the
+     * section's content and span with it. A blank cell is not an error,
      * because leaving a cell empty is the normal case.
      *
      * @return array{sections: list<SectionInput>, errors: list<string>}
@@ -218,6 +221,31 @@ final class PresentationMarkUi
                     $errors[] = 'A section cannot span past the edge of the layout.';
 
                     continue;
+                }
+
+                $move = is_string($fields['move'] ?? null) ? trim($fields['move']) : '';
+
+                if ('' !== $move) {
+                    if (1 !== preg_match('/^([1-9][0-9]*):([1-9][0-9]*)$/', $move, $target)) {
+                        $errors[] = 'A section can move only to a cell of the layout.';
+
+                        continue;
+                    }
+
+                    $gridRow = (int) $target[1];
+                    $gridColumn = (int) $target[2];
+
+                    if (!$layout->covers($gridRow, $gridColumn)) {
+                        $errors[] = 'A section cannot move outside the layout.';
+
+                        continue;
+                    }
+
+                    if (!$layout->coversArea($gridRow, $gridColumn, $rowSpan, $columnSpan)) {
+                        $errors[] = 'A section cannot span past the edge of the layout.';
+
+                        continue;
+                    }
                 }
 
                 $overlap = null;
@@ -495,7 +523,7 @@ final class PresentationMarkUi
             . self::select('layout', 'Layout', self::layoutOptions($layout))
             . '<p class="m-hint">Auto keeps the deck\'s split and keeps a grid\'s cells for later.'
             . ' A grid places a section in a cell, a section may cover several cells,'
-            . ' and the slide\'s title stays its name.</p>'
+            . ' a section may move to another cell, and the slide\'s title stays its name.</p>'
             . self::field('eyebrow', 'Eyebrow', $data['eyebrow'] ?? '')
             . self::field('title', 'Title', $data['title'] ?? '')
             . self::select('tone', 'Tone', $options)
@@ -543,21 +571,50 @@ final class PresentationMarkUi
         }
 
         $stored = [];
+        $covered = [];
 
         foreach ($sections as $section) {
-            $stored[$section['grid_row'] . ':' . $section['grid_column']] = $section;
+            $row = (int) ($section['grid_row'] ?? 0);
+            $column = (int) ($section['grid_column'] ?? 0);
+            $rowSpan = max(1, (int) ($section['row_span'] ?? 1));
+            $columnSpan = max(1, (int) ($section['column_span'] ?? 1));
+            $stored[$row . ':' . $column] = $section;
+
+            if (!$layout->coversArea($row, $column, $rowSpan, $columnSpan)) {
+                continue;
+            }
+
+            for ($coveredRow = $row; $coveredRow < $row + $rowSpan; ++$coveredRow) {
+                for ($coveredColumn = $column; $coveredColumn < $column + $columnSpan; ++$coveredColumn) {
+                    if ($coveredRow === $row && $coveredColumn === $column) {
+                        continue;
+                    }
+
+                    $covered[$coveredRow . ':' . $coveredColumn] = [$row, $column];
+                }
+            }
         }
 
         $html = self::spanMap($layout, $sections)
             . '<div class="pra-sections">'
             . '<p class="m-hint">A cell holds a line or two. A section may cover several'
-            . ' cells; leave the cells under it empty. The slide clips what does not fit.</p>';
+            . ' cells; the cells it covers name the section that holds them.'
+            . ' The slide clips what does not fit.</p>';
 
         for ($row = 1; $row <= $layout->rows(); ++$row) {
             for ($column = 1; $column <= $layout->columns(); ++$column) {
                 $section = $stored[$row . ':' . $column] ?? null;
                 $prefix = 'cells[' . $row . '][' . $column . ']';
                 $mediaId = 'cell-' . $row . '-' . $column . '-media';
+
+                if (null === $section && isset($covered[$row . ':' . $column])) {
+                    [$coverRow, $coverColumn] = $covered[$row . ':' . $column];
+                    $html .= '<p class="m-hint" data-covered-cell="' . $row . ':' . $column . '">'
+                        . 'Row ' . $row . ', column ' . $column . ' is covered by the section at row '
+                        . $coverRow . ', column ' . $coverColumn . '. Edit that section to free it.</p>';
+
+                    continue;
+                }
 
                 $html .= '<details class="pra-section"' . (null === $section ? '' : ' open') . '>'
                     . '<summary>Row ' . $row . ', column ' . $column . '</summary>'
@@ -571,6 +628,7 @@ final class PresentationMarkUi
                         $layout->columns() - $column + 1,
                         (int) ($section['column_span'] ?? 1),
                     ))
+                    . self::select($prefix . '[move]', 'Move to', self::moveOptions($layout, $row, $column))
                     . self::textarea($prefix . '[body]', 'Section text (Markdown)', (string) ($section['body'] ?? ''))
                     . '<label class="m-field"><span class="m-field-label">Image or video path</span>'
                     . '<input class="m-input" type="text" id="' . $mediaId . '"'
@@ -614,6 +672,12 @@ final class PresentationMarkUi
             $column = (int) ($section['grid_column'] ?? 0);
             $rowSpan = max(1, (int) ($section['row_span'] ?? 1));
             $columnSpan = max(1, (int) ($section['column_span'] ?? 1));
+
+            if (isset($occupied[$row . ':' . $column])) {
+                // A refused save can post two sections in one cell; the board
+                // keeps the first box rather than stacking the second on it.
+                continue;
+            }
 
             if (!$layout->coversArea($row, $column, $rowSpan, $columnSpan)) {
                 continue;
@@ -677,6 +741,31 @@ final class PresentationMarkUi
             . ' cells its section covers. The two selects in the field set below show the'
             . ' same numbers, and a box cannot grow over another section.</p>'
             . '<div data-span-status role="status" aria-live="polite" class="m-text-muted"></div>';
+    }
+
+    /**
+     * The cells a section may move to, with the cell it holds now as the
+     * first, selected option. The server still refuses a target that leaves
+     * the layout or lands on another section, because a select is a
+     * convenience and not the rule.
+     */
+    private static function moveOptions(SlideLayout $layout, int $row, int $column): string
+    {
+        $options = '<option value="" selected>Keep this cell</option>';
+
+        for ($targetRow = 1; $targetRow <= $layout->rows(); ++$targetRow) {
+            for ($targetColumn = 1; $targetColumn <= $layout->columns(); ++$targetColumn) {
+                if ($targetRow === $row && $targetColumn === $column) {
+                    continue;
+                }
+
+                $value = $targetRow . ':' . $targetColumn;
+                $options .= '<option value="' . $value . '">Row ' . $targetRow
+                    . ', column ' . $targetColumn . '</option>';
+            }
+        }
+
+        return $options;
     }
 
     private static function layoutOptions(SlideLayout $current): string

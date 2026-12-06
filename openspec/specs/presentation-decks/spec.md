@@ -389,8 +389,13 @@ layout or over another section SHALL be refused, and a stored section whose
 rectangle the posted layout does not cover SHALL be dropped and counted in the
 answer. A grid form SHALL also render a board of the stored sections whose
 right and bottom edges resize the same span values, and the selects SHALL stay
-as the control a page without the script reads. A save whose layout is `auto`
-SHALL leave the stored cells untouched.
+as the control a page without the script reads. A cell another section covers
+SHALL render a note naming that section instead of a second field set. Each
+anchor SHALL offer a move target that rewrites its cell in the same POST, and
+the section's kind, words, media and span SHALL travel with it. A move outside
+the layout, past the edge or onto a covered cell SHALL be refused, and nothing
+SHALL be written. A save whose layout is `auto` SHALL leave the stored cells
+untouched.
 
 #### Scenario: The form renders the cells of the slide's layout
 
@@ -473,6 +478,48 @@ SHALL leave the stored cells untouched.
 - THEN the response is a 400 naming the shared cell
 - AND no cell of that slide is written
 - PINS: modules/Presentations/tests/PresentationMarkTest.php::twoSectionsOverOneCellAreRefused
+
+#### Scenario: A covered cell is a note
+
+- GIVEN a `2x2` slide whose section at 1,1 covers the whole grid
+- WHEN its edit screen renders
+- THEN it carries one field set and three notes naming row 1, column 1
+- AND the covered cells carry no field of their own
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::coveredCellsRenderANoteInsteadOfAFieldSet
+
+#### Scenario: A move carries the section's rectangle
+
+- GIVEN a `2x2` slide with a heading at 1,1 covering two columns
+- WHEN the form posts that cell with a move to row 2, column 1
+- THEN the response redirects to the slides screen
+- AND the heading is stored at row 2, column 1
+- AND its body and its column span are the same
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::aSectionMovesToTheCellItNames
+
+#### Scenario: A move onto a covered cell is refused
+
+- GIVEN a `2x2` slide with a text section at 1,1 covering two columns and a
+  text section at 2,1
+- WHEN the first section posts a move to row 2, column 1
+- THEN the response is a 400 naming row 2, column 1
+- AND both sections stay where they were
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::aMoveOntoACoveredCellIsRefused
+
+#### Scenario: A move that leaves the layout is refused
+
+- GIVEN a `2x2` slide with a section at 1,1 covering two columns
+- WHEN it posts a move to row 1, column 2
+- THEN the response is a 400
+- AND the section keeps its anchor and its span
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::aMoveOfASpanPastTheEdgeIsRefused
+
+#### Scenario: A move outside the layout is refused
+
+- GIVEN a `2x2` slide with a section at 1,1
+- WHEN it posts a move to row 3, column 1
+- THEN the response is a 400 with a message
+- AND the section keeps its anchor
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::aMoveOutsideTheLayoutIsRefused
 
 ### Requirement: A grid slide keeps a fallback for its own words
 

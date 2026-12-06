@@ -416,7 +416,11 @@ final class PresentationMarkTest extends TestCase
         }
 
         self::assertStringContainsString('<option value="2x2" selected>', $html, 'The form opens on the stored layout.');
-        self::assertSame(4, substr_count($html, '<summary>Row '), 'A 2 x 2 renders four cell field sets.');
+        self::assertSame(3, substr_count($html, '<summary>Row '), 'A 2 x 2 with a 1 x 2 heading renders three field sets.');
+        self::assertStringContainsString('data-covered-cell="1:2"', $html, 'The covered cell is a note, not a second field set.');
+        self::assertStringContainsString('name="cells[1][1][move]"', $html, 'The anchor offers a move target.');
+        self::assertStringContainsString('<option value="2:1">Row 2, column 1</option>', $html);
+        self::assertStringNotContainsString('name="cells[1][2][kind]"', $html, 'A covered cell carries no fields.');
         self::assertStringContainsString('name="cells[1][1][kind]"', $html);
         self::assertStringContainsString('name="cells[2][2][media]"', $html);
         self::assertStringContainsString('name="cells[1][1][row_span]"', $html, 'A cell offers the rows it may cover.');
@@ -499,6 +503,185 @@ final class PresentationMarkTest extends TestCase
         }
 
         self::assertStringNotContainsString('import ', $script, 'The panel ships classic scripts, not modules.');
+    }
+
+    /**
+     * A move is a placement in the same POST: the anchor changes, and the
+     * kind, the words and the rectangle travel with it.
+     */
+    #[Test]
+    public function aSectionMovesToTheCellItNames(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+        $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
+        $service->replaceSections($slideId, [
+            $this->section(1, 1, 'heading', 'Moved, not retyped', 1, 2),
+        ]);
+
+        $response = (new MarkSlideEditAction($this->router))->handle($this->slidePost($id, $slideId, [
+            'layout' => SlideLayout::Grid2x2->value,
+            'cells' => [1 => [1 => [
+                'kind' => 'heading',
+                'body' => 'Moved, not retyped',
+                'media' => '',
+                'media_alt' => '',
+                'row_span' => 1,
+                'column_span' => 2,
+                'move' => '2:1',
+            ]]],
+        ]));
+
+        self::assertSame(302, $response->getStatusCode());
+
+        $sections = $service->sections($slideId);
+
+        self::assertCount(1, $sections);
+        self::assertSame(
+            [2, 1],
+            [$sections[0]['grid_row'], $sections[0]['grid_column']],
+            'The section reads at the cell it named.',
+        );
+        self::assertSame('Moved, not retyped', $sections[0]['body'], 'The words travel with the section.');
+        self::assertSame(2, $sections[0]['column_span'], 'The rectangle travels with the section.');
+    }
+
+    #[Test]
+    public function aMoveOntoACoveredCellIsRefused(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+        $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
+        $service->replaceSections($slideId, [
+            $this->section(1, 1, 'text', 'Left', 1, 2),
+            $this->section(2, 1, 'text', 'Right'),
+        ]);
+
+        $response = (new MarkSlideEditAction($this->router))->handle($this->slidePost($id, $slideId, [
+            'layout' => SlideLayout::Grid2x2->value,
+            'cells' => [
+                1 => [1 => [
+                    'kind' => 'text',
+                    'body' => 'Left',
+                    'media' => '',
+                    'media_alt' => '',
+                    'row_span' => 1,
+                    'column_span' => 2,
+                    'move' => '2:1',
+                ]],
+                2 => [1 => [
+                    'kind' => 'text',
+                    'body' => 'Right',
+                    'media' => '',
+                    'media_alt' => '',
+                    'row_span' => 1,
+                    'column_span' => 1,
+                ]],
+            ],
+        ]));
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertStringContainsString('Two sections cover row 2, column 1.', $response->getContent());
+        self::assertSame(
+            [[1, 1], [2, 1]],
+            array_map(static fn (array $section): array => [$section['grid_row'], $section['grid_column']], $service->sections($slideId)),
+            'A refused move leaves both sections where they were.',
+        );
+    }
+
+    #[Test]
+    public function aMoveOfASpanPastTheEdgeIsRefused(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+        $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
+        $service->replaceSections($slideId, [
+            $this->section(1, 1, 'text', 'Wide', 1, 2),
+        ]);
+
+        $response = (new MarkSlideEditAction($this->router))->handle($this->slidePost($id, $slideId, [
+            'layout' => SlideLayout::Grid2x2->value,
+            'cells' => [1 => [1 => [
+                'kind' => 'text',
+                'body' => 'Wide',
+                'media' => '',
+                'media_alt' => '',
+                'row_span' => 1,
+                'column_span' => 2,
+                'move' => '1:2',
+            ]]],
+        ]));
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertStringContainsString('span past the edge', $response->getContent());
+        self::assertSame(
+            [[1, 1]],
+            array_map(static fn (array $section): array => [$section['grid_row'], $section['grid_column']], $service->sections($slideId)),
+            'A rectangle that leaves the layout from its new cell is refused.',
+        );
+    }
+
+    #[Test]
+    public function aMoveOutsideTheLayoutIsRefused(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+        $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
+        $service->replaceSections($slideId, [
+            $this->section(1, 1, 'heading', 'Stays here'),
+        ]);
+
+        $response = (new MarkSlideEditAction($this->router))->handle($this->slidePost($id, $slideId, [
+            'layout' => SlideLayout::Grid2x2->value,
+            'cells' => [1 => [1 => [
+                'kind' => 'heading',
+                'body' => 'Stays here',
+                'media' => '',
+                'media_alt' => '',
+                'row_span' => 1,
+                'column_span' => 1,
+                'move' => '3:1',
+            ]]],
+        ]));
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertStringContainsString('cannot move outside the layout', $response->getContent());
+        self::assertSame(
+            [[1, 1]],
+            array_map(static fn (array $section): array => [$section['grid_row'], $section['grid_column']], $service->sections($slideId)),
+            'A target outside the layout changes nothing.',
+        );
+    }
+
+    /**
+     * A covered cell is a note naming its section, not an empty field set the
+     * operator can fill into a second section on top of the first.
+     */
+    #[Test]
+    public function coveredCellsRenderANoteInsteadOfAFieldSet(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+        $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
+        $service->replaceSections($slideId, [
+            $this->section(1, 1, 'heading', 'All four', 2, 2),
+        ]);
+
+        $request = Request::create('GET', '/mark/presentations/' . $id . '/slides/' . $slideId);
+        $request->setRouteParams(['id' => (string) $id, 'slideId' => (string) $slideId]);
+        $html = (new MarkSlideEditAction($this->router))->handle($request)->getContent();
+
+        self::assertSame(1, substr_count($html, '<summary>Row '), 'One section covers the grid and owns one field set.');
+        self::assertSame(3, substr_count($html, 'data-covered-cell='), 'The three covered cells are notes.');
+        self::assertStringContainsString('data-covered-cell="2:2"', $html);
+        self::assertStringContainsString('covered by the section at row 1, column 1', $html);
+        self::assertStringNotContainsString('name="cells[2][2][kind]"', $html, 'A covered cell carries no fields.');
+        self::assertStringContainsString('<option value="2:2">Row 2, column 2</option>', $html, 'The anchor may move to a covered cell once it shrinks.');
     }
 
     #[Test]
