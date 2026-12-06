@@ -5,6 +5,26 @@ says so here too, because a changelog that only lists what worked is a brochure.
 
 ## Unreleased
 
+### A deck travels as one Markdown file
+
+`php bin/nativa presentations:export <dir>` writes each deck as
+`<dir>/<locale>/<slug>.md`: front matter only, one slide per block, the cells
+of a grid in a block sequence. `presentations:import <dir>` reads that tree
+back, validates every file before the first write, and writes each deck in one
+transaction. `--force` replaces an existing deck, `--dry-run` reports and
+stops, and a file the reader did not write is refused with its line rather
+than guessed at. Dangling media paths are reported and kept, and a hero import
+leaves its locale with one hero.
+
+The codec is `DeckMarkdown`, the write is
+`PresentationService::writeDeck()`, and the closed sets the panel already
+judged are now `DeckStatus`, `DeckTransition` and `SlideTone`.
+
+Measured: 27 port tests and 166 assertions, 124 module tests and 877
+assertions, this tree exported to 6 decks in 38 424 B, and a re-export with 0
+carriage returns after the CRLF fix.
+`docs/kernel-status/55-presentation-markdown-port.md` records the round.
+
 ### The article and page editors open in four tabs
 
 The panel's article editor opens as Article, Cover, Publishing and Content,

@@ -406,6 +406,10 @@ function usageLines(): array
         '  forms:retry [--limit=N] [--dry-run]',
         '                            retry submissions whose handlers did not finish (needs Forms)',
         '  generate-images [-s|--slug S] [-f|--format FMT]  render article preview images',
+        '  presentations:export <dir> [--locale=CODE] [--slug=SLUG]',
+        '                            write each deck as one Markdown file (needs Presentations)',
+        '  presentations:import <dir> [--force] [--dry-run]',
+        '                            read decks from Markdown, one transaction per deck',
         '  clickhouse:attach [--db=<name>] [--prefix=<p>] [--dry-run] [--force] [--checkpoint]',
         '                            attach every storage/data/*.db as a ClickHouse database',
         '  clickhouse:status         the server\'s view of the attached databases, and drift',
@@ -612,6 +616,44 @@ function cmdGenerateImages(array $argv): void
         array_merge(['generate-images'], array_slice($argv, 2)),
         output(),
     ));
+}
+
+/**
+ * Write every deck as one Markdown file.
+ *
+ * NOT a delivery command: it writes files and reads no queue, so it wires
+ * nothing, the same line `generate-images` sits on.
+ *
+ * @param list<string> $argv the full argv; the directory starts at index 2
+ */
+function cmdPresentationsExport(array $argv): void
+{
+    if (!class_exists(\Modules\Presentations\Interfaces\CLI\Command\ExportPresentationsCommand::class)) {
+        fail('presentations:export needs the Presentations module (bin/nativa module:add Presentations).');
+    }
+
+    $command = new \Modules\Presentations\Interfaces\CLI\Command\ExportPresentationsCommand();
+
+    exit($command->run(array_merge(['presentations:export'], array_slice($argv, 2)), output()));
+}
+
+/**
+ * Read decks from a directory of Markdown files.
+ *
+ * A module command, guarded the way the Blog command is: a kernel-only tree
+ * has no Presentations slice to load.
+ *
+ * @param list<string> $argv the full argv; the directory starts at index 2
+ */
+function cmdPresentationsImport(array $argv): void
+{
+    if (!class_exists(\Modules\Presentations\Interfaces\CLI\Command\ImportPresentationsCommand::class)) {
+        fail('presentations:import needs the Presentations module (bin/nativa module:add Presentations).');
+    }
+
+    $command = new \Modules\Presentations\Interfaces\CLI\Command\ImportPresentationsCommand();
+
+    exit($command->run(array_merge(['presentations:import'], array_slice($argv, 2)), output()));
 }
 
 /**
@@ -867,6 +909,8 @@ function commandOptions(): array
         'outbox:process'    => null,
         'forms:retry'       => null,
         'generate-images'   => null,
+        'presentations:export' => null,
+        'presentations:import' => null,
         'clickhouse:attach' => null,
         'clickhouse:status' => null,
         'clickhouse:query'  => null,
@@ -1053,6 +1097,16 @@ function main(array $argv): void
 
         case 'generate-images':
             cmdGenerateImages($argv);
+
+            break;
+
+        case 'presentations:export':
+            cmdPresentationsExport($argv);
+
+            break;
+
+        case 'presentations:import':
+            cmdPresentationsImport($argv);
 
             break;
 

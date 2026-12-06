@@ -23,6 +23,8 @@ use Modules\Presentations\Infrastructure\Persistence\PresentationsSchema;
  * @phpstan-type Slide array{id: int, presentation_id: int, position: int, eyebrow: string, title: string, body: string, media: string, media_alt: string, tone: string, notes: string, layout: string}
  * @phpstan-type Section array{id: int, slide_id: int, grid_row: int, grid_column: int, row_span: int, column_span: int, kind: string, body: string, media: string, media_alt: string, background: string, background_image: string}
  * @phpstan-type SectionInput array{grid_row: int, grid_column: int, row_span: int, column_span: int, kind: string, body: string, media: string, media_alt: string, background: string, background_image: string}
+ * @phpstan-type DeckInput array{locale: string, slug: string, title: string, eyebrow: string, summary: string, cta_label: string, hero_media: string, status: string, mono_motion?: string, split?: string, transition?: string, autoplay?: string}
+ * @phpstan-type SlideWrite array{eyebrow: string, title: string, body: string, media: string, media_alt: string, tone: string, notes: string, layout?: string, sections?: list<SectionInput>}
  */
 final class PresentationService
 {
@@ -296,62 +298,71 @@ final class PresentationService
     }
 
     /**
-     * @param array{locale: string, slug: string, title: string, eyebrow: string, summary: string, cta_label: string, hero_media: string, status: string, mono_motion?: string, split?: string, transition?: string, autoplay?: string} $data
+     * @param DeckInput $data
      */
     public function create(array $data): int
     {
-        $statement = $this->pdo->prepare(
-            'INSERT INTO presentations (locale, slug, title, eyebrow, summary, cta_label, hero_media, mono_motion, split, transition, autoplay, status)
-             VALUES (:locale, :slug, :title, :eyebrow, :summary, :cta_label, :hero_media, :mono_motion, :split, :transition, :autoplay, :status)',
-        );
-
-        $statement->execute([
-            ':locale' => $data['locale'],
-            ':slug' => $data['slug'],
-            ':title' => $data['title'],
-            ':eyebrow' => $data['eyebrow'],
-            ':summary' => $data['summary'],
-            ':cta_label' => $data['cta_label'],
-            ':hero_media' => $data['hero_media'],
-            ':mono_motion' => '1' === ($data['mono_motion'] ?? '0') ? 1 : 0,
-            ':split' => '0' === ($data['split'] ?? '1') ? 0 : 1,
-            ':transition' => $data['transition'] ?? 'none',
-            ':autoplay' => (int) ($data['autoplay'] ?? 0),
-            ':status' => $data['status'],
-        ]);
-
-        return (int) $this->pdo->lastInsertId();
+        return $this->insertDeck($data);
     }
 
     /**
-     * @param array{locale: string, slug: string, title: string, eyebrow: string, summary: string, cta_label: string, hero_media: string, status: string, mono_motion?: string, split?: string, transition?: string, autoplay?: string} $data
+     * @param DeckInput $data
      */
     public function update(int $id, array $data): void
     {
-        $statement = $this->pdo->prepare(
-            'UPDATE presentations
-             SET locale = :locale, slug = :slug, title = :title, eyebrow = :eyebrow, summary = :summary,
-                 cta_label = :cta_label, hero_media = :hero_media, mono_motion = :mono_motion,
-                 split = :split, transition = :transition, autoplay = :autoplay,
-                 status = :status, updated_at = CURRENT_TIMESTAMP
-             WHERE id = :id',
-        );
+        $this->updateDeck($id, $data);
+    }
 
-        $statement->execute([
-            ':locale' => $data['locale'],
-            ':slug' => $data['slug'],
-            ':title' => $data['title'],
-            ':eyebrow' => $data['eyebrow'],
-            ':summary' => $data['summary'],
-            ':cta_label' => $data['cta_label'],
-            ':hero_media' => $data['hero_media'],
-            ':mono_motion' => '1' === ($data['mono_motion'] ?? '0') ? 1 : 0,
-            ':split' => '0' === ($data['split'] ?? '1') ? 0 : 1,
-            ':transition' => $data['transition'] ?? 'none',
-            ':autoplay' => (int) ($data['autoplay'] ?? 0),
-            ':status' => $data['status'],
-            ':id' => $id,
-        ]);
+    /**
+     * Write a deck, its slides and their sections as one transaction.
+     *
+     * The port cannot compose the existing writers: `create()` and `update()`
+     * do not move slides, `addSlide()` appends, and `replaceSections()` opens
+     * its own transaction, which PDO cannot nest. A null `$id` creates a deck;
+     * an id replaces that deck's row and every slide under it, in the order
+     * given. A failure anywhere rolls the whole write back, so a refused file
+     * leaves the previous deck and its slides as they were.
+     *
+     * `is_hero` is not written here: `setHero()` owns the locale's one hero and
+     * its own transaction, because the flag is cleared for the whole locale
+     * rather than for this row.
+     *
+     * @param DeckInput        $deck
+     * @param list<SlideWrite> $slides
+     */
+    public function writeDeck(?int $id, array $deck, array $slides): int
+    {
+        $this->pdo->beginTransaction();
+
+        try {
+            if (null === $id) {
+                $id = $this->insertDeck($deck);
+            } else {
+                $this->updateDeck($id, $deck);
+                $this->pdo->prepare(
+                    'DELETE FROM presentation_slide_sections WHERE slide_id IN (SELECT id FROM presentation_slides WHERE presentation_id = :id)',
+                )->execute([':id' => $id]);
+                $this->pdo->prepare('DELETE FROM presentation_slides WHERE presentation_id = :id')
+                    ->execute([':id' => $id]);
+            }
+
+            foreach (array_values($slides) as $index => $slide) {
+                $slideId = $this->insertSlide($id, $index + 1, $slide);
+
+                foreach ($slide['sections'] ?? [] as $section) {
+                    $this->insertSection($slideId, $section);
+                }
+            }
+
+            $this->touch($id);
+            $this->pdo->commit();
+        } catch (\Throwable $e) {
+            $this->pdo->rollBack();
+
+            throw $e;
+        }
+
+        return $id;
     }
 
     /**
@@ -410,30 +421,11 @@ final class PresentationService
      */
     public function addSlide(int $presentationId, array $data): int
     {
-        $position = $this->nextPosition($presentationId);
-
-        $statement = $this->pdo->prepare(
-            'INSERT INTO presentation_slides
-             (presentation_id, position, eyebrow, title, body, media, media_alt, tone, notes, layout)
-             VALUES (:presentation_id, :position, :eyebrow, :title, :body, :media, :media_alt, :tone, :notes, :layout)',
-        );
-
-        $statement->execute([
-            ':presentation_id' => $presentationId,
-            ':position' => $position,
-            ':eyebrow' => $data['eyebrow'],
-            ':title' => $data['title'],
-            ':body' => $data['body'],
-            ':media' => $data['media'],
-            ':media_alt' => $data['media_alt'],
-            ':tone' => $data['tone'],
-            ':notes' => $data['notes'],
-            ':layout' => $data['layout'] ?? SlideLayout::Auto->value,
-        ]);
+        $id = $this->insertSlide($presentationId, $this->nextPosition($presentationId), $data);
 
         $this->touch($presentationId);
 
-        return (int) $this->pdo->lastInsertId();
+        return $id;
     }
 
     /**
@@ -591,7 +583,7 @@ final class PresentationService
                 $section['row_span'],
                 $section['column_span'],
             )) {
-                ++$dropped;
+                $dropped++;
             }
         }
 
@@ -680,26 +672,8 @@ final class PresentationService
             $this->pdo->prepare('DELETE FROM presentation_slide_sections WHERE slide_id = :id')
                 ->execute([':id' => $slideId]);
 
-            $insert = $this->pdo->prepare(
-                'INSERT INTO presentation_slide_sections
-                 (slide_id, grid_row, grid_column, row_span, column_span, kind, body, media, media_alt, background, background_image)
-                 VALUES (:slide_id, :grid_row, :grid_column, :row_span, :column_span, :kind, :body, :media, :media_alt, :background, :background_image)',
-            );
-
             foreach ($normalized as $section) {
-                $insert->execute([
-                    ':slide_id' => $slideId,
-                    ':grid_row' => $section['grid_row'],
-                    ':grid_column' => $section['grid_column'],
-                    ':row_span' => $section['row_span'],
-                    ':column_span' => $section['column_span'],
-                    ':kind' => $section['kind'],
-                    ':body' => $section['body'],
-                    ':media' => $section['media'],
-                    ':media_alt' => $section['media_alt'],
-                    ':background' => $section['background'],
-                    ':background_image' => $section['background_image'],
-                ]);
+                $this->insertSection($slideId, $section);
             }
 
             $this->pdo->commit();
@@ -710,6 +684,116 @@ final class PresentationService
         }
 
         return $dropped;
+    }
+
+    /**
+     * @param DeckInput $deck
+     */
+    private function insertDeck(array $deck): int
+    {
+        $statement = $this->pdo->prepare(
+            'INSERT INTO presentations (locale, slug, title, eyebrow, summary, cta_label, hero_media, mono_motion, split, transition, autoplay, status)
+             VALUES (:locale, :slug, :title, :eyebrow, :summary, :cta_label, :hero_media, :mono_motion, :split, :transition, :autoplay, :status)',
+        );
+
+        $statement->execute([
+            ':locale' => $deck['locale'],
+            ':slug' => $deck['slug'],
+            ':title' => $deck['title'],
+            ':eyebrow' => $deck['eyebrow'],
+            ':summary' => $deck['summary'],
+            ':cta_label' => $deck['cta_label'],
+            ':hero_media' => $deck['hero_media'],
+            ':mono_motion' => '1' === ($deck['mono_motion'] ?? '0') ? 1 : 0,
+            ':split' => '0' === ($deck['split'] ?? '1') ? 0 : 1,
+            ':transition' => $deck['transition'] ?? 'none',
+            ':autoplay' => (int) ($deck['autoplay'] ?? 0),
+            ':status' => $deck['status'],
+        ]);
+
+        return (int) $this->pdo->lastInsertId();
+    }
+
+    /**
+     * @param DeckInput $deck
+     */
+    private function updateDeck(int $id, array $deck): void
+    {
+        $statement = $this->pdo->prepare(
+            'UPDATE presentations
+             SET locale = :locale, slug = :slug, title = :title, eyebrow = :eyebrow, summary = :summary,
+                 cta_label = :cta_label, hero_media = :hero_media, mono_motion = :mono_motion,
+                 split = :split, transition = :transition, autoplay = :autoplay,
+                 status = :status, updated_at = CURRENT_TIMESTAMP
+             WHERE id = :id',
+        );
+
+        $statement->execute([
+            ':locale' => $deck['locale'],
+            ':slug' => $deck['slug'],
+            ':title' => $deck['title'],
+            ':eyebrow' => $deck['eyebrow'],
+            ':summary' => $deck['summary'],
+            ':cta_label' => $deck['cta_label'],
+            ':hero_media' => $deck['hero_media'],
+            ':mono_motion' => '1' === ($deck['mono_motion'] ?? '0') ? 1 : 0,
+            ':split' => '0' === ($deck['split'] ?? '1') ? 0 : 1,
+            ':transition' => $deck['transition'] ?? 'none',
+            ':autoplay' => (int) ($deck['autoplay'] ?? 0),
+            ':status' => $deck['status'],
+            ':id' => $id,
+        ]);
+    }
+
+    /**
+     * @param SlideWrite $slide
+     */
+    private function insertSlide(int $presentationId, int $position, array $slide): int
+    {
+        $statement = $this->pdo->prepare(
+            'INSERT INTO presentation_slides
+             (presentation_id, position, eyebrow, title, body, media, media_alt, tone, notes, layout)
+             VALUES (:presentation_id, :position, :eyebrow, :title, :body, :media, :media_alt, :tone, :notes, :layout)',
+        );
+
+        $statement->execute([
+            ':presentation_id' => $presentationId,
+            ':position' => $position,
+            ':eyebrow' => $slide['eyebrow'],
+            ':title' => $slide['title'],
+            ':body' => $slide['body'],
+            ':media' => $slide['media'],
+            ':media_alt' => $slide['media_alt'],
+            ':tone' => $slide['tone'],
+            ':notes' => $slide['notes'],
+            ':layout' => $slide['layout'] ?? SlideLayout::Auto->value,
+        ]);
+
+        return (int) $this->pdo->lastInsertId();
+    }
+
+    /**
+     * @param SectionInput $section
+     */
+    private function insertSection(int $slideId, array $section): void
+    {
+        $this->pdo->prepare(
+            'INSERT INTO presentation_slide_sections
+             (slide_id, grid_row, grid_column, row_span, column_span, kind, body, media, media_alt, background, background_image)
+             VALUES (:slide_id, :grid_row, :grid_column, :row_span, :column_span, :kind, :body, :media, :media_alt, :background, :background_image)',
+        )->execute([
+            ':slide_id' => $slideId,
+            ':grid_row' => $section['grid_row'],
+            ':grid_column' => $section['grid_column'],
+            ':row_span' => $section['row_span'],
+            ':column_span' => $section['column_span'],
+            ':kind' => $section['kind'],
+            ':body' => $section['body'],
+            ':media' => $section['media'],
+            ':media_alt' => $section['media_alt'],
+            ':background' => $section['background'],
+            ':background_image' => $section['background_image'],
+        ]);
     }
 
     private function nextPosition(int $presentationId): int

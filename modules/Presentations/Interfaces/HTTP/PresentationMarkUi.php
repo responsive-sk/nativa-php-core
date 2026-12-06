@@ -13,9 +13,13 @@ use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Kernel\Contracts\RouterInterface;
 use Modules\Media\Interfaces\HTTP\MediaEditorHelper;
 use Modules\Presentations\Application\Services\PresentationService;
+use Modules\Presentations\Domain\DeckSettings;
+use Modules\Presentations\Domain\DeckStatus;
+use Modules\Presentations\Domain\DeckTransition;
 use Modules\Presentations\Domain\SlideLayout;
 use Modules\Presentations\Domain\SlideSectionBackground;
 use Modules\Presentations\Domain\SlideSectionKind;
+use Modules\Presentations\Domain\SlideTone;
 
 /**
  * PresentationMarkUi — the panel's deck and slide screens, one owner.
@@ -47,9 +51,9 @@ final class PresentationMarkUi
             'hero_media' => $request->bodyString('hero_media'),
             'mono_motion' => '1' === $request->bodyString('mono_motion') ? '1' : '0',
             'split' => '0' === $request->bodyString('split', '1') ? '0' : '1',
-            'transition' => $request->bodyString('transition', 'none'),
+            'transition' => $request->bodyString('transition', DeckTransition::None->value),
             'autoplay' => $request->bodyString('autoplay', '0'),
-            'status' => $request->bodyString('status', 'draft'),
+            'status' => $request->bodyString('status', DeckStatus::Draft->value),
         ];
         $locales = ContentLocaleServices::mapper()->locales();
         $errors = [];
@@ -69,22 +73,20 @@ final class PresentationMarkUi
             $errors[] = 'The slug may use letters, digits, dashes and underscores only.';
         }
 
-        if (!in_array($data['status'], ['draft', 'published'], true)) {
+        if (null === DeckStatus::tryFrom($data['status'])) {
             $errors[] = 'The status is draft or published.';
         }
 
         // A value outside either list is refused rather than coerced: a typo
         // that became `none` would be a deck that silently stopped moving.
-        if (!in_array($data['transition'], ['none', 'fade', 'rise'], true)) {
+        if (null === DeckTransition::tryFrom($data['transition'])) {
             $errors[] = 'The slide transition is none, fade or rise.';
         }
 
         $autoplay = (int) $data['autoplay'];
 
-        if (1 !== preg_match('/^[0-9]{1,2}$/', $data['autoplay'])
-            || (0 !== $autoplay && ($autoplay < 4 || $autoplay > 30))
-        ) {
-            $errors[] = 'The autoplay interval is 0 (off) or 4 to 30 seconds.';
+        if (1 !== preg_match('/^[0-9]{1,2}$/', $data['autoplay']) || !DeckSettings::isAutoplay($autoplay)) {
+            $errors[] = 'The autoplay interval is ' . DeckSettings::autoplayRule() . '.';
         }
 
         return ['data' => $data, 'errors' => $errors];
@@ -104,7 +106,7 @@ final class PresentationMarkUi
             'body' => $request->bodyString('body'),
             'media' => $request->bodyString('media'),
             'media_alt' => $request->bodyString('media_alt'),
-            'tone' => $request->bodyString('tone', 'dark'),
+            'tone' => $request->bodyString('tone', SlideTone::Dark->value),
             'notes' => $request->bodyString('notes'),
             'layout' => $request->bodyString('layout', SlideLayout::Auto->value),
         ];
@@ -116,7 +118,7 @@ final class PresentationMarkUi
             $stage ??= 'slide';
         }
 
-        if (!in_array($data['tone'], ['dark', 'light', 'accent'], true)) {
+        if (null === SlideTone::tryFrom($data['tone'])) {
             $errors[] = 'The tone is dark, light or accent.';
             $stage ??= 'slide';
         }
@@ -349,7 +351,7 @@ final class PresentationMarkUi
             $options .= '<option value="' . self::e($code) . '"' . $selected . '>' . self::e($code) . '</option>';
         }
 
-        $status = $data['status'] ?? 'draft';
+        $status = $data['status'] ?? DeckStatus::Draft->value;
         $content = '<form method="POST" action="' . self::e($action) . '" class="pra-form">'
             . CardboardLayout::csrfField()
             . CardboardLayout::messages($errors, 'err')
@@ -364,7 +366,7 @@ final class PresentationMarkUi
             . self::checkbox('mono_motion', 'Mono motion', '1' === ($data['mono_motion'] ?? '0'))
             . self::checkbox('split', 'Split layout', '1' === ($data['split'] ?? '1'))
             . '<p class="m-hint">Off stacks the title over the body.</p>'
-            . self::select('transition', 'Slide transition', self::transitionOptions($data['transition'] ?? 'none'))
+            . self::select('transition', 'Slide transition', self::transitionOptions($data['transition'] ?? DeckTransition::None->value))
             . self::number(
                 'autoplay',
                 'Autoplay (seconds)',
@@ -538,11 +540,11 @@ final class PresentationMarkUi
     }
 
     /**
-     * @param Presentation              $presentation
-     * @param array<string, string>     $data
-     * @param list<string>              $errors
+     * @param Presentation               $presentation
+     * @param array<string, string>      $data
+     * @param list<string>               $errors
      * @param list<array<string, mixed>> $sections
-     * @param string|null               $refusedStage the stage the refusal names, if any
+     * @param string|null                $refusedStage the stage the refusal names, if any
      */
     public static function slideForm(
         array $presentation,
@@ -559,11 +561,11 @@ final class PresentationMarkUi
             : $router->url('presentations.admin.slide.edit', ['id' => $presentation['id'], 'slideId' => $slide['id']]);
         $back = $router->url('presentations.admin.slides', ['id' => $presentation['id']])
             . '?locale=' . self::language($locale);
-        $tone = $data['tone'] ?? 'dark';
+        $tone = $data['tone'] ?? SlideTone::Dark->value;
         $options = '';
 
-        foreach (['dark' => 'Dark', 'light' => 'Light', 'accent' => 'Accent'] as $value => $label) {
-            $options .= '<option value="' . $value . '"' . ($tone === $value ? ' selected' : '') . '>' . $label . '</option>';
+        foreach (SlideTone::cases() as $case) {
+            $options .= '<option value="' . $case->value . '"' . ($tone === $case->value ? ' selected' : '') . '>' . self::e($case->label()) . '</option>';
         }
 
         $layout = SlideLayout::tryFrom(
@@ -680,8 +682,8 @@ final class PresentationMarkUi
                 continue;
             }
 
-            for ($coveredRow = $row; $coveredRow < $row + $rowSpan; ++$coveredRow) {
-                for ($coveredColumn = $column; $coveredColumn < $column + $columnSpan; ++$coveredColumn) {
+            for ($coveredRow = $row; $coveredRow < $row + $rowSpan; $coveredRow++) {
+                for ($coveredColumn = $column; $coveredColumn < $column + $columnSpan; $coveredColumn++) {
                     if ($coveredRow === $row && $coveredColumn === $column) {
                         continue;
                     }
@@ -699,8 +701,8 @@ final class PresentationMarkUi
             . ' The slide clips what does not fit.</p>'
             . '<div class="pra-sections">';
 
-        for ($row = 1; $row <= $layout->rows(); ++$row) {
-            for ($column = 1; $column <= $layout->columns(); ++$column) {
+        for ($row = 1; $row <= $layout->rows(); $row++) {
+            for ($column = 1; $column <= $layout->columns(); $column++) {
                 $section = $stored[$row . ':' . $column] ?? null;
                 $prefix = 'cells[' . $row . '][' . $column . ']';
                 $mediaId = 'cell-' . $row . '-' . $column . '-media';
@@ -819,8 +821,8 @@ final class PresentationMarkUi
                 continue;
             }
 
-            for ($coveredRow = $row; $coveredRow < $row + $rowSpan; ++$coveredRow) {
-                for ($coveredColumn = $column; $coveredColumn < $column + $columnSpan; ++$coveredColumn) {
+            for ($coveredRow = $row; $coveredRow < $row + $rowSpan; $coveredRow++) {
+                for ($coveredColumn = $column; $coveredColumn < $column + $columnSpan; $coveredColumn++) {
                     $occupied[$coveredRow . ':' . $coveredColumn] = true;
                 }
             }
@@ -857,8 +859,8 @@ final class PresentationMarkUi
 
         $empty = '';
 
-        for ($row = 1; $row <= $rows; ++$row) {
-            for ($column = 1; $column <= $columns; ++$column) {
+        for ($row = 1; $row <= $rows; $row++) {
+            for ($column = 1; $column <= $columns; $column++) {
                 if (isset($occupied[$row . ':' . $column])) {
                     continue;
                 }
@@ -886,8 +888,8 @@ final class PresentationMarkUi
     {
         $options = '<option value="" selected>Keep this cell</option>';
 
-        for ($targetRow = 1; $targetRow <= $layout->rows(); ++$targetRow) {
-            for ($targetColumn = 1; $targetColumn <= $layout->columns(); ++$targetColumn) {
+        for ($targetRow = 1; $targetRow <= $layout->rows(); $targetRow++) {
+            for ($targetColumn = 1; $targetColumn <= $layout->columns(); $targetColumn++) {
                 if ($targetRow === $row && $targetColumn === $column) {
                     continue;
                 }
@@ -916,8 +918,8 @@ final class PresentationMarkUi
         $columns = max(1, $layout->columns());
         $cells = '';
 
-        for ($row = 1; $row <= $rows; ++$row) {
-            for ($column = 1; $column <= $columns; ++$column) {
+        for ($row = 1; $row <= $rows; $row++) {
+            for ($column = 1; $column <= $columns; $column++) {
                 $cells .= '<span data-layout-cell="' . $row . ':' . $column . '"'
                     . ' style="display:block;background:' . ($layout->isGrid() ? '#e6e6e6' : '#f2f2f2')
                     . ';border-radius:2px"></span>';
@@ -970,7 +972,7 @@ final class PresentationMarkUi
         $current = min(max(1, $current), $max);
         $options = '';
 
-        for ($span = 1; $span <= $max; ++$span) {
+        for ($span = 1; $span <= $max; $span++) {
             $options .= '<option value="' . $span . '"'
                 . ($span === $current ? ' selected' : '') . '>' . $span . '</option>';
         }
@@ -987,8 +989,8 @@ final class PresentationMarkUi
     {
         $options = '';
 
-        foreach (['draft' => 'Draft', 'published' => 'Published'] as $value => $label) {
-            $options .= '<option value="' . $value . '"' . ($current === $value ? ' selected' : '') . '>' . $label . '</option>';
+        foreach (DeckStatus::cases() as $case) {
+            $options .= '<option value="' . $case->value . '"' . ($current === $case->value ? ' selected' : '') . '>' . self::e($case->label()) . '</option>';
         }
 
         return $options;
@@ -998,8 +1000,8 @@ final class PresentationMarkUi
     {
         $options = '';
 
-        foreach (['none' => 'None', 'fade' => 'Crossfade', 'rise' => 'Rise'] as $value => $label) {
-            $options .= '<option value="' . $value . '"' . ($current === $value ? ' selected' : '') . '>' . $label . '</option>';
+        foreach (DeckTransition::cases() as $case) {
+            $options .= '<option value="' . $case->value . '"' . ($current === $case->value ? ' selected' : '') . '>' . self::e($case->label()) . '</option>';
         }
 
         return $options;
