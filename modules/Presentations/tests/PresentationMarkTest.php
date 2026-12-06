@@ -14,6 +14,7 @@ use Modules\Presentations\Application\Services\PresentationPageCache;
 use Modules\Presentations\Application\Services\PresentationService;
 use Modules\Presentations\Domain\SlideLayout;
 use Modules\Presentations\Infrastructure\Persistence\PresentationsSchema;
+use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationCreateAction;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationEditAction;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationsIndexAction;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkSlideCreateAction;
@@ -312,15 +313,63 @@ final class PresentationMarkTest extends TestCase
             ->handle(Request::create('GET', '/mark/presentations', ['locale' => 'sk']))
             ->getContent();
 
-        self::assertSame(1, substr_count($html, '<!DOCTYPE html>'), 'One document, not a page inside a page.');
-        self::assertSame(1, substr_count($html, 'class="layout-sidebar"'), 'One sidebar.');
-        self::assertSame(1, substr_count($html, '<main class="layout-page"'), 'One main column.');
-        self::assertSame(1, substr_count($html, 'class="cba-wrap"'), 'One content wrap; a second one narrows the table.');
+        self::assertOneShell($html, 'The deck list');
         self::assertSame(
             1,
             substr_count($html, '<div class="m-table-scroll"><table class="m-table"><thead><tr><th>Deck</th>'),
             'The deck table is the shell wrap\'s own table, not a table inside a nested shell.',
         );
+    }
+
+    /**
+     * Every presentations screen renders the shell once.
+     *
+     * The deck list once wrapped a whole page in a second layout, and each of
+     * these screens reaches the layout through a different action. A screen
+     * that renders it twice carries two sidebars and a nested `.cba-wrap`,
+     * which narrows whatever table it holds; the browser shows a width, so
+     * this pins the shape the width comes from.
+     */
+    #[Test]
+    public function everyPresentationsScreenRendersOneShell(): void
+    {
+        $id = $this->deck('published');
+        $slideId = (int) (new PresentationService())->slides($id)[0]['id'];
+
+        $screens = [
+            'The deck list' => [
+                new MarkPresentationsIndexAction($this->router),
+                Request::create('GET', '/mark/presentations'),
+            ],
+            'The new deck form' => [
+                new MarkPresentationCreateAction($this->router),
+                Request::create('GET', '/mark/presentations/create'),
+            ],
+            'The deck form' => [
+                new MarkPresentationEditAction($this->router),
+                self::routeRequest('GET', '/mark/presentations/' . $id, ['id' => (string) $id]),
+            ],
+            'The slide list' => [
+                new MarkSlidesAction($this->router),
+                self::routeRequest('GET', '/mark/presentations/' . $id . '/slides', ['id' => (string) $id]),
+            ],
+            'The new slide form' => [
+                new MarkSlideCreateAction($this->router),
+                self::routeRequest('GET', '/mark/presentations/' . $id . '/slides/create', ['id' => (string) $id]),
+            ],
+            'The slide form' => [
+                new MarkSlideEditAction($this->router),
+                self::routeRequest(
+                    'GET',
+                    '/mark/presentations/' . $id . '/slides/' . $slideId,
+                    ['id' => (string) $id, 'slideId' => (string) $slideId],
+                ),
+            ],
+        ];
+
+        foreach ($screens as $label => [$action, $request]) {
+            self::assertOneShell($action->handle($request)->getContent(), $label);
+        }
     }
 
     /**
@@ -1528,6 +1577,32 @@ final class PresentationMarkTest extends TestCase
         $request->setRouteParams(['id' => (string) $id, 'slideId' => (string) $slideId]);
 
         return $request;
+    }
+
+    /**
+     * A request whose route parameters are already resolved, as a handler sees
+     * them.
+     *
+     * @param array<string, string> $params
+     */
+    private static function routeRequest(string $method, string $path, array $params): Request
+    {
+        $request = Request::create($method, $path);
+        $request->setRouteParams($params);
+
+        return $request;
+    }
+
+    /**
+     * One document, one shell: the shape the layout owns and a screen may not
+     * repeat.
+     */
+    private static function assertOneShell(string $html, string $label): void
+    {
+        self::assertSame(1, substr_count($html, '<!DOCTYPE html>'), $label . ' renders one document.');
+        self::assertSame(1, substr_count($html, 'class="layout-sidebar"'), $label . ' renders one sidebar.');
+        self::assertSame(1, substr_count($html, '<main class="layout-page"'), $label . ' renders one main column.');
+        self::assertSame(1, substr_count($html, 'class="cba-wrap"'), $label . ' renders one content wrap.');
     }
 
     private function deckPage(int $id): string
