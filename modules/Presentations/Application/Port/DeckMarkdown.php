@@ -184,6 +184,30 @@ final class DeckMarkdown
      */
     public function read(string $markdown, string $path): array
     {
+        return $this->document($markdown, $path, true);
+    }
+
+    /**
+     * One file a person uploaded, judged without the directory rule.
+     *
+     * The path rule asks a file to sit in a folder named for its locale and to
+     * be named for its slug. A browser upload has neither: it hands over bytes
+     * and a filename the sender chose. Every value is still validated, and
+     * `$name` names the file in each refusal, so the reader keeps one grammar
+     * and the upload is the only caller with one rule fewer.
+     *
+     * @return DeckFile
+     */
+    public function readUpload(string $markdown, string $name): array
+    {
+        return $this->document($markdown, $name, false);
+    }
+
+    /**
+     * @return DeckFile
+     */
+    private function document(string $markdown, string $path, bool $checkPath): array
+    {
         $split = preg_split("/\r\n|\r|\n/", $markdown);
         $lines = array_values(is_array($split) ? $split : []);
 
@@ -221,7 +245,7 @@ final class DeckMarkdown
 
         $parsed = $this->parse($lines, 1, $end, $path);
 
-        return $this->build($parsed['deck'], $parsed['slides'], $parsed['meta'], $path);
+        return $this->build($parsed['deck'], $parsed['slides'], $parsed['meta'], $path, $checkPath);
     }
 
     /**
@@ -334,7 +358,7 @@ final class DeckMarkdown
      *
      * @return DeckFile
      */
-    private function build(array $deck, array $slides, array $meta, string $path): array
+    private function build(array $deck, array $slides, array $meta, string $path, bool $checkPath = true): array
     {
         $locale = $this->canonicalLocale((string) $deck['locale'], $path, $meta['locale'] ?? 2);
         $slug = (string) $deck['slug'];
@@ -343,7 +367,9 @@ final class DeckMarkdown
             throw self::refuse($path, $meta['slug'] ?? 2, 'the slug uses letters, digits, dashes and underscores, and starts with a letter or a digit');
         }
 
-        $this->assertPath($path, $locale, $slug, $meta);
+        if ($checkPath) {
+            $this->assertPath($path, $locale, $slug, $meta);
+        }
 
         $status = DeckStatus::tryFrom((string) $deck['status']);
 

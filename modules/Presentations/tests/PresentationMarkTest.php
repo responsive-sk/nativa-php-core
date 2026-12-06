@@ -18,6 +18,7 @@ use Modules\Presentations\Infrastructure\Persistence\PresentationsSchema;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationCreateAction;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationDownloadAction;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationEditAction;
+use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationImportAction;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationsIndexAction;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkSlideCreateAction;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkSlideEditAction;
@@ -43,6 +44,9 @@ final class PresentationMarkTest extends TestCase
 
     /** @var list<int> */
     private array $ids = [];
+
+    /** @var list<string> the staged uploads this test owns */
+    private array $uploaded = [];
 
     /** Null until setUp() starts the buffer: a skipped setUp() has none. */
     private ?int $bufferLevel = null;
@@ -74,6 +78,15 @@ final class PresentationMarkTest extends TestCase
 
         $this->ids = [];
 
+        foreach ($this->uploaded as $path) {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+
+        $this->uploaded = [];
+        $_FILES = [];
+
         if (null === $this->bufferLevel) {
             return;
         }
@@ -99,6 +112,7 @@ final class PresentationMarkTest extends TestCase
             'presentations.admin.slide.delete',
             'presentations.admin.slide.order',
             'presentations.admin.download',
+            'presentations.admin.import',
         ];
 
         foreach ($names as $name) {
@@ -112,6 +126,7 @@ final class PresentationMarkTest extends TestCase
         self::assertSame('/mark/presentations/7/slides/3/move', $this->router->url('presentations.admin.slide.move', ['id' => 7, 'slideId' => 3]));
         self::assertSame('/mark/presentations/7/order', $this->router->url('presentations.admin.slide.order', ['id' => 7]));
         self::assertSame('/mark/presentations/7/download', $this->router->url('presentations.admin.download', ['id' => 7]));
+        self::assertSame('/mark/presentations/import', $this->router->url('presentations.admin.import'));
     }
 
     #[Test]
@@ -125,6 +140,9 @@ final class PresentationMarkTest extends TestCase
         self::assertStringContainsString('/mark/presentations/' . $id . '/slides', $html);
         self::assertStringContainsString('/mark/presentations/create', $html);
         self::assertStringContainsString('/mark/presentations/' . $id . '/download', $html, 'The row offers the deck as a file.');
+        self::assertStringContainsString('enctype="multipart/form-data"', $html, 'The list carries the upload form.');
+        self::assertStringContainsString('name="deck"', $html);
+        self::assertStringContainsString('name="replace" value="1"', $html);
         self::assertStringContainsString(CardboardLayout::csrfField(), $html, 'Every mutating form carries the CSRF field.');
         self::assertStringContainsString('name="direction"', $this->slides($id), 'A slide can be moved with a form that says which way.');
 
@@ -228,6 +246,128 @@ final class PresentationMarkTest extends TestCase
 
         self::assertSame(404, $response->getStatusCode());
         self::assertNull($response->getHeader('Content-Disposition'), 'A missing deck sends no file.');
+    }
+
+    /**
+     * A downloaded file can be uploaded again, which is the whole point of
+     * the pair: the panel writes the bytes the codec would write and reads
+     * the bytes a browser saved.
+     */
+    #[Test]
+    public function anUploadedFileBecomesADeck(): void
+    {
+        $source = $this->deck('draft');
+        $service = new PresentationService();
+        $deck = $service->find($source);
+        self::assertNotNull($deck);
+
+        $bytes = (new DeckMarkdown())->write($service->portable($deck));
+
+        // The upload would create that identity again, so the row the bytes
+        // came from leaves first.
+        $service->delete($source);
+        $_FILES['deck'] = $this->upload($bytes);
+
+        $response = (new MarkPresentationImportAction($this->router))->handle(
+            Request::create('POST', '/mark/presentations/import'),
+        );
+
+        self::assertSame(302, $response->getStatusCode());
+        self::assertStringContainsString(
+            'toast=Deck%20imported',
+            (string) $response->getHeader('Location'),
+            'The operator lands back on the list with the answer.',
+        );
+
+        $imported = $service->findBySlug($deck['slug'], 'sk_SK', false);
+        self::assertNotNull($imported);
+        $this->ids[] = (int) $imported['id'];
+
+        self::assertSame($deck['title'], $imported['title']);
+        self::assertCount(2, $service->slides((int) $imported['id']), 'Both slides arrived.');
+    }
+
+    #[Test]
+    public function anUploadWithoutReplaceKeepsTheStoredDeck(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $deck = $service->find($id);
+        self::assertNotNull($deck);
+
+        $bytes = str_replace(
+            'title: "' . $deck['title'] . '"',
+            'title: "Replaced by the upload"',
+            (new DeckMarkdown())->write($service->portable($deck)),
+        );
+
+        $_FILES['deck'] = $this->upload($bytes);
+        $response = (new MarkPresentationImportAction($this->router))->handle(
+            Request::create('POST', '/mark/presentations/import'),
+        );
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertStringContainsString('already exists', $response->getContent());
+        self::assertSame($deck['title'], $service->find($id)['title'], 'Without replace the stored deck is untouched.');
+    }
+
+    #[Test]
+    public function anUploadWithReplaceOverwritesTheStoredDeck(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $deck = $service->find($id);
+        self::assertNotNull($deck);
+
+        $bytes = str_replace(
+            'title: "' . $deck['title'] . '"',
+            'title: "Replaced by the upload"',
+            (new DeckMarkdown())->write($service->portable($deck)),
+        );
+
+        $_FILES['deck'] = $this->upload($bytes);
+        $response = (new MarkPresentationImportAction($this->router))->handle(
+            Request::create('POST', '/mark/presentations/import', [], ['replace' => '1']),
+        );
+
+        self::assertSame(302, $response->getStatusCode());
+        self::assertSame('Replaced by the upload', $service->find($id)['title']);
+        self::assertCount(2, $service->slides($id), 'The replacement keeps the file\'s slides.');
+    }
+
+    #[Test]
+    public function aFileOverTheLimitIsRefused(): void
+    {
+        $_FILES['deck'] = $this->upload(
+            str_repeat('a', MarkPresentationImportAction::MAX_BYTES + 1),
+            'big.md',
+        );
+
+        $response = (new MarkPresentationImportAction($this->router))->handle(
+            Request::create('POST', '/mark/presentations/import'),
+        );
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertStringContainsString((string) MarkPresentationImportAction::MAX_BYTES, $response->getContent());
+    }
+
+    #[Test]
+    public function aRefusedFileNamesItsLineAndWritesNothing(): void
+    {
+        $before = count((new PresentationService())->all());
+        $_FILES['deck'] = $this->upload(
+            "---\nlocale: \"sk_SK\"\nslug: \"nope\"\nunknown: \"1\"\n---\n",
+            'nope.md',
+        );
+
+        $response = (new MarkPresentationImportAction($this->router))->handle(
+            Request::create('POST', '/mark/presentations/import'),
+        );
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertStringContainsString('unknown', $response->getContent());
+        self::assertStringContainsString('nope.md', $response->getContent(), 'The refusal names the file.');
+        self::assertCount($before, (new PresentationService())->all(), 'A refusal writes nothing.');
     }
 
     #[Test]
@@ -1718,6 +1858,28 @@ final class PresentationMarkTest extends TestCase
      *
      * @param array<string, string> $params
      */
+    /**
+     * A posted upload as PHP stages one: the bytes in a file on disk and the
+     * `$_FILES` entry that names it. The action accepts a real file, which is
+     * how a test hands over what a browser staged.
+     *
+     * @return array<string, mixed>
+     */
+    private function upload(string $bytes, string $name = 'deck.md'): array
+    {
+        $path = tempnam(sys_get_temp_dir(), 'deck-upload-');
+        self::assertIsString($path);
+        file_put_contents($path, $bytes);
+        $this->uploaded[] = $path;
+
+        return [
+            'name' => $name,
+            'tmp_name' => $path,
+            'error' => UPLOAD_ERR_OK,
+            'size' => strlen($bytes),
+        ];
+    }
+
     private static function routeRequest(string $method, string $path, array $params): Request
     {
         $request = Request::create($method, $path);

@@ -391,12 +391,14 @@ final class PresentationMarkUi
 
     /**
      * @param list<Presentation> $decks
+     * @param list<string>       $errors a refused upload, shown above the list
      */
     public static function index(
         array $decks,
         string $locale,
         RouterInterface $router,
         string $toast = '',
+        array $errors = [],
     ): string {
         $rows = '';
 
@@ -458,10 +460,21 @@ final class PresentationMarkUi
         $next = $codes[0] === $current ? ($codes[1] ?? $codes[0]) : $codes[0];
         $create = $router->url('presentations.admin.create') . '?locale=' . self::language($locale);
         $toggle = $router->url('presentations.admin.index') . '?locale=' . self::language($next);
+        // One file, because a browser hands over one file: the directory form
+        // of the import is the CLI's, and it validates a whole tree first.
+        $upload = '<form method="POST" action="' . self::e($router->url('presentations.admin.import')) . '"'
+            . ' enctype="multipart/form-data" class="pra-inline">'
+            . CardboardLayout::csrfField()
+            . '<input type="file" name="deck" accept=".md,text/markdown" aria-label="Deck file">'
+            . '<label class="m-text-muted"><input type="checkbox" name="replace" value="1"> Replace an existing deck</label>'
+            . '<button class="m-btn m-btn-ghost" type="submit">Import .md</button>'
+            . '</form>';
         $content = ('' === $toast ? '' : CardboardLayout::toast($toast))
+            . CardboardLayout::messages($errors, 'err')
             . '<div class="m-filter-bar">'
             . '<a class="m-btn m-btn-primary" href="' . self::e($create) . '">New presentation</a>'
             . '<a class="m-btn m-btn-ghost" href="' . self::e($toggle) . '">' . self::e($mapper->isDefault($current) ? 'English' : 'Slovak') . '</a>'
+            . $upload
             . '</div>'
             . ('' === $rows
                 ? CardboardLayout::emptyState('No presentation yet', 'Create the first deck.')

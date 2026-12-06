@@ -5,6 +5,23 @@ says so here too, because a changelog that only lists what worked is a brochure.
 
 ## Unreleased
 
+### The panel imports a deck from one uploaded file
+
+The deck list carries an import form: one `.md` file, a replace checkbox and
+`Import .md`, answered by `POST /mark/presentations/import`. The route reads the
+file with `DeckMarkdown::readUpload()`, the same reader as the CLI with one
+rule dropped: an upload has no locale folder for the path to agree with, so the
+filename is not required to match the slug. Every value is still judged, and a
+refusal names the file and the line and writes nothing.
+
+The upload is capped at 262 144 B, checked by reading one byte over the cap
+rather than trusting the size the browser reported, which is about 25 times
+the largest deck this tree exports. A stored deck is matched by locale and slug
+and replaced only when replace is ticked; the write is
+`PresentationService::writeDeck()`, the hero flag goes through `setHero()`, and
+the page cache is invalidated once. The permission is the section's own
+`Permissions::CONTENT`; no new permission, no lock and no media copying.
+
 ### A deck downloads from its panel row
 
 The deck list's disclosure carries `Download .md`, a read-only route
