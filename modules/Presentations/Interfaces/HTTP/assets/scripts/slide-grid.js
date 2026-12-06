@@ -191,6 +191,134 @@
         handle.addEventListener('pointercancel', stop);
     }
 
+    /**
+     * A file picked on a cell uploads through the Media endpoint and lands in
+     * the cell's background image field, so the operator does not have to
+     * leave the slide and come back from the library with a path.
+     *
+     * The request is the picker's own: the same token, the same base64 field
+     * and the same JSON answer, which is why this form has no second upload
+     * route. A page whose script did not run keeps the typed field and the
+     * library button.
+     */
+    var uploadModal = document.getElementById('media-picker-modal');
+    var uploadToken = document.querySelector('input[name="_token"]');
+
+    document.querySelectorAll('[data-background-upload]').forEach(function (input) {
+        var targetId = input.getAttribute('data-background-upload');
+        var field = document.getElementById(targetId);
+        var status = document.querySelector('[data-background-upload-status="' + targetId + '"]');
+
+        if (!uploadModal || !uploadToken || !field) {
+            return;
+        }
+
+        input.addEventListener('change', function () {
+            var file = input.files && input.files[0];
+
+            if (!file) {
+                return;
+            }
+
+            if (0 !== file.type.indexOf('image/')) {
+                if (status) {
+                    status.textContent = 'Choose an image file.';
+                }
+
+                input.value = '';
+
+                return;
+            }
+
+            var limits = window.UPLOAD_LIMITS || {};
+            var maxBytes = limits.maxBytes || 10 * 1024 * 1024;
+
+            if (maxBytes > 0 && file.size > maxBytes) {
+                if (status) {
+                    status.textContent = 'The image is too large.';
+                }
+
+                input.value = '';
+
+                return;
+            }
+
+            var data = new FormData();
+            data.append('_token', uploadToken.value);
+            data.append('file_b64_name', file.name);
+
+            var reader = new FileReader();
+
+            reader.onload = function () {
+                data.append('file_b64', String(reader.result).split(',').pop() || '');
+                send();
+            };
+
+            reader.onerror = function () {
+                data.append('file', file);
+                send();
+            };
+
+            reader.readAsDataURL(file);
+
+            function send() {
+                if (status) {
+                    status.textContent = 'Uploading...';
+                }
+
+                fetch(uploadModal.getAttribute('data-upload-url'), { method: 'POST', body: data })
+                    .then(function (response) {
+                        return response.json().catch(function () {
+                            return { error: 'Upload failed (HTTP ' + response.status + ').' };
+                        });
+                    })
+                    .then(function (result) {
+                        if (result.error) {
+                            if (status) {
+                                status.textContent = 'Upload failed: ' + result.error;
+                            }
+
+                            return;
+                        }
+
+                        field.value = result.url;
+
+                        if (status) {
+                            status.textContent = 'Uploaded. Save the slide to keep it.';
+                        }
+                    })
+                    .catch(function () {
+                        if (status) {
+                            status.textContent = 'Upload failed.';
+                        }
+                    });
+            }
+        });
+    });
+
+    /**
+     * The colour picker beside a cell's background field: a native swatch
+     * writes the field the POST already sends, and a typed hex moves the
+     * swatch. A page whose script did not run keeps the text field.
+     */
+    document.querySelectorAll('[data-background-picker]').forEach(function (picker) {
+        var field = document.getElementById(picker.getAttribute('data-background-picker'));
+
+        if (!field) {
+            return;
+        }
+
+        picker.addEventListener('input', function () {
+            field.value = picker.value;
+        });
+
+        field.addEventListener('input', function () {
+            if (/^#[0-9a-f]{6}$/i.test(field.value)) {
+                picker.value = field.value;
+            }
+        });
+    });
+
     sections.forEach(function (element) {
         element.querySelectorAll('[data-span-handle]').forEach(function (handle) {
             handle.addEventListener('keydown', function (event) {

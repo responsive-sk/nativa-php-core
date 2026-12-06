@@ -5,6 +5,7 @@
     --pr-bg: #08090c;
     --pr-panel: #101218;
     --pr-ink: #f4f1ea;
+    --pr-ink-dark: #101218;
     --pr-muted: #a8a29e;
     --pr-accent: #f93904;
     --pr-line: rgba(244, 241, 234, 0.16);
@@ -250,6 +251,45 @@ body.pr-body {
 
 .pr-slide__section {
     min-width: 0;
+}
+
+/* A cell may carry a colour or a picture. Both pad the words into a block, and
+   the ink follows the surface rather than the slide's tone, because a pastel
+   cell on a dark slide still needs dark words. A picture sits behind a scrim
+   so the text keeps its contrast whatever the upload was. */
+.pr-slide__section--tinted,
+.pr-slide__section--image {
+    padding: clamp(0.75rem, 1.6vw, 1.5rem);
+    border-radius: 0.75rem;
+}
+
+.pr-slide__section--image {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+}
+
+.pr-slide__section--image::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+}
+
+.pr-slide__section--image.pr-section--ink-light::before {
+    background: linear-gradient(105deg, rgba(8, 9, 12, 0.82) 0%, rgba(8, 9, 12, 0.45) 60%, rgba(8, 9, 12, 0.25) 100%);
+}
+
+.pr-slide__section--image.pr-section--ink-dark::before {
+    background: linear-gradient(105deg, rgba(243, 239, 230, 0.9) 0%, rgba(243, 239, 230, 0.55) 60%, rgba(243, 239, 230, 0.3) 100%);
+}
+
+.pr-section--ink-dark {
+    color: var(--pr-ink-dark);
+}
+
+.pr-section--ink-light {
+    color: var(--pr-ink);
 }
 
 .pr-slide__section-heading {

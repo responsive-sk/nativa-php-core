@@ -221,6 +221,80 @@ final class PresentationGridTest extends TestCase
     }
 
     #[Test]
+    public function aSectionMayCarryABackgroundImage(): void
+    {
+        [$id, $slug] = $this->deck();
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+
+        $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
+        $service->replaceSections($slideId, [
+            $this->cell(1, 1, SlideSectionKind::Heading, body: 'Over a photo', backgroundImage: 'https://example.test/a.jpg'),
+            $this->cell(1, 2, SlideSectionKind::Text, body: 'A file that is gone', backgroundImage: '/storage/uploads/missing.jpg'),
+        ]);
+
+        $stored = $service->sections($slideId);
+
+        self::assertSame('https://example.test/a.jpg', $stored[0]['background_image']);
+
+        $html = $this->html('/prezentacie/' . $slug);
+
+        self::assertStringContainsString(
+            'style="background-image:url(&quot;https://example.test/a.jpg&quot;);background-size:cover;background-position:center"',
+            $html,
+            'The cell wears the picture it stores.',
+        );
+        self::assertStringContainsString('pr-slide__section--image', $html);
+        self::assertStringContainsString('pr-section--ink-light', $html, 'A picture alone keeps the sheet ink.');
+        self::assertSame(1, substr_count($html, 'background-image:'), 'A file that is not there draws no picture.');
+    }
+
+    #[Test]
+    public function aSectionMayCarryABackgroundColour(): void
+    {
+        [$id, $slug] = $this->deck();
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+
+        $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
+        $service->replaceSections($slideId, [
+            $this->cell(1, 1, SlideSectionKind::Heading, body: 'Pastel', background: '#F4D03F'),
+            $this->cell(1, 2, SlideSectionKind::Text, body: 'Night', background: '#101218'),
+        ]);
+
+        $stored = $service->sections($slideId);
+
+        self::assertSame('#f4d03f', $stored[0]['background'], 'A colour is stored lower case.');
+        self::assertSame('#101218', $stored[1]['background']);
+
+        $html = $this->html('/prezentacie/' . $slug);
+
+        self::assertStringContainsString('style="background-color:#f4d03f"', $html, 'The cell wears the colour it stores.');
+        self::assertStringContainsString('pr-section--ink-dark', $html, 'A light cell prints dark ink.');
+        self::assertStringContainsString('pr-section--ink-light', $html, 'A dark cell keeps the sheet ink.');
+    }
+
+    #[Test]
+    public function aBackgroundThatIsNotAColourIsRefused(): void
+    {
+        [$id] = $this->deck();
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+        $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
+
+        try {
+            $service->replaceSections($slideId, [
+                $this->cell(1, 1, SlideSectionKind::Text, body: 'Red', background: 'red'),
+            ]);
+            self::fail('A background that is not #rrggbb has to be refused.');
+        } catch (\InvalidArgumentException $exception) {
+            self::assertStringContainsString('#rrggbb', $exception->getMessage());
+        }
+
+        self::assertSame([], $service->sections($slideId), 'A refused list writes nothing.');
+    }
+
+    #[Test]
     public function aSectionMayCoverSeveralCells(): void
     {
         [$id, $slug] = $this->deck();
@@ -428,7 +502,7 @@ final class PresentationGridTest extends TestCase
     }
 
     /**
-     * @return array{grid_row: int, grid_column: int, row_span: int, column_span: int, kind: string, body: string, media: string, media_alt: string}
+     * @return array{grid_row: int, grid_column: int, row_span: int, column_span: int, kind: string, body: string, media: string, media_alt: string, background: string, background_image: string}
      */
     private function cell(
         int $row,
@@ -439,6 +513,8 @@ final class PresentationGridTest extends TestCase
         string $mediaAlt = '',
         int $rowSpan = 1,
         int $columnSpan = 1,
+        string $background = '',
+        string $backgroundImage = '',
     ): array {
         return [
             'grid_row' => $row,
@@ -449,6 +525,8 @@ final class PresentationGridTest extends TestCase
             'body' => $body,
             'media' => $media,
             'media_alt' => $mediaAlt,
+            'background' => $background,
+            'background_image' => $backgroundImage,
         ];
     }
 

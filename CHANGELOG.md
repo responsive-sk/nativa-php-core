@@ -5,6 +5,27 @@ says so here too, because a changelog that only lists what worked is a brochure.
 
 ## Unreleased
 
+### A slide form in four folds, and lists that fold their writes
+
+The panel's slide editor now opens as four groups: Slide, Media, Layout and
+Cells. The first three open, the Cells group starts closed, and every cell is
+a fold whose summary names its row, its column, its kind and its span. A
+refused save opens the Cells group and its cells, so the field the message
+names is not hidden. Every field name, refusal and no-script path is
+unchanged.
+
+The deck list is three columns, and the hero toggle and the delete form sit
+behind a `More` disclosure. The slides list names the layout in a badge
+instead of drawing it in every row, and the two move forms and the delete
+form sit behind `Move`. Both tables scroll inside the panel's own wrapper on
+a narrow screen.
+
+The `2x2` form measured 84 757 B with 7 folds and 6 hints, the `4x4` 101 997
+B with 10 folds and 18 hints, and the slides list 62 110 B with no drawn
+layout cells against 66 180 B before. The suite read 2 061 tests and 14 384
+assertions, and the browser read both widths with scripting on and off.
+`docs/kernel-status/52-slide-editor-stages.md` records what stayed open.
+
 ### A slide lays its content out in a grid of sections
 
 A slide was one fixed arrangement: eyebrow and title on the left, the body on

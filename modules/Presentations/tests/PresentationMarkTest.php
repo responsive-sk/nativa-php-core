@@ -135,6 +135,42 @@ final class PresentationMarkTest extends TestCase
         self::assertSame(1, substr_count($flagged, 'Turn off hero'), 'Only the flagged deck offers the off button.');
     }
 
+    /**
+     * A deck row keeps its facts in view and folds the two writes.
+     *
+     * The hero flag and the delete are one press each and neither is the
+     * common path, so both sit behind the row's own disclosure. The badge,
+     * the status and the slide count stay visible, and both forms keep their
+     * token and their locale field.
+     */
+    #[Test]
+    public function theDeckListFoldsSecondaryActions(): void
+    {
+        $id = $this->deck('published');
+        $service = new PresentationService();
+        $service->setHero($id, true);
+
+        $html = PresentationMarkUi::index($service->all('sk_SK'), 'sk_SK', $this->router);
+
+        self::assertStringContainsString('<th>Deck</th><th>Status</th><th></th>', $html);
+        self::assertSame(1, substr_count($html, 'data-deck-id="' . $id . '"'), 'The deck has one row.');
+        self::assertMatchesRegularExpression(
+            '/<tr data-deck-id="' . $id . '">.*?data-deck-actions.*?<\/tr>/s',
+            $html,
+            'The row carries one disclosure.',
+        );
+        self::assertStringContainsString('2 slides', $html, 'The row still counts its slides.');
+        self::assertStringContainsString('hero</span>', $html, 'The hero mark stays in the row.');
+        self::assertStringContainsString('name="hero" value="0"', $html);
+        self::assertStringContainsString('Turn off hero', $html);
+        self::assertStringContainsString('/mark/presentations/' . $id . '/delete', $html);
+        self::assertMatchesRegularExpression(
+            '/<details class="pra-actions" data-deck-actions[^>]*>.*?name="hero".*?\/mark\/presentations\/' . $id . '\/delete.*?<\/details>/s',
+            $html,
+            'The hero and delete forms sit inside the disclosure.',
+        );
+    }
+
     #[Test]
     public function theSlidesScreenNamesItsOrderAndControls(): void
     {
@@ -344,6 +380,60 @@ final class PresentationMarkTest extends TestCase
     }
 
     /**
+     * Each row draws the layout its slide carries.
+     *
+     * The picture is the layout's track counts, so a 2 x 2 offers four cells
+     * and an auto offers the one box the slide splits itself. The label is
+     * the word the layout select shows, so the list and the form agree.
+     */
+    #[Test]
+    public function theSlidesScreenDrawsTheLayoutEachSlideHas(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $this->setLayout($service, (int) $service->slides($id)[1]['id'], SlideLayout::Grid2x2);
+
+        $html = $this->slides($id);
+
+        self::assertStringContainsString('<th>Layout</th>', $html);
+        self::assertStringContainsString('data-slide-layout="auto"', $html);
+        self::assertStringContainsString('data-slide-layout="2x2"', $html);
+        self::assertStringContainsString('>' . SlideLayout::Auto->label() . '</span>', $html, 'The badge names the slide layout.');
+        self::assertStringContainsString('>' . SlideLayout::Grid2x2->label() . '</span>', $html, 'The badge names the stored grid.');
+        self::assertSame(0, substr_count($html, 'data-layout-cell='), 'A row names the layout instead of drawing it.');
+    }
+
+    /**
+     * A slide row keeps its edit link and folds the three writes.
+     *
+     * The order script still needs the table, the rows and the ids, so those
+     * stay. What moves is what a pointer does not need on every row: the two
+     * arrows and the delete now open under one disclosure per row.
+     */
+    #[Test]
+    public function theSlideListFoldsItsMoves(): void
+    {
+        $id = $this->deck('draft');
+        $html = $this->slides($id);
+        $editHref = '/mark/presentations/' . $id . '/slides/' . (new PresentationService())->slides($id)[0]['id'];
+
+        self::assertSame(2, substr_count($html, 'data-slide-actions'), 'Each slide carries one disclosure.');
+        self::assertSame(4, substr_count($html, 'name="direction"'), 'Both move forms stay in every row.');
+        self::assertStringContainsString('data-slide-order ', $html, 'The order script still finds its table.');
+        self::assertStringContainsString('data-order-url="/mark/presentations/' . $id . '/order"', $html);
+        self::assertMatchesRegularExpression(
+            '/<details class="pra-actions" data-slide-actions[^>]*>.*?value="up".*?value="down".*?aria-label="Delete".*?<\/details>/s',
+            $html,
+            'The two moves and the delete sit inside the disclosure.',
+        );
+        self::assertMatchesRegularExpression(
+            '/<a class="m-btn m-btn-ghost m-btn-sm" href="' . preg_quote($editHref, '/') . '[^"]*">.*?<details class="pra-actions" data-slide-actions/s',
+            $html,
+            'The edit link stays outside the disclosure.',
+        );
+    }
+
+    /**
      * The script's contract, read as text.
      *
      * The tree has no browser in its suite, so the names the markup and the
@@ -416,6 +506,7 @@ final class PresentationMarkTest extends TestCase
         }
 
         self::assertStringContainsString('<option value="2x2" selected>', $html, 'The form opens on the stored layout.');
+        self::assertStringContainsString('data-slide-layout="2x2"', $html, 'The form draws the layout it opens on.');
         self::assertSame(3, substr_count($html, '<summary>Row '), 'A 2 x 2 with a 1 x 2 heading renders three field sets.');
         self::assertStringContainsString('data-covered-cell="1:2"', $html, 'The covered cell is a note, not a second field set.');
         self::assertStringContainsString('name="cells[1][1][move]"', $html, 'The anchor offers a move target.');
@@ -437,6 +528,12 @@ final class PresentationMarkTest extends TestCase
             'The last cell cannot span past the layout.',
         );
         self::assertStringContainsString('data-target="cell-2-2-media"', $html, 'Each cell picks into its own field.');
+        self::assertStringContainsString('name="cells[1][1][background]"', $html, 'A cell carries a background field.');
+        self::assertStringContainsString('type="color"', $html, 'A cell offers a colour picker.');
+        self::assertStringContainsString('data-background-picker="cells[1][1][background]"', $html, 'The picker names the field it writes.');
+        self::assertStringContainsString('name="cells[1][1][background_image]"', $html, 'A cell carries a background image field.');
+        self::assertStringContainsString('data-target="cell-1-1-background"', $html, 'The cell picks a picture into that field.');
+        self::assertStringContainsString('data-background-upload="cell-1-1-background"', $html, 'The cell uploads a picture into the same field.');
         self::assertStringContainsString('Row 2, column 2', $html);
 
         $create = Request::create('GET', '/mark/presentations/' . $id . '/slides/create');
@@ -445,6 +542,81 @@ final class PresentationMarkTest extends TestCase
 
         self::assertStringContainsString('<option value="4x4"', $createHtml, 'A new slide may choose a grid.');
         self::assertStringNotContainsString('name="cells[', $createHtml, 'A new slide has no cells to render yet.');
+    }
+
+    /**
+     * The form is four groups, and the cells are folded.
+     *
+     * The order is the reading order of the work: what the slide says, the
+     * picture, the layout, then the cells. The fields do not move, so the
+     * parser reads the same POST.
+     */
+    #[Test]
+    public function theSlideFormStagesItsControls(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+        $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
+        $service->replaceSections($slideId, [
+            $this->section(1, 1, 'heading', 'Three claims', 1, 2),
+        ]);
+
+        $request = Request::create('GET', '/mark/presentations/' . $id . '/slides/' . $slideId);
+        $request->setRouteParams(['id' => (string) $id, 'slideId' => (string) $slideId]);
+        $html = (new MarkSlideEditAction($this->router))->handle($request)->getContent();
+
+        self::assertMatchesRegularExpression(
+            '/data-stage="slide".*?data-stage="media".*?data-stage="layout".*?data-stage="cells"/s',
+            $html,
+            'The stages appear as Slide, Media, Layout and Cells.',
+        );
+        foreach (['Slide', 'Media', 'Layout'] as $title) {
+            self::assertMatchesRegularExpression('/<summary[^>]*>' . $title . '<\/summary>/', $html);
+        }
+
+        self::assertMatchesRegularExpression('/<summary[^>]*>Cells · 1 of 4 filled<\/summary>/', $html);
+
+        self::assertDoesNotMatchRegularExpression('/data-stage="cells"[^>]*\bopen\b/', $html, 'The cells are folded.');
+        self::assertStringContainsString('Row 1, column 1 · Heading · 2 columns', $html);
+        self::assertStringContainsString('Row 2, column 2 · Empty', $html);
+        self::assertStringContainsString('name="cells[1][1][kind]"', $html);
+        self::assertStringContainsString('name="cells[2][2][background]"', $html, 'A folded cell keeps its fields.');
+    }
+
+    /**
+     * A refused save opens the fold that holds the field it refused.
+     *
+     * `MarkSlideEditAction` re-renders with the posted cells and the errors,
+     * so opening the Cells group and every cell is what keeps the message and
+     * the field it names in the same view.
+     */
+    #[Test]
+    public function aRefusedSaveOpensTheStagedCells(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+
+        $response = (new MarkSlideEditAction($this->router))->handle($this->slidePost($id, $slideId, [
+            'layout' => SlideLayout::Grid2x2->value,
+            'cells' => [1 => [1 => [
+                'kind' => 'text',
+                'body' => 'Red is not a hex colour',
+                'media' => '',
+                'media_alt' => '',
+                'row_span' => 1,
+                'column_span' => 1,
+                'background' => 'red',
+            ]]],
+        ]));
+
+        self::assertSame(400, $response->getStatusCode());
+        $html = $response->getContent();
+
+        self::assertMatchesRegularExpression('/data-stage="cells"[^>]*\bopen\b/', $html, 'The Cells group opens.');
+        self::assertMatchesRegularExpression('/<details class="pra-section" open>/', $html, 'Every cell opens.');
+        self::assertStringContainsString('#rrggbb', $html, 'The refused field keeps its message.');
     }
 
     /**
@@ -492,6 +664,8 @@ final class PresentationMarkTest extends TestCase
             '[data-span-map]',
             '[data-span-section]',
             '[data-span-handle]',
+            'data-background-picker',
+            'data-background-upload',
             'row_span',
             'column_span',
             'gridArea',
@@ -685,6 +859,31 @@ final class PresentationMarkTest extends TestCase
     }
 
     #[Test]
+    public function aBackgroundThatIsNotAColourIsRefused(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+
+        $response = (new MarkSlideEditAction($this->router))->handle($this->slidePost($id, $slideId, [
+            'layout' => SlideLayout::Grid2x2->value,
+            'cells' => [1 => [1 => [
+                'kind' => 'text',
+                'body' => 'Red is not a hex colour',
+                'media' => '',
+                'media_alt' => '',
+                'row_span' => 1,
+                'column_span' => 1,
+                'background' => 'red',
+            ]]],
+        ]));
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertStringContainsString('#rrggbb', $response->getContent());
+        self::assertSame([], $service->sections($slideId), 'A refused save writes no cell.');
+    }
+
+    #[Test]
     public function theLayoutAndItsSectionsAreStored(): void
     {
         $id = $this->deck('draft');
@@ -705,6 +904,8 @@ final class PresentationMarkTest extends TestCase
                     'media_alt' => '',
                     'row_span' => 1,
                     'column_span' => 2,
+                    'background' => '#F4D03F',
+                    'background_image' => 'https://example.test/bg.jpg',
                 ]],
                 2 => [1 => [
                     'kind' => 'media',
@@ -725,8 +926,12 @@ final class PresentationMarkTest extends TestCase
         self::assertSame([1, 2], array_column($sections, 'grid_row'), 'Both cells are stored in reading order.');
         self::assertSame('heading', $sections[0]['kind']);
         self::assertSame(2, $sections[0]['column_span'], 'The heading covers both columns.');
+        self::assertSame('#f4d03f', $sections[0]['background'], 'A posted colour is stored lower case.');
+        self::assertSame('https://example.test/bg.jpg', $sections[0]['background_image']);
         self::assertSame(1, $sections[1]['column_span']);
         self::assertSame('A hall', $sections[1]['media_alt']);
+        self::assertSame('', $sections[1]['background'], 'A cell without a colour stores none.');
+        self::assertSame('', $sections[1]['background_image'], 'A cell without a picture stores none.');
     }
 
     #[Test]
@@ -1197,7 +1402,7 @@ final class PresentationMarkTest extends TestCase
     }
 
     /**
-     * @return array{grid_row: int, grid_column: int, row_span: int, column_span: int, kind: string, body: string, media: string, media_alt: string}
+     * @return array{grid_row: int, grid_column: int, row_span: int, column_span: int, kind: string, body: string, media: string, media_alt: string, background: string, background_image: string}
      */
     private function section(
         int $row,
@@ -1206,6 +1411,8 @@ final class PresentationMarkTest extends TestCase
         string $body,
         int $rowSpan = 1,
         int $columnSpan = 1,
+        string $background = '',
+        string $backgroundImage = '',
     ): array {
         return [
             'grid_row' => $row,
@@ -1216,6 +1423,8 @@ final class PresentationMarkTest extends TestCase
             'body' => $body,
             'media' => '',
             'media_alt' => '',
+            'background' => $background,
+            'background_image' => $backgroundImage,
         ];
     }
 

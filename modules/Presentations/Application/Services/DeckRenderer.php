@@ -12,6 +12,7 @@ use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Markdown\Application\Services\MarkdownRenderer;
 use Modules\Presentations\Application\PresentationsCopy;
 use Modules\Presentations\Domain\SlideLayout;
+use Modules\Presentations\Domain\SlideSectionBackground;
 use Modules\Presentations\Domain\SlideSectionKind;
 
 /**
@@ -168,10 +169,39 @@ final readonly class DeckRenderer
 
             $span = (1 < $rowSpan ? ' pr-span-r' . $rowSpan : '')
                 . (1 < $columnSpan ? ' pr-span-c' . $columnSpan : '');
+            $background = SlideSectionBackground::normalize((string) ($section['background'] ?? ''))
+                ?? '';
+            $image = self::mediaPath((string) ($section['background_image'] ?? ''));
+            $surfaceClass = '';
+            $rules = [];
+
+            if ('' !== $background) {
+                $surfaceClass .= ' pr-slide__section--tinted'
+                    . (SlideSectionBackground::isLight($background) ? ' pr-section--ink-dark' : ' pr-section--ink-light');
+                $rules[] = 'background-color:' . self::e($background);
+            }
+
+            if ('' !== $image) {
+                $surfaceClass .= ' pr-slide__section--image';
+
+                // An image alone is the deck's dark surface, so its words keep
+                // the sheet's ink. A colour beside it still owns the ink.
+                if ('' === $background) {
+                    $surfaceClass .= ' pr-section--ink-light';
+                }
+
+                // The quotes are entities so the attribute's own delimiter
+                // survives, and the browser hands the sheet a quoted url.
+                $rules[] = 'background-image:url(&quot;' . self::e($image) . '&quot;)';
+                $rules[] = 'background-size:cover';
+                $rules[] = 'background-position:center';
+            }
+
+            $surface = [] === $rules ? '' : ' style="' . implode(';', $rules) . '"';
 
             $cells .= '<div class="pr-slide__section pr-section--' . self::e($section['kind'])
-                . ' pr-cell-r' . $section['grid_row'] . ' pr-cell-c' . $section['grid_column'] . $span . '"'
-                . ' data-section data-kind="' . self::e($section['kind']) . '">' . $inner . '</div>';
+                . ' pr-cell-r' . $section['grid_row'] . ' pr-cell-c' . $section['grid_column'] . $span . $surfaceClass . '"'
+                . ' data-section data-kind="' . self::e($section['kind']) . '"' . $surface . '>' . $inner . '</div>';
         }
 
         if ('' === $cells) {

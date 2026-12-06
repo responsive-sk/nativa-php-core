@@ -86,6 +86,8 @@ final class PresentationsSchema
                 body        TEXT NOT NULL DEFAULT '',
                 media       VARCHAR(300) NOT NULL DEFAULT '',
                 media_alt   VARCHAR(200) NOT NULL DEFAULT '',
+                background  VARCHAR(7) NOT NULL DEFAULT '',
+                background_image VARCHAR(300) NOT NULL DEFAULT '',
                 UNIQUE (slide_id, grid_row, grid_column)
             )
             SQL);
@@ -136,6 +138,18 @@ final class PresentationsSchema
 
         if (!in_array('column_span', $sectionColumns, true)) {
             $pdo->exec('ALTER TABLE presentation_slide_sections ADD COLUMN column_span INTEGER NOT NULL DEFAULT 1');
+        }
+
+        // A section installed before this round keeps the slide's own surface:
+        // an empty background is "draw no colour", not a black cell.
+        if (!in_array('background', $sectionColumns, true)) {
+            $pdo->exec('ALTER TABLE presentation_slide_sections ADD COLUMN background VARCHAR(7) NOT NULL DEFAULT \'\'');
+        }
+
+        // Same default as the colour: a section installed earlier keeps the
+        // slide's surface until an operator names an image.
+        if (!in_array('background_image', $sectionColumns, true)) {
+            $pdo->exec('ALTER TABLE presentation_slide_sections ADD COLUMN background_image VARCHAR(300) NOT NULL DEFAULT \'\'');
         }
 
         if ($dialect->isSqlite()) {

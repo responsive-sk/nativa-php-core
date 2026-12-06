@@ -92,8 +92,10 @@
         handle.setAttribute('aria-hidden', 'true');
         handle.title = 'Drag to reorder';
         handle.style.cursor = 'grab';
+        handle.style.marginRight = '8px';
+        handle.style.verticalAlign = 'middle';
         handle.textContent = '\u283f';
-        row.cells[0].appendChild(handle);
+        row.cells[0].insertBefore(handle, row.cells[0].firstChild);
 
         return handle;
     }

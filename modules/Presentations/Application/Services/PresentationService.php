@@ -6,6 +6,7 @@ namespace Modules\Presentations\Application\Services;
 
 use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
 use Modules\Presentations\Domain\SlideLayout;
+use Modules\Presentations\Domain\SlideSectionBackground;
 use Modules\Presentations\Domain\SlideSectionKind;
 use Modules\Presentations\Infrastructure\Persistence\PresentationsSchema;
 
@@ -20,8 +21,8 @@ use Modules\Presentations\Infrastructure\Persistence\PresentationsSchema;
  *
  * @phpstan-type Presentation array{id: int, locale: string, slug: string, title: string, eyebrow: string, summary: string, cta_label: string, hero_media: string, is_hero: bool, mono_motion: bool, split: bool, transition: string, autoplay: int, status: string, slide_count: int}
  * @phpstan-type Slide array{id: int, presentation_id: int, position: int, eyebrow: string, title: string, body: string, media: string, media_alt: string, tone: string, notes: string, layout: string}
- * @phpstan-type Section array{id: int, slide_id: int, grid_row: int, grid_column: int, row_span: int, column_span: int, kind: string, body: string, media: string, media_alt: string}
- * @phpstan-type SectionInput array{grid_row: int, grid_column: int, row_span: int, column_span: int, kind: string, body: string, media: string, media_alt: string}
+ * @phpstan-type Section array{id: int, slide_id: int, grid_row: int, grid_column: int, row_span: int, column_span: int, kind: string, body: string, media: string, media_alt: string, background: string, background_image: string}
+ * @phpstan-type SectionInput array{grid_row: int, grid_column: int, row_span: int, column_span: int, kind: string, body: string, media: string, media_alt: string, background: string, background_image: string}
  */
 final class PresentationService
 {
@@ -563,7 +564,9 @@ final class PresentationService
      * cell, a span outside the layout and two rectangles over one cell are
      * refused before any write: the unique key sees only the start coordinate,
      * so a caller's bug would otherwise reach a database exception mid
-     * transaction or a renderer that has to choose.
+     * transaction or a renderer that has to choose. A background that is not
+     * a `#rrggbb` colour is refused for the same reason: the renderer writes
+     * it into a style attribute, so the store holds only a value it can draw.
      *
      * The method does not touch the deck row. `updateSlide()` already owns
      * that timestamp, and a panel save writes both.
@@ -626,6 +629,17 @@ final class PresentationService
                 ));
             }
 
+            $background = SlideSectionBackground::normalize((string) ($section['background'] ?? ''));
+
+            if (null === $background) {
+                throw new \InvalidArgumentException('A section background is a #rrggbb colour or empty.');
+            }
+
+            // The image path is stored as posted. `DeckRenderer::mediaPath()`
+            // owns what can be drawn, and it drops a local file that is gone
+            // with the section's log line, so the store is not a second judge.
+            $backgroundImage = trim((string) ($section['background_image'] ?? ''));
+
             foreach ($placed as $other) {
                 if ($section['grid_row'] < $other['row'] + $other['row_span']
                     && $section['grid_row'] + $rowSpan > $other['row']
@@ -655,6 +669,8 @@ final class PresentationService
                 'body' => $section['body'],
                 'media' => $section['media'],
                 'media_alt' => $section['media_alt'],
+                'background' => $background,
+                'background_image' => $backgroundImage,
             ];
         }
 
@@ -666,8 +682,8 @@ final class PresentationService
 
             $insert = $this->pdo->prepare(
                 'INSERT INTO presentation_slide_sections
-                 (slide_id, grid_row, grid_column, row_span, column_span, kind, body, media, media_alt)
-                 VALUES (:slide_id, :grid_row, :grid_column, :row_span, :column_span, :kind, :body, :media, :media_alt)',
+                 (slide_id, grid_row, grid_column, row_span, column_span, kind, body, media, media_alt, background, background_image)
+                 VALUES (:slide_id, :grid_row, :grid_column, :row_span, :column_span, :kind, :body, :media, :media_alt, :background, :background_image)',
             );
 
             foreach ($normalized as $section) {
@@ -681,6 +697,8 @@ final class PresentationService
                     ':body' => $section['body'],
                     ':media' => $section['media'],
                     ':media_alt' => $section['media_alt'],
+                    ':background' => $section['background'],
+                    ':background_image' => $section['background_image'],
                 ]);
             }
 
@@ -854,6 +872,8 @@ final class PresentationService
             'body' => (string) ($row['body'] ?? ''),
             'media' => (string) ($row['media'] ?? ''),
             'media_alt' => (string) ($row['media_alt'] ?? ''),
+            'background' => (string) ($row['background'] ?? ''),
+            'background_image' => (string) ($row['background_image'] ?? ''),
         ];
     }
 }

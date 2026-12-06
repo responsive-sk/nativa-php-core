@@ -13,6 +13,7 @@ use Modules\Core\Kernel\Contracts\RouterInterface;
 use Modules\Media\Interfaces\HTTP\MediaEditorHelper;
 use Modules\Presentations\Application\Services\PresentationService;
 use Modules\Presentations\Domain\SlideLayout;
+use Modules\Presentations\Domain\SlideSectionBackground;
 use Modules\Presentations\Domain\SlideSectionKind;
 
 /**
@@ -180,7 +181,17 @@ final class PresentationMarkUi
                 $body = is_string($fields['body'] ?? null) ? $fields['body'] : '';
                 $media = is_string($fields['media'] ?? null) ? $fields['media'] : '';
                 $mediaAlt = is_string($fields['media_alt'] ?? null) ? $fields['media_alt'] : '';
+                $background = SlideSectionBackground::normalize(
+                    is_string($fields['background'] ?? null) ? $fields['background'] : '',
+                );
+                $backgroundImage = is_string($fields['background_image'] ?? null) ? trim($fields['background_image']) : '';
                 $sectionKind = '' === $kind ? null : SlideSectionKind::tryFrom($kind);
+
+                if (null === $background) {
+                    $errors[] = 'A section background is a #rrggbb colour or empty.';
+
+                    continue;
+                }
 
                 if (null === $sectionKind) {
                     if ('' === trim($body) && '' === trim($media) && '' === trim($mediaAlt)) {
@@ -287,6 +298,8 @@ final class PresentationMarkUi
                     'body' => $body,
                     'media' => SlideSectionKind::Media === $sectionKind ? $media : '',
                     'media_alt' => SlideSectionKind::Media === $sectionKind ? $mediaAlt : '',
+                    'background' => $background,
+                    'background_image' => $backgroundImage,
                 ];
             }
         }
@@ -387,17 +400,31 @@ final class PresentationMarkUi
                 . '<button class="m-btn m-btn-ghost m-btn-sm" type="submit">'
                 . ($deck['is_hero'] ? 'Turn off hero' : 'Use as hero') . '</button></form>';
 
-            $rows .= '<tr>'
-                . '<td><strong>' . self::e($deck['title']) . '</strong><br><span class="m-text-muted">/prezentacie/' . self::e($deck['slug']) . '</span></td>'
-                . '<td>' . self::e($deck['status']) . '</td>'
-                . '<td>' . $hero . '</td>'
-                . '<td><a class="m-btn m-btn-ghost m-btn-sm" href="' . self::e($slidesHref) . '">' . $deck['slide_count'] . ' slides</a></td>'
-                . '<td><a class="m-btn m-btn-ghost m-btn-sm" href="' . self::e($editHref) . '">' . CardboardLayout::iconEdit() . '</a>'
-                . '<form method="POST" action="' . self::e($deleteHref) . '" class="pra-inline">'
+            $heroBadge = $deck['is_hero'] ? '<span class="m-badge m-badge-ok">hero</span>' : '';
+            $heroForm = '<form method="POST" action="' . self::e($heroHref) . '" class="pra-inline">'
+                . CardboardLayout::csrfField()
+                . '<input type="hidden" name="locale" value="' . self::e($locale) . '">'
+                . ($deck['is_hero'] ? '<input type="hidden" name="hero" value="0">' : '')
+                . '<button class="m-btn m-btn-ghost m-btn-sm" type="submit">'
+                . ($deck['is_hero'] ? 'Turn off hero' : 'Use as hero') . '</button></form>';
+            $deleteForm = '<form method="POST" action="' . self::e($deleteHref) . '" class="pra-inline">'
                 . CardboardLayout::csrfField()
                 . '<input type="hidden" name="locale" value="' . self::e($locale) . '">'
                 . '<button class="m-btn m-btn-ghost m-btn-sm" type="submit" aria-label="Delete">' . CardboardLayout::iconDelete() . '</button>'
-                . '</form></td></tr>';
+                . '</form>';
+
+            $rows .= '<tr data-deck-id="' . $deck['id'] . '">'
+                . '<td><strong>' . self::e($deck['title']) . '</strong><br><span class="m-text-muted">/prezentacie/' . self::e($deck['slug']) . '</span></td>'
+                . '<td><span class="m-badge">' . self::e($deck['status']) . '</span>'
+                . '<br><span class="m-text-muted">' . $deck['slide_count'] . ' slides</span>'
+                . ('' === $heroBadge ? '' : ' ' . $heroBadge)
+                . '</td>'
+                . '<td><a class="m-btn m-btn-ghost m-btn-sm" href="' . self::e($slidesHref) . '">Slides</a> '
+                . '<a class="m-btn m-btn-ghost m-btn-sm" href="' . self::e($editHref) . '">' . CardboardLayout::iconEdit() . '</a>'
+                . '<details class="pra-actions" data-deck-actions style="display:inline-block;vertical-align:top">'
+                . '<summary class="m-btn m-btn-ghost m-btn-sm" style="cursor:pointer">More</summary>'
+                . '<div style="padding:6px 0">' . $heroForm . $deleteForm . '</div>'
+                . '</details></td></tr>';
         }
 
         $mapper = ContentLocaleServices::mapper();
@@ -412,7 +439,7 @@ final class PresentationMarkUi
             . '</div>'
             . ('' === $rows
                 ? CardboardLayout::emptyState('No presentation yet', 'Create the first deck.')
-                : '<table class="m-table"><thead><tr><th>Deck</th><th>Status</th><th>Hero</th><th>Slides</th><th></th></tr></thead><tbody>' . $rows . '</tbody></table>');
+                : '<div class="m-table-scroll"><table class="m-table"><thead><tr><th>Deck</th><th>Status</th><th></th></tr></thead><tbody>' . $rows . '</tbody></table></div>');
 
         return CardboardLayout::render('Presentations', $content, 'presentations', router: $router);
     }
@@ -447,11 +474,17 @@ final class PresentationMarkUi
             $moveHref = $router->url('presentations.admin.slide.move', ['id' => $presentation['id'], 'slideId' => $slide['id']]);
             $deleteHref = $router->url('presentations.admin.slide.delete', ['id' => $presentation['id'], 'slideId' => $slide['id']]);
 
+            $layout = SlideLayout::tryFrom($slide['layout']) ?? SlideLayout::Auto;
+
             $rows .= '<tr data-slide-id="' . $slide['id'] . '"'
                 . ' data-slide-title="' . self::e($slide['title']) . '">'
-                . '<td>' . $slide['position'] . '</td>'
-                . '<td><strong>' . self::e($slide['title']) . '</strong><br><span class="m-text-muted">' . self::e($slide['tone']) . '</span></td>'
+                . '<td><strong>' . $slide['position'] . '.</strong> <strong>' . self::e($slide['title']) . '</strong>'
+                . '<br><span class="m-text-muted">' . self::e($slide['tone']) . '</span></td>'
+                . '<td><span class="m-badge" data-slide-layout="' . self::e($layout->value) . '">' . self::e($layout->label()) . '</span></td>'
                 . '<td><a class="m-btn m-btn-ghost m-btn-sm" href="' . self::e($editHref) . '">' . CardboardLayout::iconEdit() . '</a>'
+                . '<details class="pra-actions" data-slide-actions style="display:inline-block;vertical-align:top">'
+                . '<summary class="m-btn m-btn-ghost m-btn-sm" style="cursor:pointer">Move</summary>'
+                . '<div style="padding:6px 0">'
                 . '<form method="POST" action="' . self::e($moveHref) . '" class="pra-inline">'
                 . CardboardLayout::csrfField()
                 . '<input type="hidden" name="direction" value="up">'
@@ -463,7 +496,8 @@ final class PresentationMarkUi
                 . '<form method="POST" action="' . self::e($deleteHref) . '" class="pra-inline">'
                 . CardboardLayout::csrfField()
                 . '<button class="m-btn m-btn-ghost m-btn-sm" type="submit" aria-label="Delete">' . CardboardLayout::iconDelete() . '</button>'
-                . '</form></td></tr>';
+                . '</form></div></details>'
+                . '</td></tr>';
         }
 
         $create = $router->url('presentations.admin.slide.create', ['id' => $presentation['id']])
@@ -478,10 +512,25 @@ final class PresentationMarkUi
             . '<div data-slide-order-status role="status" aria-live="polite" class="m-text-muted"></div>'
             . ('' === $rows
                 ? CardboardLayout::emptyState('No slide yet', 'A deck without slides has no hero.')
-                : '<table class="m-table" data-slide-order data-order-url="' . self::e($orderHref) . '"><thead><tr><th>#</th><th>Slide</th><th></th></tr></thead><tbody>' . $rows . '</tbody></table>')
+                : '<div class="m-table-scroll"><table class="m-table" data-slide-order data-order-url="' . self::e($orderHref) . '"><thead><tr><th>Slide</th><th>Layout</th><th></th></tr></thead><tbody>' . $rows . '</tbody></table></div>')
             . CardboardLayout::script(InlineJs::file('Modules/Presentations/Interfaces/HTTP/assets/scripts/slide-order.js'));
 
         return CardboardLayout::render('Slides', $content, 'presentations', router: $router);
+    }
+
+    /**
+     * One fold of the slide form.
+     *
+     * `<details>` is the browser's own disclosure, so a page whose script did
+     * not run still opens every group. The body is the fragments the form
+     * already built, and the fields inside keep their names.
+     */
+    private static function stage(string $key, string $title, bool $open, string $body): string
+    {
+        return '<details class="pra-stage" data-stage="' . self::e($key) . '"' . ($open ? ' open' : '') . '>'
+            . '<summary style="cursor:pointer;font-weight:600;padding:8px 0">' . self::e($title) . '</summary>'
+            . '<div class="pra-stage__body" style="padding:0 0 12px">' . $body . '</div>'
+            . '</details>';
     }
 
     /**
@@ -514,25 +563,39 @@ final class PresentationMarkUi
         $layout = SlideLayout::tryFrom(
             (string) ($data['layout'] ?? ($slide['layout'] ?? SlideLayout::Auto->value)),
         ) ?? SlideLayout::Auto;
-        $sectionFields = self::sectionFields($layout, $sections);
+        $open = [] !== $errors;
+        $cellsTitle = 'Cells · ' . count($sections) . ' of '
+            . ($layout->rows() * $layout->columns()) . ' filled';
+        $sectionFields = $layout->isGrid()
+            ? self::stage('cells', $cellsTitle, $open, self::sectionFields($layout, $sections, $open))
+            : '';
 
         $content = '<form method="POST" action="' . self::e($action) . '" class="pra-form">'
             . CardboardLayout::csrfField()
             . CardboardLayout::messages($errors, 'err')
-            . '<div class="pra-form__grid">'
-            . self::select('layout', 'Layout', self::layoutOptions($layout))
-            . '<p class="m-hint">Auto keeps the deck\'s split and keeps a grid\'s cells for later.'
-            . ' A grid places a section in a cell, a section may cover several cells,'
-            . ' a section may move to another cell, and the slide\'s title stays its name.</p>'
-            . self::field('eyebrow', 'Eyebrow', $data['eyebrow'] ?? '')
-            . self::field('title', 'Title', $data['title'] ?? '')
-            . self::select('tone', 'Tone', $options)
-            . self::field('media', 'Image or video path', $data['media'] ?? '', '/storage/uploads/... or https://...')
-            . '<button type="button" class="m-btn m-btn-ghost" data-action="open-media-picker" data-target="media" style="white-space:nowrap;font-size:12px;">Pick from Media</button>'
-            . self::field('media_alt', 'Image alternative', $data['media_alt'] ?? '')
-            . self::textarea('body', 'Body (Markdown)', $data['body'] ?? '')
-            . self::textarea('notes', 'Speaker notes', $data['notes'] ?? '')
-            . '</div>'
+            . self::stage('slide', 'Slide', true,
+                '<div class="pra-form__grid">'
+                . self::field('title', 'Title', $data['title'] ?? '')
+                . self::field('eyebrow', 'Eyebrow', $data['eyebrow'] ?? '')
+                . self::select('tone', 'Tone', $options)
+                . self::textarea('body', 'Body (Markdown)', $data['body'] ?? '')
+                . self::textarea('notes', 'Speaker notes', $data['notes'] ?? '')
+                . '</div>')
+            . self::stage('media', 'Media', true,
+                '<div class="pra-form__grid">'
+                . self::field('media', 'Image or video path', $data['media'] ?? '', '/storage/uploads/... or https://...')
+                . '<button type="button" class="m-btn m-btn-ghost" data-action="open-media-picker" data-target="media" style="white-space:nowrap;font-size:12px;">Pick from Media</button>'
+                . self::field('media_alt', 'Image alternative', $data['media_alt'] ?? '')
+                . '</div>')
+            . self::stage('layout', 'Layout', true,
+                '<div class="pra-form__grid">'
+                . self::select('layout', 'Layout', self::layoutOptions($layout))
+                . '<div class="m-field"><span class="m-field-label">Layout preview</span>'
+                . self::layoutVisual($layout) . '</div>'
+                . '</div>'
+                . '<p class="m-hint">Auto keeps the deck\'s split and keeps a grid\'s cells for later.'
+                . ' A grid places a section in a cell, a section may cover several cells,'
+                . ' a section may move to another cell, and the slide\'s title stays its name.</p>')
             . $sectionFields
             . '<div class="m-filter-bar">'
             . '<button class="m-btn m-btn-primary" type="submit">Save slide</button>'
@@ -564,7 +627,7 @@ final class PresentationMarkUi
      *
      * @param list<array<string, mixed>> $sections
      */
-    private static function sectionFields(SlideLayout $layout, array $sections): string
+    private static function sectionFields(SlideLayout $layout, array $sections, bool $open = false): string
     {
         if (!$layout->isGrid()) {
             return '';
@@ -596,16 +659,19 @@ final class PresentationMarkUi
         }
 
         $html = self::spanMap($layout, $sections)
-            . '<div class="pra-sections">'
             . '<p class="m-hint">A cell holds a line or two. A section may cover several'
             . ' cells; the cells it covers name the section that holds them.'
-            . ' The slide clips what does not fit.</p>';
+            . ' A background is #rrggbb, and the deck prints the ink that reads on it.'
+            . ' Drag a box edge to resize, or use the selects in its field set.'
+            . ' The slide clips what does not fit.</p>'
+            . '<div class="pra-sections">';
 
         for ($row = 1; $row <= $layout->rows(); ++$row) {
             for ($column = 1; $column <= $layout->columns(); ++$column) {
                 $section = $stored[$row . ':' . $column] ?? null;
                 $prefix = 'cells[' . $row . '][' . $column . ']';
                 $mediaId = 'cell-' . $row . '-' . $column . '-media';
+                $backgroundId = 'cell-' . $row . '-' . $column . '-background';
 
                 if (null === $section && isset($covered[$row . ':' . $column])) {
                     [$coverRow, $coverColumn] = $covered[$row . ':' . $column];
@@ -616,8 +682,10 @@ final class PresentationMarkUi
                     continue;
                 }
 
-                $html .= '<details class="pra-section"' . (null === $section ? '' : ' open') . '>'
-                    . '<summary>Row ' . $row . ', column ' . $column . '</summary>'
+                $rowSpan = max(1, (int) ($section['row_span'] ?? 1));
+                $columnSpan = max(1, (int) ($section['column_span'] ?? 1));
+                $html .= '<details class="pra-section"' . ($open ? ' open' : '') . '>'
+                    . '<summary>' . self::e(self::cellSummary($row, $column, $section, $rowSpan, $columnSpan)) . '</summary>'
                     . '<div class="pra-form__grid">'
                     . self::select($prefix . '[kind]', 'Kind', self::kindOptions((string) ($section['kind'] ?? '')))
                     . self::select($prefix . '[row_span]', 'Rows covered', self::spanOptions(
@@ -628,6 +696,19 @@ final class PresentationMarkUi
                         $layout->columns() - $column + 1,
                         (int) ($section['column_span'] ?? 1),
                     ))
+                    . self::backgroundField($prefix, (string) ($section['background'] ?? ''))
+                    . '<label class="m-field"><span class="m-field-label">Background image</span>'
+                    . '<input class="m-input" type="text" id="' . $backgroundId . '"'
+                    . ' name="' . self::e($prefix . '[background_image]') . '"'
+                    . ' value="' . self::e((string) ($section['background_image'] ?? '')) . '"'
+                    . ' placeholder="/storage/uploads/... or https://..."></label>'
+                    . '<button type="button" class="m-btn m-btn-ghost" data-action="open-media-picker"'
+                    . ' data-target="' . $backgroundId . '" style="white-space:nowrap;font-size:12px;">Pick from Media</button>'
+                    . '<label class="m-btn m-btn-ghost" style="white-space:nowrap;font-size:12px;cursor:pointer;">'
+                    . 'Upload image<input type="file" accept="image/jpeg,image/png,image/gif,image/webp"'
+                    . ' data-background-upload="' . $backgroundId . '" style="display:none"></label>'
+                    . '<span class="m-hint" data-background-upload-status="' . $backgroundId . '"'
+                    . ' role="status" aria-live="polite"></span>'
                     . self::select($prefix . '[move]', 'Move to', self::moveOptions($layout, $row, $column))
                     . self::textarea($prefix . '[body]', 'Section text (Markdown)', (string) ($section['body'] ?? ''))
                     . '<label class="m-field"><span class="m-field-label">Image or video path</span>'
@@ -642,6 +723,28 @@ final class PresentationMarkUi
         }
 
         return $html . '</div>';
+    }
+
+    /**
+     * The line a folded cell shows: where it is, what it holds, how far it
+     * reaches. An empty cell says so, and a one by one cell names no span.
+     *
+     * @param array<string, mixed>|null $section
+     */
+    private static function cellSummary(int $row, int $column, ?array $section, int $rowSpan, int $columnSpan): string
+    {
+        $kind = null === $section ? null : SlideSectionKind::tryFrom((string) ($section['kind'] ?? ''));
+        $parts = ['Row ' . $row . ', column ' . $column, null === $kind ? 'Empty' : $kind->label()];
+
+        if ($rowSpan > 1) {
+            $parts[] = $rowSpan . ' rows';
+        }
+
+        if ($columnSpan > 1) {
+            $parts[] = $columnSpan . ' columns';
+        }
+
+        return implode(' · ', $parts);
     }
 
     /**
@@ -737,9 +840,6 @@ final class PresentationMarkUi
             . ' data-columns="' . $columns . '"'
             . ' style="display:grid;grid-template-columns:repeat(' . $columns . ',minmax(0,1fr));'
             . 'grid-auto-rows:64px;gap:6px;margin:0 0 8px">' . $empty . $boxes . '</div>'
-            . '<p class="m-hint">Drag the right or bottom edge of a box to change how many'
-            . ' cells its section covers. The two selects in the field set below show the'
-            . ' same numbers, and a box cannot grow over another section.</p>'
             . '<div data-span-status role="status" aria-live="polite" class="m-text-muted"></div>';
     }
 
@@ -766,6 +866,41 @@ final class PresentationMarkUi
         }
 
         return $options;
+    }
+
+    /**
+     * A layout drawn as the cells it offers.
+     *
+     * The picture repeats the layout's own track counts, and `auto` is one
+     * box because it is the slide's split rather than a grid. The tracks are
+     * inline: the panel's sheet belongs to the theme, and a module does not
+     * add entries to it. The label beside the picture is the name a reader
+     * hears, so the drawing itself stays out of the accessibility tree.
+     */
+    private static function layoutVisual(SlideLayout $layout): string
+    {
+        $rows = max(1, $layout->rows());
+        $columns = max(1, $layout->columns());
+        $cells = '';
+
+        for ($row = 1; $row <= $rows; ++$row) {
+            for ($column = 1; $column <= $columns; ++$column) {
+                $cells .= '<span data-layout-cell="' . $row . ':' . $column . '"'
+                    . ' style="display:block;background:' . ($layout->isGrid() ? '#e6e6e6' : '#f2f2f2')
+                    . ';border-radius:2px"></span>';
+            }
+        }
+
+        return '<span class="pra-layout" data-slide-layout="' . $layout->value . '"'
+            . ' style="display:inline-flex;align-items:center;gap:8px;vertical-align:middle">'
+            . '<span aria-hidden="true" style="display:inline-grid;'
+            . 'grid-template-columns:repeat(' . $columns . ',minmax(0,1fr));'
+            . 'grid-auto-rows:' . ($layout->isGrid() ? '6px' : '26px') . ';gap:2px;'
+            . 'width:34px;box-sizing:border-box;padding:2px;'
+            . 'border:1px solid #c8c8c8;border-radius:4px;background:#fff">'
+            . $cells . '</span>'
+            . '<span class="m-text-muted" style="font-size:11px;white-space:nowrap">'
+            . self::e($layout->label()) . '</span></span>';
     }
 
     private static function layoutOptions(SlideLayout $current): string
@@ -843,6 +978,30 @@ final class PresentationMarkUi
             . '<input class="m-input" type="number" min="0" max="30" step="1" id="' . self::e($name) . '"'
             . ' name="' . self::e($name) . '" value="' . self::e($value) . '">'
             . '<span class="m-hint">' . self::e($hint) . '</span></label>';
+    }
+
+    /**
+     * A cell's background, as the text the POST carries and a picker beside it.
+     *
+     * The text field stays the submitted control, so a page whose script did
+     * not run keeps the whole feature and the picker is only an enhancement.
+     * The picker copies into that field and has no name of its own, so the
+     * same colour cannot arrive twice under two spellings.
+     */
+    private static function backgroundField(string $prefix, string $value): string
+    {
+        $name = self::e($prefix . '[background]');
+        $picked = '' === $value ? '#ffffff' : self::e($value);
+
+        return '<div class="m-field"><label class="m-field-label" for="' . $name . '">Background</label>'
+            . '<span style="display:flex;gap:8px;align-items:center">'
+            . '<input class="m-input" type="text" id="' . $name . '" name="' . $name . '"'
+            . ' value="' . self::e($value) . '" placeholder="#rrggbb or empty">'
+            . '<input type="color" value="' . $picked . '" data-background-picker="' . $name . '"'
+            . ' aria-label="Pick the cell background"'
+            . ' style="width:44px;height:36px;padding:2px;border:1px solid #c8c8c8;'
+            . 'border-radius:6px;background:#fff;cursor:pointer;flex:none">'
+            . '</span></div>';
     }
 
     private static function field(string $name, string $label, string $value, string $placeholder = ''): string
