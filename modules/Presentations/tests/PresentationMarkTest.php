@@ -698,17 +698,34 @@ final class PresentationMarkTest extends TestCase
         $html = (new MarkSlideEditAction($this->router))->handle($request)->getContent();
 
         self::assertMatchesRegularExpression(
-            '/data-stage="slide".*?data-stage="media".*?data-stage="layout".*?data-stage="cells"/s',
+            '/data-tab="slide".*?data-tab="media".*?data-tab="layout".*?data-tab="cells"/s',
             $html,
             'The stages appear as Slide, Media, Layout and Cells.',
         );
-        foreach (['Slide', 'Media', 'Layout'] as $title) {
-            self::assertMatchesRegularExpression('/<summary[^>]*>' . $title . '<\/summary>/', $html);
+        foreach (['slide' => 'Slide', 'media' => 'Media', 'layout' => 'Layout'] as $key => $title) {
+            self::assertMatchesRegularExpression('/data-tab="' . $key . '"[^>]*>' . $title . '<\/button>/', $html);
         }
 
-        self::assertMatchesRegularExpression('/<summary[^>]*>Cells · 1 of 4 filled<\/summary>/', $html);
+        self::assertStringContainsString('>Cells · 1 of 4 filled</button>', $html);
+        self::assertMatchesRegularExpression(
+            '/<button[^>]*class="m-tabs__btn m-tabs__btn--active"[^>]*id="tab-slide"/',
+            $html,
+            'An untouched form opens on Slide.',
+        );
+        self::assertMatchesRegularExpression(
+            '/id="tab-cells"[^>]*aria-selected="false"/',
+            $html,
+            'The cells stay behind their tab until asked for.',
+        );
+        self::assertStringContainsString('data-slide-tabs', $html, 'The tab bar is the script\'s marker.');
 
-        self::assertDoesNotMatchRegularExpression('/data-stage="cells"[^>]*\bopen\b/', $html, 'The cells are folded.');
+        foreach (['slide', 'media', 'layout', 'cells'] as $key) {
+            self::assertStringContainsString(
+                'id="panel-' . $key . '"',
+                $html,
+                'The ' . $key . ' panel is in the document, so a page with no script still posts it.',
+            );
+        }
         self::assertStringContainsString('Row 1, column 1 · Heading · 2 columns', $html);
         self::assertStringContainsString('Row 2, column 2 · Empty', $html);
         self::assertStringContainsString('name="cells[1][1][kind]"', $html);
@@ -716,10 +733,10 @@ final class PresentationMarkTest extends TestCase
     }
 
     /**
-     * A refused save opens the fold that holds the field it refused.
+     * A refused save opens the tab that holds the field it refused.
      *
      * `MarkSlideEditAction` re-renders with the posted cells and the errors,
-     * so opening the Cells group and every cell is what keeps the message and
+     * so opening the Cells tab and every cell is what keeps the message and
      * the field it names in the same view.
      */
     #[Test]
@@ -745,7 +762,11 @@ final class PresentationMarkTest extends TestCase
         self::assertSame(400, $response->getStatusCode());
         $html = $response->getContent();
 
-        self::assertMatchesRegularExpression('/data-stage="cells"[^>]*\bopen\b/', $html, 'The Cells group opens.');
+        self::assertMatchesRegularExpression(
+            '/class="m-tabs__btn m-tabs__btn--active"[^>]*id="tab-cells"/',
+            $html,
+            'The refused save opens the Cells tab.',
+        );
         self::assertMatchesRegularExpression('/<details class="pra-section" open>/', $html, 'Every cell opens.');
         self::assertStringContainsString('#rrggbb', $html, 'The refused field keeps its message.');
     }
