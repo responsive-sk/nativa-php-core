@@ -90,7 +90,10 @@ final class PresentationMarkUi
     }
 
     /**
-     * @return array{data: array<string, string>, errors: list<string>, sections: list<SectionInput>}
+     * The refusal also names the stage it belongs to, so the re-rendered form
+     * can open the tab that holds the refused field.
+     *
+     * @return array{data: array<string, string>, errors: list<string>, sections: list<SectionInput>, stage: string|null}
      */
     public static function slideRequest(Request $request): array
     {
@@ -105,31 +108,41 @@ final class PresentationMarkUi
             'layout' => $request->bodyString('layout', SlideLayout::Auto->value),
         ];
         $errors = [];
+        $stage = null;
 
         if ('' === trim($data['title'])) {
             $errors[] = 'The slide needs a title.';
+            $stage ??= 'slide';
         }
 
         if (!in_array($data['tone'], ['dark', 'light', 'accent'], true)) {
             $errors[] = 'The tone is dark, light or accent.';
+            $stage ??= 'slide';
         }
 
         if ('' !== $data['media'] && '' === trim($data['media_alt'])) {
             $errors[] = 'A slide with an image needs alternative text.';
+            $stage ??= 'media';
         }
 
         $layout = SlideLayout::tryFrom($data['layout']);
 
         if (null === $layout) {
             $errors[] = 'The slide layout is auto, 2 columns, 2 rows, 2 x 2, 3 x 3 or 4 x 4.';
+            $stage ??= 'layout';
         }
 
         ['sections' => $sections, 'errors' => $sectionErrors] = self::slideSections($request, $layout);
+
+        if ([] !== $sectionErrors) {
+            $stage ??= 'cells';
+        }
 
         return [
             'data' => $data,
             'errors' => array_merge($errors, $sectionErrors),
             'sections' => $sections,
+            'stage' => $stage,
         ];
     }
 
@@ -571,6 +584,7 @@ final class PresentationMarkUi
      * @param array<string, string>     $data
      * @param list<string>              $errors
      * @param list<array<string, mixed>> $sections
+     * @param string|null               $refusedStage the stage the refusal names, if any
      */
     public static function slideForm(
         array $presentation,
@@ -580,6 +594,7 @@ final class PresentationMarkUi
         string $locale,
         RouterInterface $router,
         array $sections = [],
+        ?string $refusedStage = null,
     ): string {
         $action = null === $slide
             ? $router->url('presentations.admin.slide.create', ['id' => $presentation['id']])
@@ -612,9 +627,16 @@ final class PresentationMarkUi
             $stages[] = ['key' => 'cells', 'title' => $cellsTitle];
         }
 
-        // A refused save opens the cells, because the field it refused is
-        // there; every other render opens on what the slide says.
-        $active = $open && $layout->isGrid() ? 'cells' : 'slide';
+        // A refused save opens the stage that holds the refused field, so the
+        // message and the control it names share one view. A stage the form
+        // does not render falls back to what the slide says.
+        $active = 'slide';
+
+        foreach ($stages as $stage) {
+            if ($stage['key'] === $refusedStage) {
+                $active = $stage['key'];
+            }
+        }
 
         $content = '<form method="POST" action="' . self::e($action) . '" class="pra-form">'
             . CardboardLayout::csrfField()

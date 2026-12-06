@@ -54,11 +54,21 @@ final class MarkSlideEditAction
             'data' => $data,
             'errors' => $errors,
             'sections' => $postedSections,
+            'stage' => $refusedStage,
         ] = PresentationMarkUi::slideRequest($request);
 
         if ([] !== $errors) {
             return Response::html(
-                PresentationMarkUi::slideForm($deck, $slide, $data, $errors, $locale, $this->router(), $postedSections),
+                PresentationMarkUi::slideForm(
+                    $deck,
+                    $slide,
+                    $data,
+                    $errors,
+                    $locale,
+                    $this->router(),
+                    $postedSections,
+                    $refusedStage,
+                ),
                 400,
             );
         }

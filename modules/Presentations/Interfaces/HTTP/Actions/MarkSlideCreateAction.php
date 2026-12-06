@@ -39,10 +39,13 @@ final class MarkSlideCreateAction
             return Response::html(PresentationMarkUi::slideForm($deck, null, [], [], $locale, $this->router()));
         }
 
-        ['data' => $data, 'errors' => $errors] = PresentationMarkUi::slideRequest($request);
+        ['data' => $data, 'errors' => $errors, 'stage' => $refusedStage] = PresentationMarkUi::slideRequest($request);
 
         if ([] !== $errors) {
-            return Response::html(PresentationMarkUi::slideForm($deck, null, $data, $errors, $locale, $this->router()), 400);
+            return Response::html(
+                PresentationMarkUi::slideForm($deck, null, $data, $errors, $locale, $this->router(), [], $refusedStage),
+                400,
+            );
         }
 
         $service->addSlide($id, $data);

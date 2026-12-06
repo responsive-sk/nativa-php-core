@@ -772,6 +772,62 @@ final class PresentationMarkTest extends TestCase
     }
 
     /**
+     * A refused field opens its own stage, not the last one.
+     *
+     * A slide's title opens Slide, a picture without alternative text opens
+     * Media, a layout the store does not know opens Layout, and a refused cell
+     * still opens Cells, on a grid slide as much as on an auto one.
+     */
+    #[Test]
+    public function aRefusedFieldOpensItsOwnStage(): void
+    {
+        $id = $this->deck('draft');
+        $service = new PresentationService();
+        $slideId = (int) $service->slides($id)[0]['id'];
+        $this->setLayout($service, $slideId, SlideLayout::Grid2x2);
+
+        $cases = [
+            'slide' => ['title' => ''],
+            'media' => ['media' => '/storage/uploads/a.jpg', 'media_alt' => ''],
+            'layout' => ['layout' => 'diagonal'],
+        ];
+
+        foreach ($cases as $stage => $post) {
+            $response = (new MarkSlideEditAction($this->router))->handle($this->slidePost($id, $slideId, $post));
+
+            self::assertSame(400, $response->getStatusCode(), 'The ' . $stage . ' field is refused.');
+            self::assertMatchesRegularExpression(
+                '/class="m-tabs__btn m-tabs__btn--active"[^>]*id="tab-' . $stage . '"/',
+                $response->getContent(),
+                'The refused ' . $stage . ' field opens its own tab.',
+            );
+        }
+
+        $html = (new MarkSlideEditAction($this->router))->handle($this->slidePost($id, $slideId, [
+            'title' => '',
+            'layout' => SlideLayout::Grid2x2->value,
+        ]))->getContent();
+
+        self::assertMatchesRegularExpression(
+            '/class="m-tabs__btn m-tabs__btn--active"[^>]*id="tab-slide"/',
+            $html,
+            'A grid slide with a refused title opens Slide, not Cells.',
+        );
+        self::assertMatchesRegularExpression('/id="tab-cells"[^>]*aria-selected="false"/', $html);
+
+        $html = (new MarkSlideEditAction($this->router))->handle($this->slidePost($id, $slideId, [
+            'layout' => SlideLayout::Grid2x2->value,
+            'cells' => [1 => [1 => ['kind' => 'text', 'body' => 'Body', 'background' => 'red']]],
+        ]))->getContent();
+
+        self::assertMatchesRegularExpression(
+            '/class="m-tabs__btn m-tabs__btn--active"[^>]*id="tab-cells"/',
+            $html,
+            'A refused cell still opens Cells.',
+        );
+    }
+
+    /**
      * The board an operator drags on.
      *
      * One box per stored section, one handle per edge, and a script that
