@@ -15,6 +15,7 @@ use Modules\Presentations\Application\Services\PresentationService;
 use Modules\Presentations\Domain\SlideLayout;
 use Modules\Presentations\Infrastructure\Persistence\PresentationsSchema;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationEditAction;
+use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationsIndexAction;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkSlideCreateAction;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkSlideEditAction;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkSlideOrderAction;
@@ -290,6 +291,36 @@ final class PresentationMarkTest extends TestCase
 
         self::assertStringContainsString('data-toast-message="Slides reordered"', $html, 'The redirect\'s toast reaches the screen.');
         self::assertStringContainsString('data-toast-kind="ok"', $html);
+    }
+
+    /**
+     * The deck list renders the shell once, so its table spans the page.
+     *
+     * `PresentationMarkUi::index()` returns the page whole, and the action
+     * used to wrap that page in a second layout: the browser then held two
+     * `.layout-sidebar` elements and a nested `.cba-wrap`, and the deck table
+     * measured 644 px inside the shell's 912 px at 1440 px wide. Width is a
+     * browser fact, so this pins the shape that produced it: one document,
+     * one shell, one table wrapper.
+     */
+    #[Test]
+    public function theIndexRendersOneShellAndItsTableSpansIt(): void
+    {
+        $this->deck('published');
+
+        $html = (new MarkPresentationsIndexAction($this->router))
+            ->handle(Request::create('GET', '/mark/presentations', ['locale' => 'sk']))
+            ->getContent();
+
+        self::assertSame(1, substr_count($html, '<!DOCTYPE html>'), 'One document, not a page inside a page.');
+        self::assertSame(1, substr_count($html, 'class="layout-sidebar"'), 'One sidebar.');
+        self::assertSame(1, substr_count($html, '<main class="layout-page"'), 'One main column.');
+        self::assertSame(1, substr_count($html, 'class="cba-wrap"'), 'One content wrap; a second one narrows the table.');
+        self::assertSame(
+            1,
+            substr_count($html, '<div class="m-table-scroll"><table class="m-table"><thead><tr><th>Deck</th>'),
+            'The deck table is the shell wrap\'s own table, not a table inside a nested shell.',
+        );
     }
 
     /**

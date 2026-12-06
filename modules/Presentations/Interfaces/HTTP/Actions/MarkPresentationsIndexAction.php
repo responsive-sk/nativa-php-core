@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace Modules\Presentations\Interfaces\HTTP\Actions;
 
-use Modules\Cardboard\Interfaces\HTTP\CardboardLayout;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
@@ -24,9 +23,15 @@ final class MarkPresentationsIndexAction
     {
         $locale = PresentationMarkUi::requestLocale($request);
         $toast = $request->queryString('toast');
-        $content = ('' === $toast ? '' : CardboardLayout::toast(urldecode($toast)))
-            . PresentationMarkUi::index((new PresentationService())->all($locale), $locale, $this->router());
 
-        return Response::html(CardboardLayout::render('Presentations', $content, 'presentations', router: $this->router()));
+        // The UI renders the page whole, shell included. Wrapping it in
+        // another layout nested a second sidebar and a second `.cba-wrap`,
+        // and the deck table measured 644 px inside the shell's 912 px.
+        return Response::html(PresentationMarkUi::index(
+            (new PresentationService())->all($locale),
+            $locale,
+            $this->router(),
+            '' === $toast ? '' : urldecode($toast),
+        ));
     }
 }

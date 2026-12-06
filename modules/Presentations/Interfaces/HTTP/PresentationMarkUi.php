@@ -376,8 +376,12 @@ final class PresentationMarkUi
     /**
      * @param list<Presentation> $decks
      */
-    public static function index(array $decks, string $locale, RouterInterface $router): string
-    {
+    public static function index(
+        array $decks,
+        string $locale,
+        RouterInterface $router,
+        string $toast = '',
+    ): string {
         $rows = '';
 
         foreach ($decks as $deck) {
@@ -433,7 +437,8 @@ final class PresentationMarkUi
         $next = $codes[0] === $current ? ($codes[1] ?? $codes[0]) : $codes[0];
         $create = $router->url('presentations.admin.create') . '?locale=' . self::language($locale);
         $toggle = $router->url('presentations.admin.index') . '?locale=' . self::language($next);
-        $content = '<div class="m-filter-bar">'
+        $content = ('' === $toast ? '' : CardboardLayout::toast($toast))
+            . '<div class="m-filter-bar">'
             . '<a class="m-btn m-btn-primary" href="' . self::e($create) . '">New presentation</a>'
             . '<a class="m-btn m-btn-ghost" href="' . self::e($toggle) . '">' . self::e($mapper->isDefault($current) ? 'English' : 'Slovak') . '</a>'
             . '</div>'
