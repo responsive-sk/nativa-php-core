@@ -308,6 +308,52 @@ final class CsrfMiddlewareTest extends TestCase
         self::assertSame('CSRF token validation failed', (string) $response->getContent());
     }
 
+    /**
+     * The body PHP drops: a POST larger than `post_max_size` arrives with no
+     * `$_POST` and no `$_FILES`, so the token is gone for a reason the session
+     * knows nothing about. The refusal names the limit instead of the token.
+     *
+     * The check is driven by `post_max_size` rather than by a number this test
+     * picks, so it holds on any server. An unlimited limit cannot drop a body,
+     * and then there is nothing to assert.
+     */
+    #[Test]
+    public function anOversizedPostSaysWhyItCarriesNoToken(): void
+    {
+        if (0 === (int) ini_get('post_max_size')) {
+            self::markTestSkipped('post_max_size is unlimited here, so no body is dropped.');
+        }
+
+        $request = $this->post(
+            [
+                'host'           => 'example.test',
+                'origin'         => 'https://example.test',
+                'content-length' => '999999999',
+            ],
+            [],
+        );
+
+        $response = $this->dispatch($request);
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertStringContainsString('post_max_size', (string) $response->getContent());
+    }
+
+    /**
+     * A POST that fits keeps the sentence every existing probe and integration
+     * already reads, whatever its size.
+     */
+    #[Test]
+    public function aPostThatFitsStillFailsOnTheToken(): void
+    {
+        $request = $this->post(
+            ['host' => 'example.test', 'origin' => 'https://example.test', 'content-length' => '120'],
+            [],
+        );
+
+        self::assertSame('CSRF token validation failed', (string) $this->dispatch($request)->getContent());
+    }
+
     private function dispatch(Request $request): Response
     {
         return (new CsrfMiddleware())->handle(

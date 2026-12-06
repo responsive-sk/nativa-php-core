@@ -14,7 +14,8 @@
 # overrides it, and what hiding that row does), the content editors (an article
 # and a page, with the FILE as the assertion), the presentation editor (a grid
 # section moved between cells, read back from the stored row and the published
-# deck), the public comment form (honeypot, moderation, publication) and the two
+# deck, then the same deck downloaded as a file and uploaded back), the public
+# comment form (honeypot, moderation, publication) and the two
 # queues (the outbox drain that delivers the events this run records, and the
 # Queue module's worker over a job nobody can route).
 #
@@ -1317,6 +1318,61 @@ if grep -qF 'pr-cell-r1 pr-cell-c1' "$TMP/last.out"; then
 else
     ok 'the heading left 1,1'
 fi
+
+# ---------------------------------------------------------------------------
+# The panel hands a deck out as a file and takes the same file back
+# ---------------------------------------------------------------------------
+# The download's filename is the one the reader accepts, so the bytes are
+# asserted and not only the status: a 200 carrying the wrong name is a file the
+# import then refuses. The upload is walked twice because the collision rule is
+# the interesting half: a stored deck is left alone without replace, and
+# replaced with it.
+DECK_FILE="$TMP/smoke-move.md"
+DECK_HEADERS="$TMP/deck.headers"
+got="$(curl -s -D "$DECK_HEADERS" -o "$DECK_FILE" -w '%{http_code}' --max-time 15 \
+    -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE/mark/presentations/$SMOKE_DECK/download")"
+want 'admin GET the deck download' 200 "$got"
+
+if grep -qi '^content-disposition: attachment; filename="smoke-move.md"' "$DECK_HEADERS"; then
+    ok 'the download names the file <slug>.md'
+else
+    bad 'the download does not name the file <slug>.md'
+fi
+
+if [ -s "$DECK_FILE" ] && [ "$(head -1 "$DECK_FILE")" = '---' ]; then
+    ok 'the download opens with the codec front matter'
+else
+    bad 'the download is not a codec file'
+fi
+
+if grep -qF 'slug: "smoke-move"' "$DECK_FILE"; then
+    ok 'the download carries the deck it belongs to'
+else
+    bad 'the download carries no slug'
+fi
+
+status -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE/mark/presentations?locale=sk" > /dev/null
+ADMIN_TOKEN="$(token)"
+got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/presentations/import" \
+    -F "deck=@$DECK_FILE;filename=smoke-move.md" \
+    -F "_token=$ADMIN_TOKEN" -H "Origin: $BASE")"
+want 'admin POST /mark/presentations/import without replace' 400 "$got"
+body_has 'the collision names the deck it would overwrite' 'already exists'
+want 'the refusal left one deck with that slug' 1 \
+    "$(dbq DB_PRESENTATIONS "SELECT COUNT(*) FROM presentations WHERE slug = 'smoke-move'")"
+
+status -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE/mark/presentations?locale=sk" > /dev/null
+ADMIN_TOKEN="$(token)"
+got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/presentations/import" \
+    -F "deck=@$DECK_FILE;filename=smoke-move.md" \
+    -F 'replace=1' \
+    -F "_token=$ADMIN_TOKEN" -H "Origin: $BASE")"
+want 'admin POST /mark/presentations/import with replace' 302 "$got"
+want 'the replacement kept the deck it replaced' "$SMOKE_DECK" \
+    "$(dbq DB_PRESENTATIONS "SELECT id FROM presentations WHERE slug = 'smoke-move'")"
+check 'the imported deck is served' '/prezentacie/smoke-move' 200
+want 'the imported deck kept its slide' 1 \
+    "$(dbq DB_PRESENTATIONS "SELECT COUNT(*) FROM presentation_slides WHERE presentation_id = $SMOKE_DECK")"
 
 # ---------------------------------------------------------------------------
 # Content: a PAGE, the same way — and then the tree is put back

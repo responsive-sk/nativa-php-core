@@ -5,6 +5,30 @@ says so here too, because a changelog that only lists what worked is a brochure.
 
 ## Unreleased
 
+### A literal route segment wins over a placeholder
+
+`Router::matchPass()` now prefers the pattern with more literal segments inside
+a pass, so `/mark/presentations/{id}/slides/create` reaches the create form and
+not `/slides/{slideId}` with a slide id of `create`. The rule was already in the
+method's own docblock; only the static pass implemented it, so which route
+answered a request depended on the order the filesystem handed the action files
+back. The admin smoke job caught it as a 404 on a page the suite renders a
+dozen times, because no test asked the router which route a request gets.
+
+### An oversized POST says what happened to it
+
+PHP drops `$_POST` and `$_FILES` when a request is larger than `post_max_size`,
+so the CSRF token in the body goes with it and the operator was told the token
+failed. `CsrfMiddleware` now compares `Content-Length` with the limit and, only
+when the request is over it, names the limit instead. Every other refusal keeps
+the sentence it had, which is what the existing probes read.
+
+### The admin smoke walks the deck file both ways
+
+`bin/build/mark-smoke.sh` downloads a deck through the panel, asserts the
+filename and the front matter, uploads that file back without replace (400, the
+stored deck untouched) and with replace (302, the same row rewritten).
+
 ### The panel imports a deck from one uploaded file
 
 The deck list carries an import form: one `.md` file, a replace checkbox and
