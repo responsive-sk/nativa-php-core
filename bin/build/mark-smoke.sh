@@ -14,7 +14,8 @@
 # overrides it, and what hiding that row does), the content editors (an article
 # and a page, with the FILE as the assertion), the presentation editor (a grid
 # section moved between cells, read back from the stored row and the published
-# deck, then the same deck downloaded as a file and uploaded back), the public
+# deck, the same deck downloaded as a file and uploaded back, then an upload
+# over each of the two limits that answer one), the public
 # comment form (honeypot, moderation, publication) and the two
 # queues (the outbox drain that delivers the events this run records, and the
 # Queue module's worker over a job nobody can route).
@@ -271,8 +272,19 @@ PHP
 # The server. opcache off: a long-lived `php -S` serving code that no longer
 # exists is measured in Boot 18, and this script must observe what it just
 # migrated.
+#
+# The two body limits are PINNED rather than inherited, because the deck section
+# below stands on both of them: an upload one byte over the import's own cap, and
+# a body over `post_max_size`. A workstation whose php.ini moved either bound
+# would move the assertion with it, and the check would then assert the wrong
+# sentence (PHP answers first when `upload_max_filesize` is the smaller one).
+# Both pinned values are what a stock PHP ships, and `upload_max_filesize` only
+# has to stay above the import cap, which the deck section reads from the action.
 # ---------------------------------------------------------------------------
-php -d opcache.enable_cli=0 -S "127.0.0.1:$PORT" -t public/ > "$TMP/server.log" 2>&1 &
+SMOKE_POST_MAX_MB=8
+php -d opcache.enable_cli=0 \
+    -d "post_max_size=${SMOKE_POST_MAX_MB}M" -d upload_max_filesize=2M \
+    -S "127.0.0.1:$PORT" -t public/ > "$TMP/server.log" 2>&1 &
 SERVER_PID=$!
 
 ready=0
@@ -1373,6 +1385,46 @@ want 'the replacement kept the deck it replaced' "$SMOKE_DECK" \
 check 'the imported deck is served' '/prezentacie/smoke-move' 200
 want 'the imported deck kept its slide' 1 \
     "$(dbq DB_PRESENTATIONS "SELECT COUNT(*) FROM presentation_slides WHERE presentation_id = $SMOKE_DECK")"
+
+# ---------------------------------------------------------------------------
+# Why an upload was refused: the reader's cap, and the body PHP never saw
+# ---------------------------------------------------------------------------
+# The cap is READ from the action that owns it. A number spelled here would be a
+# second copy of a fact the code could change without this gate noticing.
+SMOKE_DECK_CAP="$(php -r 'require "src/init.php";
+    echo Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationImportAction::MAX_BYTES;' 2>/dev/null)"
+
+if [ -z "$SMOKE_DECK_CAP" ]; then
+    bad 'the import action did not report the cap it applies'
+else
+    DECKS_BEFORE="$(dbq DB_PRESENTATIONS 'SELECT COUNT(*) FROM presentations')"
+
+    # One byte over, so the refusal is the cap and not PHP's staging: the file
+    # is under `upload_max_filesize` pinned above and the request is far under
+    # `post_max_size`, which is what makes this the app's own answer.
+    head -c $((SMOKE_DECK_CAP + 1)) /dev/zero | tr '\0' 'a' > "$TMP/over-cap.md"
+    status -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE/mark/presentations?locale=sk" > /dev/null
+    ADMIN_TOKEN="$(token)"
+    got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/presentations/import" \
+        -F "deck=@$TMP/over-cap.md;filename=over-cap.md" \
+        -F "_token=$ADMIN_TOKEN" -H "Origin: $BASE")"
+    want 'admin POST an upload over the reader cap' 400 "$got"
+    body_has 'the refusal names the cap it applied' "larger than $SMOKE_DECK_CAP B"
+    want 'the refused upload wrote no deck' "$DECKS_BEFORE" \
+        "$(dbq DB_PRESENTATIONS 'SELECT COUNT(*) FROM presentations')"
+
+    # A body over `post_max_size` arrives with no `$_POST` and no `$_FILES`, so
+    # the token is missing for a reason the session has nothing to do with. The
+    # operator is owed the limit, which is the only evidence left: the length.
+    # Measured on this tree 2026-12-07, an 8 MiB + 4 KiB body against an 8 MiB
+    # limit, received with an empty superglobal and a Content-Length.
+    head -c $((SMOKE_POST_MAX_MB * 1024 * 1024 + 4096)) /dev/zero | tr '\0' 'a' \
+        > "$TMP/over-post-max.bin"
+    got="$(status -X POST "$BASE/mark/presentations/import" \
+        --data-binary "@$TMP/over-post-max.bin" -H 'Content-Type: application/octet-stream')"
+    want 'a POST over post_max_size is refused' 403 "$got"
+    body_has 'the refusal names post_max_size, not the token' 'post_max_size'
+fi
 
 # ---------------------------------------------------------------------------
 # Content: a PAGE, the same way — and then the tree is put back

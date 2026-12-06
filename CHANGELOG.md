@@ -27,7 +27,13 @@ the sentence it had, which is what the existing probes read.
 
 `bin/build/mark-smoke.sh` downloads a deck through the panel, asserts the
 filename and the front matter, uploads that file back without replace (400, the
-stored deck untouched) and with replace (302, the same row rewritten).
+stored deck untouched) and with replace (302, the same row rewritten). The same
+section now stands on both bounds an upload is answered by: a file one byte over
+the import's own cap (400, the cap in the sentence, no row written) and a body
+over `post_max_size` (403 naming the limit rather than the token). Both limits
+are pinned with `-d` on the smoke's own server line, because a bound inherited
+from a workstation's php.ini would move the assertion, and the cap itself is
+read from the action rather than spelled in the gate.
 
 ### The panel imports a deck from one uploaded file
 
