@@ -580,7 +580,13 @@ final class NameOwnershipContractTest extends TestCase
     // and Boson's two local constants went. Five more themes read the kernel's
     // vocabulary instead of spelling the copy again, so the net two
     // declarations buy one owner where six spellings were about to grow.
-    private const int MAX_DECLARATIONS = 385;
+    //
+    // 386 with the panel's deck upload (2026-12-06):
+    // `MarkPresentationImportAction::MAX_BYTES` owns the cap on one uploaded
+    // file. The refusal prints it, the reader asks for one byte past it and the
+    // spec gives the number one owner, so the action is where it lives; the
+    // test reads the constant rather than spelling 262 144 again.
+    private const int MAX_DECLARATIONS = 386;
     // 352 with media galleries (2026-11-29): six declarations for the new
     // surface. `MediaGalleryService` owns the title and alt caps, the position
     // step and the slug pattern; `MediaGalleryRepository` owns the gallery

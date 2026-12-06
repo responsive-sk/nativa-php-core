@@ -167,7 +167,15 @@ Two more with the date field (2026-11-28): the two new validation cases assert
 the `invalid` key the validator returns, the same spelling the existing cases
 use. The `date` type and the Slovak picker add no literal.
 
-The declaration ceiling is 385 and the distinct-name ceiling 293 with the WebMCP
+The declaration ceiling is 386 and the distinct-name ceiling 293 with the
+panel's deck upload (2026-12-06): one declaration,
+`MarkPresentationImportAction::MAX_BYTES`, and no new name, because that ceiling
+carried one place of headroom. The action owns the cap on one uploaded file
+because its refusal prints the number, its reader asks for one byte past it and
+the spec gives that number one owner; a literal here and another in the test
+would be two spellings of a limit that has to agree with itself.
+
+The ceilings before that were 385 and 293 with the WebMCP
 follow-up (2026-12-02): two net declarations and one name, and the owner is the
 point rather than the growth. `AgentSearchTool` in the kernel holds the tool
 name, the search description and the parameter description; Boson's two local
