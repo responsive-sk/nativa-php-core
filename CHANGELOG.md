@@ -33,7 +33,10 @@ the import's own cap (400, the cap in the sentence, no row written) and a body
 over `post_max_size` (403 naming the limit rather than the token). Both limits
 are pinned with `-d` on the smoke's own server line, because a bound inherited
 from a workstation's php.ini would move the assertion, and the cap itself is
-read from the action rather than spelled in the gate.
+read from the action rather than spelled in the gate. A wrong token is answered
+with the exact body it always was, `CSRF token validation failed`, and the gate
+asserts the whole body rather than a substring: the limit branch keys on
+`Content-Length`, so a small form is exactly where it must not fire.
 
 ### The panel imports a deck from one uploaded file
 

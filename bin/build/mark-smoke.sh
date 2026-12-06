@@ -1387,7 +1387,7 @@ want 'the imported deck kept its slide' 1 \
     "$(dbq DB_PRESENTATIONS "SELECT COUNT(*) FROM presentation_slides WHERE presentation_id = $SMOKE_DECK")"
 
 # ---------------------------------------------------------------------------
-# Why an upload was refused: the reader's cap, and the body PHP never saw
+# Why an upload was refused: the cap, the body PHP never saw, the token
 # ---------------------------------------------------------------------------
 # The cap is READ from the action that owns it. A number spelled here would be a
 # second copy of a fact the code could change without this gate noticing.
@@ -1424,6 +1424,24 @@ else
         --data-binary "@$TMP/over-post-max.bin" -H 'Content-Type: application/octet-stream')"
     want 'a POST over post_max_size is refused' 403 "$got"
     body_has 'the refusal names post_max_size, not the token' 'post_max_size'
+fi
+
+# The same middleware's other answer, and the one every existing integration
+# reads: a token that arrived and is wrong. The WHOLE body is the assertion, not
+# a substring, because the limit branch above keys on `Content-Length` alone and
+# a request this small is the case where that branch must not fire. A wrong
+# token that went unexplained, or that borrowed the limit's explanation, would
+# change the meaning of a refusal the tree already treats as settled.
+got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/presentations/import" \
+    --data-urlencode 'deck=nothing' \
+    --data-urlencode '_token=not-the-session-token' -H "Origin: $BASE")"
+want 'admin POST /mark/presentations/import with a wrong token' 403 "$got"
+want 'the wrong token gets the sentence it always got' \
+    'CSRF token validation failed' "$(cat "$TMP/last.out")"
+if grep -qF 'post_max_size' "$TMP/last.out"; then
+    bad 'a wrong token was explained as a body limit'
+else
+    ok 'a wrong token is not explained as a body limit'
 fi
 
 # ---------------------------------------------------------------------------
