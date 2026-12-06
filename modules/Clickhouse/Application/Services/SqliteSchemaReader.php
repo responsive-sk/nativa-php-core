@@ -94,7 +94,7 @@ final readonly class SqliteSchemaReader
                 'sqlite:' . $this->path,
                 null,
                 null,
-                [PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY],
+                [\Pdo\Sqlite::ATTR_OPEN_FLAGS => \Pdo\Sqlite::OPEN_READONLY],
             );
             $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             $pdo->query('PRAGMA query_only = ON');

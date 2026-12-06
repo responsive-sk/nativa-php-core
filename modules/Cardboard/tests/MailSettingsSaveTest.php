@@ -57,6 +57,12 @@ final class MailSettingsSaveTest extends TestCase
         }
 
         AppEnvironment::pin();
+        AppEnvironment::without(
+            MailConfiguration::ENV_FROM,
+            MailConfiguration::ENV_API_URL,
+            MailConfiguration::ENV_API_KEY,
+            MailConfiguration::ENV_SENDMAIL_PATH,
+        );
 
         $this->tmpDir = sys_get_temp_dir() . '/nativa-mail-settings-' . bin2hex(random_bytes(6));
         mkdir($this->tmpDir, 0o775, true);

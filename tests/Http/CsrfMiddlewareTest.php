@@ -4,11 +4,13 @@ declare(strict_types = 1);
 
 namespace Tests\Http;
 
+use Modules\Core\Infrastructure\Env;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Middleware\CsrfMiddleware;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\AppEnvironment;
 
 /**
  * CsrfMiddlewareTest — audit finding #7: the gate validated the token and
@@ -60,7 +62,7 @@ final class CsrfMiddlewareTest extends TestCase
     {
         $_SESSION = [];
 
-        putenv('TRUSTED_HOSTS');
+        AppEnvironment::restore();
 
         parent::tearDown();
     }
@@ -207,7 +209,10 @@ final class CsrfMiddlewareTest extends TestCase
     #[Test]
     public function aForgedHostCannotMakeACrossSiteRequestLookSameSite(): void
     {
-        putenv('TRUSTED_HOSTS=example.test');
+        // putenv() alone loses to the allowlist the .env layer cached at boot;
+        // AppEnvironment::set writes every layer Env::get() reads.
+        AppEnvironment::set('TRUSTED_HOSTS', 'example.test');
+        self::assertSame('example.test', Env::get('TRUSTED_HOSTS'), 'The test must see its own allowlist.');
 
         $response = $this->dispatch($this->post(
             ['host' => 'evil.test', 'origin' => 'https://evil.test'],

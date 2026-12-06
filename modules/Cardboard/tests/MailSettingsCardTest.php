@@ -36,6 +36,12 @@ final class MailSettingsCardTest extends TestCase
         }
 
         AppEnvironment::pin();
+        AppEnvironment::without(
+            MailConfiguration::ENV_FROM,
+            MailConfiguration::ENV_API_URL,
+            MailConfiguration::ENV_API_KEY,
+            MailConfiguration::ENV_SENDMAIL_PATH,
+        );
     }
 
     protected function tearDown(): void
