@@ -5,6 +5,26 @@ says so here too, because a changelog that only lists what worked is a brochure.
 
 ## Unreleased
 
+### The article and page editors open in four tabs
+
+The panel's article editor opens as Article, Cover, Publishing and Content,
+and the page editor as Page, SEO, Cover and Content. Both bars switch panels
+without navigating and write `?stage=` through `replaceState`. Every field
+stays in the document, so the POST reads the same payload whichever tab was
+open, and without the script the panels stack. A refused field opens the tab
+that holds it: an empty title lands on Article, an empty body on Content, and
+a refused slug on Page.
+
+The tabs are one component, `MarkTabs`, in Cardboard, with `mark-tabs.js`. The
+slide editor was moved onto it, so its own stage helper, tab bar and
+`slide-tabs.js` are gone and a second copy of the bar has no home.
+
+Measured in Chromium at 1280 px, the article editor went from 1 471 to 900 px
+and the page editor from 1 318 to 900; at 390 px from 1 532 to 900 and from
+1 365 to 900. The create forms are unchanged and measured 676 and 494 px.
+`docs/kernel-status/54-panel-form-tabs.md` records the round, and the two
+editors' tabs are in the canonical `blog` and `pages` specs.
+
 ### A slide form in four tabs, and lists that fold their writes
 
 The panel's slide editor opens as four tabs: Slide, Media, Layout and Cells.
