@@ -62,7 +62,8 @@
     }
 
     function post(list) {
-        var payload = '_token=' + encodeURIComponent(token ? token.value : '')
+        var payload = '_token'
+            + '=' + encodeURIComponent(token ? token.value : '')
             + '&order=' + encodeURIComponent(list.join(','));
 
         fetch(url, {
