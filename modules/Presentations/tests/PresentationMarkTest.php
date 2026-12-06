@@ -18,6 +18,7 @@ use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationEditAction;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkSlideCreateAction;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkSlideEditAction;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkSlideOrderAction;
+use Modules\Presentations\Interfaces\HTTP\Actions\MarkSlidesAction;
 use Modules\Presentations\Interfaces\HTTP\PresentationMarkUi;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -271,6 +272,27 @@ final class PresentationMarkTest extends TestCase
     }
 
     /**
+     * The order route's redirect names the toast, and the screen renders it.
+     *
+     * The route answers a drag with `?toast=Slides reordered`, and the browser
+     * follows that redirect. A screen that ignored the query would finish the
+     * drag with no word that the order was saved, which is the one thing the
+     * redirect is for.
+     */
+    #[Test]
+    public function theSlidesScreenShowsTheToastTheOrderRouteRedirectsWith(): void
+    {
+        $id = $this->deck('draft');
+        $request = Request::create('GET', '/mark/presentations/' . $id . '/slides', ['toast' => 'Slides reordered']);
+        $request->setRouteParams(['id' => (string) $id]);
+
+        $html = (new MarkSlidesAction($this->router))->handle($request)->getContent();
+
+        self::assertStringContainsString('data-toast-message="Slides reordered"', $html, 'The redirect\'s toast reaches the screen.');
+        self::assertStringContainsString('data-toast-kind="ok"', $html);
+    }
+
+    /**
      * A posted list is written as given and answered with the screen.
      *
      * The order is the ids the table renders, so a client cannot invent a
@@ -472,6 +494,35 @@ final class PresentationMarkTest extends TestCase
         }
 
         self::assertStringNotContainsString('import ', $script, 'The panel ships classic scripts, not modules.');
+    }
+
+    /**
+     * The order body, in the shape the route reads.
+     *
+     * The route parses `order` as a comma separated id list and the CSRF
+     * middleware reads the token field the row carries. A payload assembled
+     * in another order, or with a separator the route does not split, would
+     * pass the contract test above and still post a list the server refuses.
+     * The script is flattened first, because the source wraps the concatenation
+     * for the column and the wrap is not part of the contract.
+     */
+    #[Test]
+    public function theOrderPayloadIsTheTokenAndTheCommaSeparatedIds(): void
+    {
+        $script = InlineJs::file('Modules/Presentations/Interfaces/HTTP/assets/scripts/slide-order.js');
+        $flat = preg_replace('/\s+/', ' ', $script) ?? '';
+
+        self::assertSame(
+            1,
+            preg_match('/name="([^"]+)"/', CardboardLayout::csrfField(), $matched),
+            'The layout prints a named CSRF field.',
+        );
+
+        self::assertStringContainsString(
+            "var payload = '" . $matched[1] . "' + '=' + encodeURIComponent(token ? token.value : '') + '&order=' + encodeURIComponent(list.join(','));",
+            $flat,
+            'The body is the token field, then the comma separated ids.',
+        );
     }
 
     /**

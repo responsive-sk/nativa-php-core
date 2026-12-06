@@ -34,8 +34,10 @@ final class MarkSlidesAction
             );
         }
 
-        return Response::html(
-            PresentationMarkUi::slides($deck, $service->slides($id), $locale, $this->router()),
-        );
+        $toast = $request->queryString('toast');
+        $content = ('' === $toast ? '' : CardboardLayout::toast(urldecode($toast)))
+            . PresentationMarkUi::slides($deck, $service->slides($id), $locale, $this->router());
+
+        return Response::html($content);
     }
 }
