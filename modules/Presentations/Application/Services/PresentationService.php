@@ -238,6 +238,32 @@ final class PresentationService
     }
 
     /**
+     * The deck in the shape the codec takes: its row, its slides in order and
+     * each slide's cells.
+     *
+     * The export command and the panel's download both hand a deck to
+     * `DeckMarkdown::write()`, and this is the one place that assembles it, so
+     * a field added to the format is added here rather than in two callers.
+     *
+     * @param Presentation $deck
+     *
+     * @return array<string, mixed>
+     */
+    public function portable(array $deck): array
+    {
+        $id = (int) $deck['id'];
+        $sections = $this->sectionsOf($id);
+        $slides = [];
+
+        foreach ($this->slides($id) as $slide) {
+            $slide['sections'] = $sections[$slide['id']] ?? [];
+            $slides[] = $slide;
+        }
+
+        return $deck + ['slides' => $slides];
+    }
+
+    /**
      * @return Slide|null
      */
     public function firstSlide(int $presentationId): ?array

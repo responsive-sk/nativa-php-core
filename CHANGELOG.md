@@ -5,6 +5,20 @@ says so here too, because a changelog that only lists what worked is a brochure.
 
 ## Unreleased
 
+### A deck downloads from its panel row
+
+The deck list's disclosure carries `Download .md`, a read-only route
+(`GET /mark/presentations/{id}/download`) that returns the same bytes
+`presentations:export` would write, with
+`Content-Disposition: attachment; filename="<slug>.md"`. Nothing is written
+and no cache is invalidated. The filename is the one the import matches, so
+the operator saves the file into the locale's folder and the path then agrees
+with the front matter.
+
+`PresentationService::portable()` is the one place that turns a deck row, its
+slides and their cells into the codec's input; the export command and the
+route both call it.
+
 ### A deck travels as one Markdown file
 
 `php bin/nativa presentations:export <dir>` writes each deck as

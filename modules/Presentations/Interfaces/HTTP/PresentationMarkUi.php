@@ -407,6 +407,7 @@ final class PresentationMarkUi
                 . '?locale=' . self::language($locale);
             $heroHref = $router->url('presentations.admin.hero', ['id' => $deck['id']]);
             $deleteHref = $router->url('presentations.admin.delete', ['id' => $deck['id']]);
+            $downloadHref = $router->url('presentations.admin.download', ['id' => $deck['id']]);
 
             // The flag is set and cleared from this cell, so a deck that is
             // already the hero still carries a button rather than a badge only.
@@ -433,6 +434,10 @@ final class PresentationMarkUi
                 . '<button class="m-btn m-btn-ghost m-btn-sm" type="submit" aria-label="Delete">' . CardboardLayout::iconDelete() . '</button>'
                 . '</form>';
 
+            // A read, not a write: the file leaves the panel the way the
+            // export would write it, and nothing in the tree changes.
+            $downloadLink = '<a class="m-btn m-btn-ghost m-btn-sm" href="' . self::e($downloadHref) . '">Download .md</a>';
+
             $rows .= '<tr data-deck-id="' . $deck['id'] . '">'
                 . '<td><strong>' . self::e($deck['title']) . '</strong><br><span class="m-text-muted">/prezentacie/' . self::e($deck['slug']) . '</span></td>'
                 . '<td><span class="m-badge">' . self::e($deck['status']) . '</span>'
@@ -443,7 +448,7 @@ final class PresentationMarkUi
                 . '<a class="m-btn m-btn-ghost m-btn-sm" href="' . self::e($editHref) . '">' . CardboardLayout::iconEdit() . '</a>'
                 . '<details class="pra-actions" data-deck-actions style="display:inline-block;vertical-align:top">'
                 . '<summary class="m-btn m-btn-ghost m-btn-sm" style="cursor:pointer">More</summary>'
-                . '<div style="padding:6px 0">' . $heroForm . $deleteForm . '</div>'
+                . '<div style="padding:6px 0">' . $downloadLink . $heroForm . $deleteForm . '</div>'
                 . '</details></td></tr>';
         }
 

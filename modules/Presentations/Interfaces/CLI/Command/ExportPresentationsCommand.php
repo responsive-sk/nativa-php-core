@@ -15,9 +15,10 @@ use RuntimeException;
  * bin/nativa presentations:export — every deck as one Markdown file.
  *
  * The command owns the directory walk and the file writes; the codec owns the
- * bytes. Three queries per deck (`all()`, `slides()`, `sectionsOf()`) rather
- * than one per slide, because a deck's cells are one map and a loop would ask
- * the store the same question once per slide.
+ * bytes, and `PresentationService::portable()` owns how a row, its slides and
+ * their cells become one document. Three queries per deck rather than one per slide,
+ * because a deck's cells are one map and a loop would ask the store the same
+ * question once per slide.
  *
  * A file it wrote before is overwritten: an export is a snapshot of the tree
  * as it is now, not an archive. The directory is `<dir>/<locale>/<slug>.md`,
@@ -116,7 +117,7 @@ final class ExportPresentationsCommand
                 continue;
             }
 
-            if (false === file_put_contents($path, $this->codec->write($this->file($deck)))) {
+            if (false === file_put_contents($path, $this->codec->write($this->service->portable($deck)))) {
                 $output->writeln('Failed to write ' . $path);
 
                 $failed++;
@@ -145,25 +146,5 @@ final class ExportPresentationsCommand
         $code = $mapper->code($raw);
 
         return $raw === $code || $raw === $mapper->languageCode($code) ? $code : null;
-    }
-
-    /**
-     * The deck as the writer takes it: its row, its slides and their cells.
-     *
-     * @param array<string, mixed> $deck
-     *
-     * @return array<string, mixed>
-     */
-    private function file(array $deck): array
-    {
-        $sections = $this->service->sectionsOf((int) $deck['id']);
-        $slides = [];
-
-        foreach ($this->service->slides((int) $deck['id']) as $slide) {
-            $slide['sections'] = $sections[$slide['id']] ?? [];
-            $slides[] = $slide;
-        }
-
-        return $deck + ['slides' => $slides];
     }
 }

@@ -10,11 +10,13 @@ use Modules\Core\Application\Services\View\InlineJs;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Interfaces\HTTP\Kernel;
 use Modules\Core\Interfaces\HTTP\Router;
+use Modules\Presentations\Application\Port\DeckMarkdown;
 use Modules\Presentations\Application\Services\PresentationPageCache;
 use Modules\Presentations\Application\Services\PresentationService;
 use Modules\Presentations\Domain\SlideLayout;
 use Modules\Presentations\Infrastructure\Persistence\PresentationsSchema;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationCreateAction;
+use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationDownloadAction;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationEditAction;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkPresentationsIndexAction;
 use Modules\Presentations\Interfaces\HTTP\Actions\MarkSlideCreateAction;
@@ -96,6 +98,7 @@ final class PresentationMarkTest extends TestCase
             'presentations.admin.slide.move',
             'presentations.admin.slide.delete',
             'presentations.admin.slide.order',
+            'presentations.admin.download',
         ];
 
         foreach ($names as $name) {
@@ -108,6 +111,7 @@ final class PresentationMarkTest extends TestCase
         self::assertSame('/mark/presentations/7/slides/3', $this->router->url('presentations.admin.slide.edit', ['id' => 7, 'slideId' => 3]));
         self::assertSame('/mark/presentations/7/slides/3/move', $this->router->url('presentations.admin.slide.move', ['id' => 7, 'slideId' => 3]));
         self::assertSame('/mark/presentations/7/order', $this->router->url('presentations.admin.slide.order', ['id' => 7]));
+        self::assertSame('/mark/presentations/7/download', $this->router->url('presentations.admin.download', ['id' => 7]));
     }
 
     #[Test]
@@ -120,6 +124,7 @@ final class PresentationMarkTest extends TestCase
         self::assertStringContainsString('/mark/presentations/' . $id, $html, 'The row links to its own edit screen.');
         self::assertStringContainsString('/mark/presentations/' . $id . '/slides', $html);
         self::assertStringContainsString('/mark/presentations/create', $html);
+        self::assertStringContainsString('/mark/presentations/' . $id . '/download', $html, 'The row offers the deck as a file.');
         self::assertStringContainsString(CardboardLayout::csrfField(), $html, 'Every mutating form carries the CSRF field.');
         self::assertStringContainsString('name="direction"', $this->slides($id), 'A slide can be moved with a form that says which way.');
 
@@ -139,12 +144,12 @@ final class PresentationMarkTest extends TestCase
     }
 
     /**
-     * A deck row keeps its facts in view and folds the two writes.
+     * A deck row keeps its facts in view and folds its secondary acts.
      *
-     * The hero flag and the delete are one press each and neither is the
-     * common path, so both sit behind the row's own disclosure. The badge,
-     * the status and the slide count stay visible, and both forms keep their
-     * token and their locale field.
+     * The hero flag, the delete and the download are one press each and none
+     * is the common path, so all three sit behind the row's own disclosure.
+     * The badge, the status and the slide count stay visible, and both forms
+     * keep their token and their locale field.
      */
     #[Test]
     public function theDeckListFoldsSecondaryActions(): void
@@ -172,6 +177,57 @@ final class PresentationMarkTest extends TestCase
             $html,
             'The hero and delete forms sit inside the disclosure.',
         );
+        self::assertMatchesRegularExpression(
+            '/data-deck-actions[^>]*>.*?\/mark\/presentations\/' . $id . '\/download.*?<\/details>/s',
+            $html,
+            'The download sits inside the disclosure.',
+        );
+    }
+
+    /**
+     * The download is the export's bytes, one deck at a time.
+     *
+     * The route writes no file and invalidates nothing, so the assertion is
+     * about the bytes: the test feeds the response back to the codec, because
+     * a body a browser saves is only useful when the import reads it again.
+     */
+    #[Test]
+    public function aDeckDownloadsAsTheFileTheImportReads(): void
+    {
+        $id = $this->deck('published');
+        $deck = (new PresentationService())->find($id);
+        self::assertNotNull($deck);
+
+        $response = (new MarkPresentationDownloadAction($this->router))->handle(
+            self::routeRequest('GET', '/mark/presentations/' . $id . '/download', ['id' => (string) $id]),
+        );
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('text/markdown; charset=UTF-8', $response->getHeader('Content-Type'));
+        self::assertSame(
+            'attachment; filename="' . $deck['slug'] . '.md"',
+            $response->getHeader('Content-Disposition'),
+            'The file lands under the name the import matches.',
+        );
+
+        $body = $response->getContent();
+        self::assertStringStartsWith("---\nlocale: \"sk_SK\"\nslug: \"" . $deck['slug'] . '"', $body);
+
+        $file = (new DeckMarkdown())->read($body, APP_BASE_PATH . '/sk_SK/' . $deck['slug'] . '.md');
+
+        self::assertSame($deck['title'], $file['title']);
+        self::assertCount(2, $file['slides'], 'Both slides travel in the file.');
+    }
+
+    #[Test]
+    public function aDeckThatIsNotStoredDoesNotDownload(): void
+    {
+        $response = (new MarkPresentationDownloadAction($this->router))->handle(
+            self::routeRequest('GET', '/mark/presentations/999999/download', ['id' => '999999']),
+        );
+
+        self::assertSame(404, $response->getStatusCode());
+        self::assertNull($response->getHeader('Content-Disposition'), 'A missing deck sends no file.');
     }
 
     #[Test]
@@ -1544,7 +1600,7 @@ final class PresentationMarkTest extends TestCase
             . "    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,\n"
             . "    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,\n"
             . "    UNIQUE (locale, slug)\n"
-            . ')'
+            . ')',
         );
 
         PresentationsSchema::install($pdo);
@@ -1572,7 +1628,7 @@ final class PresentationMarkTest extends TestCase
             . "    media VARCHAR(300) NOT NULL DEFAULT '',\n"
             . "    media_alt VARCHAR(200) NOT NULL DEFAULT '',\n"
             . "    UNIQUE (slide_id, grid_row, grid_column)\n"
-            . ')'
+            . ')',
         );
         $pdo->exec(
             "INSERT INTO presentation_slide_sections (slide_id, grid_row, grid_column, kind)
