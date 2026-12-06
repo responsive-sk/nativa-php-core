@@ -717,7 +717,7 @@ final class PresentationMarkTest extends TestCase
             $html,
             'The cells stay behind their tab until asked for.',
         );
-        self::assertStringContainsString('data-slide-tabs', $html, 'The tab bar is the script\'s marker.');
+        self::assertStringContainsString('data-mark-tabs', $html, 'The tab bar is the script\'s marker.');
 
         foreach (['slide', 'media', 'layout', 'cells'] as $key) {
             self::assertStringContainsString(

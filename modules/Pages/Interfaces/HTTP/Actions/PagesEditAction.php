@@ -6,6 +6,7 @@ namespace Modules\Pages\Interfaces\HTTP\Actions;
 
 use Modules\Audit\Interfaces\HTTP\AuditServices;
 use Modules\Cardboard\Interfaces\HTTP\CardboardLayout;
+use Modules\Cardboard\Interfaces\HTTP\MarkTabs;
 use Modules\PageCache\Application\Services\CacheInvalidator;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
@@ -53,7 +54,10 @@ final class PagesEditAction
         if ([] !== $errors) {
             $fallback = $service->find($slug, $locale) ?? ['meta' => [], 'body' => ''];
 
-            return Response::html($this->form($fallback, $slug, $locale, $data, $errors), 400);
+            return Response::html(
+                $this->form($fallback, $slug, $locale, $data, $errors, $this->refusedStage($data)),
+                400,
+            );
         }
 
         // A changed slug is a RENAME: rename() moves the file and appends the
@@ -64,7 +68,10 @@ final class PagesEditAction
         if ($newSlug !== $slug && !$service->rename($slug, $newSlug, $locale)) {
             $fallback = $service->find($slug, $locale) ?? ['meta' => [], 'body' => ''];
 
-            return Response::html($this->form($fallback, $slug, $locale, $data, ['Slug is invalid or already in use.']), 400);
+            return Response::html(
+                $this->form($fallback, $slug, $locale, $data, ['Slug is invalid or already in use.'], 'details'),
+                400,
+            );
         }
 
         // Re-read AFTER the rename: the saved meta must carry the aliases the
@@ -100,9 +107,16 @@ final class PagesEditAction
      * @param array{meta: array<string, mixed>, body: string} $page
      * @param array<string, string>                           $override
      * @param list<string>                                    $errors
+     * @param string|null                                     $refusedStage the tab the refusal names, if any
      */
-    private function form(array $page, string $slug, string $locale, array $override = [], array $errors = []): string
-    {
+    private function form(
+        array $page,
+        string $slug,
+        string $locale,
+        array $override = [],
+        array $errors = [],
+        ?string $refusedStage = null,
+    ): string {
         $data = $override ?: $this->normalizePage($page, $slug);
         $localeParam = ContentLocaleServices::mapper()->languageCode($locale);
         $slugEscaped = CardboardLayout::e($slug);
@@ -115,17 +129,41 @@ final class PagesEditAction
             . '<a class="m-btn m-btn-ghost" href="' . $backHref . '">Cancel</a>'
             . '</div>';
 
+        $tabs = [
+            [
+                'key' => 'details',
+                'title' => 'Page',
+                'body' => $this->pageFields($data, $slug, $locale),
+            ],
+            [
+                'key' => 'seo',
+                'title' => 'SEO',
+                'body' => $this->seoFields($data),
+            ],
+            [
+                'key' => 'cover',
+                'title' => 'Cover',
+                'body' => $this->coverFields($data),
+            ],
+            [
+                'key' => 'content',
+                'title' => 'Content',
+                'body' => '<div class="m-card"><label style="font-size:14px;font-weight:600;">Content (Markdown)</label>'
+                    . '<textarea id="body" name="body" rows="20" style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;padding:12px;border:1px solid var(--m-border);border-radius:8px;background:var(--m-surface);color:var(--m-ink);box-sizing:border-box;">' . $bodyValue . '</textarea></div>',
+            ],
+        ];
+
         $content = '<form method="POST" action="' . CardboardLayout::e($this->url('pages.edit', ['slug' => $slugEscaped])) . '?locale=' . $localeParam . '"'
             . ' hx-post="' . CardboardLayout::e($this->url('pages.edit', ['slug' => $slugEscaped])) . '?locale=' . $localeParam . '"'
             . ' hx-indicator="#edit-spinner">'
             . CardboardLayout::messages($errors, 'err')
             . CardboardLayout::csrfField()
-            . $this->formFields($data, $slug, $locale)
-            . '<div class="m-card"><label style="font-size:14px;font-weight:600;">Content (Markdown)</label>'
-            . '<textarea id="body" name="body" rows="20" style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;padding:12px;border:1px solid var(--m-border);border-radius:8px;background:var(--m-surface);color:var(--m-ink);box-sizing:border-box;">' . $bodyValue . '</textarea></div>'
+            . '<input type="hidden" name="locale" value="' . CardboardLayout::e($data['locale'] ?? $locale) . '">'
+            . MarkTabs::render($tabs, MarkTabs::active($tabs, $refusedStage, 'details'), 'Page sections')
             . $actions
             . '</form>'
-            . MediaEditorHelper::editorScript($this->router(), 'body');
+            . MediaEditorHelper::editorScript($this->router(), 'body')
+            . MarkTabs::script();
 
         return CardboardLayout::render('Edit: ' . $slug, $content, 'pages', router: $this->router());
     }
@@ -154,17 +192,17 @@ final class PagesEditAction
     }
 
     /**
+     * The page's own address: what it is called, where it lives, what it embeds.
+     *
      * @param array<string, string> $data
      */
-    private function formFields(array $data, string $slug, string $locale): string
+    private function pageFields(array $data, string $slug, string $locale): string
     {
         $e = static fn (string $key, string $default = ''): string => CardboardLayout::e($data[$key] ?? $default);
         $slugEscaped = CardboardLayout::e($slug);
-        $localeInput = '<input type="hidden" name="locale" value="' . $e('locale', $locale) . '">';
-        $publishedChecked = '1' === $data['published'] ? 'checked' : '';
+        $publishedChecked = '1' === ($data['published'] ?? '') ? 'checked' : '';
 
-        return $localeInput
-            . '<div class="m-card"><div class="m-form">'
+        return '<div class="m-card"><div class="m-form">'
             . '<label for="title">Title *</label>'
             . '<input type="text" id="title" name="title" value="' . $e('title') . '" required autofocus>'
             . '<label for="slug">Slug</label>'
@@ -173,10 +211,33 @@ final class PagesEditAction
             . '<input type="text" id="translation" name="translation" value="' . $e('translation') . '" placeholder="slug-of-translated-version">'
             . '<label for="form">Embedded form slug (optional)</label>'
             . '<input type="text" id="form" name="form" value="' . $e('form') . '" placeholder="contact" maxlength="80">'
+            . '<label class="m-check" for="published"><input type="checkbox" id="published" name="published" value="1" ' . $publishedChecked . '> Published</label>'
+            . '</div></div>';
+    }
+
+    /**
+     * @param array<string, string> $data
+     */
+    private function seoFields(array $data): string
+    {
+        $e = static fn (string $key, string $default = ''): string => CardboardLayout::e($data[$key] ?? $default);
+
+        return '<div class="m-card"><div class="m-form">'
             . '<label for="seo_title">SEO title</label>'
             . '<input type="text" id="seo_title" name="seo_title" value="' . $e('seo_title') . '">'
             . '<label for="seo_description">SEO description</label>'
             . '<textarea id="seo_description" name="seo_description" rows="2">' . $e('seo_description') . '</textarea>'
+            . '</div></div>';
+    }
+
+    /**
+     * @param array<string, string> $data
+     */
+    private function coverFields(array $data): string
+    {
+        $e = static fn (string $key, string $default = ''): string => CardboardLayout::e($data[$key] ?? $default);
+
+        return '<div class="m-card"><div class="m-form">'
             . '<label for="image">Cover image URL</label>'
             . '<div style="display:flex;gap:8px;align-items:start;">'
             . '<input type="text" id="image" name="image" value="' . $e('image') . '" style="flex:1;" placeholder="https://...">'
@@ -185,8 +246,17 @@ final class PagesEditAction
             . '<div id="image-preview" style="margin-top:8px;display:none;">'
             . '<img id="image-preview-img" src="" alt="Preview" style="max-width:200px;max-height:120px;border-radius:8px;border:1px solid var(--cba-border);">'
             . '</div>'
-            . '<label class="m-check" for="published"><input type="checkbox" id="published" name="published" value="1" ' . $publishedChecked . '> Published</label>'
             . '</div></div>';
+    }
+
+    /**
+     * The tab that holds the first field the validator refused.
+     *
+     * @param array<string, string> $data
+     */
+    private function refusedStage(array $data): string
+    {
+        return '' === $data['body'] ? 'content' : 'details';
     }
 
     /**

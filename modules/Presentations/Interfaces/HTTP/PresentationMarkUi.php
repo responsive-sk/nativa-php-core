@@ -6,6 +6,7 @@ namespace Modules\Presentations\Interfaces\HTTP;
 
 use Modules\Cardboard\Application\Services\CardboardLocale;
 use Modules\Cardboard\Interfaces\HTTP\CardboardLayout;
+use Modules\Cardboard\Interfaces\HTTP\MarkTabs;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Application\Services\View\InlineJs;
 use Modules\Core\Infrastructure\Http\Request;
@@ -537,49 +538,6 @@ final class PresentationMarkUi
     }
 
     /**
-     * One stage of the slide form, as a tab panel.
-     *
-     * The bar is `tabBar()`, and the panel is what it shows. Every field stays
-     * in the document, so the POST reads the same shape whichever tab was
-     * open, and a page whose script did not run shows every panel stacked.
-     */
-    private static function stage(string $key, string $body): string
-    {
-        return '<section class="pra-stage" id="panel-' . self::e($key) . '"'
-            . ' data-tab-panel="' . self::e($key) . '" role="tabpanel"'
-            . ' aria-labelledby="tab-' . self::e($key) . '">'
-            . $body
-            . '</section>';
-    }
-
-    /**
-     * The slide form's tab bar, in the order the work is read.
-     *
-     * A button, not a link: the panels are one form, and a navigation would
-     * discard what the operator typed. The active button names the panel the
-     * page opens on, and the script hides the rest.
-     *
-     * @param list<array{key: string, title: string}> $stages
-     */
-    private static function tabBar(array $stages, string $active): string
-    {
-        $buttons = '';
-
-        foreach ($stages as $stage) {
-            $isActive = $stage['key'] === $active;
-            $buttons .= '<button type="button" class="m-tabs__btn' . ($isActive ? ' m-tabs__btn--active' : '') . '"'
-                . ' id="tab-' . self::e($stage['key']) . '"'
-                . ' data-tab="' . self::e($stage['key']) . '"'
-                . ' role="tab" aria-controls="panel-' . self::e($stage['key']) . '"'
-                . ' aria-selected="' . ($isActive ? 'true' : 'false') . '"'
-                . ' tabindex="' . ($isActive ? '0' : '-1') . '">'
-                . self::e($stage['title']) . '</button>';
-        }
-
-        return '<div class="m-tabs__bar" role="tablist" aria-label="Slide sections">' . $buttons . '</div>';
-    }
-
-    /**
      * @param Presentation              $presentation
      * @param array<string, string>     $data
      * @param list<string>              $errors
@@ -614,60 +572,63 @@ final class PresentationMarkUi
         $open = [] !== $errors;
         $cellsTitle = 'Cells · ' . count($sections) . ' of '
             . ($layout->rows() * $layout->columns()) . ' filled';
-        $sectionFields = $layout->isGrid()
-            ? self::stage('cells', self::sectionFields($layout, $sections, $open))
-            : '';
-        $stages = [
-            ['key' => 'slide', 'title' => 'Slide'],
-            ['key' => 'media', 'title' => 'Media'],
-            ['key' => 'layout', 'title' => 'Layout'],
+        $sectionFields = $layout->isGrid() ? self::sectionFields($layout, $sections, $open) : '';
+        $tabs = [
+            [
+                'key' => 'slide',
+                'title' => 'Slide',
+                'class' => 'pra-stage',
+                'body' => '<div class="pra-form__grid">'
+                    . self::field('title', 'Title', $data['title'] ?? '')
+                    . self::field('eyebrow', 'Eyebrow', $data['eyebrow'] ?? '')
+                    . self::select('tone', 'Tone', $options)
+                    . self::textarea('body', 'Body (Markdown)', $data['body'] ?? '')
+                    . self::textarea('notes', 'Speaker notes', $data['notes'] ?? '')
+                    . '</div>',
+            ],
+            [
+                'key' => 'media',
+                'title' => 'Media',
+                'class' => 'pra-stage',
+                'body' => '<div class="pra-form__grid">'
+                    . self::field('media', 'Image or video path', $data['media'] ?? '', '/storage/uploads/... or https://...')
+                    . '<button type="button" class="m-btn m-btn-ghost" data-action="open-media-picker" data-target="media" style="white-space:nowrap;font-size:12px;">Pick from Media</button>'
+                    . self::field('media_alt', 'Image alternative', $data['media_alt'] ?? '')
+                    . '</div>',
+            ],
+            [
+                'key' => 'layout',
+                'title' => 'Layout',
+                'class' => 'pra-stage',
+                'body' => '<div class="pra-form__grid">'
+                    . self::select('layout', 'Layout', self::layoutOptions($layout))
+                    . '<div class="m-field"><span class="m-field-label">Layout preview</span>'
+                    . self::layoutVisual($layout) . '</div>'
+                    . '</div>'
+                    . '<p class="m-hint">Auto keeps the deck\'s split and keeps a grid\'s cells for later.'
+                    . ' A grid places a section in a cell, a section may cover several cells,'
+                    . ' a section may move to another cell, and the slide\'s title stays its name.</p>',
+            ],
         ];
 
         if ($layout->isGrid()) {
-            $stages[] = ['key' => 'cells', 'title' => $cellsTitle];
+            $tabs[] = [
+                'key' => 'cells',
+                'title' => $cellsTitle,
+                'class' => 'pra-stage',
+                'body' => $sectionFields,
+            ];
         }
 
-        // A refused save opens the stage that holds the refused field, so the
-        // message and the control it names share one view. A stage the form
-        // does not render falls back to what the slide says.
-        $active = 'slide';
-
-        foreach ($stages as $stage) {
-            if ($stage['key'] === $refusedStage) {
-                $active = $stage['key'];
-            }
-        }
+        // A refused save opens the tab that holds the refused field, so the
+        // message and the control it names share one view. A tab the form does
+        // not render falls back to what the slide says.
+        $active = MarkTabs::active($tabs, $refusedStage, 'slide');
 
         $content = '<form method="POST" action="' . self::e($action) . '" class="pra-form">'
             . CardboardLayout::csrfField()
             . CardboardLayout::messages($errors, 'err')
-            . '<div class="m-tabs" data-slide-tabs>'
-            . self::tabBar($stages, $active)
-            . self::stage('slide',
-                '<div class="pra-form__grid">'
-                . self::field('title', 'Title', $data['title'] ?? '')
-                . self::field('eyebrow', 'Eyebrow', $data['eyebrow'] ?? '')
-                . self::select('tone', 'Tone', $options)
-                . self::textarea('body', 'Body (Markdown)', $data['body'] ?? '')
-                . self::textarea('notes', 'Speaker notes', $data['notes'] ?? '')
-                . '</div>')
-            . self::stage('media',
-                '<div class="pra-form__grid">'
-                . self::field('media', 'Image or video path', $data['media'] ?? '', '/storage/uploads/... or https://...')
-                . '<button type="button" class="m-btn m-btn-ghost" data-action="open-media-picker" data-target="media" style="white-space:nowrap;font-size:12px;">Pick from Media</button>'
-                . self::field('media_alt', 'Image alternative', $data['media_alt'] ?? '')
-                . '</div>')
-            . self::stage('layout',
-                '<div class="pra-form__grid">'
-                . self::select('layout', 'Layout', self::layoutOptions($layout))
-                . '<div class="m-field"><span class="m-field-label">Layout preview</span>'
-                . self::layoutVisual($layout) . '</div>'
-                . '</div>'
-                . '<p class="m-hint">Auto keeps the deck\'s split and keeps a grid\'s cells for later.'
-                . ' A grid places a section in a cell, a section may cover several cells,'
-                . ' a section may move to another cell, and the slide\'s title stays its name.</p>')
-            . $sectionFields
-            . '</div>'
+            . MarkTabs::render($tabs, $active, 'Slide sections')
             . '<div class="m-filter-bar">'
             . '<button class="m-btn m-btn-primary" type="submit">Save slide</button>'
             . '<a class="m-btn m-btn-ghost" href="' . self::e($back) . '">Cancel</a>'
@@ -677,7 +638,7 @@ final class PresentationMarkUi
             . ($layout->isGrid()
                 ? CardboardLayout::script(InlineJs::file('Modules/Presentations/Interfaces/HTTP/assets/scripts/slide-grid.js'))
                 : '')
-            . CardboardLayout::script(InlineJs::file('Modules/Presentations/Interfaces/HTTP/assets/scripts/slide-tabs.js'));
+            . MarkTabs::script();
 
         return CardboardLayout::render(
             null === $slide ? 'New slide' : 'Edit slide',
