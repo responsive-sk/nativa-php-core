@@ -554,3 +554,83 @@ own body is empty.
 - WHEN the landing renders
 - THEN the band carries that section's body
 - PINS: modules/Presentations/tests/PresentationHeroTest.php::theBandFallsBackToTheFirstTextSection
+
+### Requirement: The panel's slide editor stages its controls
+
+The panel's slide form SHALL present the slide, its media, its layout and its
+cells as four labelled tabs in that order, and the bar SHALL switch them
+without navigating, so an open form keeps what was typed. Every field SHALL
+stay in the document whichever tab is open, and a page with no script SHALL
+show the panels stacked rather than hidden. Every field name and refusal
+SHALL stay as it is.
+
+#### Scenario: A grid slide opens on Slide with its cells behind a tab
+
+- GIVEN a `2x2` slide with three sections
+- WHEN its edit screen renders
+- THEN the tabs appear as Slide, Media, Layout and Cells
+- AND the form opens on Slide
+- AND the Cells tab is not the active one
+- AND choosing it shows every cell's fields
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theSlideFormStagesItsControls
+
+#### Scenario: A cell summary names what the cell holds
+
+- GIVEN a `2x2` slide with a heading at 1,1 covering two columns
+- WHEN its edit screen renders
+- THEN the cell's `<summary>` reads
+  `Row 1, column 1 · Heading · 2 columns`
+- AND an empty cell reads `Row 2, column 2 · Empty`
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theSlideFormStagesItsControls
+
+#### Scenario: A refused field opens its own tab
+
+- GIVEN a grid slide form that posts an invalid value
+- WHEN the form re-renders with its errors
+- THEN the tab that holds the refused field is the active one
+- AND a refused cell opens Cells with every cell carrying `open`
+- AND the error list stays visible at the top of the form
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::aRefusedFieldOpensItsOwnStage
+
+#### Scenario: The form still works without scripting
+
+- GIVEN a grid slide
+- WHEN the edit screen renders with no script
+- THEN the four panels are visible one under another
+- AND every cell's kind, text, spans, background and move controls are present
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theSlideFormStagesItsControls
+
+### Requirement: The panel's lists fold their secondary actions
+
+The panel's deck list SHALL show each deck's title, status, slide count and
+hero mark in one row, and its slide list SHALL show each slide's number,
+title, tone and layout name in one row. The hero, move and delete actions
+SHALL sit inside a native disclosure, while the edit link and the drag handle
+stay outside it. The slide list SHALL name the layout instead of drawing it.
+Every action SHALL keep its form, its CSRF field and its no-script path.
+
+#### Scenario: A deck row keeps its facts and folds its writes
+
+- GIVEN a deck with a title, a status and two slides
+- WHEN the deck list renders
+- THEN the row shows the title, the status, `2 slides` and its hero mark
+- AND the hero form and the delete form are inside a `<details>`
+- AND no write form is outside that disclosure
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theDeckListFoldsSecondaryActions
+
+#### Scenario: A slide row names its layout and folds its moves
+
+- GIVEN a `2x2` slide
+- WHEN the slides list renders
+- THEN its row shows the `2 x 2` badge and no drawn layout cell
+- AND the edit link is outside the disclosure
+- AND the up, down and delete forms are inside it
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theSlideListFoldsItsMoves
+
+#### Scenario: The lists still work without scripting
+
+- GIVEN a list screen with no script
+- WHEN the operator opens a row's disclosure
+- THEN the browser opens it
+- AND every form inside submits with its CSRF field
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theSlideListFoldsItsMoves

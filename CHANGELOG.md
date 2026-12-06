@@ -5,14 +5,15 @@ says so here too, because a changelog that only lists what worked is a brochure.
 
 ## Unreleased
 
-### A slide form in four folds, and lists that fold their writes
+### A slide form in four tabs, and lists that fold their writes
 
-The panel's slide editor now opens as four groups: Slide, Media, Layout and
-Cells. The first three open, the Cells group starts closed, and every cell is
-a fold whose summary names its row, its column, its kind and its span. A
-refused save opens the Cells group and its cells, so the field the message
-names is not hidden. Every field name, refusal and no-script path is
-unchanged.
+The panel's slide editor opens as four tabs: Slide, Media, Layout and Cells.
+The bar switches panels without navigating, so a half-written form keeps what
+was typed, and every field stays in the document whichever tab is open. A
+refused save opens the tab that holds the refused field, whether the refusal
+names a title, a picture without alternative text, a layout or a cell. Every
+field name, refusal and no-script path is unchanged; without the script the
+panels stack.
 
 The deck list is three columns, and the hero toggle and the delete form sit
 behind a `More` disclosure. The slides list names the layout in a badge
@@ -20,11 +21,13 @@ instead of drawing it in every row, and the two move forms and the delete
 form sit behind `Move`. Both tables scroll inside the panel's own wrapper on
 a narrow screen.
 
-The `2x2` form measured 84 757 B with 7 folds and 6 hints, the `4x4` 101 997
-B with 10 folds and 18 hints, and the slides list 62 110 B with no drawn
-layout cells against 66 180 B before. The suite read 2 061 tests and 14 384
-assertions, and the browser read both widths with scripting on and off.
-`docs/kernel-status/52-slide-editor-stages.md` records what stayed open.
+The measured page at 1280 px went from 982 to 900 for an `auto` slide and
+from 2 893 to 900 for a `2x2` slide with its cells open, and at 390 px from
+1 027 to 900 and 3 110 to 900. The form carries 397 B more for `auto` and
+488 B more for `2x2`, with the same controls, because the bar and the panel
+attributes are added. The suite read 2 066 tests and 14 432 assertions, and
+the cells were dragged and the picker opened from a tab at 390 px.
+`docs/kernel-status/53-slide-editor-tabs.md` records the round.
 
 ### A slide lays its content out in a grid of sections
 
