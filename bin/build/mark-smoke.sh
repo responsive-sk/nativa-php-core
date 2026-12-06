@@ -12,10 +12,11 @@
 # What it walks, in order: the guest surfaces, the admin account surfaces (users,
 # roles, bulk refusal), the panel-nav editor (a declared entry, the row that
 # overrides it, and what hiding that row does), the content editors (an article
-# and a page, with the FILE as the assertion), the public comment form (honeypot,
-# moderation, publication) and the two queues (the outbox drain that delivers the
-# events this run records, and the Queue module's worker over a job nobody can
-# route).
+# and a page, with the FILE as the assertion), the presentation editor (a grid
+# section moved between cells, read back from the stored row and the published
+# deck), the public comment form (honeypot, moderation, publication) and the two
+# queues (the outbox drain that delivers the events this run records, and the
+# Queue module's worker over a job nobody can route).
 #
 # It is deliberately NOT a substitute for the suite: it asserts the statuses,
 # the rows and the recorded events, and it seeds its own accounts through the
@@ -53,7 +54,7 @@ export SMOKE_AUTHOR_PASSWORD='Smoke-Author-2026!' # audit-ok: smoke fixture
 export SMOKE_USER_EMAIL='smoke-user@example.test'
 export SMOKE_USER_PASSWORD='Smoke-User-2026!' # audit-ok: smoke fixture
 
-for db in users outbox config audit blog comments forms locales media questions queue; do
+for db in users outbox config audit blog comments forms locales media questions queue presentations; do
     export "DB_$(printf '%s' "$db" | tr '[:lower:]' '[:upper:]')=$TMP/$db.db"
 done
 
@@ -186,7 +187,7 @@ trap cleanup EXIT
 # filed under a group (`src/Modules/Themes/<Name>`), and a path check would
 # report it missing while the tree is complete.
 installed_names=" $(php bin/nativa module:list | sed -n 's/^Installed ([0-9]*): //p' | tr ',' ' ') "
-for module in Audit Cardboard Comments Forms Outbox Queue Scheduler Security Users; do
+for module in Audit Cardboard Comments Forms Outbox Presentations Queue Scheduler Security Users; do
     case "$installed_names" in
         *" $module "*) ;;
         *)
@@ -1195,6 +1196,127 @@ else
 fi
 
 check 'the deleted article is 404' "/blog/$ARTICLE" 404
+
+# ---------------------------------------------------------------------------
+# Presentations: a grid section moves between cells through the real form
+# ---------------------------------------------------------------------------
+# The move is a placement in the same POST that already carries the cells, so
+# the only honest test is the panel's own form: log in, create a deck and a
+# slide, save a 2 x 2 grid, then post the heading with a new cell and read the
+# stored row and the published deck. A unit test can call the parser; this
+# proves the route, the CSRF token, the form fields and the renderer agree.
+check 'admin GET /mark/presentations' '/mark/presentations' 200 -b "$ADMIN_JAR" -c "$ADMIN_JAR"
+check 'admin GET /mark/presentations/create' '/mark/presentations/create' 200 -b "$ADMIN_JAR" -c "$ADMIN_JAR"
+ADMIN_TOKEN="$(token)"
+got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/presentations/create" \
+    --data-urlencode 'locale=sk' \
+    --data-urlencode 'title=Smoke move deck' \
+    --data-urlencode 'slug=smoke-move' \
+    --data-urlencode 'status=published' \
+    --data-urlencode 'transition=none' \
+    --data-urlencode 'autoplay=0' \
+    --data-urlencode "_token=$ADMIN_TOKEN" -H "Origin: $BASE")"
+want 'admin POST /mark/presentations/create' 302 "$got"
+
+SMOKE_DECK="$(dbq DB_PRESENTATIONS "SELECT id FROM presentations WHERE slug = 'smoke-move'")"
+if [ -n "$SMOKE_DECK" ]; then ok "the deck row exists ($SMOKE_DECK)"; else bad 'no deck row was written'; fi
+
+check 'admin GET the deck slides' "/mark/presentations/$SMOKE_DECK/slides" 200 -b "$ADMIN_JAR" -c "$ADMIN_JAR"
+check 'admin GET the slide create form' "/mark/presentations/$SMOKE_DECK/slides/create" 200 -b "$ADMIN_JAR" -c "$ADMIN_JAR"
+ADMIN_TOKEN="$(token)"
+got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/presentations/$SMOKE_DECK/slides/create" \
+    --data-urlencode 'title=Smoke move slide' \
+    --data-urlencode 'eyebrow=Move' \
+    --data-urlencode 'body=The slide body' \
+    --data-urlencode 'tone=dark' \
+    --data-urlencode 'layout=2x2' \
+    --data-urlencode "_token=$ADMIN_TOKEN" -H "Origin: $BASE")"
+want 'admin POST the slide create form' 302 "$got"
+
+# The create form offers the layout, and a slide created as a grid is what
+# makes the next save carry its cells: the edit action replaces sections only
+# when the STORED layout and the posted layout are both grids, so a slide
+# created as auto stores its first 2 x 2 save without the cell set.
+
+SMOKE_SLIDE="$(dbq DB_PRESENTATIONS "SELECT id FROM presentation_slides WHERE presentation_id = $SMOKE_DECK ORDER BY position DESC LIMIT 1")"
+if [ -n "$SMOKE_SLIDE" ]; then ok "the slide row exists ($SMOKE_SLIDE)"; else bad 'no slide row was written'; fi
+
+check 'admin GET the slide edit form' "/mark/presentations/$SMOKE_DECK/slides/$SMOKE_SLIDE" 200 -b "$ADMIN_JAR" -c "$ADMIN_JAR"
+ADMIN_TOKEN="$(token)"
+got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/presentations/$SMOKE_DECK/slides/$SMOKE_SLIDE" \
+    --data-urlencode 'eyebrow=Move' \
+    --data-urlencode 'title=Smoke move slide' \
+    --data-urlencode 'tone=dark' \
+    --data-urlencode 'media=' \
+    --data-urlencode 'media_alt=' \
+    --data-urlencode 'body=The slide body' \
+    --data-urlencode 'notes=' \
+    --data-urlencode 'layout=2x2' \
+    --data-urlencode 'cells[1][1][kind]=heading' \
+    --data-urlencode 'cells[1][1][body]=Moved by the panel' \
+    --data-urlencode 'cells[1][1][media]=' \
+    --data-urlencode 'cells[1][1][media_alt]=' \
+    --data-urlencode 'cells[1][1][row_span]=1' \
+    --data-urlencode 'cells[1][1][column_span]=1' \
+    --data-urlencode 'cells[1][1][move]=' \
+    --data-urlencode 'cells[2][1][kind]=text' \
+    --data-urlencode 'cells[2][1][body]=Second cell' \
+    --data-urlencode 'cells[2][1][media]=' \
+    --data-urlencode 'cells[2][1][media_alt]=' \
+    --data-urlencode 'cells[2][1][row_span]=1' \
+    --data-urlencode 'cells[2][1][column_span]=1' \
+    --data-urlencode 'cells[2][1][move]=' \
+    --data-urlencode "_token=$ADMIN_TOKEN" -H "Origin: $BASE")"
+want 'admin POST the 2 x 2 slide form' 302 "$got"
+
+want 'the grid stored the heading at 1,1' '1:1:heading:Moved by the panel' \
+    "$(dbq DB_PRESENTATIONS "SELECT grid_row || ':' || grid_column || ':' || kind || ':' || body FROM presentation_slide_sections WHERE slide_id = $SMOKE_SLIDE AND kind = 'heading'")"
+want 'the grid stored the second section at 2,1' '2:1:text:Second cell' \
+    "$(dbq DB_PRESENTATIONS "SELECT grid_row || ':' || grid_column || ':' || kind || ':' || body FROM presentation_slide_sections WHERE slide_id = $SMOKE_SLIDE AND kind = 'text'")"
+
+check 'admin GET the slide edit form again' "/mark/presentations/$SMOKE_DECK/slides/$SMOKE_SLIDE" 200 -b "$ADMIN_JAR" -c "$ADMIN_JAR"
+ADMIN_TOKEN="$(token)"
+got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/presentations/$SMOKE_DECK/slides/$SMOKE_SLIDE" \
+    --data-urlencode 'eyebrow=Move' \
+    --data-urlencode 'title=Smoke move slide' \
+    --data-urlencode 'tone=dark' \
+    --data-urlencode 'media=' \
+    --data-urlencode 'media_alt=' \
+    --data-urlencode 'body=The slide body' \
+    --data-urlencode 'notes=' \
+    --data-urlencode 'layout=2x2' \
+    --data-urlencode 'cells[1][1][kind]=heading' \
+    --data-urlencode 'cells[1][1][body]=Moved by the panel' \
+    --data-urlencode 'cells[1][1][media]=' \
+    --data-urlencode 'cells[1][1][media_alt]=' \
+    --data-urlencode 'cells[1][1][row_span]=1' \
+    --data-urlencode 'cells[1][1][column_span]=1' \
+    --data-urlencode 'cells[1][1][move]=1:2' \
+    --data-urlencode 'cells[2][1][kind]=text' \
+    --data-urlencode 'cells[2][1][body]=Second cell' \
+    --data-urlencode 'cells[2][1][media]=' \
+    --data-urlencode 'cells[2][1][media_alt]=' \
+    --data-urlencode 'cells[2][1][row_span]=1' \
+    --data-urlencode 'cells[2][1][column_span]=1' \
+    --data-urlencode 'cells[2][1][move]=' \
+    --data-urlencode "_token=$ADMIN_TOKEN" -H "Origin: $BASE")"
+want 'admin POST the slide form with a move' 302 "$got"
+
+want 'the move rewrote the heading anchor and kept its body' '1:2:heading:Moved by the panel' \
+    "$(dbq DB_PRESENTATIONS "SELECT grid_row || ':' || grid_column || ':' || kind || ':' || body FROM presentation_slide_sections WHERE slide_id = $SMOKE_SLIDE AND kind = 'heading'")"
+want 'the move kept the heading a one-cell rectangle' '1x1' \
+    "$(dbq DB_PRESENTATIONS "SELECT row_span || 'x' || column_span FROM presentation_slide_sections WHERE slide_id = $SMOKE_SLIDE AND kind = 'heading'")"
+want 'the other section stayed at 2,1' '2:1:text:Second cell' \
+    "$(dbq DB_PRESENTATIONS "SELECT grid_row || ':' || grid_column || ':' || kind || ':' || body FROM presentation_slide_sections WHERE slide_id = $SMOKE_SLIDE AND kind = 'text'")"
+
+check 'the published deck is served' '/prezentacie/smoke-move' 200
+body_has 'the deck renders the moved heading at 1,2' 'pr-cell-r1 pr-cell-c2'
+body_has 'the deck renders the moved heading words' 'Moved by the panel'
+if grep -qF 'pr-cell-r1 pr-cell-c1' "$TMP/last.out"; then
+    bad 'the heading still renders at 1,1'
+else
+    ok 'the heading left 1,1'
+fi
 
 # ---------------------------------------------------------------------------
 # Content: a PAGE, the same way — and then the tree is put back
