@@ -42,13 +42,11 @@ the numbers and says which half is a gate.
 
 ### Requirement: A line ends where the reader should see a line end
 
-A source line that ends its sentence SHALL render a break (`<br>`) and start the
-next line below it, and a blank line after it SHALL still end the paragraph as
-usual. A line that ends on a colon SHALL render the same break, because the
+A source line that ends its sentence SHALL render a break (`<br>`) and start
+the next line below it, and a blank line after it SHALL still end the paragraph
+as usual. A line that ends on a colon SHALL render the same break, because the
 colon introduces what the next line says. Any other break inside a sentence
-SHALL join with a space. A line that OPENS with `>` and carries text SHALL stay
-a blockquote. The same rule SHALL hold inside a list item, and a block written
-under the last item SHALL end the list instead of being swallowed by it.
+SHALL join with a space. The same rule SHALL hold inside a list item.
 
 #### Scenario: A sentence that ended starts its line on the page
 
@@ -67,6 +65,14 @@ under the last item SHALL end the list instead of being swallowed by it.
 
 - PINS: modules/Markdown/tests/MarkdownBlockParagraphTest.php::aSoftWrapJoinsWithASpace
 
+#### Scenario: A blank line still ends the paragraph
+
+- GIVEN a sentence, a blank line and another sentence
+- WHEN the renderer runs
+- THEN the two sentences are two paragraphs, each keeping its own shape
+
+- PINS: modules/Markdown/tests/MarkdownBlockParagraphTest.php::aParagraphOfProseIsUnaffected
+
 #### Scenario: A wrapped list item keeps its lines inside the item
 
 - GIVEN a list item whose sentence wraps onto an indented line
@@ -76,6 +82,12 @@ under the last item SHALL end the list instead of being swallowed by it.
 
 - PINS: modules/Markdown/tests/MarkdownListTest.php::aWrappedItemKeepsItsContinuationInsideTheListItem
 
+### Requirement: A quote line and a list keep their shape
+
+A line that OPENS with `>` and carries text SHALL stay a blockquote. A block
+written under the last item of a list SHALL end the list instead of being
+swallowed by it.
+
 #### Scenario: A block under the last item ends the list
 
 - GIVEN a list item that is still mid-sentence and a heading under it
@@ -84,14 +96,6 @@ under the last item SHALL end the list instead of being swallowed by it.
 - AND the item does not carry the heading's text
 
 - PINS: modules/Markdown/tests/MarkdownListTest.php::aHeadingUnderAnItemIsNotSwallowed
-
-#### Scenario: A blank line still ends the paragraph
-
-- GIVEN a sentence, a blank line and another sentence
-- WHEN the renderer runs
-- THEN the two sentences are two paragraphs, each keeping its own shape
-
-- PINS: modules/Markdown/tests/MarkdownBlockParagraphTest.php::aParagraphOfProseIsUnaffected
 
 #### Scenario: A line that opens with the glyph is still a quote
 

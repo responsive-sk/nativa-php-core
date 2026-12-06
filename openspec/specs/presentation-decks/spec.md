@@ -381,21 +381,12 @@ stack the cells in reading order.
 
 ### Requirement: The panel authors a slide's grid
 
-The panel's slide form SHALL offer the six layouts and, when the slide's
-layout is a grid, one field set per cell carrying the section's kind, its
-Markdown body, its media, its alternative text and the rows and columns it
-covers. A section with content and no kind SHALL be refused, a span past the
-layout or over another section SHALL be refused, and a stored section whose
-rectangle the posted layout does not cover SHALL be dropped and counted in the
-answer. A grid form SHALL also render a board of the stored sections whose
-right and bottom edges resize the same span values, and the selects SHALL stay
-as the control a page without the script reads. A cell another section covers
-SHALL render a note naming that section instead of a second field set. Each
-anchor SHALL offer a move target that rewrites its cell in the same POST, and
-the section's kind, words, media and span SHALL travel with it. A move outside
-the layout, past the edge or onto a covered cell SHALL be refused, and nothing
-SHALL be written. A save whose layout is `auto` SHALL leave the stored cells
-untouched.
+The panel's slide form SHALL offer the six layouts and, for a grid, one field
+set per anchor with its kind, body, media, alternative text and spans. It
+SHALL offer only the spans the anchor has room for. A section with no kind, a
+span past the layout and a shared cell SHALL be refused. A rectangle outside
+the posted layout SHALL be dropped and counted, and a save as `auto` SHALL
+leave the cells untouched.
 
 #### Scenario: The form renders the cells of the slide's layout
 
@@ -414,17 +405,6 @@ untouched.
 - THEN cell 1,1 offers rows 1 to 2 and columns 1 to 2
 - AND cell 2,2 offers a row and a column span of 1 only
 - PINS: modules/Presentations/tests/PresentationMarkTest.php::theSlideFormOffersTheLayoutsAndTheCells
-
-#### Scenario: An operator resizes a span on the form's board
-
-- GIVEN a `2x2` slide with a heading in cell 1,1 covering both columns
-- WHEN its edit screen renders
-- THEN the board marks a box at row 1, column 1 with row span 1 and column
-  span 2
-- AND the box carries a right and a bottom handle
-- AND the two cells under the heading are empty placeholders
-- AND the page ships the script that writes the span selects
-- PINS: modules/Presentations/tests/PresentationMarkTest.php::theSpanMapLetsAnOperatorDragAnEdge
 
 #### Scenario: The layout and its cells are stored by one POST
 
@@ -478,6 +458,26 @@ untouched.
 - THEN the response is a 400 naming the shared cell
 - AND no cell of that slide is written
 - PINS: modules/Presentations/tests/PresentationMarkTest.php::twoSectionsOverOneCellAreRefused
+
+### Requirement: The panel resizes and moves a section
+
+A grid form SHALL render a board whose edges resize a section's spans, and the
+selects SHALL stay the no-script control. A covered cell SHALL render a note
+naming the section that holds it. An anchor SHALL offer a move target that
+rewrites its cell in the same POST and keeps its kind, words, media and span.
+A move outside the layout, past the edge or onto a covered cell SHALL be
+refused without a write.
+
+#### Scenario: An operator resizes a span on the form's board
+
+- GIVEN a `2x2` slide with a heading in cell 1,1 covering both columns
+- WHEN its edit screen renders
+- THEN the board marks a box at row 1, column 1 with row span 1 and column
+  span 2
+- AND the box carries a right and a bottom handle
+- AND the two cells under the heading are empty placeholders
+- AND the page ships the script that writes the span selects
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theSpanMapLetsAnOperatorDragAnEdge
 
 #### Scenario: A covered cell is a note
 
