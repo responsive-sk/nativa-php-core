@@ -36,4 +36,18 @@ final class MarkRoutePolicyTest extends TestCase
             MarkRoutePolicy::requiredPermission('/mark/forms/contact/submissions/abc123/restore'),
         );
     }
+
+    /**
+     * The deck upload is a POST under `/mark/presentations` and asks for no
+     * permission of its own. This is the check that says so: the section's
+     * permission is the one the path already had.
+     */
+    #[Test]
+    public function aDeckUploadPathResolvesToContent(): void
+    {
+        self::assertSame(
+            Permissions::CONTENT,
+            MarkRoutePolicy::requiredPermission('/mark/presentations/import'),
+        );
+    }
 }

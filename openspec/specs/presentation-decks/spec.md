@@ -5,7 +5,8 @@
 A deck is authored once in the panel and shown two ways: as a fullscreen
 presentation at its own address, and, when flagged, as the opening band of
 the site's landing. Both read the same rows, so the front door cannot say
-something the deck does not.
+something the deck does not. The same deck travels as one Markdown file,
+out of the panel and back in.
 
 ## Requirements
 
@@ -743,3 +744,80 @@ SHALL leave its locale with one hero.
 - THEN the imported deck is the locale's only hero
 - AND `/` and `/prezentacie` are invalidated
 - PINS: modules/Presentations/tests/PresentationPortTest.php::aHeroImportKeepsOneHero
+
+### Requirement: The panel reads one file with the codec's own reader
+
+The panel SHALL accept one `.md` file at a time on `/mark/presentations` and
+SHALL read it with `DeckMarkdown`, so an uploaded file is refused exactly where
+an exported one would be, with the file and the line named. The path rule is
+the one exception: a browser hands over bytes and a filename, not a locale
+folder, so the filename SHALL NOT be required to agree with the front matter or
+the slug. The locale and the slug are still judged by value.
+
+#### Scenario: A downloaded deck comes back as the same deck
+
+- GIVEN a deck the panel offered as a file
+- WHEN that file is uploaded through the panel's form
+- THEN the deck is stored with the same title
+- AND it keeps both of its slides
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::anUploadedFileBecomesADeck
+
+#### Scenario: A refused file names itself and writes nothing
+
+- GIVEN a file carrying a key the format does not know
+- WHEN it is uploaded
+- THEN the panel answers 400 naming the file and the line
+- AND the number of stored decks is what it was
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::aRefusedFileNamesItsLineAndWritesNothing
+
+### Requirement: The upload has a size limit it checks on the bytes
+
+The panel SHALL read at most 262 144 B of an upload and SHALL refuse a larger
+payload with the limit named, writing nothing. The limit SHALL be applied to
+the bytes that arrived rather than to the size the browser reported, and a PHP
+upload error SHALL be answered in a sentence rather than as a code.
+
+#### Scenario: A file over the limit is refused
+
+- GIVEN an upload one byte over the limit
+- WHEN it is posted to the import route
+- THEN the panel answers 400 naming the limit
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::aFileOverTheLimitIsRefused
+
+### Requirement: An existing deck is replaced only on request
+
+The panel SHALL match an upload to a stored deck by locale and slug. Without
+the form's replace field it SHALL refuse, name the pair and leave the stored
+deck as it was. With it the deck SHALL be written through
+`PresentationService::writeDeck()`, the file's `is_hero` SHALL be applied
+through `setHero()`, and `/` and `/prezentacie` SHALL be invalidated once.
+
+#### Scenario: An upload without replace keeps the stored deck
+
+- GIVEN a stored deck and a file carrying its locale and slug
+- WHEN the file is uploaded with replace unticked
+- THEN the panel answers 400 saying the deck exists
+- AND the stored deck keeps its title
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::anUploadWithoutReplaceKeepsTheStoredDeck
+
+#### Scenario: An upload with replace overwrites the stored deck
+
+- GIVEN the same file with a new title
+- WHEN it is uploaded with replace ticked
+- THEN the panel redirects to the list with a toast
+- AND the stored deck carries the new title and the file's slides
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::anUploadWithReplaceOverwritesTheStoredDeck
+
+### Requirement: The upload asks for the permission its section already has
+
+The route SHALL live under `/mark/presentations` and SHALL therefore require
+`Permissions::CONTENT`, the permission every other deck screen asks for. No new
+permission SHALL be introduced.
+
+#### Scenario: The upload inherits the section's permission
+
+- GIVEN the panel's path prefix table
+- WHEN a path is resolved for `/mark/presentations/import`
+- THEN the longest matching prefix is `/mark/presentations`
+- AND the permission is `Permissions::CONTENT`
+- PINS: tests/Architecture/MarkRoutePolicyTest.php::aDeckUploadPathResolvesToContent
