@@ -76,9 +76,13 @@ final class ArticleEditorTabsTest extends TestCase
         // imports Blog) that the catalogue's cycle check would rightly refuse.
         // The editor's read-only question sidebar is the only reason the form
         // touches that database at all.
-        (new \Modules\Questions\Infrastructure\Persistence\Migrations\QuestionsDatabaseMigrator(
-            $manager->connection('questions'),
-        ))->run($quiet);
+        // Questions is optional and absent from the export profile, and the
+        // action skips the sidebar when the module is missing, so this does too.
+        if (is_dir(APP_BASE_PATH . '/src/Modules/Questions')) {
+            (new \Modules\Questions\Infrastructure\Persistence\Migrations\QuestionsDatabaseMigrator(
+                $manager->connection('questions'),
+            ))->run($quiet);
+        }
 
         $this->locale = ContentLocaleServices::mapper()->defaultLocale();
         $this->slug = 'zz-article-tabs-' . bin2hex(random_bytes(4));
@@ -206,7 +210,7 @@ final class ArticleEditorTabsTest extends TestCase
 
     private function routing(): RouterInterface
     {
-        return new class implements RouterInterface {
+        return new class () implements RouterInterface {
             public function match(Request $request): ?array
             {
                 return null;
