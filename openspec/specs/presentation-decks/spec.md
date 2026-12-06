@@ -634,3 +634,112 @@ Every action SHALL keep its form, its CSRF field and its no-script path.
 - THEN the browser opens it
 - AND every form inside submits with its CSRF field
 - PINS: modules/Presentations/tests/PresentationMarkTest.php::theSlideListFoldsItsMoves
+
+### Requirement: A deck travels as one Markdown file
+
+Exporting SHALL write one Markdown file per deck at
+`<dir>/<locale>/<slug>.md`, whose front matter carries the deck, its slides in
+order and each slide's grid sections, and whose body is empty. The path SHALL
+agree with the `locale` and `slug` it carries, and an import SHALL match a
+deck by that pair, never by a row id.
+
+#### Scenario: An exported deck is one file with an empty body
+
+- GIVEN a published deck with three slides
+- WHEN `presentations:export` writes the directory
+- THEN one `.md` file exists under `<dir>/<locale>/`
+- AND its front matter names the deck and all three slides
+- AND its body is empty
+- PINS: modules/Presentations/tests/PresentationPortTest.php::anExportedDeckIsOneMarkdownFile
+
+#### Scenario: A deck comes back as it went out
+
+- GIVEN a deck with a `2x2` slide whose heading spans two columns
+- WHEN it is exported and imported into an empty table
+- THEN the deck fields read the same
+- AND the slides are in the same order with their sections and spans
+- PINS: modules/Presentations/tests/PresentationPortTest.php::aDeckRoundTripsThroughItsFile
+
+#### Scenario: A path that disagrees with its front matter is refused
+
+- GIVEN a file under `en_US/` whose front matter says `sk_SK`
+- WHEN the import runs
+- THEN it refuses the file and names both sides
+- AND no deck is written
+- PINS: modules/Presentations/tests/PresentationPortTest.php::aFilePathMustAgreeWithItsFrontMatter
+
+### Requirement: Import validates the directory before it writes
+
+Import SHALL parse and validate every file before the first write, refusing an
+unknown key, a value outside a closed set, a position that is not 1 to n and a
+section outside its layout, with the file and line named. An existing deck
+SHALL be replaced only with `--force`, `--dry-run` SHALL write nothing, and a
+run with a refusal SHALL exit 1 with the tables untouched.
+
+#### Scenario: A bad file leaves the tables untouched
+
+- GIVEN a directory with two valid files and one unknown key
+- WHEN the import runs
+- THEN it exits 1 naming that file and line
+- AND every table row count is what it was before
+- PINS: modules/Presentations/tests/PresentationPortTest.php::aBadFileLeavesTheTablesUntouched
+
+#### Scenario: An existing deck needs --force
+
+- GIVEN a deck that already exists in the target tree
+- WHEN the file is imported without `--force`
+- THEN the command reports the collision and exits 1
+- AND the deck keeps its stored title and slides
+- PINS: modules/Presentations/tests/PresentationPortTest.php::anExistingDeckNeedsForce
+
+#### Scenario: A dry run writes nothing
+
+- GIVEN a directory of valid files
+- WHEN the import runs with `--dry-run`
+- THEN it reports what it would create and replace
+- AND no deck, slide or section row is added
+- PINS: modules/Presentations/tests/PresentationPortTest.php::aDryRunWritesNothing
+
+### Requirement: Replacing a deck is one transaction
+
+Replacing a deck SHALL write the row, its slides and their sections in one
+transaction, so a failure leaves the previous deck and its slides as they
+were. A create SHALL leave no deck row when its slides cannot be written.
+
+#### Scenario: A failed write leaves the old deck
+
+- GIVEN a deck being replaced by a file with three slides
+- WHEN the write fails after the old slides are deleted
+- THEN the old deck row is unchanged
+- AND its slides and sections are still stored
+- PINS: modules/Presentations/tests/PresentationPortTest.php::writingADeckReplacesItsSlidesInOneTransaction
+
+### Requirement: The port reports what did not travel
+
+Each command SHALL print a summary with the counts it changed, and SHALL exit
+1 when a file is refused or a directory holds no Markdown file. A media path
+the target tree does not have SHALL be reported and kept, and an imported hero
+SHALL leave its locale with one hero.
+
+#### Scenario: An empty directory exits one
+
+- GIVEN a directory with no `*.md` file
+- WHEN the import runs
+- THEN it exits 1 with a message naming the directory
+- PINS: modules/Presentations/tests/PresentationPortTest.php::anEmptyDirectoryExitsOne
+
+#### Scenario: Dangling media is reported and kept
+
+- GIVEN a file naming a media path the target tree does not have
+- WHEN it is imported
+- THEN the report names that path
+- AND the stored value is unchanged
+- PINS: modules/Presentations/tests/PresentationPortTest.php::danglingMediaIsReportedAndKept
+
+#### Scenario: A hero import keeps one hero per locale
+
+- GIVEN a locale that already has a hero
+- WHEN a file flagged `is_hero` is imported with `--force`
+- THEN the imported deck is the locale's only hero
+- AND `/` and `/prezentacie` are invalidated
+- PINS: modules/Presentations/tests/PresentationPortTest.php::aHeroImportKeepsOneHero
