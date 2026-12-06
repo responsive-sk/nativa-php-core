@@ -3,8 +3,9 @@
 ## Purpose
 
 A page is authored in the panel at `/mark/pages/<slug>/edit` and read at its
-own address. This capability records the panel's page editor, which is where
-an operator writes one.
+own address. This capability records the page as the panel writes it and the
+address it answers: its create form, its title, its language pair and its
+body. The sitemap rows a page contributes are owned by `seo`.
 
 ## Requirements
 
@@ -34,3 +35,153 @@ hidden. Every field name and refusal SHALL stay as it is.
 - THEN the response is a 400 carrying the message
 - AND the Content tab is the active one
 - PINS: modules/Pages/tests/PageEditorTabsTest.php::aRefusedBodyOpensTheContentTab
+
+### Requirement: The create form makes a page or says why it cannot
+
+`GET|POST /mark/pages/create` SHALL create a page from a title and a body.
+An empty slug field SHALL take the slug derived from the title rather than
+fail. A slug that a live page or one of its aliases already answers SHALL be
+refused with a 400 naming the collision, and the page already there SHALL be
+unchanged. A created page SHALL redirect to the index.
+
+#### Scenario: A title with no slug gets a derived one
+
+- GIVEN a create form posted with a title, a body and no slug
+- WHEN it is submitted
+- THEN the response redirects to the index
+- AND the page exists under the slug derived from the title
+- PINS: modules/Pages/tests/PageCreateFormTest.php::aTitleWithNoSlugGetsADerivedOne
+
+#### Scenario: A slug another page answers is refused
+
+- GIVEN a published page and a slug one of its aliases answers
+- WHEN the create form posts either slug
+- THEN the response is a 400
+- AND it names the slug as already in use
+- AND the page already there keeps its title
+- PINS: modules/Pages/tests/PageCreateFormTest.php::aSlugAPageOrAliasAlreadyAnswersIsRefused
+
+### Requirement: The page form keeps its validation messages
+
+The page form SHALL require a title and a body in create and edit alike, and
+SHALL answer the same two messages in the same order. An optional
+`translation` slug SHALL match `^[a-z0-9][a-z0-9_-]*$` or be refused, and an
+empty one SHALL pass.
+
+#### Scenario: A complete payload passes
+
+- GIVEN a title and a body
+- WHEN either the create or the edit form validates it
+- THEN no message is returned
+- PINS: modules/Pages/tests/PagesValidationTest.php::validPayloadPasses
+
+#### Scenario: The messages keep their order
+
+- GIVEN a form with an empty title and body
+- WHEN it validates
+- THEN it answers `Title is required.` and then
+  `Content is required.`
+- PINS: modules/Pages/tests/PagesValidationTest.php::missingFieldsReportLegacyMessagesInOrder
+
+#### Scenario: A translation slug must be URL-safe
+
+- GIVEN a translation of `No Good!`
+- WHEN the form validates
+- THEN `Translation slug must be URL-safe.` is the answer
+- AND `dobre-ano_1` and an empty value both pass
+- PINS: modules/Pages/tests/PagesValidationTest.php::translationSlugMustBeUrlSafe
+
+### Requirement: A page's title names the site
+
+The `<title>` of a page SHALL carry the page's own title followed by the
+shell's separator and the configured site name. When no site name is stored
+the kernel's name SHALL take its place rather than leave a dangling
+separator. A page found in another language SHALL declare that language in
+`<html lang>` and in `og:locale`.
+
+#### Scenario: The title ends with the configured site name
+
+- GIVEN `site_name` is `responsive.sk` and the page title is `About us`
+- WHEN the page renders
+- THEN its `<title>` ends with the stored name
+- PINS: modules/Pages/tests/PageTitleBrandTest.php::thePageTitleEndsWithTheConfiguredSiteName
+
+#### Scenario: No stored name falls back to the kernel name
+
+- GIVEN no `site_name` is stored
+- WHEN the page renders
+- THEN its `<title>` ends with the kernel default
+- PINS: modules/Pages/tests/PageTitleBrandTest.php::thePageTitleFallsBackToTheKernelNameWhenNoSiteNameIsConfigured
+
+#### Scenario: A page declares the language it was found in
+
+- GIVEN a page saved in the other locale
+- WHEN it renders
+- THEN `<html lang>` carries that locale's language
+- AND `og:locale` names the same language
+- PINS: modules/Pages/tests/PageTitleBrandTest.php::anEnglishPageDeclaresItsOwnLanguage
+
+### Requirement: A page answers its paired slug in the other language
+
+A page asked for under a language it was not saved in SHALL answer 301 to the
+slug its `translation:` pair names there, not to the prefixed canonical slug.
+A pair that is unpublished SHALL answer 404 without a `Location`, and a page
+with no pair SHALL not exist in the other language at all.
+
+#### Scenario: The canonical slug moves to its translated slug
+
+- GIVEN a published Slovak page paired with a published English slug
+- WHEN the Slovak slug is requested under English
+- THEN the response is a 301
+- AND `Location` is the English prefix and the paired slug
+- PINS: modules/Pages/tests/PageLocaleRedirectTest.php::theCanonicalSlugRedirectsToItsTranslatedSlug
+
+#### Scenario: An unpublished translation is not advertised
+
+- GIVEN a pair whose other-language page is a draft
+- WHEN the canonical slug is requested there
+- THEN the response is a 404
+- AND it carries no `Location`
+- PINS: modules/Pages/tests/PageLocaleRedirectTest.php::anUnpublishedTranslationIsNotAdvertised
+
+#### Scenario: A page without a pair does not exist there
+
+- GIVEN a page with no `translation:`
+- WHEN its slug is requested in the other language
+- THEN the response is a 404
+- PINS: modules/Pages/tests/PageLocaleRedirectTest.php::aPageWithoutAPairStillDoesNotExistThere
+
+### Requirement: An image in a page body reaches the reader
+
+An image written in a page body SHALL render as an `<img>` with its alt text
+and lazy loading, not as a literal `!` beside a link. A source with an unsafe
+scheme SHALL stay visible as text and become neither an image nor a link.
+
+#### Scenario: The body carries the photo
+
+- GIVEN a page body with a Markdown image under `/storage/`
+- WHEN the page renders
+- THEN the photo is an `<img>` with its alt text
+- AND no `!` sits before an anchor
+- PINS: modules/Pages/tests/PageImageTest.php::anImageInAPageBodyRendersAsAnImage
+
+#### Scenario: An unsafe source stays literal
+
+- GIVEN an image whose source is `javascript:`
+- WHEN the page renders
+- THEN the source is neither a `src` nor an `href`
+- AND it stays visible as text
+- PINS: modules/Pages/tests/PageImageTest.php::anUnsafeImageSourceInAPageStaysLiteral
+
+### Requirement: The panel escapes every value it re-emits
+
+The pages table SHALL escape the locale it repeats into row URLs, so an admin
+parameter cannot become an element on the panel surface.
+
+#### Scenario: A hostile locale stays text in a row
+
+- GIVEN a table row whose locale carries markup
+- WHEN the row renders
+- THEN the markup is escaped
+- AND no element is created from it
+- PINS: modules/Pages/tests/MarkEscapeTest.php::rowNeutralizesHostileLocale

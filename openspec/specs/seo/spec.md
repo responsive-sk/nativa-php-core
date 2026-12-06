@@ -74,6 +74,24 @@ alias, a `noindex` surface or a URL the tree does not serve SHALL NOT appear.
 - PINS: modules/Blog/tests/BlogSitemapContributorTest.php::aDraftArticleIsAbsent
 - PINS: modules/Pages/tests/PagesSitemapContributorTest.php::aPublishedPageIsListedButItsAliasAndDraftAreNot
 
+#### Scenario: An article row carries its cover
+
+- GIVEN a published article with a cover
+- WHEN `GET /sitemap.xml` runs
+- THEN its row carries the cover as an image
+- AND the image is an absolute URL or a rooted path
+
+- PINS: modules/Blog/tests/BlogSitemapContributorTest.php::everyArticleCarriesItsCoverImage
+
+#### Scenario: No feed and no taxonomy surface is listed
+
+- GIVEN a tree with articles, categories and tags
+- WHEN `GET /sitemap.xml` runs
+- THEN no `/feed` path appears
+- AND no `/tags/` or `/categories/` path appears
+
+- PINS: modules/Blog/tests/BlogSitemapContributorTest.php::itDoesNotListAFeedOrATaxonomySurface
+
 #### Scenario: A contributor collision is deterministic
 
 - GIVEN two contributors return the same path
@@ -139,6 +157,31 @@ SHALL abstain rather than render an empty description.
 - AND the attribute is not empty
 
 - PINS: modules/Settings/tests/SettingsShellContextProviderTest.php::aBlankStoredDescriptionFallsBackToTheKernelLiteral
+
+#### Scenario: A page without its own description falls back to the stored one
+
+- GIVEN a page with no `seo_description` and a stored
+  `site_description`
+- WHEN the page renders
+- THEN `<meta name="description">` carries the stored value
+
+- PINS: modules/Pages/tests/PageTitleBrandTest.php::thePageFallsBackToTheStoredSiteDescription
+
+### Requirement: A stored setting can be referenced in meta text
+
+A `{{setting:<key>}}` placeholder in a page's SEO meta SHALL be replaced by
+that setting's stored value before the tag is written, and no placeholder
+SHALL reach the document.
+
+#### Scenario: A setting placeholder expands in the page meta
+
+- GIVEN a page whose `seo_description` is `{{setting:site_name}}`
+- AND `site_name` is stored
+- WHEN the page renders
+- THEN the description carries the stored name
+- AND the document contains no `{{setting:`
+
+- PINS: modules/Pages/tests/PageTitleBrandTest.php::seoMetaExpandsSettingPlaceholders
 
 ### Requirement: Shared structured data stays kernel-owned
 
