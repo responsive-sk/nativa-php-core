@@ -178,6 +178,19 @@ final class MailerTest extends TestCase
         self::assertNull(MailerFactory::http());
     }
 
+    /**
+     * The tree's default delivery: a production deployment with a sender and a
+     * local MTA needs no stored transport for mail to leave.
+     */
+    #[Test]
+    public function aProductionDeploymentWithOnlyASenderGetsSendmail(): void
+    {
+        self::appEnv('production');
+        putenv('MAIL_FROM=no-reply@example.test');
+
+        self::assertInstanceOf(SendmailMailer::class, MailerFactory::create());
+    }
+
     #[Test]
     public function aConfiguredProductionDeploymentGetsTheHttpTransport(): void
     {

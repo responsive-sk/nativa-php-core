@@ -15,9 +15,9 @@ use PHPUnit\Framework\TestCase;
  *
  * The claims that matter:
  *
- * 1. `auto` is the behaviour this tree already had, so an upgrade changes
- *    nothing: the dev log in a development-named environment, HTTP when the
- *    endpoint and sender exist, and no transport when neither does.
+ * 1. `auto` keeps the dev log in a development-named environment, prefers HTTP
+ *    when the endpoint and sender both exist, falls back to sendmail when only
+ *    the sender does, and delivers nothing when it is empty.
  * 2. An explicit stored choice wins, including sendmail over the development
  *    log. That is the deployment this screen exists for.
  * 3. A half configured transport is a named refusal, not a guess.
@@ -88,6 +88,24 @@ final class MailConfigurationTest extends TestCase
         self::assertSame(MailTransport::Http, $configuration->resolved);
         self::assertSame('https://mail.example.test/send', $configuration->apiUrl);
         self::assertSame('no-reply@example.test', $configuration->from);
+    }
+
+    /**
+     * The default delivery: a local MTA needs no relay endpoint, so the sender
+     * alone is enough to resolve sendmail.
+     */
+    #[Test]
+    public function autoUsesSendmailWhenOnlyTheSenderExists(): void
+    {
+        self::appEnv('production');
+        putenv(MailConfiguration::ENV_FROM . '=no-reply@example.test');
+
+        $configuration = MailConfiguration::fromStored([]);
+
+        self::assertSame(MailTransport::Sendmail, $configuration->resolved);
+        self::assertSame('no-reply@example.test', $configuration->from);
+        self::assertSame(MailConfiguration::DEFAULT_SENDMAIL_PATH, $configuration->sendmailPath);
+        self::assertNull($configuration->problem);
     }
 
     #[Test]

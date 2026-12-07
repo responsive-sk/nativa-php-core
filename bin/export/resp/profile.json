@@ -16,7 +16,9 @@
         "theme": "boson",
         "site_name": "responsive.sk",
         "site_description": "Weby a webové aplikácie na mieru.",
-        "timezone": "Europe/Bratislava"
+        "timezone": "Europe/Bratislava",
+        "mail_from": "noreply@responsive.sk",
+        "admin_email": "ivan.paldan@gmail.com"
     },
     "modules": [
         "Audit",

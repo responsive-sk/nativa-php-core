@@ -23,10 +23,11 @@ use Modules\Core\Infrastructure\Env;
  * ## Auto
  *
  * `auto` is the behaviour this tree shipped before this screen existed: the
- * development log in a development-named environment, the configured HTTP
- * transport outside it, and no transport when neither applies. An explicit
- * stored transport wins over `auto`, which is what makes sendmail usable on a
- * server with no SMTP relay.
+ * development log in a development-named environment, HTTP outside it when an
+ * endpoint and a sender exist, sendmail when only the sender exists, and no
+ * transport when neither does. The sendmail step is what makes a local MTA the
+ * default delivery for every deployment, rather than one site's stored choice.
+ * An explicit stored transport wins over `auto`.
  */
 final readonly class MailConfiguration
 {
@@ -113,7 +114,7 @@ final readonly class MailConfiguration
             ),
             default => $logAllowed
                 ? new self($configured, MailTransport::Log, $from, $apiUrl, $apiKey, $sendmailPath)
-                : self::automaticHttp($configured, $from, $apiUrl, $apiKey, $sendmailPath),
+                : self::automatic($configured, $from, $apiUrl, $apiKey, $sendmailPath),
         };
     }
 
@@ -177,7 +178,16 @@ final readonly class MailConfiguration
         return new self($configured, MailTransport::Http, $from, $apiUrl, $apiKey, $sendmailPath);
     }
 
-    private static function automaticHttp(
+    /**
+     * `auto` outside a development-named environment.
+     *
+     * The order is the one a deployment can actually satisfy: HTTP when both
+     * an endpoint and a sender exist, sendmail when only the sender exists
+     * (a server with a local MTA needs no relay), and nothing when there is no
+     * sender at all. An endpoint with no sender stays a named refusal, because
+     * neither transport can send without one.
+     */
+    private static function automatic(
         MailTransport $configured,
         string $from,
         string $apiUrl,
@@ -185,16 +195,18 @@ final readonly class MailConfiguration
         string $apiKey,
         string $sendmailPath,
     ): self {
-        $missing = self::missingHttpKeys($from, $apiUrl);
-
-        if ([] === $missing) {
+        if ('' !== $from && '' !== $apiUrl) {
             return new self($configured, MailTransport::Http, $from, $apiUrl, $apiKey, $sendmailPath);
         }
 
-        // Both empty is the ordinary "this deployment sends no mail" state and
-        // needs no warning. ONE empty is a misconfiguration that would fail on
-        // the first notification, so it is named here instead.
-        if (2 === count($missing)) {
+        if ('' !== $from) {
+            return new self($configured, MailTransport::Sendmail, $from, $apiUrl, $apiKey, $sendmailPath);
+        }
+
+        // No sender is the ordinary "this deployment sends no mail" state and
+        // needs no warning. An endpoint with no sender is a misconfiguration
+        // that would fail on the first notification, so it is named here.
+        if ('' === $apiUrl) {
             return new self($configured, MailTransport::Disabled, $from, $apiUrl, $apiKey, $sendmailPath);
         }
 
@@ -205,7 +217,7 @@ final readonly class MailConfiguration
             $apiUrl,
             $apiKey,
             $sendmailPath,
-            'Mail transport is not configured: missing ' . implode(', ', $missing)
+            'Mail transport is not configured: missing ' . self::ENV_FROM
             . '; nothing will be delivered (storage/logs/app.log is NOT used as a fallback).',
         );
     }

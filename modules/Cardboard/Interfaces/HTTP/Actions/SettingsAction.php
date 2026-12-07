@@ -328,8 +328,9 @@ final class SettingsAction
                 . $csrf
                 . '<label for="mail_transport">Transport</label>'
                 . '<select id="mail_transport" name="mail_transport">' . $options . '</select>'
-                . '<p class="m-muted m-hint m-hint--tight">Automatic keeps the current behaviour:'
-                . ' the development log in development, HTTP outside it, and nothing when neither is set.'
+                . '<p class="m-muted m-hint m-hint--tight">Automatic keeps the previous behaviour:'
+                . ' the development log in development; outside it HTTP when an endpoint and a sender'
+                . ' are set, sendmail when only the sender is, and nothing when it is empty.'
                 . ' An explicit choice overrides it.</p>'
                 . '<label for="mail_from">Sender address</label>'
                 . '<input type="email" id="mail_from" name="mail_from" value="'

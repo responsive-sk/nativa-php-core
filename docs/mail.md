@@ -10,15 +10,18 @@ The panel offers four transports:
 
 | stored value | what happens |
 |---|---|
-| `auto` | the behaviour before this screen existed |
+| `auto` | the tree's default: the dev log in development, then HTTP, then sendmail |
 | `sendmail` | a local MTA receives the message through its binary |
 | `http` | the message is POSTed as JSON to an endpoint |
 | `disabled` | nothing is delivered |
 
-`auto` uses the development log in a development-named environment, the HTTP
-transport when `MAIL_API_URL` and `MAIL_FROM` are set, and no transport when
-neither applies. An explicit stored choice wins over `auto`, which is what makes
-sendmail usable on a server without an SMTP relay.
+`auto` uses the development log in a development-named environment. Outside
+those, it resolves in the order a deployment can satisfy: HTTP when
+`MAIL_API_URL` and `MAIL_FROM` are both set, sendmail when only `MAIL_FROM` is,
+and no transport when the sender is empty. Sendmail is the fallback on purpose:
+a server with a local MTA is the ordinary shape and needs no relay endpoint, so
+mail works on a fresh deployment without a transport being chosen anywhere. An
+explicit stored choice wins over `auto`.
 
 ## Precedence, and why it is one class
 
@@ -76,6 +79,35 @@ that contains a bare carriage return is refused before the process starts.
 
 The default path is `/usr/sbin/sendmail`. The panel validates the value as an
 absolute path to an executable file before it is stored.
+
+### What the server has to provide
+
+The binary is the door; the MTA behind it does the delivery. A host that
+delivers through sendmail needs:
+
+- an MTA installed and running, with a queue of its own. `postfix` in
+  local-only mode is the common shape, and its package installs the binary the
+  default path already names, so that row can stay unset;
+- the PHP user allowed to execute that binary. The panel checks the path, not
+  the policy around it: a container without `sendmail`, or an AppArmor rule
+  that refuses the fork, shows up as this transport failing, not as a bad
+  setting;
+- a sender domain the MTA is allowed to send for. `SendmailMailer` passes the
+  sender as the envelope (`-f`), so the receiving side judges that address and
+  not only the `From:` header, and a domain the server does not own is bounced
+  or refused.
+
+Exit zero is the local MTA accepting the message, not a human inbox receiving
+it. A later bounce goes to the envelope sender, so the sender mailbox should
+exist for a domain that expects bounces; a `noreply@` address with no mailbox
+collects them nowhere this application can read.
+
+Whether a delivered message is read as bulk mail is decided in DNS, not here:
+publish SPF for the sending host and sign with DKIM at the MTA, with a DMARC
+policy over both. The application logs only its own hand-off, so the MTA's log
+(`/var/log/mail.log` on a Debian host) is where a refusal after acceptance is
+diagnosed. The Mail tab's test form is the first check, because it sends
+through the stored transport and names it.
 
 ## HTTP
 
