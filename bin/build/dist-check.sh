@@ -20,7 +20,8 @@
 #      the build's own smoke test reached a clean error log, and the top level is
 #      the runtime allow-list: `public`, `src`, `config`, `storage`,
 #      `.env.example`, `.build-info` and `LICENSE`, with no `adapters/`,
-#      `deploy/`, `bin/`, `tests/`, root markdown or export marker;
+#      `deploy/`, `bin/`, `tests/`, root markdown or export marker, and no
+#      module `tests/` directory or `*Test.php` under `src/`;
 #   5. with `--with-modules`, the clone installs the catalogue before the build
 #      and the artifact must carry the same module count, the real slices, and
 #      no second `modules/` catalogue. The count is read from the artifact's own
@@ -138,6 +139,18 @@ for path in adapters deploy bin tests modules Frontend vendor README.md AGENTS.m
         fail "the artifact carries $path, which is build input, not runtime"
     fi
 done
+
+# The same rule one level down. `src/` is copied wholesale and every slice keeps
+# its tests beside its classes, so a top-level check alone passed an artifact
+# that shipped 195 test files. They are build input: they need PHPUnit, they open
+# databases and a server never runs them.
+if [ -n "$(find "$TREE/dist/src" -type d -name tests -print -quit 2>/dev/null)" ]; then
+    fail "the artifact carries a module tests/ directory: tests never run on a server"
+fi
+
+if [ -n "$(find "$TREE/dist" -type f -name '*Test.php' -print -quit 2>/dev/null)" ]; then
+    fail "the artifact carries a *Test.php file: tests never run on a server"
+fi
 
 marker="$(find "$TREE/dist" -maxdepth 1 -type f -name '.*-export.json' -print -quit)"
 if [ -n "$marker" ]; then

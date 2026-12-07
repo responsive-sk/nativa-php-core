@@ -31,10 +31,21 @@ an allow-list in `COPY_PATHS` in that script: `public/`, `src/`, `config/`,
 import and `settings:profile`, then removed before the artifact is stamped.
 
 The artifact carries no `vendor/`, no Composer run, no module catalogue, no
-tests, no `docs/` and no `Frontend/` sources. It runs the installed slices
-under `src/Modules/` and the built theme bundles under `public/dist/`. That is
-the minimal deploy: a smaller tree is a smaller surface to copy, to check and
-to keep.
+tests, no `docs/` and no `Frontend/` sources. "No tests" is one level deeper
+than the top level: `src/` arrives wholesale and each slice keeps its `tests/`
+beside its classes, so the build prunes every `tests/` directory and every
+`*Test.php` file there, and `bin/build/dist-check.sh` fails if one returns.
+It runs the installed slices under `src/Modules/` and the built theme bundles
+under `public/dist/`. That is the minimal deploy: a smaller tree is a smaller
+surface to copy, to check and to keep.
+
+Two inputs are opt-in, for a client port rather than a kernel build. `--seed
+<dir>` stages a portable snapshot as `config/seed` and imports it right after
+`migrate`, and `--users-from <db>` copies the accounts (with their hashes and
+roles) out of the named database, because the artifact has no console and
+`user:operator` cannot run on the target. `--exclude-user <email>` leaves one
+account out. A build without those flags ships no seed and an empty users
+table, which is the kernel's own answer.
 
 ## Two clocks
 

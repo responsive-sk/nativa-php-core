@@ -21,9 +21,17 @@
 #      is local state that must not leak into an artifact. `php bin/nativa migrate`
 #      runs INSIDE the dist, so the artifact leaves here with a real schema and
 #      with proof that it boots without `vendor/`. A client export may carry a
-#      portable `config/seed`; that seed is applied with `db:import` after the
-#      migration, so the artifact starts with the site's menu and forms rather
-#      than the kernel defaults. What a migrated artifact does
+#      portable `config/seed`, and `--seed <dir>` stages one into the artifact; it
+#      is applied with `db:import` after the migration, so the artifact starts
+#      with the site's menu, forms and decks rather than the kernel defaults. A
+#      client port has the same problem for ACCOUNTS: the artifact carries no
+#      console, so `user:operator` cannot run on the target and a panel with an
+#      empty users table cannot be entered at all. `--users-from <db>` is the
+#      deliberate exception to "no developer storage in an artifact": it copies
+#      the named accounts (with their password hashes and roles) out of a
+#      database the caller points at, and prints every account it copied. A
+#      build without the flag copies nobody and ships an empty users table. What
+#      a migrated artifact does
 #      NOT have is the SITE: measured 2026-10-17, a rebuilt responsive.sk dist
 #      came up on `theme=kernel` / `site_name=Nativa PHP Core`, and its copy
 #      looked deleted. `config/deploy.php` is the missing half — a committed
@@ -42,6 +50,9 @@
 #   bin/build/build-dist.sh --skip-smoke       # skip the HTTP smoke test
 #   bin/build/build-dist.sh --with-env         # copy .env.example to dist/.env
 #   bin/build/build-dist.sh --with-catalogue  # also ship modules/ (module:add works in the artifact)
+#   bin/build/build-dist.sh --seed <dir>       # stage a portable snapshot as config/seed and import it
+#   bin/build/build-dist.sh --users-from <db>  # copy the accounts out of a users.db (no console on the target)
+#   bin/build/build-dist.sh --exclude-user <email>  # leave that account out of --users-from
 #   bin/build/build-dist.sh --to <dir>         # write somewhere else (default: dist/)
 #
 # On `modules/` — and why the artifact carries the name "Modules" ONCE.
@@ -97,6 +108,9 @@ SKIP_SMOKE=false
 WITH_ENV=false
 WITH_CATALOGUE=false
 APPLY_PROFILE=true
+SEED_DIR=""
+USERS_FROM=""
+EXCLUDE_USERS=()
 
 # The artifact is an ALLOW-LIST, not the tree minus a deny-list. What a request
 # reads is `public/`, `src/`, `config/` and `storage/`; the two files beside
@@ -167,6 +181,9 @@ while [ $# -gt 0 ]; do
         --with-env)     WITH_ENV=true ;;
         --with-catalogue) WITH_CATALOGUE=true ;;
         --no-profile)   APPLY_PROFILE=false ;;
+        --seed)         SEED_DIR="${2:-}"; [ -n "$SEED_DIR" ] || fail "--seed needs a directory"; shift ;;
+        --users-from)   USERS_FROM="${2:-}"; [ -n "$USERS_FROM" ] || fail "--users-from needs a sqlite file"; shift ;;
+        --exclude-user) EXCLUDE_USERS+=("${2:-}"); [ -n "${2:-}" ] || fail "--exclude-user needs an e-mail"; shift ;;
         --to)           DIST_DIR="${2:-}"; [ -n "$DIST_DIR" ] || fail "--to needs a directory"; shift ;;
         --help|-h)      usage; exit 0 ;;
         *) fail "unknown argument: $1 (see --help)" ;;
@@ -184,6 +201,27 @@ case "$DIST_DIR" in
     /*) ;;
     *) DIST_DIR="$ROOT/$DIST_DIR" ;;
 esac
+
+# The two input paths follow the same rule the repository's own scripts use:
+# a repo-relative path, resolved against $ROOT, or an absolute one. Both are
+# INPUTS: `--seed` is copied into the artifact and `--users-from` is read, so a
+# relative path must not depend on the caller's working directory.
+for input in SEED_DIR USERS_FROM; do
+    value="${!input}"
+    [ -n "$value" ] || continue
+    case "$value" in
+        /*) ;;
+        *) printf -v "$input" '%s' "$ROOT/$value" ;;
+    esac
+done
+
+if [ -n "$SEED_DIR" ] && [ ! -f "$SEED_DIR/manifest.json" ]; then
+    fail "--seed names no portable snapshot (no manifest.json): $SEED_DIR" 2
+fi
+
+if [ -n "$USERS_FROM" ] && [ ! -f "$USERS_FROM" ]; then
+    fail "--users-from names no sqlite database: $USERS_FROM" 2
+fi
 
 # --- Assets ------------------------------------------------------------------
 # `make assets` is the only build path (pnpm workspace under Frontend/packages).
@@ -228,6 +266,30 @@ for path in "${COPY_PATHS[@]}"; do
     cp -R "$ROOT/$path" "$DIST_DIR/$path"
 done
 
+# --- Tests leave the artifact -------------------------------------------------
+# `src/` is copied wholesale, and every slice keeps its `tests/` beside its
+# classes, so a plain copy ships 195 test files a request never reads. They are
+# build input: they need PHPUnit, they open the developer's databases and a
+# server has nothing to run them with. Pruned here, before the catalogue
+# comparison below (which therefore excludes `tests/` on both sides) and before
+# the smoke test, so what the artifact is checked as is what it ships.
+step "Pruning test directories from the artifact (tests never run on a server)"
+test_dirs=()
+while IFS= read -r dir; do
+    [ -n "$dir" ] && test_dirs+=("$dir")
+done < <(find "$DIST_DIR/src" -type d -name tests -print | sort)
+for dir in "${test_dirs[@]:-}"; do
+    [ -n "$dir" ] || continue
+    rm -rf "$dir"
+done
+test_files=0
+while IFS= read -r file; do
+    [ -n "$file" ] || continue
+    rm -f "$file"
+    test_files=$((test_files + 1))
+done < <(find "$DIST_DIR" -type f -name '*Test.php' -print)
+echo "    removed:   ${#test_dirs[@]} tests/ director(ies), $test_files stray *Test.php file(s)"
+
 if [ "$WITH_CATALOGUE" = true ]; then
     step "Copying the module catalogue (--with-catalogue)"
     cp -R "$ROOT/modules" "$DIST_DIR/modules"
@@ -267,7 +329,7 @@ if [ "$WITH_CATALOGUE" = true ]; then
         installed="$(find "$DIST_DIR/src/Modules" -mindepth 1 -maxdepth 3 -type d -name "$name" -print -quit)"
         if [ -z "$installed" ] || [ ! -d "$installed" ]; then
             uninstalled=$((uninstalled + 1))
-        elif [ -n "$slice" ] && diff -rq "$slice" "$installed" >/dev/null 2>&1; then
+        elif [ -n "$slice" ] && diff -rq --exclude=tests --exclude='*Test.php' "$slice" "$installed" >/dev/null 2>&1; then
             identical=$((identical + 1))
         else
             drifted=$((drifted + 1))
@@ -305,6 +367,19 @@ if [ "$WITH_ENV" = true ]; then
     echo "    .env written from .env.example — set APP_KEY and the database paths there"
 fi
 
+# --- Client seed staged into the artifact ------------------------------------
+# The snapshot a client port imports is not in this tree (the resp export copies
+# `bin/export/resp/database-seed` to `config/seed` in the exported repository),
+# so staging it is an explicit input rather than a lucky directory. It arrives
+# before the migration because `config/seed` is imported right after it, and it
+# stays in the artifact: the snapshot is what the site's content came from.
+if [ -n "$SEED_DIR" ]; then
+    step "Staging the database seed ($SEED_DIR → config/seed)"
+    rm -rf "$DIST_DIR/config/seed"
+    mkdir -p "$DIST_DIR/config/seed"
+    cp -R "$SEED_DIR/." "$DIST_DIR/config/seed/"
+fi
+
 # --- Migrate inside the dist -------------------------------------------------
 if [ "$SKIP_MIGRATE" = true ]; then
     step "Skipping migrate (--skip-migrate): the dist arrives with an empty schema"
@@ -327,6 +402,90 @@ else
         step "Applying the client database seed (config/seed)"
         if ! php "$DIST_DIR/bin/nativa" db:import "$DIST_DIR/config/seed" --force; then
             fail "the client database seed could not be applied" 1
+        fi
+    fi
+
+    # Accounts, not content: `user:operator` is a console command and the
+    # artifact has no console, so a panel that ships an empty users table cannot
+    # be entered on the target at all. The flag is the one place a build reads
+    # the developer's storage, and every account it copies is printed, because
+    # a password hash leaving a laptop is a fact the build owes its reader.
+    if [ -n "$USERS_FROM" ]; then
+        step "Copying accounts from $USERS_FROM (the artifact carries no console)"
+        excluded="$(IFS=,; echo "${EXCLUDE_USERS[*]:-}")"
+        if ! php -r '
+            $source = new PDO("sqlite:" . $argv[1]);
+            $target = new PDO("sqlite:" . $argv[2]);
+            $target->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $skip = array_filter(array_map("trim", explode(",", $argv[3] ?? "")));
+
+            $section = $target->query("select name from sqlite_master where type = \"table\" and name = \"users\"")->fetchColumn();
+            if (false === $section) {
+                fwrite(STDERR, "the artifact has no users table: run the migration first\n");
+                exit(1);
+            }
+
+            $wanted = [];
+            foreach ($source->query("select id, email from users order by email") as $row) {
+                if (in_array(strtolower($row["email"]), array_map("strtolower", $skip), true)) {
+                    continue;
+                }
+                $wanted[$row["id"]] = $row["email"];
+            }
+
+            $target->beginTransaction();
+
+            foreach (["users", "roles", "permissions", "role_permissions", "user_roles"] as $table) {
+                $target->exec("delete from \"$table\"");
+            }
+
+            $columns = static function (PDO $db, string $table): array {
+                return array_column($db->query("pragma table_info(\"$table\")")->fetchAll(PDO::FETCH_ASSOC), "name");
+            };
+
+            $copy = static function (PDO $from, PDO $to, string $table, ?callable $keep = null) use ($columns): int {
+                $cols = $columns($to, $table);
+                $list = implode(",", array_map(static fn (string $c): string => "\"$c\"", $cols));
+                $insert = $to->prepare("insert into \"$table\" ($list) values (" . implode(",", array_fill(0, count($cols), "?")) . ")");
+                $rows = 0;
+
+                foreach ($from->query("select $list from \"$table\"") as $row) {
+                    $values = array_values(array_filter($row, "is_string", ARRAY_FILTER_USE_KEY));
+                    if (null !== $keep && !$keep($values, $cols)) {
+                        continue;
+                    }
+                    $insert->execute($values);
+                    $rows++;
+                }
+
+                return $rows;
+            };
+
+            $keepUser = static function (array $values, array $cols) use ($wanted): bool {
+                return in_array($values[array_search("id", $cols, true)], array_keys($wanted), false);
+            };
+
+            $copy($source, $target, "users", $keepUser);
+            foreach (["roles", "permissions", "role_permissions"] as $table) {
+                $copy($source, $target, $table);
+            }
+            $copy($source, $target, "user_roles", static function (array $values, array $cols) use ($wanted): bool {
+                return in_array($values[array_search("user_id", $cols, true)], array_keys($wanted), false);
+            });
+
+            $target->commit();
+
+            foreach ($wanted as $id => $email) {
+                $role = $target->prepare("select r.name from user_roles ur join roles r on r.id = ur.role_id where ur.user_id = ?");
+                $role->execute([$id]);
+                echo "    copied:    $email (" . ($role->fetchColumn() ?: "no role") . ")\n";
+            }
+
+            if ([] === $wanted) {
+                echo "    copied:    nobody, every account was excluded\n";
+            }
+        ' "$USERS_FROM" "$DIST_DIR/storage/data/users.db" "$excluded"; then
+            fail "the accounts could not be copied — the panel would ship unreachable" 1
         fi
     fi
 fi
