@@ -3,6 +3,8 @@
 Nativa PHP is a PHP kernel that proves a module is removable, because it
 copies a module in and deletes it again with the data reported.
 This page is the text for an editor, and publishing stays a human decision.
+The site copy in Slovak lives in `docs/press/our-site.sk.md`,
+and `tests/Content/SiteCopyFactsTest` holds its numbers to the tree.
 
 ## The pitch, in three lengths
 

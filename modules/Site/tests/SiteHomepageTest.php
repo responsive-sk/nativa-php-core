@@ -14,6 +14,8 @@ use PHPUnit\Framework\TestCase;
 use Modules\Core\Application\Services\HomepageSurfaceRegistry;
 use Modules\Core\Application\Services\HomepageSectionRegistry;
 use Modules\Core\Application\Services\AssetManager;
+use Modules\Core\Infrastructure\Paths\AppPaths;
+use Modules\Core\Interfaces\HTTP\ThemeResolver;
 use Modules\Tooling\ModuleInstaller;
 
 /**
@@ -546,6 +548,7 @@ final class SiteHomepageTest extends TestCase
         // published number.
         $slovak = $this->page('/');
         $this->requireBuiltTheme($slovak);
+        $this->requireDeploymentTheme($slovak);
 
         $english = $this->page('/en');
 
@@ -617,6 +620,7 @@ final class SiteHomepageTest extends TestCase
     {
         $html = $this->page('/');
         $this->requireBuiltTheme($html);
+        $this->requireDeploymentTheme($html);
 
         self::assertStringContainsString('class="site-diagram"', $html, 'The stack section carries a picture of the tree.');
         // The attribute is escaped in the document: `"` reaches the browser as
@@ -847,6 +851,33 @@ final class SiteHomepageTest extends TestCase
      * the bundle. The name is read from the markup, so the test neither spells
      * a theme nor depends on a theme module.
      */
+    /**
+     * The theme the published numbers were measured on.
+     *
+     * `config/deploy.php` names the theme this site is deployed with, and the
+     * request count and the diagram are facts about THAT page: an operator who
+     * selects another theme in `/mark` is running a different landing, whose
+     * numbers nobody has published. Skipping names both, so the claim is
+     * neither silently falsified nor silently held against a theme it does not
+     * describe; a deployment that changes theme re-measures before it changes
+     * the sentence.
+     */
+    private function requireDeploymentTheme(string $html): void
+    {
+        $profile = require AppPaths::instance()->config('deploy.php');
+        $key = ThemeResolver::THEME_SETTING;
+        $expected = \is_array($profile) && \is_string($profile[$key] ?? null) ? $profile[$key] : '';
+        $active = 1 === preg_match('#/dist/([a-z0-9_-]+)/assets/#i', $html, $match) ? $match[1] : '';
+
+        if ('' !== $expected && $active !== $expected) {
+            $this->markTestSkipped(sprintf(
+                'The measured landing claims describe the deployment theme `%s` from config/deploy.php; this run renders `%s`.',
+                $expected,
+                '' === $active ? 'a theme without a bundle' : $active,
+            ));
+        }
+    }
+
     private function requireBuiltTheme(string $html): void
     {
         $theme = 1 === preg_match('#/dist/([a-z0-9_-]+)/assets/#i', $html, $match) ? $match[1] : '';

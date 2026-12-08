@@ -17,6 +17,7 @@ use Modules\Core\Infrastructure\Paths\AppPaths;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
 use Modules\Core\Interfaces\HTTP\ResolvesRouteUrls;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
+use Modules\Core\Interfaces\HTTP\ErrorPageRenderer;
 use Modules\Core\Interfaces\HTTP\FrontendLayout;
 use Modules\Core\Domain\PageSurface;
 use Modules\Markdown\Interfaces\HTTP\Markdown\MarkdownBlockContext;
@@ -610,16 +611,20 @@ final class BlogArticleAction
         return $hreflang;
     }
 
+    /**
+     * The shared, theme-aware 404, like `PageViewAction`'s: the renderer
+     * resolves the active theme from the path and asks it for its own error
+     * block. The local markup this replaces was hardcoded to the kernel
+     * starter's `st-` vocabulary and passed no theme, so an unknown article on
+     * an iskra site answered in another theme's shell.
+     */
     private function notFound(string $currentPath = '/'): Response
     {
-        $content = '<section class="st-hero">'
-            . '<h1 class="st-hero__title">Article not found</h1>'
-            . '<p class="st-hero__subtitle">The article you are looking for does not exist.</p>'
-            . '</section>';
-
-        return Response::html(
-            FrontendLayout::render('Not Found — ' . BlogServices::brandSuffix(), $content, currentPath: $currentPath),
+        return ErrorPageRenderer::response(
             404,
+            'Not Found',
+            'The article you are looking for does not exist.',
+            $currentPath,
         );
     }
     /**

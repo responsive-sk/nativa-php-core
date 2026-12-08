@@ -12,6 +12,7 @@ use Modules\Markdown\Application\Services\MarkdownRenderer;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
+use Modules\Core\Interfaces\HTTP\ErrorPageRenderer;
 use Modules\Core\Interfaces\HTTP\FrontendLayout;
 use Modules\Core\Domain\PageSurface;
 use Modules\Core\Interfaces\HTTP\PageContext;
@@ -70,7 +71,7 @@ final class BlogTagsAction
         $articles = $this->filtered($tag, $locale);
 
         if ([] === $articles) {
-            return $this->notFound($request->getPathInfo(), $theme);
+            return $this->notFound($request->getPathInfo());
         }
 
         [$page, $totalPages, $pageArticles] = BlogArticleHelper::paginate(
@@ -158,16 +159,17 @@ final class BlogTagsAction
         return [$tags, $counts];
     }
 
-    private function notFound(string $currentPath, string $theme): Response
+    /**
+     * Theme-aware, like every other 404 in the app: the renderer resolves the
+     * theme from the path and asks it for its own error block.
+     */
+    private function notFound(string $currentPath): Response
     {
-        $content = '<section class="st-hero">'
-            . '<h1 class="st-hero__title">Tag not found</h1>'
-            . '<p class="st-hero__subtitle">No articles carry this tag.</p>'
-            . '</section>';
-
-        return Response::html(
-            FrontendLayout::render('Not Found — ' . BlogServices::brandSuffix(), $content, currentPath: $currentPath, noindex: true),
+        return ErrorPageRenderer::response(
             404,
+            'Not Found',
+            'No articles carry this tag.',
+            $currentPath,
         );
     }
 
