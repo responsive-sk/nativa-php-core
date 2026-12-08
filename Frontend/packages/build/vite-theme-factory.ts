@@ -25,6 +25,7 @@
  */
 
 import { defineConfig } from 'vite';
+import type { PluginOption } from 'vite';
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { stripAtLayerPlugin } from './strip-at-layer.ts';
@@ -47,6 +48,7 @@ const THEME_PORTS: Record<string, { dev: number; preview: number }> = {
   boson: { dev: 5186, preview: 4186 },
   nativa: { dev: 5187, preview: 4187 },
   ohniva: { dev: 5188, preview: 4188 },
+  iskra: { dev: 5189, preview: 4189 },
 };
 
 export interface ThemeConfigOptions {
@@ -59,6 +61,14 @@ export interface ThemeConfigOptions {
   cssMinify?: boolean;
   /** Logical entry key → source path, relative to the package `src/`. */
   inputs: Record<string, string>;
+  /**
+   * Extra Vite plugins a package needs, e.g. `svelte()`.
+   *
+   * A plugin is not a bundler: it arrives inside the one config this factory
+   * returns, so the target, the manifest, the output directory and the
+   * `@layer` strip stay this file's decisions (docs/adr/0001).
+   */
+  plugins?: PluginOption[];
 }
 
 /**
@@ -97,7 +107,7 @@ export function createThemeConfig(options: ThemeConfigOptions) {
       allowedHosts: true,
       port: ports.preview,
     },
-    plugins: [stripAtLayerPlugin(resolve(repoRoot, 'public', 'dist', theme))],
+    plugins: [...(options.plugins ?? []), stripAtLayerPlugin(resolve(repoRoot, 'public', 'dist', theme))],
     build: {
       target: 'es2015',
       cssMinify: options.cssMinify ?? true,

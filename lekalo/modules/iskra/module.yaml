@@ -1,0 +1,11 @@
+{
+  "schema_version": "0.2.16",
+  "definitions": [
+    {
+      "id": "iskra",
+      "kind": "module",
+      "version": 1,
+      "description": "Iskra, the Svelte public theme: server-rendered HTML with one Svelte island over the is- vocabulary, bundled by Vite for the Chrome 70 baseline."
+    }
+  ]
+}

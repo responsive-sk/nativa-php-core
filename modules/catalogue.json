@@ -128,6 +128,12 @@
             "source": "modules/Health",
             "requires": []
         },
+        "Iskra": {
+            "source": "modules/Themes/Iskra",
+            "requires": [
+                "ContentLocale"
+            ]
+        },
         "Jednotka": {
             "source": "modules/Themes/Jednotka",
             "requires": [

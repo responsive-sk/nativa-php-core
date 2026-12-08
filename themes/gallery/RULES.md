@@ -34,6 +34,12 @@ next render, which is exactly the drift `render --check` refuses to ship.
 - `griffe/` does not exist yet: its homepage is composed from attributes by its own web
   components, so a static render is empty. Do not “fix” that by hand-writing pages here —
   either render it once the composition works, or leave it out.
+- `ohniva/` is left out for a measured reason, not a missing renderer. Its pages reference
+  `/themes/ohniva/*` (four woff2 faces, eight slide JPEGs, a logo, a pattern), which live in
+  the kernel's `public/themes/ohniva` and are not redistributed by this public repository.
+  Rendered without them the fourteen pages carried 522 broken links, measured 2026-12-08, so
+  the directory is absent rather than shipped broken. Add it when the assets have a licence
+  that lets this repository carry them.
 
 ## `packages/`, `shared/` and `build/` are gallery copies, not sources
 

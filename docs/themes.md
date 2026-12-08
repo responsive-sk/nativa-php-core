@@ -33,7 +33,7 @@ without it.
 | syntax highlighting ships in the package or the module, or the theme is listed in `WITHOUT_HIGHLIGHT` with a reason | `ThemeAssetCompletenessTest` |
 | no import of a feature module enters the install closure | `KernelCouplingTest`, `ThemeClassOwnershipTest` |
 
-Measured file sets (all seven satisfy the contract today):
+Measured file sets (all eight satisfy the contract today):
 
 ```
 Boson     4 files  180 KB   Theme/BosonTheme.php, assets/critical/boson.css (2 906 r.),
@@ -45,6 +45,10 @@ Mono      5 files  115 KB   Theme/MonoTheme.php, assets/critical/{mono,mo-varian
 Nativa    4 files   68 KB   Theme/NativaTheme.php, assets/critical/nativa.css (862 r.), 2 tests
 Ohniva    8 files  120 KB   Theme/OhnivaTheme.php, assets/critical/{ohniva,ohniva-ie6,cascade-ohniva}.css,
                             assets/scripts/ohniva.js, assets/vendor/ (2), 1 test
+Iskra     3 files   31 KB   Theme/IskraTheme.php, assets/critical/iskra.css, 1 test
+                            (read 2026-12-08; the Svelte island is a Frontend
+                            package, and the bundle ships JavaScript only, so the
+                            module sheet is what every surface inlines)
 ```
 
 ### The three font names a module surface reads
@@ -60,10 +64,10 @@ the same three in every theme, declared at `:root`:
 | `--theme-font-body` | the face running text uses |
 | `--theme-font-mono` | the monospace face, where the theme owns one |
 
-Boson, Erik, Griffe, Mono, Nativa and Ohniva declare the first two, each
+Boson, Erik, Griffe, Mono, Nativa, Ohniva and Iskra declare the first two, each
 mapped to the faces that theme already owns. The mono name is declared by the
-themes that own a mono face (Boson, Mono, Nativa, Ohniva); a reader falls back
-to a neutral stack when the active theme declares none. Jednotka ships no CSS
+themes that own a mono face (Boson, Mono, Nativa, Ohniva, Iskra); a reader falls
+back to a neutral stack when the active theme declares none. Jednotka ships no CSS
 of its own, because `criticalCss()` returns the kernel's sheets, so it keeps
 that neutral stack as well.
 

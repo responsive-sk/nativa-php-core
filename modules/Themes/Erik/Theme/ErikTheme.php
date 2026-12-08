@@ -82,6 +82,13 @@ final class ErikTheme implements ThemeModule
         ]);
     }
 
+    /**
+     * The page's only `<main>`.
+     *
+     * `FrontendLayout::render` is the one caller. A surface returns its own
+     * block markup and never calls this: the second call nests the landmark,
+     * and the sheet pays every gutter twice on a narrow screen.
+     */
     public function pageWrap(string $content): string
     {
         return '<main class="er-main">' . "\n"
@@ -91,9 +98,6 @@ final class ErikTheme implements ThemeModule
 
     public function homepage(PageContext $context): string
     {
-        // No pageWrap here: FrontendLayout owns the single wrap (it calls
-        // pageWrap($content) itself) — wrapping here nests <main> and was
-        // the double-wrap the other surfaces still carry.
         $articles = [] !== $context->latestArticles ? $context->latestArticles : $context->articles;
 
         if ([] === $articles) {
@@ -413,18 +417,14 @@ final class ErikTheme implements ThemeModule
 
     public function blogIndex(PageContext $context): string
     {
-        return $this->pageWrap(
-            $this->section('Blog', $this->searchForm($context, '') . $this->links($context->articles)),
-        );
+        return $this->section('Blog', $this->searchForm($context, '') . $this->links($context->articles));
     }
 
     public function blogSearch(PageContext $context): string
     {
-        return $this->pageWrap(
-            $this->section(
-                'Search: ' . $context->query,
-                $this->searchForm($context, $context->query) . $this->links($context->results),
-            ),
+        return $this->section(
+            'Search: ' . $context->query,
+            $this->searchForm($context, $context->query) . $this->links($context->results),
         );
     }
 
@@ -482,12 +482,10 @@ final class ErikTheme implements ThemeModule
         // No rail, no grid: one entry is furniture, and a 15rem column holding
         // a single link would narrow the article to show it.
         if ('' === $toc) {
-            return $this->pageWrap($article);
+            return $article;
         }
 
-        return $this->pageWrap(
-            '<div class="er-article-layout">' . $article . $toc . '</div>',
-        );
+        return '<div class="er-article-layout">' . $article . $toc . '</div>';
     }
 
     /**
@@ -537,19 +535,19 @@ final class ErikTheme implements ThemeModule
     {
         $title = null !== $context->tag ? 'Tag: ' . $context->tag : 'Tags';
 
-        return $this->pageWrap($this->section($title, $this->links($context->articles)));
+        return $this->section($title, $this->links($context->articles));
     }
 
     public function blogCategories(PageContext $context): string
     {
         $title = null !== $context->category ? $context->category : 'Categories';
 
-        return $this->pageWrap($this->section($title, $this->links($context->articles)));
+        return $this->section($title, $this->links($context->articles));
     }
 
     public function authorProfile(PageContext $context): string
     {
-        return $this->pageWrap($this->section($this->authorName($context), $this->links($context->articles)));
+        return $this->section($this->authorName($context), $this->links($context->articles));
     }
 
     public function errorContent(int $status, string $title, string $detail): string

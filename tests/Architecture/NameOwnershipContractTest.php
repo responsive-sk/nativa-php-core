@@ -395,7 +395,21 @@ final class NameOwnershipContractTest extends TestCase
     // already spelled in `bin/ops/lekalo-reports.php`, so owning it makes that
     // one existing literal countable. The twelve table sites that used to print
     // a dash now read the constant and add no place.
-    private const int MAX_LITERAL_PLACES = 681;
+    //
+    // 682 with the Svelte theme (2026-12-08): `IskraThemeTest` renders the
+    // locale switcher with a two-language site, so the fixture spells `en`
+    // once; `DocsCatalog::LANGUAGE` owns that word and a theme test has no
+    // business importing the Docs module to borrow it. The theme's own
+    // vocabulary adds nothing: its `Articles` label and `is` prefix are its
+    // own names, and the literal `Iskra` lives only where it is measured.
+    //
+    // 683 with the blog 404 gate (2026-12-08): `BlogNotFoundThemeTest` reads the
+    // module's installed marker at `src/Modules/Blog`, so it spells `Blog`, the
+    // name the module owns. It cannot borrow that name from the module: the
+    // gate's whole job is to answer when the module is absent, which is the
+    // case its skip branch covers, and importing it would make the guard the
+    // thing it guards.
+    private const int MAX_LITERAL_PLACES = 683;
 
     /**
      * Rule 3 — measured 2026-10-17 on the tracked scope.
@@ -586,7 +600,13 @@ final class NameOwnershipContractTest extends TestCase
     // file. The refusal prints it, the reader asks for one byte past it and the
     // spec gives the number one owner, so the action is where it lives; the
     // test reads the constant rather than spelling 262 144 again.
-    private const int MAX_DECLARATIONS = 386;
+    //
+    // 387 with the Svelte theme (2026-12-08): `IskraTheme::FAQ` is the three
+    // questions the theme renders when the shell resolves no `home.faq*` copy,
+    // the same shape `ErikTheme::FEATURES` and `MonoTheme` keep. It is data the
+    // theme owns, not a second name for an existing value, and the fixture
+    // tables in the theme test stay local variables for that reason.
+    private const int MAX_DECLARATIONS = 387;
     // 352 with media galleries (2026-11-29): six declarations for the new
     // surface. `MediaGalleryService` owns the title and alt caps, the position
     // step and the slug pattern; `MediaGalleryRepository` owns the gallery
@@ -692,7 +712,11 @@ final class NameOwnershipContractTest extends TestCase
     // the parameter description; Boson keeps only its mobile name. One new
     // name for the shared vocabulary: the alternative was a name per theme for
     // the same tool.
-    private const int MAX_NAMES = 293;
+    // 294 with the Svelte theme (2026-12-08): `IskraTheme::FAQ` is one new
+    // name, and it renames nothing. The theme's name, bundle, entry key and
+    // prefix are literals because a theme that borrowed them from another
+    // class would make one theme's identity another theme's dependency.
+    private const int MAX_NAMES = 294;
     // 264 with media galleries (2026-11-29): five distinct new names for the
     // six declarations above. `MAX_TITLE_LENGTH`, `MAX_ALT_LENGTH`,
     // `POSITION_STEP`, `SLUG_PATTERN` and `SELECT_GALLERY` did not exist

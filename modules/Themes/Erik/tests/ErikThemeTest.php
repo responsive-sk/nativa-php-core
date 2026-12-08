@@ -186,14 +186,23 @@ final class ErikThemeTest extends TestCase
             $this->markTestSkipped(sprintf('No build for bundle `%s` — run `make assets`.', $theme->name()));
         }
 
-        $build = (string) file_get_contents($this->assetPath($assets->cssUrls($theme->jsKey())[0]));
+        $cssUrls = $assets->cssUrls($theme->jsKey());
+
+        // A theme whose build is JavaScript only (the Svelte island reads this
+        // way) has no stylesheet to inline, and the equivalent live proof is
+        // the script tag the layout emits for it. The assertion is the same
+        // question either way: does the active theme's own build reach the page.
+        $jsOnly = [] === $cssUrls;
+        $needle = $jsOnly
+            ? '<script src="' . ($assets->jsUrlsForSurface($theme->jsKey(), null)[0] ?? '') . '"'
+            : (string) file_get_contents($this->assetPath($cssUrls[0]));
 
         $kernel = new Kernel(new Router([APP_BASE_PATH . '/src/Modules']));
         $response = $kernel->handle(Request::create('GET', '/'));
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertStringContainsString(
-            $build,
+            $needle,
             $response->getContent(),
             sprintf('The live homepage does not serve the `%s` build — it fell back to critical CSS.', $theme->name()),
         );

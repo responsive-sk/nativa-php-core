@@ -793,6 +793,12 @@ HTML;
      */
     private static function isBlogPayload(array $articles): bool
     {
+        // An empty list has no first element, and `array_key_first()` answers
+        // null: a tag page with no results must not read `$articles[null]`.
+        if ([] === $articles) {
+            return false;
+        }
+
         $first = $articles[array_key_first($articles)] ?? null;
 
         return is_object($first) && is_a($first, self::BLOG_ARTICLE);

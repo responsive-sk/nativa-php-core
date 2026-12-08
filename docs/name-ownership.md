@@ -341,6 +341,22 @@ distinct names, recounted 2026-11-28 when the IE6 sheet arrived) joined the
 catalogue on 2026-11-27. It is not in the totals above, which were measured
 before it existed.
 
+`iskra` (`is-`, bundle `iskra`, 67 class definitions and 46 distinct names in
+one file, measured 2026-12-08) joined the catalogue with the Svelte theme. Its
+sheet is the only stylesheet the theme has: the bundle ships JavaScript, so
+there is no second copy of a rule to drift. Two ceilings moved for it, and each
+carries its reason beside the number: `MAX_LITERAL_PLACES` 681 -> 682 for the
+`en` its bilingual shell fixture spells, `MAX_DECLARATIONS` 386 -> 387 and
+`MAX_NAMES` 293 -> 294 for `IskraTheme::FAQ`, the copy the theme renders when
+the shell resolves no `home.faq*` row. The theme's own name, bundle, entry key
+and prefix stay literals: a theme that borrowed another class's name would
+make one theme's identity another theme's dependency. `MAX_LITERAL_PLACES`
+moved once more, 682 -> 683, for the same day's blog 404 gate:
+`BlogNotFoundThemeTest` reads `src/Modules/Blog` as the marker that the module
+is installed, and `Blog` is the name the module owns. It cannot import that
+name: the gate has to answer when the module is absent, so borrowing it would
+make the guard depend on the thing it guards.
+
 617 class definitions (595 distinct names — the syntax-highlight markers are
 counted in every sheet that defines them), and exactly **one** shared family:
 the syntax-highlight markers. Griffe defines 6 `.tok-*` classes, Mono 12 and
