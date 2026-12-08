@@ -70,10 +70,24 @@ final class NativaTheme implements AuthPageTheme, DocsPageTheme, ThemeModule, Th
         return 'nativa';
     }
 
-    /** @return list<string> src/-relative, resolved by InlineCss */
+    /**
+     * Two sheets, and both are inlined on every page.
+     *
+     * `nativa.css` is the design a person edits. `nativa-form.css` is the
+     * generated form block: the Forms module builds its classes from this
+     * theme's `na-` prefix, so the block is spelled per theme and a generator
+     * owns it. They stay apart because one is written and one is produced; a
+     * generated body inside a hand-written file would be overwritten by the
+     * next run of `bin/generate/generate-form-css.mjs`.
+     *
+     * @return list<string> src/-relative, resolved by InlineCss
+     */
     public function criticalCss(?string $surface = null): array
     {
-        return FrontendLayout::themeCriticalCss(['Modules/Nativa/assets/critical/nativa.css'], $surface);
+        return FrontendLayout::themeCriticalCss([
+            'Modules/Nativa/assets/critical/nativa.css',
+            'Modules/Nativa/assets/critical/nativa-form.css',
+        ], $surface);
     }
 
     /**

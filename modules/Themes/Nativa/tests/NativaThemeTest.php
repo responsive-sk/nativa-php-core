@@ -56,13 +56,33 @@ final class NativaThemeTest extends TestCase
         $this->assertSame('na', $theme->prefix());
     }
 
+    /**
+     * Two sheets, and the second one is not a second copy.
+     *
+     * `nativa.css` is the written design; `nativa-form.css` is generated from
+     * the starter's form block because the Forms module builds its classes
+     * from the active prefix. Adding a third file here would be the defect this
+     * assertion exists to catch: a stylesheet nobody generates and nobody
+     * edits, riding every page.
+     */
     #[Test]
-    public function theDeclaredStylesheetExistsAndIsTheOnlyAsset(): void
+    public function theDeclaredStylesheetsExistAndTheFormBlockRidesAlong(): void
     {
         $theme = new NativaTheme();
+        $files = $theme->criticalCss();
 
-        $this->assertCount(1, $theme->criticalCss(), 'The theme is one stylesheet by design: no build, no second file.');
-        $this->assertFileExists(AppPaths::instance()->moduleFile($theme->criticalCss()[0]));
+        $this->assertSame(
+            [
+                'Modules/Nativa/assets/critical/nativa.css',
+                'Modules/Nativa/assets/critical/nativa-form.css',
+            ],
+            $files,
+            'The sheet a person edits comes first, the generated form block second.',
+        );
+
+        foreach ($files as $file) {
+            $this->assertFileExists(AppPaths::instance()->moduleFile($file), $file . ' is declared and missing.');
+        }
     }
 
     #[Test]

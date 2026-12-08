@@ -8,13 +8,17 @@
  * kernel-inlined handler: the sticky header, the phone menu and the
  * dark/light switch, so none of it belongs here.
  *
- * The stylesheet imported below IS `modules/Themes/Nativa/assets/critical/nativa.css`,
- * not a copy: one design, one file, and the build cannot fall behind the
- * fallback. Keep the bundle independent from the other theme stylesheets; the
- * PHP layout selects it through AssetManager('nativa').
+ * The stylesheets imported below ARE `modules/Themes/Nativa/assets/critical/`,
+ * not copies: one design, one file each, and the build cannot fall behind the
+ * fallback. `nativa-form.css` is the generated form block, whose classes the
+ * Forms module builds from this theme's `na-` prefix; without it a contact
+ * form lands as browser defaults inside a designed page. Keep the bundle
+ * independent from the other theme stylesheets; the PHP layout selects it
+ * through AssetManager('nativa').
  */
 
 import '../../../../modules/Themes/Nativa/assets/critical/nativa.css'
+import '../../../../modules/Themes/Nativa/assets/critical/nativa-form.css'
 import { initNaTocScrollspy } from './na-toc-scrollspy'
 import '../../../shared/date-picker.css'
 import { initDatePickers } from '../../../shared/date-picker'

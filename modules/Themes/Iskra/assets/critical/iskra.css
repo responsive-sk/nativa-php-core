@@ -1,7 +1,9 @@
-/* iskra.css — the Svelte theme's one stylesheet.
+/* iskra.css — the Svelte theme's stylesheet.
  *
  * It lives in the module and nowhere else: the built bundle ships JavaScript
  * only, so this file is what every page inlines, with or without a build.
+ * `iskra-form.css` is its one companion, generated from the starter's form
+ * block because the Forms module builds its classes from `is-`.
  * Classes carry the `is-` prefix (`ThemeClassOwnershipTest`), and the three
  * shared font names are declared at `:root` so module surfaces rendered
  * inside this theme keep their own faces (docs/themes.md).
