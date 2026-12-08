@@ -180,6 +180,11 @@ final class PresentationHeroTest extends TestCase
             'The band starts at the top of the window, so the shell header floats over it.',
         );
         self::assertStringContainsString('width: 100vw;', $sheet, 'The band leaves the theme\'s reading column.');
+        self::assertStringContainsString(
+            "html:has(.pr-hero) {\n    overflow-x: hidden;",
+            $sheet,
+            'A classic scrollbar makes the band wider than the window, and the window has to hide that overflow or the page slides sideways.',
+        );
         self::assertStringContainsString('.pr-hero__cue-wheel {', $sheet);
     }
 

@@ -56,11 +56,13 @@
 }
 
 /* `100vw` counts a classic scrollbar that the window does not have room for,
-   so the band is a scrollbar's width wider than the page. The window clips
-   its own overflow instead of growing a sideways scroll; a browser without
-   `:has()` keeps the band and pays a thin horizontal bar. */
+   so the band is a scrollbar's width wider than the page. The window hides its
+   own sideways overflow, which is also what stops a trackpad swipe from
+   dragging the whole page 8 px to the left; `clip` still let a programmatic
+   scroll through, measured 2026-12-08. A browser without `:has()` keeps the
+   band and pays a thin horizontal bar. */
 html:has(.pr-hero) {
-    overflow-x: clip;
+    overflow-x: hidden;
 }
 
 /* The foot of the band: a drawn mouse with a falling wheel, and the words

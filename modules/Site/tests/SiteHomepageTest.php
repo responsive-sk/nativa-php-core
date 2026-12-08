@@ -563,6 +563,33 @@ final class SiteHomepageTest extends TestCase
     }
 
     /**
+     * The landing is rendered inside whatever column the active theme gives
+     * `<main>`, and this sheet used to size its bands with `90vw`.
+     *
+     * Measured on the Iskra landing at 1440px before this rule: the widest
+     * band was 1296px inside a 1088px column, so the page grew a horizontal
+     * scrollbar and every band ran into the window edge. A band fills its
+     * column and never more; where the page is the whole window, `90vw` stays
+     * the smaller number and the layout does not change.
+     */
+    #[Test]
+    public function theLandingBandsFitTheColumnThatRendersThem(): void
+    {
+        $html = $this->page('/');
+
+        self::assertStringContainsString(
+            'width:min(90vw,100%)',
+            $html,
+            'A band wider than its column widens the page.',
+        );
+        self::assertStringNotContainsString(
+            'width:90vw',
+            $html,
+            'A bare 90vw ignores the column the theme renders the landing in.',
+        );
+    }
+
+    /**
      * The hero carries the reference's orb, and the orb is COMPLETE in the
      * markup: the theme's script only takes the dot field over to move it, so
      * the stylesheet has to be the one that draws the field the deferred
