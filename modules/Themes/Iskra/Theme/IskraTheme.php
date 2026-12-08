@@ -112,6 +112,7 @@ final class IskraTheme implements ThemeModule
         return FrontendLayout::themeCriticalCss([
             'Modules/Iskra/assets/critical/iskra.css',
             'Modules/Iskra/assets/critical/iskra-form.css',
+            'Modules/Iskra/assets/critical/iskra-comments.css',
         ], $surface);
     }
 

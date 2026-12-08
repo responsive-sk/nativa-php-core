@@ -57,16 +57,16 @@ final class NativaThemeTest extends TestCase
     }
 
     /**
-     * Two sheets, and the second one is not a second copy.
+     * Three sheets, and the two after the first are not hand-written copies.
      *
-     * `nativa.css` is the written design; `nativa-form.css` is generated from
-     * the starter's form block because the Forms module builds its classes
-     * from the active prefix. Adding a third file here would be the defect this
-     * assertion exists to catch: a stylesheet nobody generates and nobody
-     * edits, riding every page.
+     * `nativa.css` is the written design; `nativa-form.css` and
+     * `nativa-comments.css` are generated from the starter because the Forms
+     * and Comments modules build their classes from the active prefix. Adding
+     * a fourth file here would be the defect this assertion exists to catch: a
+     * stylesheet nobody generates and nobody edits, riding every page.
      */
     #[Test]
-    public function theDeclaredStylesheetsExistAndTheFormBlockRidesAlong(): void
+    public function theDeclaredStylesheetsExistAndTheGeneratedBlocksRideAlong(): void
     {
         $theme = new NativaTheme();
         $files = $theme->criticalCss();
@@ -75,9 +75,10 @@ final class NativaThemeTest extends TestCase
             [
                 'Modules/Nativa/assets/critical/nativa.css',
                 'Modules/Nativa/assets/critical/nativa-form.css',
+                'Modules/Nativa/assets/critical/nativa-comments.css',
             ],
             $files,
-            'The sheet a person edits comes first, the generated form block second.',
+            'The sheet a person edits comes first, the generated blocks after it.',
         );
 
         foreach ($files as $file) {

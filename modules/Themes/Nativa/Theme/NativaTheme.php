@@ -87,6 +87,7 @@ final class NativaTheme implements AuthPageTheme, DocsPageTheme, ThemeModule, Th
         return FrontendLayout::themeCriticalCss([
             'Modules/Nativa/assets/critical/nativa.css',
             'Modules/Nativa/assets/critical/nativa-form.css',
+            'Modules/Nativa/assets/critical/nativa-comments.css',
         ], $surface);
     }
 
