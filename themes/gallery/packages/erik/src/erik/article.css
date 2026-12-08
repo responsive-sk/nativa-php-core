@@ -318,6 +318,17 @@
   padding: .5rem 1.25rem;
 }
 
+/* A phone pays the gutter twice: once on the layout and once on the card that
+   holds the prose. The pair was 82 px of a 390 px screen, which left 308 px
+   and 38 characters a line. Below 40rem it is 42 px with the card's border,
+   and the prose reads 348 px. */
+@media (max-width: 40rem) {
+  .er-article-layout,
+  .er-article {
+    padding-inline: 0.625rem;
+  }
+}
+
 @media (max-width: 760px) {
   .er-article-layout {
     display: block;
