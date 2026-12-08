@@ -296,7 +296,7 @@ a {
     background: var(--is-paper-soft);
     border: 1px solid var(--is-line);
     border-radius: 1rem;
-    padding: 2rem 0;
+    padding: 2rem 1.5rem;
     margin: 2rem 0 3rem;
 }
 
