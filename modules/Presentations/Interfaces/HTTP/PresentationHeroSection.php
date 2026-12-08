@@ -96,7 +96,18 @@ final readonly class PresentationHeroSection implements HomepageSection
                     . self::e(PresentationsCopy::text($copy, 'pause')) . '</button>')
             . '</p>'
             . ('' === $rotation ? '' : self::dots($slides, $copy))
-            . '</div></section>'
+            . '</div>'
+            // The band fills the screen, so its foot says the page keeps
+            // going: a drawn mouse with a falling wheel, wrapped in a link
+            // to the landing's first band. The id belongs to the landing
+            // (the Site surface renders it under the hero), which is why
+            // this module links to it by name instead of importing Site.
+            . '<a class="pr-hero__cue" href="#sluzby">'
+            . '<span class="pr-hero__cue-mouse" aria-hidden="true">'
+            . '<span class="pr-hero__cue-wheel"></span></span>'
+            . '<span class="pr-hero__cue-label">' . self::e(PresentationsCopy::text($copy, 'scroll')) . '</span>'
+            . '</a>'
+            . '</section>'
             . ('' === $rotation
                 ? ''
                 : '<script nonce="__CSP_NONCE_PLACEHOLDER__">'

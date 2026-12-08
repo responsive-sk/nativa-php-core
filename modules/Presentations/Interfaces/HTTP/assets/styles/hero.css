@@ -1,11 +1,24 @@
-/* The landing's opening band, owned by the deck. Scoped to .pr-hero only, so
-   a theme swap cannot restyle it and it cannot restyle the theme. */
+/* The landing's opening band, owned by the deck. Scoped to .pr-hero (and the
+   one window rule at its foot), so a theme swap cannot restyle it and it
+   cannot restyle the theme. */
 
 .pr-hero {
     position: relative;
     display: grid;
     align-content: end;
-    min-height: min(72vh, 46rem);
+    /* The band is the front door, so it leaves the theme's reading column and
+       runs the width of the window, from under the shell to the bottom of the
+       screen. Both numbers are theme facts, not this module's: the header
+       height and the inset the page pays above its first child. The band
+       cancels both, so it starts at the top of the window and the shell's
+       header floats over it; a theme that declares neither keeps the band at
+       the full viewport height where it stands. `vh` first, `svh` after it,
+       so a browser without small viewport units keeps the older rule. */
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    margin-top: calc(-1 * (var(--theme-header-height, 0px) + var(--theme-page-inset, 0px)));
+    min-height: 100vh;
+    min-height: 100svh;
     padding: clamp(1.75rem, 7vw, 7rem);
     overflow: hidden;
     isolation: isolate;
@@ -40,6 +53,86 @@
     background:
         linear-gradient(100deg, rgba(8, 9, 12, 0.94) 0%, rgba(8, 9, 12, 0.6) 48%, rgba(8, 9, 12, 0.16) 100%),
         linear-gradient(to top, rgba(8, 9, 12, 0.85), transparent 55%);
+}
+
+/* `100vw` counts a classic scrollbar that the window does not have room for,
+   so the band is a scrollbar's width wider than the page. The window clips
+   its own overflow instead of growing a sideways scroll; a browser without
+   `:has()` keeps the band and pays a thin horizontal bar. */
+html:has(.pr-hero) {
+    overflow-x: clip;
+}
+
+/* The foot of the band: a drawn mouse with a falling wheel, and the words
+   under it. It is a link to the landing's first band, so the cue is also the
+   way out for a reader who cannot use a wheel. */
+.pr-hero__cue {
+    position: absolute;
+    bottom: clamp(1.25rem, 3vh, 2.5rem);
+    left: 50%;
+    z-index: 1;
+    display: grid;
+    justify-items: center;
+    gap: 0.55rem;
+    translate: -50% 0;
+    border-radius: 999px;
+    color: rgba(244, 241, 234, 0.7);
+    text-decoration: none;
+    transition: color 0.18s ease;
+}
+
+.pr-hero__cue:hover,
+.pr-hero__cue:focus-visible {
+    color: #f4f1ea;
+}
+
+.pr-hero__cue:focus-visible {
+    outline: 2px solid #f4f1ea;
+    outline-offset: 6px;
+}
+
+.pr-hero__cue-mouse {
+    position: relative;
+    display: block;
+    width: 1.35rem;
+    height: 2.15rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+}
+
+.pr-hero__cue-wheel {
+    position: absolute;
+    top: 0.4rem;
+    left: 50%;
+    width: 2px;
+    height: 0.4rem;
+    margin-left: -1px;
+    border-radius: 999px;
+    background: currentColor;
+    animation: pr-hero-wheel 1.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.pr-hero__cue-label {
+    font-family: var(--theme-font-mono, ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace);
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+@keyframes pr-hero-wheel {
+    0% {
+        opacity: 0;
+        translate: 0 -0.2rem;
+    }
+
+    30% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+        translate: 0 0.7rem;
+    }
 }
 
 .pr-hero__inner {
@@ -371,8 +464,8 @@
 
 @media (max-width: 640px) {
     .pr-hero {
-        min-height: auto;
-        padding: 3rem 1.25rem 4rem;
+        /* The foot keeps room for the cue, which sits under the actions. */
+        padding: 3.5rem 1.25rem 6rem;
         align-content: end;
     }
 
@@ -398,6 +491,11 @@
 
     .pr-hero__dot.is-running .pr-hero__dot-fill {
         animation: none;
+    }
+
+    .pr-hero__cue-wheel {
+        animation: none;
+        top: 0.55rem;
     }
 
     .pr-hero--mono-motion .pr-hero__media,

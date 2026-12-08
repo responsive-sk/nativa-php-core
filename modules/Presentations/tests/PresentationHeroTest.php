@@ -148,6 +148,41 @@ final class PresentationHeroTest extends TestCase
         );
     }
 
+    /**
+     * The band is a whole screen, so it cannot look like the page ended: the
+     * sheet takes the viewport height and the foot carries a cue that links to
+     * the first band below the hero.
+     */
+    #[Test]
+    public function theFullScreenBandEndsWithAScrollCue(): void
+    {
+        $this->deck('published', hero: true);
+
+        $html = $this->page('/');
+
+        self::assertStringContainsString(
+            '<a class="pr-hero__cue" href="#sluzby">',
+            $html,
+            'The cue links to the landing band under the hero.',
+        );
+        self::assertStringContainsString('Posunúť nižšie', $html, 'The cue speaks the page’s language.');
+        self::assertStringContainsString('pr-hero__cue-wheel', $html);
+
+        $sheet = file_get_contents(
+            AppPaths::instance()->src('Modules/Presentations/Interfaces/HTTP/assets/styles/hero.css'),
+        );
+
+        self::assertIsString($sheet);
+        self::assertStringContainsString('min-height: 100svh;', $sheet, 'The band is the window height.');
+        self::assertStringContainsString(
+            'margin-top: calc(-1 * (var(--theme-header-height, 0px) + var(--theme-page-inset, 0px)));',
+            $sheet,
+            'The band starts at the top of the window, so the shell header floats over it.',
+        );
+        self::assertStringContainsString('width: 100vw;', $sheet, 'The band leaves the theme\'s reading column.');
+        self::assertStringContainsString('.pr-hero__cue-wheel {', $sheet);
+    }
+
     #[Test]
     public function theHeroNamesTheDeckCount(): void
     {

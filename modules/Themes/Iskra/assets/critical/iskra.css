@@ -22,6 +22,12 @@
     --theme-font-title: "Georgia", "Times New Roman", serif;
     --theme-font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
     --theme-font-mono: ui-monospace, "SFMono-Regular", "Menlo", monospace;
+    /* The two numbers a module band needs to fill the screen under this shell:
+       the header is 71px at the root size, and `.is-main` pays 3rem above its
+       first child. Measured 2026-12-08; the narrow header wraps, so the phone
+       declares its own below. */
+    --theme-header-height: 4.4375rem;
+    --theme-page-inset: 3rem;
 }
 
 /* The dark palette. `FrontendLayout` restores `data-theme` before first paint
@@ -69,6 +75,30 @@ a {
 .is-header,
 .is-footer {
     border-bottom: 1px solid var(--is-line);
+}
+
+/* The header stays at the top of the window and lets a little through: the
+ * band the page opens with is the same window height as the shell, so the
+ * hero keeps moving under the bar and the bar keeps its own ink readable
+ * because most of the paper is still there. The solid colour first is the
+ * fallback for a browser without `color-mix`; when the narrow sheet is open
+ * the bar turns solid, because a menu over a moving picture is a menu nobody
+ * can read.
+ */
+.is-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--is-paper);
+    background: color-mix(in srgb, var(--is-paper) 86%, transparent);
+    -webkit-backdrop-filter: blur(0.75rem);
+    backdrop-filter: blur(0.75rem);
+}
+
+html[data-iskra-menu-open] .is-header {
+    background: var(--is-paper);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 
 .is-footer {
