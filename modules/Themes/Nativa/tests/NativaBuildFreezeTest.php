@@ -45,8 +45,12 @@ final class NativaBuildFreezeTest extends TestCase
      */
     private const int JS_BUDGET = 13_600;
 
-    /** The stylesheet is the module's own file plus minification headroom. */
-    private const int CSS_BUDGET = 24_000;
+    /**
+     * The stylesheet is the module's own file plus minification headroom.
+     * Raised from 24 000 once the generated comments and questions blocks
+     * joined the bundle (25 719 B measured); the headroom stays about 800 B.
+     */
+    private const int CSS_BUDGET = 26_500;
 
     protected function setUp(): void
     {

@@ -113,6 +113,7 @@ final class IskraTheme implements ThemeModule
             'Modules/Iskra/assets/critical/iskra.css',
             'Modules/Iskra/assets/critical/iskra-form.css',
             'Modules/Iskra/assets/critical/iskra-comments.css',
+            'Modules/Iskra/assets/critical/iskra-questions.css',
         ], $surface);
     }
 

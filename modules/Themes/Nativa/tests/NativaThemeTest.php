@@ -76,6 +76,7 @@ final class NativaThemeTest extends TestCase
                 'Modules/Nativa/assets/critical/nativa.css',
                 'Modules/Nativa/assets/critical/nativa-form.css',
                 'Modules/Nativa/assets/critical/nativa-comments.css',
+                'Modules/Nativa/assets/critical/nativa-questions.css',
             ],
             $files,
             'The sheet a person edits comes first, the generated blocks after it.',

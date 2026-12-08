@@ -20,6 +20,7 @@
 import '../../../../modules/Themes/Nativa/assets/critical/nativa.css'
 import '../../../../modules/Themes/Nativa/assets/critical/nativa-form.css'
 import '../../../../modules/Themes/Nativa/assets/critical/nativa-comments.css'
+import '../../../../modules/Themes/Nativa/assets/critical/nativa-questions.css'
 import { initNaTocScrollspy } from './na-toc-scrollspy'
 import '../../../shared/date-picker.css'
 import { initDatePickers } from '../../../shared/date-picker'
