@@ -234,6 +234,60 @@ final class IskraThemeTest extends TestCase
         self::assertStringContainsString('--is-surface:', $css);
     }
 
+    /**
+     * One block owns the column, and the blocks inside it do not repeat it.
+     *
+     * The defect this pins is measured: five nested selectors carried the same
+     * `width: min(...)` rule, so each level subtracted the gutter again and a
+     * phone paid three of them.
+     */
+    #[Test]
+    public function theColumnHasOneOwner(): void
+    {
+        $css = self::stylesheet();
+
+        self::assertSame(
+            1,
+            substr_count($css, 'width: min('),
+            'One declaration sets the column; a second copy subtracts the gutter again.',
+        );
+
+        $at = strpos($css, 'width: min(');
+        self::assertIsInt($at);
+
+        $previousClose = strrpos(substr($css, 0, $at), '}');
+        $from = false === $previousClose ? 0 : $previousClose;
+        $rule = substr($css, $from, $at - $from);
+
+        self::assertStringContainsString('.is-main', $rule, 'The column block carries the width.');
+
+        foreach (['.is-hero__inner', '.is-island__inner', '.is-section', '.is-article', '.is-error'] as $inner) {
+            self::assertStringNotContainsString(
+                $inner,
+                $rule,
+                $inner . ' sits inside the column and must not set a width of its own.',
+            );
+        }
+    }
+
+    /**
+     * The gutter is one token with one narrow value, so a phone reads the
+     * column the wide screen reads minus a smaller inset.
+     */
+    #[Test]
+    public function thePhoneGutterIsTwoRem(): void
+    {
+        $css = self::stylesheet();
+        $flat = preg_replace('/\s+/', ' ', $css) ?? $css;
+
+        self::assertStringContainsString('--is-gutter: 3rem;', $flat, 'A wide screen keeps the three rem gutter.');
+        self::assertStringContainsString(
+            '@media (max-width: 40rem) { :root { --is-gutter: 2rem; } }',
+            $flat,
+            'The phone pays one rem each side, in the one place the token is declared.',
+        );
+    }
+
     #[Test]
     public function theStylesheetDeclaresTheThreeSharedFontNames(): void
     {
@@ -315,6 +369,19 @@ final class IskraThemeTest extends TestCase
     private static function article(string $slug, string $title): object
     {
         return (object) ['slug' => $slug, 'title' => $title, 'date' => '2026-12-08'];
+    }
+
+    /**
+     * The sheet without its comments: a comment that names `width: min(...)`
+     * must not read as a second declaration.
+     */
+    private static function stylesheet(): string
+    {
+        $css = file_get_contents(APP_BASE_PATH . '/modules/Themes/Iskra/assets/critical/iskra.css');
+
+        self::assertIsString($css);
+
+        return preg_replace('~/\*.*?\*/~s', '', $css) ?? $css;
     }
 
     private static function homepageContext(): PageContext

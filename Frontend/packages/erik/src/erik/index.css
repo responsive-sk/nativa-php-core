@@ -16,3 +16,13 @@
    Its comment block is erik's own DESIGN in article.css; this block is new,
    so it starts from the shared shape and inherits erik's palette. */
 @import './questions.css';
+
+
+/* A token is one word to the line breaker, so a URL or a long sample can push
+   the document wider than the phone it is read on. `break-word` takes a break
+   inside that word only when it would cross the edge: prose keeps its word
+   breaks, and a fenced block still scrolls inside itself because `pre` does
+   not wrap. */
+body {
+  overflow-wrap: break-word;
+}

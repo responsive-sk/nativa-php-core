@@ -16,6 +16,7 @@
     --is-accent: #1f6f5c;
     --is-accent-ink: #f6f3ec;
     --is-surface: #ffffff;
+    --is-gutter: 3rem;
     --theme-font-title: "Georgia", "Times New Roman", serif;
     --theme-font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
     --theme-font-mono: ui-monospace, "SFMono-Regular", "Menlo", monospace;
@@ -35,6 +36,16 @@
     --is-accent: #4fb89c;
     --is-accent-ink: #10131a;
     --is-surface: #1a1f29;
+}
+
+/* One rem each side on a phone. The column below reads this token and nothing
+ * else sets a width, so the inset is paid once per level of the page, not once
+ * per block.
+ */
+@media (max-width: 40rem) {
+    :root {
+        --is-gutter: 2rem;
+    }
 }
 
 * {
@@ -64,15 +75,14 @@ a {
     margin-top: 4rem;
 }
 
+/* The column, and its only width. The blocks inside it fill it: a second
+ * `width: min(...)` on a nested block subtracts the gutter again, which is how
+ * a phone lost three quarters of a rem per level.
+ */
 .is-header__inner,
 .is-footer__inner,
-.is-main,
-.is-hero__inner,
-.is-island__inner,
-.is-section,
-.is-article,
-.is-error {
-    width: min(68rem, 100% - 3rem);
+.is-main {
+    width: min(68rem, 100% - var(--is-gutter));
     margin-inline: auto;
 }
 
@@ -427,6 +437,10 @@ a {
 .is-article__body {
     max-width: 68ch;
     font-size: 1.05rem;
+    /* A URL or a code token is one word to the line breaker. `break-word`
+     * takes a break inside it only when the word would overflow, so ordinary
+     * prose keeps its word breaks and the page keeps its width. */
+    overflow-wrap: break-word;
 }
 
 .is-article__body img {
