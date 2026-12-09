@@ -606,7 +606,13 @@ final class NameOwnershipContractTest extends TestCase
     // the same shape `ErikTheme::FEATURES` and `MonoTheme` keep. It is data the
     // theme owns, not a second name for an existing value, and the fixture
     // tables in the theme test stay local variables for that reason.
-    private const int MAX_DECLARATIONS = 387;
+    // 388 with the discovery fallback (2026-12-09):
+    // `DiscoveryManifestAction::FALLBACK_PATH` owns the dot-free name a host
+    // refusing a leading-dot segment can still serve. It is a path the action
+    // already owned one of, but a new value rather than a rename, and the shell
+    // and robots read it from that one owner instead of spelling `/ard.json`
+    // twice.
+    private const int MAX_DECLARATIONS = 388;
     // 352 with media galleries (2026-11-29): six declarations for the new
     // surface. `MediaGalleryService` owns the title and alt caps, the position
     // step and the slug pattern; `MediaGalleryRepository` owns the gallery
@@ -716,7 +722,11 @@ final class NameOwnershipContractTest extends TestCase
     // name, and it renames nothing. The theme's name, bundle, entry key and
     // prefix are literals because a theme that borrowed them from another
     // class would make one theme's identity another theme's dependency.
-    private const int MAX_NAMES = 294;
+    // 295 with the discovery fallback (2026-12-09): `FALLBACK_PATH` is a name
+    // no constant in the scope carried, and it renames nothing. The canonical
+    // path keeps its name: the fallback is a second address for the same
+    // document, not a second spelling of the canonical name.
+    private const int MAX_NAMES = 295;
     // 264 with media galleries (2026-11-29): five distinct new names for the
     // six declarations above. `MAX_TITLE_LENGTH`, `MAX_ALT_LENGTH`,
     // `POSITION_STEP`, `SLUG_PATTERN` and `SELECT_GALLERY` did not exist

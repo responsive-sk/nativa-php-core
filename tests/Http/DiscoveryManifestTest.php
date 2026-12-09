@@ -27,8 +27,9 @@ use RuntimeException;
  * tree whose modules do contribute answers with entries that name the artifact,
  * its media type and an absolute URL, and every one of those URLs resolves in
  * the router: an entry that points at a 404 is worse than no entry, because a
- * registry trusts it. Both well-known paths serve the same bytes, and the shell
- * points at the canonical one.
+ * registry trusts it. Both well-known paths and the dot-free fallback serve the
+ * same bytes, and the shell points at the fallback because a host can refuse
+ * the canonical name before PHP runs.
  */
 final class DiscoveryManifestTest extends TestCase
 {
@@ -169,6 +170,7 @@ final class DiscoveryManifestTest extends TestCase
             foreach ([
                 DiscoveryManifestAction::ARD_PATH => 'application/json',
                 DiscoveryManifestAction::AI_CATALOG_PATH => 'application/ai-catalog+json',
+                DiscoveryManifestAction::FALLBACK_PATH => 'application/json',
             ] as $path => $mediaType) {
                 [$status, $headers, $body] = self::get(self::$devUrl . $path);
 
@@ -190,13 +192,34 @@ final class DiscoveryManifestTest extends TestCase
         }
     }
 
+    /**
+     * A host that refuses every leading-dot path answers the canonical name
+     * before PHP runs, so the manifest needs a name no such rule can match.
+     * Same document, same cache header, plain JSON media type.
+     */
     #[Test]
-    public function theRouterServesBothWellKnownPaths(): void
+    public function theFallbackPathServesTheSameDocument(): void
+    {
+        $ard = self::handle(DiscoveryManifestAction::ARD_PATH, [self::contributor()]);
+        $fallback = self::handle(DiscoveryManifestAction::FALLBACK_PATH, [self::contributor()]);
+
+        self::assertSame(200, $fallback->getStatusCode());
+        self::assertSame($ard->getContent(), $fallback->getContent());
+        self::assertSame('application/json; charset=utf-8', $fallback->getHeader('Content-Type'));
+        self::assertSame($ard->getHeader('Cache-Control'), $fallback->getHeader('Cache-Control'));
+    }
+
+    #[Test]
+    public function theRouterServesEveryManifestPath(): void
     {
         $router = new Router([APP_BASE_PATH . '/src/Modules']);
 
         self::assertTrue($router->hasPath(DiscoveryManifestAction::ARD_PATH));
         self::assertTrue($router->hasPath(DiscoveryManifestAction::AI_CATALOG_PATH));
+        self::assertTrue(
+            $router->hasPath(DiscoveryManifestAction::FALLBACK_PATH),
+            'The path the shell advertises must be one the tree answers.',
+        );
     }
 
     #[Test]
@@ -205,9 +228,9 @@ final class DiscoveryManifestTest extends TestCase
         $html = FrontendLayout::render('Test', '<p>x</p>', theme: ThemeResolver::KERNEL_THEME);
 
         self::assertStringContainsString(
-            '<link rel="ard" href="' . DiscoveryManifestAction::ARD_PATH . '">',
+            '<link rel="ard" href="' . DiscoveryManifestAction::FALLBACK_PATH . '">',
             $html,
-            'An agent reading the page needs the same pointer robots.txt carries.',
+            'An agent reading the page needs the same pointer robots.txt carries, under a name the host serves.',
         );
     }
 

@@ -27,6 +27,7 @@ final class RobotsActionTest extends TestCase
             '/favicon.svg',
             '/apple-touch-icon.png',
             '/robots.txt',
+            DiscoveryManifestAction::FALLBACK_PATH,
         ] as $path) {
             self::assertStringContainsString('Allow: ' . $path . "\n", $body);
         }
@@ -45,9 +46,9 @@ final class RobotsActionTest extends TestCase
             $response->getContent(),
         );
         self::assertStringContainsString(
-            '# Agentmap: http://responsive.sk' . DiscoveryManifestAction::ARD_PATH . "\n",
+            '# Agentmap: http://responsive.sk' . DiscoveryManifestAction::FALLBACK_PATH . "\n",
             $response->getContent(),
-            'The crawl policy points an agent at the manifest the shell links.',
+            'The crawl policy points an agent at the manifest the shell links, under the name the host serves.',
         );
     }
 

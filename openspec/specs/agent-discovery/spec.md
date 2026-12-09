@@ -9,14 +9,18 @@ tools; content and module capabilities stay with the module that owns them.
 
 ## Requirements
 
-### Requirement: The kernel serves one manifest at both well-known paths
+### Requirement: The kernel serves one manifest at both well-known paths and a dot-free fallback
 
 `/.well-known/ard.json` SHALL answer 200 with the ARD manifest, and
 `/.well-known/ai-catalog.json` SHALL answer with the same bytes for readers
-that still use the predecessor name. The document SHALL carry `specVersion`
-and an `entries` array holding one entry per artifact the installed modules
-advertise. A tree that advertises none SHALL answer with an empty `entries`
-array rather than invent one. Both responses SHALL be cacheable for one hour.
+that still use the predecessor name. `/ard.json` SHALL answer the same
+document, because a hosting that refuses every path whose first segment begins
+with a dot answers the canonical names before PHP runs, and a manifest only a
+permissive host serves is not a manifest. The document SHALL carry
+`specVersion` and an `entries` array holding one entry per artifact the
+installed modules advertise. A tree that advertises none SHALL answer with an
+empty `entries` array rather than invent one. Every response SHALL be
+cacheable for one hour.
 
 #### Scenario: A reader fetches the ARD manifest
 
@@ -36,6 +40,17 @@ array rather than invent one. Both responses SHALL be cacheable for one hour.
 - AND the media type is `application/ai-catalog+json`
 
 - PINS: tests/Http/DiscoveryManifestTest.php::theAiCatalogPredecessorServesTheSameDocument
+
+#### Scenario: A host that refuses the canonical name still serves the manifest
+
+- GIVEN the same tree
+- WHEN `GET /ard.json` runs
+- THEN the response is 200
+- AND the body is byte-identical to the ARD response
+- AND the media type is `application/json`
+- AND the cache header is the canonical one
+
+- PINS: tests/Http/DiscoveryManifestTest.php::theFallbackPathServesTheSameDocument
 
 ### Requirement: A contributed artifact becomes an ARD entry
 
@@ -88,19 +103,23 @@ answers. A contributor that throws SHALL cost only its own entries.
 
 ### Requirement: Crawl and page surfaces point at the manifest
 
-`robots.txt` SHALL name the absolute ARD URL in a comment line, and SHALL
-carry no directive outside the crawl grammar. The public shell SHALL carry
-`<link rel="ard">` with the same path. The path SHALL come from the action that
-owns it, never from a second literal. A pointer a parser rejects is worse than
-a comment: the crawl grammar has no extension point, so an unknown directive
-makes a checker report the whole policy as invalid while no crawler reads it.
+`robots.txt` SHALL name the absolute manifest URL in a comment line, allow
+that path, and SHALL carry no directive outside the crawl grammar. The public
+shell SHALL carry `<link rel="ard">` with the same path. Both pointers SHALL
+name the fallback path: the canonical name is the one a leading-dot rule
+refuses, and a pointer the host answers with 403 is a pointer to nothing. The
+path SHALL come from the action that owns it, never from a second literal. A
+pointer a parser rejects is worse than a comment: the crawl grammar has no
+extension point, so an unknown directive makes a checker report the whole
+policy as invalid while no crawler reads it.
 
 #### Scenario: Both pointers name the served path
 
 - GIVEN a rendered public page and a `robots.txt` response
 - WHEN each is read
-- THEN the head link and the comment name the same well-known path
+- THEN the head link and the comment name the same fallback path
 - AND the path resolves in the router
+- AND `robots.txt` allows it
 
 - PINS: tests/Http/DiscoveryManifestTest.php::thePublicShellPointsAtTheArdManifest
 - PINS: tests/Http/RobotsActionTest.php::itCachesTheCrawlPolicyForOneHour

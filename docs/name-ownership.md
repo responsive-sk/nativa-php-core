@@ -357,6 +357,15 @@ is installed, and `Blog` is the name the module owns. It cannot import that
 name: the gate has to answer when the module is absent, so borrowing it would
 make the guard depend on the thing it guards.
 
+`MAX_DECLARATIONS` moved once more, 387 -> 388, and `MAX_NAMES` 294 -> 295,
+for `DiscoveryManifestAction::FALLBACK_PATH`.
+The production host refused `/.well-known/ard.json` before PHP ran, because
+every request whose first segment begins with a dot is blocked there,
+so the manifest needed a second address the host cannot match.
+`/ard.json` is a value the tree did not own, not a rename:
+the canonical path keeps its name, and the shell and `robots.txt` read the
+fallback from this one owner instead of spelling it twice.
+
 617 class definitions (595 distinct names — the syntax-highlight markers are
 counted in every sheet that defines them), and exactly **one** shared family:
 the syntax-highlight markers. Griffe defines 6 `.tok-*` classes, Mono 12 and

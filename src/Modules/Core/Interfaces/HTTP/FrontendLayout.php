@@ -684,7 +684,10 @@ final class FrontendLayout
         // toggle script's line so a tree with no build (the kernel theme) has
         // no row to leave empty.
         $jsTag = '' === trim($jsTag) ? '' : "\n    " . rtrim($jsTag);
-        $ardPath = DiscoveryManifestAction::ARD_PATH;
+        // The fallback name, not the canonical one: a host that refuses every
+        // leading-dot segment answers the canonical path with 403 before PHP
+        // runs, and a link the host blocks is worse than no link at all.
+        $ardPath = DiscoveryManifestAction::FALLBACK_PATH;
 
         $headTags = self::headTags(
             $canonicalTag,

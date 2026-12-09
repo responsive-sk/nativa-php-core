@@ -14,13 +14,19 @@ use Modules\Core\Interfaces\HTTP\FrontendLayout;
 
 /**
  * DiscoveryManifestAction: the agentic resource manifest at both well-known
- * paths.
+ * paths and at its dot-free fallback.
  *
  * ARD v0.91 names `/.well-known/ard.json` as the canonical path and calls
  * `/.well-known/ai-catalog.json` its predecessor. Lighthouse 13.6 reads the
  * ARD name first and the old name last, so a deployment that answers only one
  * of them is invisible to half the readers. The bytes are the same document;
  * only the media type differs.
+ *
+ * A hosting that refuses every request whose first path segment begins with
+ * a dot answers the canonical path before PHP runs, so the manifest would be
+ * unreachable on it. `FALLBACK_PATH` is the same document at a name no such
+ * rule can match, and it is the name the shell and `robots.txt` advertise:
+ * a pointer to a path the host answers with 403 is a pointer to nothing.
  *
  * `entries` is what the installed modules contribute through
  * `Modules\Core\Domain\Contracts\DiscoveryContributor`. The kernel names no
@@ -33,11 +39,17 @@ use Modules\Core\Interfaces\HTTP\FrontendLayout;
  */
 #[Route(path: self::ARD_PATH, name: 'ard-manifest')]
 #[Route(path: self::AI_CATALOG_PATH, name: 'ai-catalog')]
+#[Route(path: self::FALLBACK_PATH, name: 'ard-manifest-fallback')]
 final readonly class DiscoveryManifestAction
 {
     public const string ARD_PATH = '/.well-known/ard.json';
 
     public const string AI_CATALOG_PATH = '/.well-known/ai-catalog.json';
+
+    /**
+     * The same manifest under a name no leading-dot rule can match.
+     */
+    public const string FALLBACK_PATH = '/ard.json';
 
     public function __construct(private ?DiscoveryEntryRegistry $entries = null)
     {

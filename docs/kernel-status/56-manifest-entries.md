@@ -113,3 +113,30 @@ the feed itself does not have.
 A WebMCP tool is still not an entry, because it is a browser capability
 declared on a page and not a document the URL term can point at.
 The installed slices were re-installed for the tests, not exported.
+
+## The host that refuses a leading dot
+
+The first deployment answered `403 Forbidden` on the canonical path, before
+`index.php` ran and with no header this tree sets.
+A measurement of the origin showed the rule:
+every request whose first segment begins with a dot is refused, except
+`/.well-known/acme-challenge/`.
+`/.foo/bar` and `/.env` answered the same 403, `/nope` answered the
+application's 404, and `/.well-known/../health` answered 200.
+The block belongs to the hosting, so no file in this tree can lift it.
+
+`DiscoveryManifestAction::FALLBACK_PATH` is the same document at `/ard.json`,
+a name the rule cannot match.
+The bytes, the `Cache-Control` header and the plain JSON media type are the
+canonical response; only the path differs.
+The shell's `<link rel="ard">` and the `robots.txt` comment now name the
+fallback, and `robots.txt` allows it:
+a pointer to a path the host answers with 403 is a pointer to nothing.
+The two well-known routes stay, so a host that serves them still answers the
+names the spec prefers.
+
+| check | result |
+| --- | --- |
+| `DiscoveryManifestTest` + `RobotsActionTest` | 15 tests, 107 assertions |
+| name ledger | `MAX_DECLARATIONS` 387 -> 388, `MAX_NAMES` 294 -> 295 |
+| manifest | unchanged: one document, three names |
