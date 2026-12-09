@@ -17,8 +17,8 @@
  *     "output.codeSplitting" is false`), so it is set only while a package has
  *     exactly one input. A package that grows a second one (moonshine, and the
  *     `critical` entry every compiled theme will gain) keeps its entries free of
- *     shared JavaScript instead, and `bin/build/check-theme-bundles.sh` asserts
- *     that for every emitted `.js` in every bundle.
+ *     shared JavaScript instead, and `tests/Theme/DeferredScriptFormatTest.php`
+ *     fails when a script a page tags carries module syntax.
  *   - `stripAtLayerPlugin` — Chrome 70 (< 99) drops `@layer` blocks entirely.
  *
  * The `inputs` record carries the logical entry key on the left and the source
@@ -123,7 +123,7 @@ export function createThemeConfig(options: ThemeConfigOptions) {
           // One self-contained file per entry, no shared chunks: a classic
           // `<script defer>` cannot execute ES module imports (Chrome 70).
           // Rolldown only accepts this for a single input, so a second entry
-          // relies on `check-theme-bundles.sh` for the same guarantee.
+          // relies on DeferredScriptFormatTest for the same guarantee.
           ...(singleEntry ? { codeSplitting: false } : {}),
         },
       },
