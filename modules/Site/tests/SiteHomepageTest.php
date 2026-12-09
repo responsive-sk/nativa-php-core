@@ -599,7 +599,9 @@ final class SiteHomepageTest extends TestCase
     #[Test]
     public function theHeroCarriesTheOrbAsDecorationOnly(): void
     {
-        $html = $this->page('/');
+        // The orb belongs to the site's own band, so the fixture keeps a
+        // published deck from replacing the band this test reads.
+        $html = $this->pageWithItsOwnHero('/');
 
         self::assertStringContainsString(
             '<div class="site-orb" data-orb aria-hidden="true">',
