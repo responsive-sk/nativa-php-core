@@ -785,6 +785,18 @@ jobs:
           sys.exit(1 if failed else 0)
           PY
 
+      # The same theme gates against the OTHER sheet. `public/dist` is built
+      # above, so every gate would read the bundle and the authored fallback
+      # would go unmeasured: measured 2026-12-09, `erik`'s and `mono`'s
+      # `criticalCss()` files never declared the shell offset the hero band
+      # cancels, and the gates stayed green on the build. The target moves the
+      # directory aside itself and fails on a class that skipped without
+      # needing a bundle, so a fallback-only gate cannot pass on a build it
+      # did not measure. Run last: the full suite above is the built half, and
+      # it pays nothing for this step.
+      - name: Run the theme gates in a tree with no build
+        run: make theme-gates-no-build
+
   # ---------------------------------------------------------------------------
   # MARK-SMOKE — the panel, booted, with a real session and a real token
   # ---------------------------------------------------------------------------

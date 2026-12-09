@@ -50,6 +50,17 @@ lint: ## Lint all PHP files (php -l) — non-zero on a real syntax error
 test: ## Run PHPUnit tests
 	$(COMPOSER) test
 
+# A theme serves the Vite bundle when a manifest resolves and its authored
+# `criticalCss()` files when none does, so which sheet a gate measured used to
+# depend on whether `make assets` had run. The frozen bundles are committed,
+# which made even a fresh checkout a built tree for the themes that carry one.
+# This target moves `public/dist` aside, so the fallback is what every theme
+# gate reads, and fails if a class that does not need a bundle skipped. Run it
+# beside `composer test`; the `modules` CI job runs the same suite built and
+# allows no skip, so the pair covers both sheets.
+theme-gates-no-build: ## Gate: the theme gates in a tree with no public/dist
+	@bin/build/theme-gates-no-build.sh
+
 analyze: ## Run phpstan + rector dry + cs-fixer dry
 	$(COMPOSER) phpstan
 	$(COMPOSER) rector-dry
