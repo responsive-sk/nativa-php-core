@@ -617,7 +617,13 @@ final class SiteHomepageTest extends TestCase
             'The site mark belongs inside the orb, inlined from the favicon.',
         );
         self::assertStringNotContainsString('site-orb"><img', $html);
-        self::assertStringContainsString('.site-orb{position:relative', $html, 'The orb needs its own box to size the rings.');
+        // The build reorders declarations and drops the spaces, so the rule is
+        // read, not its authored byte order.
+        self::assertMatchesRegularExpression(
+            '#\.site-orb\{[^}]*position:relative#',
+            $html,
+            'The orb needs its own box to size the rings.',
+        );
         // The field is a real child of the orb, so the stylesheet can draw it
         // before the script runs. `:empty` cannot: the orb always carries the
         // mark and the disc, so a rule that waits for it to be empty is dead.

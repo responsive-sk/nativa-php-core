@@ -1,0 +1,11 @@
+{
+  "name": "@nativa/site",
+  "version": "0.1.0",
+  "description": "Nativa Site module bundle — the landing sheet and its diagram loader, ES2015 / Chrome 70 baseline.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  }
+}

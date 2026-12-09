@@ -381,6 +381,23 @@ Presentations is the first module to use it:
 The build also emits an empty `index-*.js` for the stylesheet entry. No
 accessor offers it, so no page can tag a resource that does nothing.
 
+Site is the second consumer, and neither of its two assets is linked:
+
+- `homepage` is a stylesheet, so the landing inlines the compiled bytes: the
+  first viewport must not wait for a second request to style itself;
+- `diagram` waits for the stack figure to near the viewport and then imports
+  the theme's chunk named in `data-diagram-chunk`. The loader stays inline
+  either way, and the build shortens it: 317 B authored against 279 B
+  compiled, byte for byte the file `public/dist/site/` writes (measured
+  2026-12-09 under `boson`, whose chunk the figure points at).
+
+That sheet was the bulk of the landing: `/` went from 94 082 B to 64 535 B
+under `iskra` (measured 2026-12-09), because the authored comments and the
+formatting left the document and the minified rules stayed.
+
+`SiteAssets` owns both decisions, so the surface never asks the manifest
+on its own whether the build exists.
+
 With `public/dist/<bundle>/` absent, every surface carries the authored bytes
 and no `/dist/<bundle>/` URL appears: the fallback is the document the tree
 rendered before the package existed.
