@@ -27,6 +27,7 @@ tests/Content/SiteCopyFactsTest.php # its copy is docs/press/our-site.sk.md, and
 tests/Content/ProseRhythmContractTest.php # its wrapped list is docs/ files
 tests/Architecture/ModuleCatalogueShapeTest.php # it asserts the theme groups the site does not carry
 tests/Theme/ThemeClassOwnershipTest.php # its shared-contract ledger needs two themes
+tests/Theme/FrameworkThemeWiringTest.php # its subject is the Svelte package, and this profile prunes Frontend/packages/iskra
 tests/Discovery/DiscoveryCacheTest.php # it installs Scratch, which the client catalogue does not carry
 tests/Modules/ModuleLifecycleTest.php # it installs and removes Scratch from the catalogue
 modules/Cardboard/tests/SeoSettingsSaveTest.php
