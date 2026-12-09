@@ -93,11 +93,11 @@ if (null !== dist) {
 
       if ('' === url || /^(?:#|https?:|mailto:|tel:|data:)/.test(url)) continue;
 
-      // `.well-known` belongs to the platform, not to the tree: the kernel
-      // layout advertises `/.well-known/ard.json`, and the host answering the
-      // demo is the one that serves that directory, not this static build.
-      if (url.includes('/.well-known/')) continue;
-
+      // `.well-known` is checked like any other path. It used to be skipped
+      // because the kernel layout advertises `/.well-known/ard.json` and the
+      // host was assumed to serve it; the published gallery 404'd on that
+      // link, so the manifest now ships in `public/.well-known/` and this
+      // walk is what keeps it there.
       const path = url.split('?')[0].split('#')[0];
       const target = normalize(join(at, path));
       const hit = path.endsWith('/')
