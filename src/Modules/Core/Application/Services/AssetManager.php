@@ -133,6 +133,82 @@ final class AssetManager
     }
 
     /**
+     * The CSS URLs of one named entry, in manifest order.
+     *
+     * A reserved entry (the compiled `critical` one) is not a page surface, so
+     * it answers on its own: the row's `css` list, or the row's `file` when it
+     * names a stylesheet directly (the shape a CSS-only input has, measured
+     * 2026-11-24).
+     *
+     * A row whose file is gone answers `[]` rather than a URL the caller cannot
+     * read: a half-written bundle (manifest written, assets pruned) degrades to
+     * the authored files instead of inlining an empty block.
+     *
+     * @return list<string>
+     */
+    public function entryCssUrls(string $key): array
+    {
+        $entry = $this->manifestEntry($key);
+        $files = $entry['css'] ?? [];
+
+        if ([] === $files) {
+            $file = $entry['file'] ?? null;
+
+            if (is_string($file) && str_ends_with($file, '.css')) {
+                $files = [$file];
+            }
+        }
+
+        $urls = [];
+        foreach ($files as $file) {
+            if ('' === $file || !is_file($this->bundlePath($file))) {
+                continue;
+            }
+
+            $urls[] = $this->bundlePrefix . $file;
+        }
+
+        return $urls;
+    }
+
+    /**
+     * The bytes of one named entry's script, `null` when it has none.
+     *
+     * One reader for the compiled pre-paint chunk: the row's `file` must be a
+     * `.js` (a CSS-only entry answers `null`), and the file must be on disk, so
+     * a pruned asset falls back to the authored script instead of inlining an
+     * empty `<script>`. It caches nothing: the layout inlines the chunk once
+     * per response, and `InlineJs` already owns the per-request cache for the
+     * authored files.
+     */
+    public function entryScript(string $key): ?string
+    {
+        $file = $this->manifestEntry($key)['file'] ?? null;
+
+        if (!is_string($file) || !str_ends_with($file, '.js')) {
+            return null;
+        }
+
+        $path = $this->bundlePath($file);
+
+        if (!is_file($path)) {
+            return null;
+        }
+
+        $bytes = file_get_contents($path);
+
+        return is_string($bytes) ? $bytes : null;
+    }
+
+    /**
+     * The absolute path of one file the manifest names inside this bundle.
+     */
+    private function bundlePath(string $file): string
+    {
+        return AppPaths::instance()->public(ltrim($this->bundlePrefix . $file, '/'));
+    }
+
+    /**
      * The CSS a page of one surface carries: the base entry first, then the
      * surface entry when the build emitted one.
      *
