@@ -22,6 +22,10 @@ use PHPUnit\Framework\TestCase;
  * document's `<style>` block. A test that asked `FrontendLayout` what it was
  * about to inline would agree with any bug the layout had.
  *
+ * The same pass sums the inline `<script>` bodies, so the kernel's pre-paint
+ * restore and the shared toggle sit under a ceiling too, instead of being the
+ * one kind of page byte no number covered.
+ *
  * Which themes narrow is a declaration, and the declaration lives in
  * `config/page-budget.json`: a surface row equal to the theme's `page` row says
  * "this surface stays in the base sheet", a lower row says "this surface has
@@ -241,7 +245,7 @@ final class PageAssetBudgetTest extends TestCase
 
         foreach (self::themes() as $name) {
             foreach (PageSurface::all() as $surface) {
-                if (!isset($budgets[$name][$surface]['css'], $budgets[$name][$surface]['js'])) {
+                if (!isset($budgets[$name][$surface]['css'], $budgets[$name][$surface]['js'], $budgets[$name][$surface]['inlineJs'])) {
                     $missing[] = $name . '.' . $surface;
                 }
             }
@@ -270,6 +274,7 @@ final class PageAssetBudgetTest extends TestCase
             foreach (PageSurface::all() as $surface) {
                 $html = FrontendLayout::render('Test', '<p>x</p>', theme: $name, surface: $surface);
                 $css = strlen($this->inlinedCss($html));
+                $inlineJs = strlen($this->inlinedScripts($html));
                 $js = 0;
 
                 foreach ($this->taggedScripts($html) as $url) {
@@ -281,6 +286,7 @@ final class PageAssetBudgetTest extends TestCase
 
                 $ceilingCss = $budgets[$name][$surface]['css'];
                 $ceilingJs = $budgets[$name][$surface]['js'];
+                $ceilingInlineJs = $budgets[$name][$surface]['inlineJs'];
 
                 if ($css > $ceilingCss) {
                     $over[] = sprintf('%s.%s CSS %d > %d', $name, $surface, $css, $ceilingCss);
@@ -288,6 +294,10 @@ final class PageAssetBudgetTest extends TestCase
 
                 if ($js > $ceilingJs) {
                     $over[] = sprintf('%s.%s JS %d > %d', $name, $surface, $js, $ceilingJs);
+                }
+
+                if ($inlineJs > $ceilingInlineJs) {
+                    $over[] = sprintf('%s.%s inline JS %d > %d', $name, $surface, $inlineJs, $ceilingInlineJs);
                 }
             }
         }
@@ -501,6 +511,20 @@ final class PageAssetBudgetTest extends TestCase
         $this->assertSame(1, $matched, 'The rendered document has no inlined `<style>` block to measure.');
 
         return $matches[1];
+    }
+
+    /**
+     * The bodies of the inline `<script>` blocks, in document order.
+     *
+     * The blocks a page carries instead of a download: the pre-paint colour
+     * restore, the shared theme toggle and whatever a theme inlines on purpose.
+     * Their bytes are in the document, so no file size can stand in for them.
+     */
+    private function inlinedScripts(string $html): string
+    {
+        preg_match_all('#<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>#s', $html, $matches);
+
+        return implode('', $matches[1]);
     }
 
     /**

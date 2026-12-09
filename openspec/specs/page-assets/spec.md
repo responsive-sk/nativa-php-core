@@ -65,9 +65,10 @@ surface SHALL render the bytes it renders today, in both files and scripts.
 
 ### Requirement: Every surface has a ceiling and stays under it
 
-`config/page-budget.json` SHALL own a CSS ceiling and a JS ceiling per theme
-and surface. The suite SHALL fail when a declared surface has no ceiling, and
-when a rendered page exceeds the ceiling of its theme and surface.
+`config/page-budget.json` SHALL own a CSS ceiling, a tagged-JS ceiling and an
+inline-JS ceiling per theme and surface. The suite SHALL fail when a declared
+surface has no ceiling, and when a rendered page exceeds the ceiling of its
+theme and surface.
 
 #### Scenario: A surface without a ceiling fails
 

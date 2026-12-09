@@ -90,6 +90,10 @@
   --theme-font-title: var(--je-font);
   --theme-font-body: var(--je-font);
   --theme-font-mono: var(--je-font-mono);
+  /* The shell offset a band cancels. The masthead is a ruled band in the
+     flow, not a floating bar, so a band cancels nothing. */
+  --theme-header-height: 0px;
+  --theme-page-inset: 0px;
 
   --je-size-micro: 0.6875rem;   /* 11px — rail labels, unit numbers */
   --je-size-label: 0.75rem;     /* 12px — uppercase mono labels      */

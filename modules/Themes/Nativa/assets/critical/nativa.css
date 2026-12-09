@@ -32,6 +32,10 @@
     --theme-font-title: var(--na-display);
     --theme-font-body: var(--na-font);
     --theme-font-mono: var(--na-mono);
+    /* The shell offset a band cancels: the sticky header's inner height and
+       the inset `.na-main` pays above its first child. */
+    --theme-header-height: 4rem;
+    --theme-page-inset: clamp(2rem, 6vw, 4.5rem);
     color-scheme: light;
 }
 

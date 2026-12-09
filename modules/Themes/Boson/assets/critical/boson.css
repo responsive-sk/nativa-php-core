@@ -150,6 +150,11 @@
   --bo-ui: 56px;
   --bo-header: 100px;
   --bo-header-small: 70px;
+  /* The shell offset a module band cancels so that it starts at the top of the
+     window: the header's height and the inset the page pays above its first
+     child. `.bo-main` pays exactly the header and nothing else. */
+  --theme-header-height: var(--bo-header);
+  --theme-page-inset: 0px;
   --bo-max: 1440px;
   --bo-content: 90vw;
   --bo-gap: 8rem;
@@ -1163,6 +1168,9 @@ table th {
 @media (max-width: 900px) {
   :root {
     --bo-gap: 5rem;
+    /* The bar shrinks and `.bo-main` follows it, so the band cancels this
+       height, not the wide header's. */
+    --theme-header-height: var(--bo-header-small);
   }
 
   .bo-main {

@@ -62,6 +62,10 @@
     --theme-font-title: "latin_modern_roman_dunhil10Rg", Georgia, "Times New Roman", Times, serif;
     --theme-font-body: "latolight", "Helvetica Neue", Helvetica, Arial, sans-serif;
     --theme-font-mono: Menlo, Monaco, "Courier New", monospace;
+    /* The shell offset a band cancels. The header sits in the flow, so a band
+       that cancelled it would cover a bar that never floats. */
+    --theme-header-height: 0px;
+    --theme-page-inset: 0px;
 }
 
 html {

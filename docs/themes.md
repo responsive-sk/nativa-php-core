@@ -64,8 +64,8 @@ the same three in every theme, declared at `:root`:
 | `--theme-font-title` | the face headings and display copy use |
 | `--theme-font-body` | the face running text uses |
 | `--theme-font-mono` | the monospace face, where the theme owns one |
-| `--theme-header-height` | how tall the shell's header is |
-| `--theme-page-inset` | the inset the page pays above its first child |
+| `--theme-header-height` | how much of the shell's header a band cancels |
+| `--theme-page-inset` | how much page inset the band cancels too |
 
 Boson, Erik, Griffe, Mono, Nativa, Ohniva and Iskra declare the first two, each
 mapped to the faces that theme already owns. The mono name is declared by the
@@ -80,13 +80,16 @@ the body and the eyebrow through these three, and
 sheet to them.
 
 The other two names are what lets a band fill the screen: a theme says how
-tall its header is and how much inset its page pays, and a module band
-cancels both, so the band starts at the top of the window and the header
-floats over it. Iskra declares both (measured 2026-12-08: 71 px of header,
-`3rem` of `.is-main` inset) and its header is sticky and slightly
-transparent, which is what makes the band visible behind it. A theme that
-declares neither keeps a module band at the full viewport height where it
-stands, which is what every theme did before the names existed.
+much of its shell a band cancels, and a module band cancels both, so the band
+starts at the top of the window and the header floats over it. A header that
+floats declares its height: Boson 100 px (70 px below 900 px) with no page
+inset, Iskra 71 px with `3rem` of `.is-main` inset (measured 2026-12-08),
+Griffe 4.25rem, Mono its own `--navbar-height`, Nativa 4rem plus the
+`clamp(2rem, 6vw, 4.5rem)` that `.na-main` pays. A header that sits in the
+flow declares `0px` for both, because a band that cancelled it would cover a
+bar that never floats: Erik, Ohniva, Jednotka and the kernel theme. So every
+selectable theme declares both, and `ThemeShellOffsetTest` fails when one
+does not.
 
 Two asymmetries the contract does **not** cover, and they are the reason a separate theme
 repository is not free:

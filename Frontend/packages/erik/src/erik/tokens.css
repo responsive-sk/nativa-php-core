@@ -108,6 +108,10 @@
      system face, so the title is the body. */
   --theme-font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --theme-font-title: var(--theme-font-body);
+  /* The shell offset a band cancels. The header sits in the flow, so a band
+     that cancelled it would cover a bar that never floats. */
+  --theme-header-height: 0px;
+  --theme-page-inset: 0px;
 }
 
 :root[data-theme="light"] {

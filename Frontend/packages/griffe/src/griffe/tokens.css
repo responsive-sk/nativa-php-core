@@ -23,6 +23,10 @@
        one system face, so the title is the body. */
     --theme-font-body: var(--gr-font);
     --theme-font-title: var(--theme-font-body);
+    /* The shell offset a band cancels: the sticky header's inner height, and
+       no inset above the page's first child. */
+    --theme-header-height: 4.25rem;
+    --theme-page-inset: 0px;
 }
 
 [data-theme="dark"] {
