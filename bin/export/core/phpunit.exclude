@@ -23,6 +23,7 @@ tests/Architecture/ModelPayloadContractTest.php # it reads lekalo/modules/
 tests/Architecture/ModelReferenceContractTest.php # it reads lekalo/modules/
 tests/Architecture/ScenarioTestBindingContractTest.php # it reads openspec/ and would skip on every run here
 tests/Content/EmDashContractTest.php # it ratchets the em dash count of docs/
+tests/Content/SiteCopyFactsTest.php # its copy is docs/press/our-site.sk.md, and docs are pruned
 tests/Content/ProseRhythmContractTest.php # its wrapped list is docs/ files
 
 # The catalogue is not the 26-module development tree. These tests measure the

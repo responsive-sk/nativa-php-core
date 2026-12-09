@@ -244,7 +244,16 @@ final class FrameworkThemeWiringTest extends TestCase
         $manifests = glob(AppPaths::instance()->join('Frontend', 'packages', '*', 'package.json'));
         $packages = [];
 
-        foreach (false === $manifests ? [] : $manifests as $manifest) {
+        // The walk itself is what fails first when the path is wrong. A fixed
+        // floor cannot do this job: the core export ships four theme package
+        // manifests, this tree ships thirteen, and both walks are complete.
+        self::assertIsArray($manifests, 'The package walk failed: no directory listing came back.');
+        self::assertNotEmpty(
+            $manifests,
+            'The package walk found no package manifest at all, so this gate reads nothing.',
+        );
+
+        foreach ($manifests as $manifest) {
             $name = basename(\dirname($manifest));
             $decoded = json_decode(self::read('Frontend/packages/' . $name . '/package.json'), true);
 
@@ -254,7 +263,7 @@ final class FrameworkThemeWiringTest extends TestCase
             $packages[$name] = $decoded;
         }
 
-        self::assertGreaterThan(5, \count($packages), 'The package walk found almost nothing, so this gate reads almost nothing.');
+        self::assertNotEmpty($packages, 'The package walk found no readable manifest, so this gate reads nothing.');
 
         return $packages;
     }

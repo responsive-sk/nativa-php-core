@@ -23,6 +23,7 @@ tests/Architecture/ModelPayloadContractTest.php # it reads lekalo/modules/
 tests/Architecture/ModelReferenceContractTest.php # it reads lekalo/modules/
 tests/Architecture/ScenarioTestBindingContractTest.php # it reads openspec/
 tests/Content/EmDashContractTest.php # it ratchets the em dash count of docs/
+tests/Content/SiteCopyFactsTest.php # its copy is docs/press/our-site.sk.md, and docs are pruned
 tests/Content/ProseRhythmContractTest.php # its wrapped list is docs/ files
 tests/Architecture/ModuleCatalogueShapeTest.php # it asserts the theme groups the site does not carry
 tests/Theme/ThemeClassOwnershipTest.php # its shared-contract ledger needs two themes
