@@ -72,8 +72,8 @@ final class ThemeShellOffsetTest extends TestCase
 
             $absent = array_values(array_filter(
                 $tokens,
-                static fn (string $token): bool => 1 !== preg_match(
-                    '/' . preg_quote($token, '/') . ':\s*[^;}]+/',
+                static fn (string $name): bool => 1 !== preg_match(
+                    '/' . preg_quote($name, '/') . ':\s*[^;}]+/',
                     $css,
                 ),
             ));
