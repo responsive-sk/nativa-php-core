@@ -58,6 +58,10 @@ src/Modules/*
 # state: bin/nativa ships it, so the slice would lose it without this rescue
 # (and the move itself would be invisible to git).
 !src/Modules/Tooling
+# The kernel's own default presentation travels whole as a kernel slice, and
+# its files are tracked. Without the rescue `git add` refuses the path as
+# ignored even when the change is an edit to a tracked file.
+!src/Modules/KernelTheme
 
 # Lekalo runtime cache (regenerated, never committed) — same convention as nativa-minimal.
 .lekalo/cache/
