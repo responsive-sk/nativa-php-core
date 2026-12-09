@@ -4,7 +4,7 @@ series: "Arch packages for kids"
 series-part: "0"
 date: "2026-09-25"
 version: "1.0.0"
-published: true
+published: false
 tags: ["arch", "linux", "cachyos", "installation", "security", "beginners"]
 excerpt: "Part zero of the series: verify the ISO, write the installation key and install CachyOS. The step that decides everything after it, and the first place the series motto works, before the system even exists."
 author: "Nativa Dev"

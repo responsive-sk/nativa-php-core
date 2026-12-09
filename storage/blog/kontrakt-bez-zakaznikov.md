@@ -4,7 +4,7 @@ series: "Témy pre deti"
 series-part: "3"
 date: "2026-10-03"
 version: "1.0.0"
-published: true
+published: false
 tags: ["architecture", "themes", "refactoring", "tests"]
 excerpt: "ThemeRenderer mal dve implementácie a nula volaní ... a žiadny test si to nevšimol. Prvý diel postavil hranicu, druhý rozdelil frontend, tretí nájde kód, ktorý nikto nezavolá, a pravidlo, ktoré ho už nenájde."
 author: "Nativa Dev"

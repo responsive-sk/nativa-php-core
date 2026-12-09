@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "names-are-documentation"
-published: true
+published: false
 ---
 
 Čítali ste niekedy kód a zastavili ste sa na riadku, ktorému ste nerozumeli? Nie preto, že by bol zložitý. Ale preto, že sa volal `$t = $this->getDataBits($m)` a vy ste nevedeli, čo je `t`, čo sú `bits` ani čo je `m`. Tri písmená, tri otázky, nula odpovedí.

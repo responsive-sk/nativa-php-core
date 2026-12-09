@@ -2,7 +2,7 @@
 title: "Uploads on shared hosting ... a story of three messages"
 date: "2026-09-25"
 version: "1.0.0"
-published: true
+published: false
 tags: ["php", "hosting", "security", "beginners"]
 excerpt: "A WAF blocks the article save, the upload dies as a wordless red bar, the log says 500 ... three layers above the app, three silent messages, and one path around them without a support ticket."
 author: "Nativa Dev"

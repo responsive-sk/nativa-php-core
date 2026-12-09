@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "theme-comparison"
-published: true
+published: false
 ---
 
 Tri témy, tri štýly, jedno jadro. Starter, Magazine, Minimal, každá pre iného človeka.

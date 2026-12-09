@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "lekalo-tri-verzie-pre-deti"
-published: true
+published: false
 ---
 
 In [part 10.2](/blog/upgrading-lekalo) the model stood on 142 definitions

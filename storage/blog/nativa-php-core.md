@@ -6,7 +6,7 @@ excerpt: "Kernel-only strom, ktorý drží dve veci naraz: runtime bez jedinej C
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: true
+published: false
 ---
 
 **Nativa PHP Core** je kernel-only strom:

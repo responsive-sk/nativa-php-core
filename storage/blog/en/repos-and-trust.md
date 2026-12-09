@@ -4,7 +4,7 @@ series: "Arch packages for kids"
 series-part: "2"
 date: "2026-09-24"
 version: "1.0.0"
-published: true
+published: false
 tags: ["arch", "linux", "pacman", "cachyos", "security", "beginners"]
 excerpt: "Where packages come from and whom you trust when you install them: official repositories, AUR, Flatpak and \"something a friend sent you\", the trust ladder sorted by risk."
 author: "Nativa Dev"

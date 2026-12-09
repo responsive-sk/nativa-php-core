@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "lekalo-authorization-contracts"
-published: true
+published: false
 ---
 
 > Toto je diel 8 série **Rust a Lekalo**. V dieli 7 model vyrástol,

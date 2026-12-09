@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "rebrick-zlyhania-pre-deti"
-published: true
+published: false
 ---
 
 In [part 12](/blog/covers-as-contracts) we moved identities into the

@@ -11,7 +11,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "php-history-from-fi-to-8"
-published: true
+published: false
 ---
 
 Rasmus Lerdorf neplánoval napísať jazyk. V roku 1994 chcel len jednu vec, počítať, koľko ľudí číta jeho osobnú stránku.

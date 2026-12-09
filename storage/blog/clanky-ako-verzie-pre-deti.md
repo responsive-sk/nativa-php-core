@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Writing"
 translation: "articles-as-versions"
-published: true
+published: false
 ---
 
 Si vývojár. Napíšeš článok, vypustíš ho, o rok ho niekto linkuje do slajdov.

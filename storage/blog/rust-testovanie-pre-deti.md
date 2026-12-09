@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "rust-testing-quality"
-published: true
+published: false
 ---
 
 > Toto je diel 4 série **Rust a Lekalo**. V [dieli 3](/blog/rust-cli-pre-deti)

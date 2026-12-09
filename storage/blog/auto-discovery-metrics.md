@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "auto-discovery-metrics"
-published: true
+published: false
 ---
 
 Dashboard ukazoval sedem stat kariet. Users, roles, permissions, media, articles, pages, runtime. Každá karta bola hardcoded v `DashboardAction`: šesť private metód, každá sa pýtala iného servisu, každá budovala `Card` objekt.

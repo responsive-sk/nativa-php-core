@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-forms"
-published: true
+published: false
 ---
 
 > Toto je deviaty **bonus pre členov**. Predchádzajúce diely: [zámok

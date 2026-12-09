@@ -2,7 +2,7 @@
 title: "Three layers ... files, commands and applications"
 date: "2026-10-04"
 version: "1.0.0"
-published: true
+published: false
 tags: ["unix", "tar", "iso", "cli", "shell", "formats"]
 excerpt: "On Unix nothing is \"just a file\", behind every command sits a layer that hides something and adds something. This article breaks wrapping into three levels: data, command, application, and says when wrapping costs more than it saves."
 author: "Nativa Dev"

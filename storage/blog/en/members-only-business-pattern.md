@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "performance-pre-deti-diel-5-members-only-biznis"
-published: true
+published: false
 ---
 
 > This is part 5 of the **Performance for kids** series. The first four

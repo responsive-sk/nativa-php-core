@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "upgrading-lekalo"
-published: true
+published: false
 ---
 
 V [dieli 10.1](/blog/lekalo-dizajn-v-modeli-pre-deti) model dostal piaty

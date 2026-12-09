@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "luanti-lua-a-rust"
-published: true
+published: false
 ---
 
 You're a developer. You launch a voxel game ... Luanti (formerly

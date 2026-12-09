@@ -6,7 +6,7 @@ excerpt: "Dva dni po núdzovom vydaní dvoch RCE v PHP core prišla tretia CVE :
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Security"
-published: true
+published: false
 ---
 
 Tento strom sa chváli tým, že nemá **žiadne runtime Composer závislosti**

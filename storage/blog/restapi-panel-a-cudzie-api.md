@@ -7,7 +7,7 @@ excerpt: "Záznam skuska v REST paneli ukazuje na JSONPlaceholder. Vysvetľujem,
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: true
+published: false
 ---
 
 V paneli je služba Skúšobné API a jej základná adresa je `https://jsonplaceholder.typicode.com`.

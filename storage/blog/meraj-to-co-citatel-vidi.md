@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "measure-what-the-reader-sees"
-published: true
+published: false
 ---
 
 > Tento článok je o jednej stránke a o troch chybách, ktoré na nej boli.

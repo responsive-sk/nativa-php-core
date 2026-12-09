@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "jsonld-structured-data-pre-blog"
-published: true
+published: false
 ---
 
 # JSON-LD Structured Data for Blog: Article, BreadcrumbList, Person

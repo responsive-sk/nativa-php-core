@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "what-is-openspec"
-published: true
+published: false
 ---
 
 Zmeny v projekte sa nepíšu priamo do spec. Majú svoju cestu, od nápadu cez proposal, design, tasks, až po archív. Táto cesta sa volá OpenSpec.

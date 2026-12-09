@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "lekalo-pre-deti"
-published: true
+published: false
 ---
 
 Five parts of preparation. The language ([part 1](/en/blog/why-rust)), the

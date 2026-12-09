@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Clean Code"
 translation: "hromadne-mazanie-dry-pasca"
-published: true
+published: false
 ---
 
 Select all. Delete selected. Watch the table update without a page reload.

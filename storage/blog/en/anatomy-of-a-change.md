@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "anatomia-change-pre-deti"
-published: true
+published: false
 ---
 
 > This is part 2 of the **OpenSpec for kids** series. In [part 1](/en/blog/what-is-openspec)

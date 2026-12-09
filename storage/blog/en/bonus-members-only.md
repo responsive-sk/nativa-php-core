@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-members-only-pre-deti"
-published: true
+published: false
 ---
 
 > This article is a **member bonus**. While you're not signed in, you only

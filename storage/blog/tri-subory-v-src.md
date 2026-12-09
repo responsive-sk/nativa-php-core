@@ -6,7 +6,7 @@ excerpt: "Front controller, tri vrstvy bootstrapu a celý tok requestu od public
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: true
+published: false
 ---
 
 ## Časť I > Poznámka, ktorá vyzerá ako sťažnosť na poriadok

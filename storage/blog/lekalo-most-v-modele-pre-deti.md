@@ -4,7 +4,7 @@ series: "Rust & Lekalo"
 series-part: "10.3"
 date: "2026-09-20"
 version: "1.0.1"
-published: true
+published: false
 tags: ["rust", "lekalo", "semanticky-model", "design", "ci"]
 excerpt: "Dva moduly, ktoré sa navzájom nepoznajú, a jedna zmena témy, ktorá by mala zaujímať aj audit kontrastov. Scenár ako most, jednosmerný import pretože cyklus je zakázaný, a radius, ktorý narástol z 2 na 3, merané, nie deklarované."
 author: "Nativa Dev"

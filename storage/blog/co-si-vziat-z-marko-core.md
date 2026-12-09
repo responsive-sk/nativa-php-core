@@ -6,7 +6,7 @@ excerpt: "Vedľa nativa-core leží marko, framework zo 107 Composer balíkov. N
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: true
+published: false
 ---
 
 ## Časť I > Dva stromy, ktoré sa nedajú vymeniť

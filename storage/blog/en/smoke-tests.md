@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "smoke-test-pre-deti"
-published: true
+published: false
 ---
 
 > This is part 5 of the **Clean code for kids** series. In [part 1](/en/blog/clean-code-part-1)

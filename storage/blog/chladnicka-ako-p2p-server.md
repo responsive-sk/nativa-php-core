@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Vision"
 translation: "the-fridge-as-a-p2p-server"
-published: true
+published: false
 ---
 
 Pozrite sa na svoju chladničku. Nie, naozaj. Čo tam vidíte? ARM procesor, WiFi, stabilné napájanie, diskový priestor. A hlavne: nikto ju nevypína. Na rozdiel od laptopu alebo servera, chladnička beží nepretržite. Je to najstabilnejší server, aký máte doma.

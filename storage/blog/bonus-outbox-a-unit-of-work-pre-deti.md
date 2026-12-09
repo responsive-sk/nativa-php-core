@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-outbox-and-unit-of-work"
-published: true
+published: false
 ---
 
 > Tento **bonus pre členov** ide po kóde, ktorý v tomto repozitári vznikol

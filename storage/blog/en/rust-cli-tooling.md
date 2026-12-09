@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "rust-cli-pre-deti"
-published: true
+published: false
 ---
 
 In [part 2](/en/blog/rust-ownership) we learned the mental model: values are

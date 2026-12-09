@@ -6,7 +6,7 @@ excerpt: "Vetva z masteru, päť lokálnych príkazov a PR, ktoré prejde na prv
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Proces"
-published: true
+published: false
 ---
 
 Tento strom má **päť CI brán** a každá z nich existuje preto

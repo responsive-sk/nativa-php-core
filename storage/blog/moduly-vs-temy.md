@@ -8,7 +8,7 @@ author: "nativa.dev@example.test"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "modules-vs-themes"
-published: true
+published: false
 ---
 
 Staviaš v Nativa Minimal novú obrazovku. Hľadáš, kam napísať HTML ... v `src/Modules/` ležia `.phtml` súbory, v `src/Themes/` PHP triedy a v `Frontend/` len CSS a TypeScript.

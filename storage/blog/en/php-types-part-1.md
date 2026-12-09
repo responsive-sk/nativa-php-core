@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "php-typy-pre-deti"
-published: true
+published: false
 ---
 
 ## Who this series is for

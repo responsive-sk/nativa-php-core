@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Writing"
 translation: "rhythm-part-5-bilingual"
-published: true
+published: false
 ---
 
 Read these two versions of the same opening:

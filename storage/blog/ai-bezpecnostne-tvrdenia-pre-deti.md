@@ -4,7 +4,7 @@ series: "Arch balíky pre deti"
 series-part: "5"
 date: "2026-09-24"
 version: "1.0.0"
-published: true
+published: false
 tags: ["arch", "linux", "pacman", "cachyos", "security", "beginners"]
 excerpt: "Piata lekcia série: bezpečnostné tvrdenie sa overuje číslami, nie tónom. Štyri kroky: databáza, advisory, porovnanie verzií, rozhodnutie."
 author: "Nativa Dev"

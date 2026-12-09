@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "acid-for-beginners"
-published: true
+published: false
 ---
 
 Keď niekto vraví „dáta sú v bezpečí“, myslí tým štyri veci. ACID, Atomicita, Konzistencia, Izolácia, Trvanlivosť. Ale čo tie písmená znamenajú v praxi?

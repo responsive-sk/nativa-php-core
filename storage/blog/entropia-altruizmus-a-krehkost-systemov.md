@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Essay"
 translation: "entropy-altruism-and-systemic-fragility"
-published: true
+published: false
 ---
 
 > Video: [Cooperation, Entropy-Driven Altruism and Systemic Fragility](https://www.youtube.com/watch?v=Vbiu_i3Dt30),

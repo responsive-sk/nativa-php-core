@@ -4,7 +4,7 @@ series: "Themes for kids"
 series-part: "2"
 date: "2026-10-02"
 version: "1.0.0"
-published: true
+published: false
 tags: ["frontend", "pnpm", "themes", "vite"]
 excerpt: "Part 1 turned a theme into a module in PHP. The frontend still lay in one folder ... today every theme has its own package, its own dist and its own manifest. What it cost to duplicate, and what the test says."
 author: "Nativa Dev"

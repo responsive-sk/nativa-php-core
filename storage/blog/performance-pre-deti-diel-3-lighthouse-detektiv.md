@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "reading-lighthouse-report"
-published: true
+published: false
 ---
 
 > Toto je diel 3 série **Performance pre deti**. V [dieli 1](/blog/performance-pre-deti)

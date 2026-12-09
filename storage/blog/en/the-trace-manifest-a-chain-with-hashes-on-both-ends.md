@@ -4,7 +4,7 @@ series: "Rust & Lekalo"
 series-part: "15"
 date: "2026-09-26"
 version: "1.0.0"
-published: true
+published: false
 tags: ["rust", "lekalo", "trace-manifest", "ci", "openspec"]
 excerpt: "Documentation claims tests guard something. The trace manifest shows it as a chain: requirement → symbol → file → scenario → test → gate. Every node must exist, every relation carries a hash, and a guard test checks the chain at both ends."
 author: "Nativa Dev"

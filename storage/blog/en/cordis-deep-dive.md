@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "cordis-hlboky-ponor"
-published: true
+published: false
 ---
 
 ## What is Cordis

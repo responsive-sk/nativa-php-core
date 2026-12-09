@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "agent-state-pre-deti"
-published: true
+published: false
 ---
 
 In [part 9.2](/blog/lekalo-themes-get-routes) themes got their routes in

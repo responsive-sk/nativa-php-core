@@ -11,7 +11,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "filozofia-menej-vrstiev"
-published: true
+published: false
 ---
 
 This is the last part of the series. We went through the Zend engine,

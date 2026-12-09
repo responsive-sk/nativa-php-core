@@ -10,7 +10,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "lekalo-invariants"
-published: true
+published: false
 ---
 
 > Toto je diel 9 série **Rust a Lekalo**. V dieli 7 model vyrástol na 106

@@ -8,7 +8,7 @@ author: "nativa.dev@example.test"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "ci-for-kids"
-published: true
+published: false
 ---
 
 Si PHP vývojár a hľadáš spôsob, ako spraviť push, čo vráti zelené fajky.

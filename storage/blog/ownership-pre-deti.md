@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "rust-ownership"
-published: true
+published: false
 ---
 
 > Toto je diel 2 série **Rust a Lekalo**. V [dieli 1](/blog/preco-rust-pre-deti)

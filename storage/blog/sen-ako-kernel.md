@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Vision"
 translation: "a-dream-as-a-kernel"
-published: true
+published: false
 ---
 
 > Video: [Cooperation, Entropy-Driven Altruism and Systemic Fragility](https://www.youtube.com/watch?v=Vbiu_i3Dt30),

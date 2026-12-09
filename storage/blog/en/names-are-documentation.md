@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "nazvy-su-dokumentacia-pre-deti"
-published: true
+published: false
 ---
 
 Have you ever been reading code and stopped at a line you didn't understand? Not because it was complex. But because it was called `$t = $this->getDataBits($m)` and you didn't know what `t` was, what `bits` were, or what `m` was. Three letters, three questions, zero answers.

@@ -4,7 +4,7 @@ series: "Arch packages for kids"
 series-part: "7"
 date: "2026-09-24"
 version: "1.0.0"
-published: true
+published: false
 tags: ["arch", "linux", "shell", "cachyos", "security", "beginners"]
 excerpt: "The seventh lesson of the series: the terminal is a window, the shell is a language. Where aliases and variables live (.bashrc, .zshrc, config.fish), why every shell reads only its own file and why tokens belong in variables, not in history."
 author: "Nativa Dev"

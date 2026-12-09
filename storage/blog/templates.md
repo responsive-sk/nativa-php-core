@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "templates"
-published: true
+published: false
 ---
 
 Ľudia počujú „templates“ a predstavia si jeden priečinok s HTML šablónami. V Nativa Minimal sú dve rôzne vrstvy, ktoré toto slovo pokrýva.

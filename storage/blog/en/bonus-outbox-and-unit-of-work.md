@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-outbox-a-unit-of-work-pre-deti"
-published: true
+published: false
 ---
 
 > This **member bonus** covers code that came into being in this repository

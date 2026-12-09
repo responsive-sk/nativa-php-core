@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "capability-seams"
-published: true
+published: false
 ---
 
 Keď agent beží v DSH a potrebuje čítať súbory, nepýta sa „aký filesystem mám?“. Pýta sa „daj mi obsah súboru“. A DSH sa postará o to, aby ten obsah prišiel, z lokálneho disku, zo S3, z E2B sandboxu, alebo z mocku v teste.

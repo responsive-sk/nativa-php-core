@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "htmx-pager-duplication"
-published: true
+published: false
 ---
 
 Click page 3. The pager doubled. Click again. Tripled. Four pagers stacked on top of each other, each slightly different, some with Prev, some with Next, none with both.

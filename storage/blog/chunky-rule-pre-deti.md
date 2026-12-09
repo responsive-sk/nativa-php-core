@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "chunky-rule"
-published: true
+published: false
 ---
 
 > Toto je diel 6 série **PHP typy pre deti**. Predošlé diely: [diel 1 ... čo sa skrýva za premennou](/blog/php-typy-pre-deti), [diel 2 ... scalar casts](/blog/scalar-casty-pre-deti), [diel 3 ... prísne typuj pred iteráciou](/blog/typuj-pred-iteraciou), [diel 4 ... array vs list, DTO a mixed](/blog/array-list-dto-pre-deti) a [diel 5 ... union types, nullsafe a enumy](/blog/union-nullsafe-enumy-pre-deti). Dnes to celé uzavrieme pravidlom, ktoré v starter kite **vynucuje** architektúra test.

@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "auto-discovery-metrics"
-published: true
+published: false
 ---
 
 The dashboard showed seven stat cards. Users, roles, permissions, media, articles, pages, runtime. Every card was hardcoded in `DashboardAction`: six private methods, each querying a different service, each building a `Card` object.

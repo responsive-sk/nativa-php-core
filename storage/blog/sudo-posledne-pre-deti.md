@@ -4,7 +4,7 @@ series: "Arch balíky pre deti"
 series-part: "6"
 date: "2026-10-03"
 version: "1.0.0"
-published: true
+published: false
 tags: ["arch", "linux", "sudo", "cachyos", "security", "beginners"]
 excerpt: "Šiesta lekcia série: posledné pravidlo motto. Kedy sudo patrí (pacman -S, -Syu, -Sc), kedy nie (žiadne sudo yay, žiadne curl ... | sudo bash), prečo je sudo aj sudo najmenej a čo robí timestamp cache."
 author: "Nativa Dev"

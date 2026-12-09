@@ -11,7 +11,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "philosophy-fewer-layers"
-published: true
+published: false
 ---
 
 Rýchlosť PHP nepochádza z „lepšieho frameworku“. Pochádza z C a z toho, že medzi kódom a dátami nestojí nič navyše.

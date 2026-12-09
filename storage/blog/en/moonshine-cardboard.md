@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "moonshine-cardboard"
-published: true
+published: false
 ---
 
 MoonShine UI is a popular Laravel package for admin panels. It has a beautiful design system, dark mode, BEM components. But we don't use Laravel. And in production, we have no Composer.

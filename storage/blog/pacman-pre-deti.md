@@ -4,7 +4,7 @@ series: "Arch balíky pre deti"
 series-part: "1"
 date: "2026-09-24"
 version: "1.0.1"
-published: true
+published: false
 tags: ["arch", "linux", "pacman", "cachyos", "security", "beginners"]
 excerpt: "Prvá lekcia série o balíkoch na CachyOS: čo je balík, čo robí pacman, prečo si nemusíš pamätať názvy balíkov a prečo jeden príkaz aktualizuje celý systém."
 author: "Nativa Dev"

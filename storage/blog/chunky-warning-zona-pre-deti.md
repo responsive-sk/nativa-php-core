@@ -8,7 +8,7 @@ author: "evan.mcdan@example.test"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "chunky-warning-zone"
-published: true
+published: false
 ---
 
 Máš pravidlo. Máš naň test. Test je zelený v každom CI behu.

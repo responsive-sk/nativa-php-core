@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "core-web-vitals-v-praxi"
-published: true
+published: false
 ---
 
 # Core Web Vitals in Practice: LCP, srcset, Lazy Loading

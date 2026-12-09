@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "typuj-pred-iteraciou"
-published: true
+published: false
 ---
 
 > This is part 3 of the **PHP types for kids** series. Previous parts:

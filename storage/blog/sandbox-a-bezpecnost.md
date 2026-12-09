@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Security"
 translation: "sandbox-and-security"
-published: true
+published: false
 ---
 
 Keď agent spustí `bash` príkaz, má prístup k celému disku. Bez sandboxu môže čítať citlivé súbory, prepísať konfiguráciu, spustiť škodlivé príkazy. DSH to rieši cez capability seam.

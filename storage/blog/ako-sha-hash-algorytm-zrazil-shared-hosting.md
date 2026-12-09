@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Security"
 translation: "how-sha-hash-algorithm-crashed-shared-hosting"
-published: true
+published: false
 ---
 
 Bezpečnosť a prevádzkovateľnosť musia ísť spolu. Algoritmus, ktorý spadne server, nie je bezpečný, je nebezpečný.

@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Writing"
 translation: "clanky-ako-verzie-pre-deti"
-published: true
+published: false
 ---
 
 You're a developer. You write an article, ship it, and a year later someone

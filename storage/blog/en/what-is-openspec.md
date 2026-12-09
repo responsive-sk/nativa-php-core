@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "co-je-openspec-pre-deti"
-published: true
+published: false
 ---
 
 > This is part 1 of a new series, **OpenSpec for kids**. In this series

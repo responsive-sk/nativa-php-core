@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Security"
 translation: "sandbox-a-bezpecnost"
-published: true
+published: false
 ---
 
 A `bash` command runs. The agent reads `/etc/passwd`. No sandbox, no check, no error.

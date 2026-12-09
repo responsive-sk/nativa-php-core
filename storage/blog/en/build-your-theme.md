@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Tutorial"
 views: "0"
 translation: "build-your-theme"
-published: true
+published: false
 ---
 
 Three files. Auto-discovery. No manual registration. That's all you need for a custom theme.

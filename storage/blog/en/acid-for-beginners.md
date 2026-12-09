@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "acid-pre-deti"
-published: true
+published: false
 ---
 
 ## What is ACID

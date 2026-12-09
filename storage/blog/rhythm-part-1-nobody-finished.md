@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Writing"
 translation: "rhythm-part-1-nobody-finished"
-published: true
+published: false
 ---
 
 Otvorili ste tento článok. Ste tu ešte. To je už nezvyčajné.

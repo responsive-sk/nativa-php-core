@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "outbox-pattern"
-published: true
+published: false
 ---
 
 ## Why not just cache?

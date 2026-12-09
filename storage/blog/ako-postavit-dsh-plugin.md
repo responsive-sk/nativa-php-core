@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Tutorial"
 translation: "building-a-dsh-plugin"
-published: true
+published: false
 ---
 
 Agent potrebuje vedieť, aké je počasie v Bratislave. Nemá na to nástroj. V DSH sa to dá vyriešiť za hodinu, jedným pluginom, ktorý sa skladá z troch súborov.

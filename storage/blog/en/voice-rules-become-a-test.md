@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Writing"
 translation: "pravidla-hlasu-pre-deti"
-published: true
+published: false
 ---
 
 You're a developer who writes. Someone says "style guide" and your brain

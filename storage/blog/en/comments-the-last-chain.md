@@ -4,7 +4,7 @@ series: "Rust & Lekalo"
 series-part: "16"
 date: "2026-09-27"
 version: "1.0.0"
-published: true
+published: false
 tags: ["rust", "lekalo", "trace-manifest", "comments", "openspec"]
 excerpt: "The Lekalo model holds seven modules. Six of them have a trace manifest, a chain tying the spec to the tests. Comments are the seventh. Their chain runs through a waiting room: a guest writes, an admin decides, the article shows it. Only then comes the manifest."
 author: "Nativa Dev"

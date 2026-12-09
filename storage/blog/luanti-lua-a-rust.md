@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "luanti-lua-and-rust"
-published: true
+published: false
 ---
 
 Si vývojár. Spustíš voxelovú hru ... Luanti (dávnejšie Minetest), kocky,

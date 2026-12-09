@@ -6,7 +6,7 @@ excerpt: "Beh testov skončil s kódom 255 a bez výstupu. Fatálna chyba bola v
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Nástroje"
-published: true
+published: false
 ---
 
 ## Symptóm: beh bez jedinej správy

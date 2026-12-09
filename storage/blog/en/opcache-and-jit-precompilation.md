@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "opcache-a-jit-prekompilacia"
-published: true
+published: false
 ---
 
 In the first part we saw the chain `source → tokens → AST → opcodes →

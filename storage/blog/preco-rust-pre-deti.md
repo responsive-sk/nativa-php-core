@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "why-rust"
-published: true
+published: false
 ---
 
 > Toto je diel 1 série **Rust a Lekalo**. Mapa série: [diel 2 ... ownership a

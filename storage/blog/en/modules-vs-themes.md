@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "moduly-vs-temy"
-published: true
+published: false
 ---
 
 You're building a new screen in Nativa Minimal. You look for a home for the HTML ... `src/Modules/` holds `.phtml` files, `src/Themes/` holds PHP classes and `Frontend/` holds only CSS and TypeScript.

@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "agent-loop-a-sessions"
-published: true
+published: false
 ---
 
 ## Agent loop ... the replaceable driver

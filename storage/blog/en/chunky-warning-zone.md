@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "chunky-warning-zona-pre-deti"
-published: true
+published: false
 ---
 
 You have a rule. You have a test for it. The test is green in every CI run.

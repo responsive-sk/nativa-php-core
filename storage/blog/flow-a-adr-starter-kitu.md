@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "flow-and-adr-mindset"
-published: true
+published: false
 ---
 
 Keď staviate dom od základov, nepýtate sa „akú farbu má mať stena?“, pýtate sa „kde bude nosná stena, kde okno a kde dvere?“. Architektonické rozhodnutia prichádzajú pred farbou.

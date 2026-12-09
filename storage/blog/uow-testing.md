@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Testing"
 views: "0"
 translation: "uow-testing"
-published: true
+published: false
 ---
 
 Testuješ, že sa dá zapísať do databázy.

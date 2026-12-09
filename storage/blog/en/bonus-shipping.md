@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-vydavanie-pre-deti"
-published: true
+published: false
 ---
 
 > This is the eighth **members-only bonus**. Previous parts: [the

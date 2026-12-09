@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Vision"
 translation: "deepseek-harness-and-cordis"
-published: true
+published: false
 ---
 
 DeepSeek Harness nie je ďalší LLM API wrapper. Je to agentný operačný systém, prostredie, v ktorom bežia agenti, a každá schopnosť je samostatný balík.

@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "nativa-rust-what-travels-whole"
-published: true
+published: false
 ---
 
 > Séria **Nativa Rust pre deti** má štyri diely a toto je druhý z nich.

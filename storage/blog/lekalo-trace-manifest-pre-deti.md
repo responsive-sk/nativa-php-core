@@ -4,7 +4,7 @@ series: "Rust & Lekalo"
 series-part: "15"
 date: "2026-09-26"
 version: "1.0.1"
-published: true
+published: false
 tags: ["rust", "lekalo", "trace-manifest", "ci", "openspec"]
 excerpt: "Dokumentácia hovorí, že testy niečo strážia. Trace manifest to ukazuje ako reťaz: requirement → symbol → súbor → scenár → test → brána. Každý uzol musí existovať, každá relácia nesie hash, a guard test kontroluje reťaz na oboch koncoch."
 author: "Nativa Dev"

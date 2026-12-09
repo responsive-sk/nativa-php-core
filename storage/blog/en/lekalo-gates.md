@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "lekalo-brany-pre-deti"
-published: true
+published: false
 ---
 
 > This is part 18 of the **Rust & Lekalo** series. [Part 17](/en/blog/lekalo-three-versions)

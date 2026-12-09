@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "rust-testovanie-pre-deti"
-published: true
+published: false
 ---
 
 [Part 3](/en/blog/rust-cli-tooling) described a CLI built around guarantees:

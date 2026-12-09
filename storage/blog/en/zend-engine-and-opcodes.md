@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "zend-engine-a-opcody"
-published: true
+published: false
 ---
 
 When you write a PHP script and send a request, what actually happens? Most

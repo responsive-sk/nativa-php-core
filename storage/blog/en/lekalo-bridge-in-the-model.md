@@ -4,7 +4,7 @@ series: "Rust & Lekalo"
 series-part: "10.3"
 date: "2026-09-20"
 version: "1.0.0"
-published: true
+published: false
 tags: ["rust", "lekalo", "semantic-model", "design", "ci"]
 excerpt: "Two modules that don't know each other, and one theme change that should also interest the contrast audit. A scenario as a bridge, a one-way import because cycles are forbidden, and a radius that grew from 2 to 3, measured, not declared."
 author: "Nativa Dev"

@@ -4,7 +4,7 @@ series: "Arch packages for kids"
 series-part: "3"
 date: "2026-09-24"
 version: "1.0.0"
-published: true
+published: false
 tags: ["arch", "linux", "pacman", "cachyos", "security", "beginners"]
 excerpt: "The third lesson of the series: how a sandbox limits what an app can see of your system, why installation follows different rules than running, and what \"native first\" means exactly."
 author: "Nativa Dev"

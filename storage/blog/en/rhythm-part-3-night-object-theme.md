@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Writing"
 translation: "rhythm-part-3-night-object-theme"
-published: true
+published: false
 ---
 
 You finished reading an article. You understood the problem, saw the fix, nodded. Tomorrow you won't remember it.

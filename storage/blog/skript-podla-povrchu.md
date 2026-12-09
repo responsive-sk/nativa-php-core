@@ -6,7 +6,7 @@ excerpt: "Minulé kolo skončilo vetou, že JavaScript sa nedelil. Toto je kolo,
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: true
+published: false
 ---
 
 Minulý článok o povrchoch stránok skončil jednou otvorenou vetou:

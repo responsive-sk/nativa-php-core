@@ -6,7 +6,7 @@ excerpt: "Laravel je prvá odpoveď na otázku, v čom projekt postaviť, a čas
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: true
+published: false
 ---
 
 Laravel je prvá odpoveď na otázku, v čom projekt postaviť.

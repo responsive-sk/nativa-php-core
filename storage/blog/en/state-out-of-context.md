@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "stav-mimo-kontextu"
-published: true
+published: false
 ---
 
 You're a developer working with an AI assistant. In the morning you type

@@ -4,7 +4,7 @@ series: "Arch packages for kids"
 series-part: "4"
 date: "2026-09-24"
 version: "1.0.0"
-published: true
+published: false
 tags: ["arch", "linux", "pacman", "cachyos", "security", "beginners"]
 excerpt: "The fourth lesson of the series: the motto TRUST NOTHING. READ THE DOCS. sudo LAST., three rules, each with an example from the earlier parts, and why we write them on paper next to the screen, not in our heads."
 author: "Nativa Dev"

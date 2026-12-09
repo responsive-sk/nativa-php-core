@@ -4,7 +4,7 @@ series: "Arch balíky pre deti"
 series-part: "7"
 date: "2026-09-24"
 version: "1.0.1"
-published: true
+published: false
 tags: ["arch", "linux", "shell", "cachyos", "security", "beginners"]
 excerpt: "Siedma lekcia série: terminál je okno, shell je jazyk. Kde žijú aliasy a premenné (.bashrc, .zshrc, config.fish), prečo každý shell číta len svoj súbor a prečo tokeny patria do premenných, nie do histórie."
 author: "Nativa Dev"

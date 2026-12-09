@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "moonshine-htmx-features"
-published: true
+published: false
 ---
 
 In the previous article we wrote about how MoonShine UI inspired Cardboard, immutable cards, SVG charts, design tokens. But that was just the beginning.

@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-media-pre-deti"
-published: true
+published: false
 ---
 
 > This is the fifth **member bonus**. Previous parts: [the members-only

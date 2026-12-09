@@ -6,7 +6,7 @@ excerpt: "Dva commity z jedného pracovného kola: trinásť súborov stavalo CS
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: true
+published: false
 ---
 
 Tento strom mal trinásť súborov, ktoré stavali CSS alebo JavaScript vnútri PHP.

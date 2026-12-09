@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "clean-code-part-1"
-published: true
+published: false
 ---
 
 Videli ste niekedy kód, ktorý ste napísali pred rokom a nespoznali ho? Nie preto, že by bol zložitý. Ale preto, že ste v ňom neboli. A teraz si predstavte, že kód niekto číta prvýkrát. Bez vás. Bez kontextu. Len s tým, čo ste napísali.

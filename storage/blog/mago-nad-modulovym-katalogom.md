@@ -6,7 +6,7 @@ excerpt: "Katalóg modulov je 360 PHP súborov, ktoré spustí inštalácia, a d
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Nástroje"
-published: true
+published: false
 ---
 
 Kým Mago meralo len jadro

@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "spec-ako-zdroj-pravdy-pre-deti"
-published: true
+published: false
 ---
 
 > This is part 4 of the **OpenSpec for kids** series. In [part 1](/en/blog/what-is-openspec)

@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "agent-loop-and-sessions"
-published: true
+published: false
 ---
 
 Agent beží v slučke. Načíta dáta, spracuje ich, vráti odpoveď. Ale čo sa stane, keď agent potrebuje urobiť desať vecí za sebou? Keď potrebuje pamätať si, čo urobil minule?

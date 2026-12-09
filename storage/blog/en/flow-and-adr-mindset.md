@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "flow-a-adr-starter-kitu"
-published: true
+published: false
 ---
 
 Most starter kits are forks. This one was built from the first line. Every decision documented, every trade-off recorded.

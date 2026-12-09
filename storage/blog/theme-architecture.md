@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "theme-architecture"
-published: true
+published: false
 ---
 
 V minulom článku sme písali o filozofii menej vrstiev. Teraz si ukážeme,

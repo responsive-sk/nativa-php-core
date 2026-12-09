@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "lekalo-design-enters-the-model"
-published: true
+published: false
 ---
 
 V [dieli 9.2](/blog/lekalo-bindings-pre-deti) témy dostali routy a model

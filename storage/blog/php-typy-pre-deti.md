@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "php-types-part-1"
-published: true
+published: false
 ---
 
 Premenná v PHP nemá typ. Typ má hodnota. A to mení všetko.

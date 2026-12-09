@@ -4,7 +4,7 @@ series: "Arch balíky pre deti"
 series-part: "2"
 date: "2026-09-24"
 version: "1.0.2"
-published: true
+published: false
 tags: ["arch", "linux", "pacman", "cachyos", "security", "beginners"]
 excerpt: "Odkiaľ balíky prichádzajú a komu veríš, keď si ich inštaluješ: oficiálne repozitáre, AUR, Flatpak a „niečo, čo ti poslal kamarát“, rebrík dôvery zoradený podľa rizika."
 author: "Nativa Dev"

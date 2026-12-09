@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "git-hunks"
-published: true
+published: false
 ---
 
 Všetci poznáme `git diff` ... ukáže, čo sa zmenilo. Ale keď príde na

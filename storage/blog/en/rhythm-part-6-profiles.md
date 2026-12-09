@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Writing"
 translation: "rhythm-part-6-profiles"
-published: true
+published: false
 ---
 
 You're writing an article about a bug you fixed. Should it follow the same rhythm as a tutorial about setting up Docker?

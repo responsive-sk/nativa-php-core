@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "lekalo-bindings-pre-deti"
-published: true
+published: false
 ---
 
 In [part 9.1](/blog/lekalo-themes-enter-the-model) themes became the model's

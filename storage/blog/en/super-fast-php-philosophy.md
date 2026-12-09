@@ -11,7 +11,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "filozofia-super-rychleho-php"
-published: true
+published: false
 ---
 
 Today I had an unusual debate. Not with a colleague, not with a client ... with

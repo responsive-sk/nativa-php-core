@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "lekalo-semantic-model"
-published: true
+published: false
 ---
 
 > Toto je diel 6, **finále** série **Rust a Lekalo**. Päť dielov prípravy:

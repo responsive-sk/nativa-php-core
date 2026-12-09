@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "union-nullsafe-enums"
-published: true
+published: false
 ---
 
 > Toto je diel 5 série **PHP typy pre deti**. Predošlé diely: [diel 1 ... čo sa skrýva za premennou](/blog/php-typy-pre-deti), [diel 2 ... scalar casts](/blog/scalar-casty-pre-deti), [diel 3 ... prísne typuj pred iteráciou](/blog/typuj-pred-iteraciou) a [diel 4 ... array vs list, DTO a mixed](/blog/array-list-dto-pre-deti). Dnes si povieme, čo sa stane, keď jedna hodnota **môže byť viac vecí naraz** ... a ako z toho urobiť poriadok. V [dieli 6](/blog/chunky-rule-pre-deti) sériu uzavrieme chunky rule.

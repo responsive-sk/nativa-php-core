@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Vision"
 translation: "openspec-vs-tickets-agility-in-the-ai-era"
-published: true
+published: false
 ---
 
 Tradičný ticket hovorí „urob X“. OpenSpec hovorí „prečo X existuje a aký je jeho dopad“. Keď AI agent implementuje priamo zo specu, ticket stráca zmysel ako task a získava zmysel ako intent.

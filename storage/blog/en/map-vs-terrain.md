@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "mapa-a-teren-pre-deti"
-published: true
+published: false
 ---
 
 In [part 10](/blog/agent-state-protocol) an idea from a Rust

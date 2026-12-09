@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "lekalo-model-grows"
-published: true
+published: false
 ---
 
 > Toto je diel 7 série **Rust a Lekalo**. V dieli 6 sme spustili Lekalo

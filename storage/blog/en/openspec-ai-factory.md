@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "openspec-a-ai-factory-pre-deti"
-published: true
+published: false
 ---
 
 > This is part 5 ... the **finale** of the **OpenSpec for kids** series.

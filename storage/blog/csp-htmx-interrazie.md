@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "csp-htmx-interaction"
-published: true
+published: false
 ---
 
 # CSP + HTMX: Keď bezpečnosť zlomí frontend (a ako to opraviť)

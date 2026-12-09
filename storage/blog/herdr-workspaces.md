@@ -6,7 +6,7 @@ excerpt: "Workspace, tab a pane nie sú tri názvy pre to isté. Zmerané na ži
 author: "nativa.dev@example.test"
 author_email: "nativa.dev@example.test"
 category: "Nástroje"
-published: true
+published: false
 ---
 
 ## Časť I > Otázka, ktorá vyzerala ako áno/nie

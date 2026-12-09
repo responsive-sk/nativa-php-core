@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-fts-search-pre-deti"
-published: true
+published: false
 ---
 
 > This is the third **member-only bonus**. The blog has search ...

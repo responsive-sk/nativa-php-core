@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "semantic-application-models"
-published: true
+published: false
 ---
 
 > Toto je diel 5 série **Rust a Lekalo**. Štyri diely sme sa bavili o

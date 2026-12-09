@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "uow-outbox"
-published: true
+published: false
 ---
 
 Pošleš email. Potom uložíš objednávku do databázy.

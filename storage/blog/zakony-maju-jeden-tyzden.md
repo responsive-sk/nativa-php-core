@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "laws-have-one-week"
-published: true
+published: false
 ---
 
 Vykopal som históriu vlastného repozitára. Nie celú, len korene

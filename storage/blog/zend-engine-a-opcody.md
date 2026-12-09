@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "zend-engine-and-opcodes"
-published: true
+published: false
 ---
 
 Keď napíšeš PHP skript a pošleš request, čo sa stane? Väčšina

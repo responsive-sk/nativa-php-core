@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "lekalo-model-rastie-pre-deti"
-published: true
+published: false
 ---
 
 Part 6 ended with a live run: 53 definitions, 23 rules, zero errors. The

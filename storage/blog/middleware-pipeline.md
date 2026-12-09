@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "middleware-pipeline"
-published: true
+published: false
 ---
 
 Prihlasovací formulár. Žiadny CSRF token. Request prejde. Používateľ upraví profil iného používateľa zmenou ID v URL. Žiadna kontrola oprávnení. Databáza to prijme.

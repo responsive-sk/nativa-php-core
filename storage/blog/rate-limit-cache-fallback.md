@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "rate-limit-cache-fallback"
-published: true
+published: false
 ---
 
 Keď klient prekročí náš rate limit (60 requestov za minútu na IP), dostane

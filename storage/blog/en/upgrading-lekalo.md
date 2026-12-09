@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "lekalo-upgrade-pre-deti"
-published: true
+published: false
 ---
 
 In [part 10.1](/blog/lekalo-design-enters-the-model) the model gained its

@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Vision"
 translation: "openspec-vs-tickets"
-published: true
+published: false
 ---
 
 ## A ticket no longer makes sense as a task

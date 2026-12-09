@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "uow-philosophy"
-published: true
+published: false
 ---
 
 Keď mažeš používateľa z databázy, mažeš ho z piatich tabuliek.

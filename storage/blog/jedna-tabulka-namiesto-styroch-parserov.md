@@ -6,7 +6,7 @@ excerpt: "Ten istý preklep mal v štyroch príkazoch štyri rôzne následky: j
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: true
+published: false
 ---
 
 ## Časť I > Štyri parsery, štyri odpovede

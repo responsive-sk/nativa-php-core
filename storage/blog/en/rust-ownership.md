@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "ownership-pre-deti"
-published: true
+published: false
 ---
 
 In [part 1](/en/blog/why-rust) we said Rust has no garbage collector and no

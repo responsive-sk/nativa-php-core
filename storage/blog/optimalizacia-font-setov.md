@@ -6,7 +6,7 @@ excerpt: "Bosonove fonty mali 24 chýbajúcich slovenských znakov. Zmerané: pr
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Nástroje"
-published: true
+published: false
 ---
 
 ## Časť I > Symptóm, ktorý vyzerá ako chyba prehliadača

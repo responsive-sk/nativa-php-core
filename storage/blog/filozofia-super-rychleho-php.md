@@ -11,7 +11,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "super-fast-php-philosophy"
-published: true
+published: false
 ---
 
 Dnes som mal nezvyčajnú debatu. Nie s kolegom, nie s klientom ... s DeepSeekom.

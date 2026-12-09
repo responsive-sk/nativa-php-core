@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "meraj-to-co-citatel-vidi"
-published: true
+published: false
 ---
 
 > This article is about one page and three bugs that lived on it. About why not a

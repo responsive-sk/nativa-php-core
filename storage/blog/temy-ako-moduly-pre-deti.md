@@ -4,7 +4,7 @@ series: "Témy pre deti"
 series-part: "1"
 date: "2026-10-02"
 version: "1.0.0"
-published: true
+published: false
 tags: ["php", "architecture", "themes", "moduly"]
 excerpt: "Téma nebola vec, bola rozliata zmes ... dnes je modul s kontraktom, konektorom a testom, ktorý hranicu stráži. Prvý diel série o témach: čo sa zmenilo a kam to smeruje."
 author: "Nativa Dev"

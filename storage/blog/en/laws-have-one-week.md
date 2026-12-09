@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "zakony-maju-jeden-tyzden"
-published: true
+published: false
 ---
 
 I dug up the history of my own repository. Not all of it, only the

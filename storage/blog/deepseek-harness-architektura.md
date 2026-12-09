@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "deepseek-harness-architecture-overview"
-published: true
+published: false
 ---
 
 Otvorte 'packages/' v DeepSeek Harness. Nájdete 50 balíkov. Každý má svoju úlohu, svoj kontrakt a svojho providera. Žiadny nie je ten dôležitý.

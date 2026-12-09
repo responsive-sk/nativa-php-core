@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "opcache-and-jit-precompilation"
-published: true
+published: false
 ---
 
 V prvej časti sme videli reťazec `zdroják → tokeny → AST → opcody →

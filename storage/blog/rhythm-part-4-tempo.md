@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Writing"
 translation: "rhythm-part-4-tempo"
-published: true
+published: false
 ---
 
 Prečítajte si dve verzie tej istej vety:

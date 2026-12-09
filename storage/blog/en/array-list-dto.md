@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "array-list-dto-pre-deti"
-published: true
+published: false
 ---
 
 > This is part 4 of the **PHP types for kids** series. Previous parts:

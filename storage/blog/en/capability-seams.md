@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "capability-seams"
-published: true
+published: false
 ---
 
 ## What is a Capability Seam

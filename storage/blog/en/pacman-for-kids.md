@@ -4,7 +4,7 @@ series: "Arch packages for kids"
 series-part: "1"
 date: "2026-09-24"
 version: "1.0.1"
-published: true
+published: false
 tags: ["arch", "linux", "pacman", "cachyos", "security", "beginners"]
 excerpt: "The first lesson of the series about packages on CachyOS: what a package is, what pacman does, why you never need to memorize package names and why one command updates the whole system."
 author: "Nativa Dev"

@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "uow-philosophy"
-published: true
+published: false
 ---
 
 When you delete a user from the database, you're deleting them from five tables.

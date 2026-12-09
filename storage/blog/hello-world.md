@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Starter Kit"
 views: "0"
 translation: "hello-world"
-published: true
+published: false
 ---
 
 Predstavte si, že chcete postaviť web. Nie WordPress. Nie Laravel. Niečo, čo beží bez jediného Composer balíka v produkcii. Len PHP 8.5 a myšlienka: „Čo keby sme potrebovali len to, čo už máme?“

@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "semanticky-model-pre-deti"
-published: true
+published: false
 ---
 
 Four parts in, everything we've discussed has been about the *language*:

@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "theme-comparison"
-published: true
+published: false
 ---
 
 In Nativa Minimal we have three themes. Each is designed for a

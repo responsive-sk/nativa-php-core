@@ -6,7 +6,7 @@ excerpt: "openspec, ai-factory, lekalo, phpstan s rectorom a php-cs-fixerom, mag
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Nástroje"
-published: true
+published: false
 ---
 
 Tento strom nemá jeden nástroj.

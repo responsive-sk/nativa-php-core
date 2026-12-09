@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "php-c-extensions-api"
-published: true
+published: false
 ---
 
 Doteraz sme hovorili, že PHP je v jadre C ... engine, opcody, JIT. Teraz si

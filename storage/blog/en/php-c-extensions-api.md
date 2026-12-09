@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "c-rozsirenia-php-api"
-published: true
+published: false
 ---
 
 So far we've said that PHP is C at its core ... the engine, the opcodes, the

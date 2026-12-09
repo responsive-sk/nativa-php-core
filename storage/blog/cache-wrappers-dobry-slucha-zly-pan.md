@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "cache-wrappers-good-servant-bad-master"
-published: true
+published: false
 ---
 
 Vývojári majú dva tábory: cache všetko, alebo žiadny cache. Cache nie je ani automatická odpoveď, ani nepriateľ. Je to nástroj.

@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "covers-as-contracts"
-published: true
+published: false
 ---
 
 V [dieli 11](/blog/mapa-a-teren-pre-deti) bola mapa zastaraná a terén

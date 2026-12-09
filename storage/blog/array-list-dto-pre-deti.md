@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "array-list-dto"
-published: true
+published: false
 ---
 
 > Toto je diel 4 série **PHP typy pre deti**. Predošlé diely: [diel 1 ... čo sa skrýva za premennou](/blog/php-typy-pre-deti), [diel 2 ... scalar casts](/blog/scalar-casty-pre-deti) a [diel 3 ... prísne typuj pred iteráciou](/blog/typuj-pred-iteraciou). Dnes sa pozrieme na to, čo sa deje, keď dáta nie sú scalar ... polia, `mixed` a DTO. V [dieli 5](/blog/union-nullsafe-enumy-pre-deti) potom na union typy, nullsafe a enumy ... a v [dieli 6](/blog/chunky-rule-pre-deti) na to, prečo 60 riadkov.

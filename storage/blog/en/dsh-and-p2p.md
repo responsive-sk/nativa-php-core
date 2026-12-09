@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Vision"
 translation: "dsh-a-p2p"
-published: true
+published: false
 ---
 
 ## How DSH fits into P2P

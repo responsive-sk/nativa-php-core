@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-debug"
-published: true
+published: false
 ---
 
 > Toto je šiesty **bonus pre členov**. Predchádzajúce diely: [zámok

@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "ako-sme-spravili-sitemap"
-published: true
+published: false
 ---
 
 # How We Built sitemap.xml Without a Framework

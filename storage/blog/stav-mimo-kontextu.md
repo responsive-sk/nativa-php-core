@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "state-out-of-context"
-published: true
+published: false
 ---
 
 Si vývojár, ktorý pracuje s AI asistentom. Ráno mu napíšeš „pokračuj“.

@@ -4,7 +4,7 @@ series: "Témy pre deti"
 series-part: "2"
 date: "2026-10-02"
 version: "1.0.0"
-published: true
+published: false
 tags: ["frontend", "pnpm", "themes", "vite"]
 excerpt: "Diel 1 urobil z témy modul v PHP. Frontend však ležal ďalej v jednom priečinku ... dnes má každá téma vlastný balík, vlastný dist a vlastný manifest. Čo stálo za rozhodnutie duplikovať a čo hovorí test."
 author: "Nativa Dev"

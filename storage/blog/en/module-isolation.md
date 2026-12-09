@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "modulova-izolacia-pre-deti"
-published: true
+published: false
 ---
 
 > This is part 6 ... the **final part** of the **Clean code for kids**

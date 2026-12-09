@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "rust-cli-tooling"
-published: true
+published: false
 ---
 
 > Toto je diel 3 série **Rust a Lekalo**. V [dieli 2](/blog/ownership-pre-deti)

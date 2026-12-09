@@ -6,7 +6,7 @@ excerpt: "Mago je napísaný v Ruste, beží ako samostatný binárny súbor a C
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Nástroje"
-published: true
+published: false
 ---
 
 Podmienka znela skoro ako vkus

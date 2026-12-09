@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "jedna-vec-srp-pre-deti"
-published: true
+published: false
 ---
 
 > This is part 3 of the **Clean code for kids** series. In [part 1](/en/blog/clean-code-part-1)

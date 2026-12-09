@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "openspec-ai-factory"
-published: true
+published: false
 ---
 
 > Toto je diel 5 ... **finále série** **OpenSpec pre deti**. V [dieli 1](/blog/co-je-openspec-pre-deti)

@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "smoke-tests"
-published: true
+published: false
 ---
 
 > Toto je diel 5 série **Clean code pre deti**. V [dieli 1](/blog/co-je-cisty-kod-pre-deti)

@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Tutorial"
 translation: "ako-postavit-dsh-plugin"
-published: true
+published: false
 ---
 
 A plugin is a service, a provider, a consumer, and cleanup. That's the pattern. Everything else is detail.

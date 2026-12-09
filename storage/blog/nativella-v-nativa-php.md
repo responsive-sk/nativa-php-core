@@ -7,7 +7,7 @@ excerpt: "Nativella pustí nativa PHP strom do natívneho okna. Runtime nemá se
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: true
+published: false
 ---
 
 Nativella je Rust runtime,

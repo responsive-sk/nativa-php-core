@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Writing"
 translation: "voice-rules-become-a-test"
-published: true
+published: false
 ---
 
 Si vývojár, ktorý píše. Niekto povie „štýlová príručka“ a tvoj mozog si to

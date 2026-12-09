@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "preco-rust-pre-deti"
-published: true
+published: false
 ---
 
 You're a PHP developer. You build web applications. Someone mentions Rust and

@@ -2,7 +2,7 @@
 title: "Tri vrstvy ... súbor, príkaz a aplikácia"
 date: "2026-10-04"
 version: "1.0.0"
-published: true
+published: false
 tags: ["unix", "tar", "iso", "cli", "shell", "formaty"]
 excerpt: "Na Unixe nič nie je „len súbor“, každý príkaz má pod sebou vrstvu, ktorá niečo schováva a niečo pridáva. Článok rozkladá obaly na tri úrovne: dáta, príkaz a aplikácia, a hovorí, kedy obalenie škodí viac než pomáha."
 author: "Nativa Dev"

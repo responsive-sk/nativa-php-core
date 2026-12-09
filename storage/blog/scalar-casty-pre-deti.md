@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "scalar-casts"
-published: true
+published: false
 ---
 
 PHP vie hádať. Dá mu číslo a text a ono sa pokúsi uhádnuť, čo chceš. Dnes sa naučíme povedať mu to na rovinu.

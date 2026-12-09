@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "moonshine-cardboard"
-published: true
+published: false
 ---
 
 MoonShine UI je populárny Laravel balík pre admin panely. Má krásny design system, tmavý režim, BEM komponenty. Ale my nepoužívame Laravel. A v produkcii nemáme Composer.

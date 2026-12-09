@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Starter Kit"
 views: "0"
 translation: "hello-world"
-published: true
+published: false
 ---
 
 No framework. No Composer in production. No ORM. Just PHP 8.5, SQLite, and attribute-based routing.

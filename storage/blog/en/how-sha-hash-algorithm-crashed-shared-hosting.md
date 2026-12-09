@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Security"
 translation: "ako-sha-hash-algorytm-zrazil-shared-hosting"
-published: true
+published: false
 ---
 
 One line of code. `PASSWORD_ARGON2ID`. The most recommended hashing algorithm in PHP. It took down our entire server on the first login attempt.

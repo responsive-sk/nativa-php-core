@@ -4,7 +4,7 @@ series: "Rust & Lekalo"
 series-part: "14"
 date: "2026-09-20"
 version: "1.0.0"
-published: true
+published: false
 tags: ["rust", "lekalo", "determinism", "contracts", "blog"]
 excerpt: "One hundred twenty-five pool pins left and the test remembered their ban. One pin stayed, a legal upload outside the pool. The story of the last exception, which retired itself, and the test that will never allow another."
 author: "Nativa Dev"

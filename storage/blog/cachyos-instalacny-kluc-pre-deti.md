@@ -4,7 +4,7 @@ series: "Arch balíky pre deti"
 series-part: "0"
 date: "2026-09-25"
 version: "1.0.2"
-published: true
+published: false
 tags: ["arch", "linux", "cachyos", "installation", "security", "beginners"]
 excerpt: "Nultá lekcia série: overenie ISO, zápis inštalačného kľúča a inštalácia CachyOS. Krok, ktorý rozhoduje o celom zvyšku, a prvé miesto, kde motto série funguje ešte pred systémom."
 author: "Nativa Dev"

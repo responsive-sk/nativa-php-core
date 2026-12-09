@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "anatomy-of-a-change"
-published: true
+published: false
 ---
 
 Keď niekto vraví „zmena v projekte“, myslí tým commit. Ale commit je len posledný krok, pred ním je návrh, rozhodnutia, testy a overenie. Ako vyzerá celá cesta?

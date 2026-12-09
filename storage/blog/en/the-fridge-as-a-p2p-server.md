@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Vision"
 translation: "chladnicka-ako-p2p-server"
-published: true
+published: false
 ---
 
 Every fridge has an ARM processor, WiFi, and stable power. Nobody turns it off. What if every fridge was a P2P node?

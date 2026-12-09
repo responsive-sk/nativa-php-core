@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "middleware-pipeline"
-published: true
+published: false
 ---
 
 A login form. No CSRF token. The request goes through. A user edits another user's profile by changing the ID in the URL. No role check. The database accepts it.

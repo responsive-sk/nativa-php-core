@@ -6,7 +6,7 @@ excerpt: "Všetko mimo jadra je plugin. Tá veta znie ako reklama, kým za ňou 
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: true
+published: false
 ---
 
 **Nativa PHP** je jadro a všetko ostatné je modul.

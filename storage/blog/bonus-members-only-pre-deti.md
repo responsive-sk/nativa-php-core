@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-members-only"
-published: true
+published: false
 ---
 
 Niektoré články sú zamknuté. Nie preto, aby niekoho vylúčili, ale preto, že niektoré skúsenosti stoja za to, aby sa o ne podelili len s tými, ktorí chcú vidieť viac.

@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "lekalo-gates"
-published: true
+published: false
 ---
 
 > Dnes je to diel 18 série **Rust a Lekalo**. [Diel 17](/blog/lekalo-tri-verzie-pre-deti)

@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "lifecycle-of-a-change"
-published: true
+published: false
 ---
 
 > Toto je diel 3 série **OpenSpec pre deti**. V [dieli 1](/blog/co-je-openspec-pre-deti)

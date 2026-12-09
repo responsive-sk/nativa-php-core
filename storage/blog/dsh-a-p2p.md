@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Vision"
 translation: "dsh-and-p2p"
-published: true
+published: false
 ---
 
 Agent A potrebuje poslať správu agentovi B. V tradičnom svete ide cez cloud, Google, AWS, nejaký server uprostred. Ale čo keď cloud spadne? Čo keď firma zmení API? Čo keď agent B je v inej krajine s inými pravidlami?

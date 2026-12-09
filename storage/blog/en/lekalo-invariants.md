@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "lekalo-invarianty-pre-deti"
-published: true
+published: false
 ---
 
 > This is part 9 of the **Rust and Lekalo** series. In part 7 the model

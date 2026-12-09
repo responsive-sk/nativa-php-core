@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Clean Code"
 translation: "htmx-bulk-actions-dry-trap"
-published: true
+published: false
 ---
 
 ![Screenshot_2026-08-27_16-05-13.jpg](https://res.cloudinary.com/epithemic/image/upload/nativa-media/ne3ulmsddkg1dwb6cj8s)

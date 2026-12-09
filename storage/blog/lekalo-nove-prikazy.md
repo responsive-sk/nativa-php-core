@@ -8,7 +8,7 @@ author: "nativa.dev@example.test"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "lekalo-new-commands"
-published: true
+published: false
 ---
 
 Nový nástroj je tvrdenie.

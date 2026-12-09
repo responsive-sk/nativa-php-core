@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "cordis-deep-dive"
-published: true
+published: false
 ---
 
 Cordis je TypeScript plugin framework. Nie abstraktná myšlienka, ale konkrétny nástroj s ~2700 riadkami kódu. DeepSeek Harness ho vendloval a pridal vlastné patche.

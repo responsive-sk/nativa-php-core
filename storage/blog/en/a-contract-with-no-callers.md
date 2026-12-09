@@ -4,7 +4,7 @@ series: "Themes for kids"
 series-part: "3"
 date: "2026-10-03"
 version: "1.0.0"
-published: true
+published: false
 tags: ["architecture", "themes", "refactoring", "tests"]
 excerpt: "ThemeRenderer had two implementations and zero calls ... and no test noticed. Part 1 drew the boundary, part 2 split the frontend, part 3 finds code nobody calls, and the rule that will not find it again."
 author: "Nativa Dev"

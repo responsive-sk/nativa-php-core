@@ -4,7 +4,7 @@ series: "Arch balíky pre deti"
 series-part: "4"
 date: "2026-09-24"
 version: "1.0.0"
-published: true
+published: false
 tags: ["arch", "linux", "pacman", "cachyos", "security", "beginners"]
 excerpt: "Štvrtá lekcia série: motto TRUST NOTHING. READ THE DOCS. sudo LAST., tri pravidlá, každé s príkladom z predchádzajúcich dielov, a prečo ich píšeme na papier pri monitore, nie do hlavy."
 author: "Nativa Dev"

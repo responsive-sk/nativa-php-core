@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "lcp-srcset-basics"
-published: true
+published: false
 ---
 
 > Toto je diel 1 novej série **Performance pre deti**. V sérii si ukážeme,

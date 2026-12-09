@@ -6,7 +6,7 @@ excerpt: "Mapa toolchainu ukázala tri miesta, kde to isté pravidlo vlastní vi
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Nástroje"
-published: true
+published: false
 ---
 
 Mapa

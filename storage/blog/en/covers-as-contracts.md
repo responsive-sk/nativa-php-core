@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "obalky-ako-kontrakt-pre-deti"
-published: true
+published: false
 ---
 
 In [part 11](/en/blog/map-vs-terrain) the map was stale and the terrain

@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "token-harbor-gateway"
-published: true
+published: false
 ---
 
 # Token Harbor: An OpenAI-Compatible AI Gateway for Developers

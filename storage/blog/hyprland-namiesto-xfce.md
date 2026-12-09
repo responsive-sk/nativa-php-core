@@ -6,7 +6,7 @@ excerpt: "Hyprland 0.56.2 na CachyOS, nainštalovaný vedľa XFCE, nie namiesto 
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Linux"
-published: true
+published: false
 ---
 
 Na tomto stroji bol doteraz ako okenný manažér XFCE.

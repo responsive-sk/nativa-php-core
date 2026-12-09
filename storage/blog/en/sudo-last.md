@@ -4,7 +4,7 @@ series: "Arch packages for kids"
 series-part: "6"
 date: "2026-10-03"
 version: "1.0.0"
-published: true
+published: false
 tags: ["arch", "linux", "sudo", "cachyos", "security", "beginners"]
 excerpt: "Sixth lesson of the series: the last rule of the motto. Where sudo belongs (pacman -S, -Syu, -Sc), where it does not (no sudo yay, no curl ... | sudo bash), why sudo is also sudo as little as possible, and what the timestamp cache does."
 author: "Nativa Dev"

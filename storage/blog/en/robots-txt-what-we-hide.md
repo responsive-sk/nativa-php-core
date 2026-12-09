@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "robots-txt-co-blokujeme"
-published: true
+published: false
 ---
 
 # robots.txt: What We Hide and Why

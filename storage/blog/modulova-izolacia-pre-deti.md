@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "module-isolation"
-published: true
+published: false
 ---
 
 > Toto je diel 6 ... **záverečný diel** série **Clean code pre deti**.

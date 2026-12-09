@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "htmx-pager-duplication"
-published: true
+published: false
 ---
 
 Kliknite na stránku 3. Pager sa zdvojnásobil. Kliknite znova. Ztrojnásobil sa. Štyri pagery na sebe, každý trochu iný, niektoré s Prev, niektoré s Next, ani jeden s oboma.

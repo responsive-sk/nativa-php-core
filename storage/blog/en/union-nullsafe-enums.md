@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "union-nullsafe-enumy-pre-deti"
-published: true
+published: false
 ---
 
 > This is part 5 of the **PHP types for kids** series. Previous parts:

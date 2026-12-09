@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "git-hunky"
-published: true
+published: false
 ---
 
 Everyone knows `git diff` ... it shows what changed. But when it comes to

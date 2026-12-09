@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "lekalo-temy-v-modele-pre-deti"
-published: true
+published: false
 ---
 
 In [part 7](/blog/lekalo-model-grows) the model doubled to 106 definitions

@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Tutorial"
 views: "0"
 translation: "build-your-theme"
-published: true
+published: false
 ---
 
 Ukážeme, ako vytvoriť vlastnú tému ... krok za krokom.

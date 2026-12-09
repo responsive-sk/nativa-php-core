@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Writing"
 translation: "rhythm-part-6-profiles"
-published: true
+published: false
 ---
 
 Píšete článok o bugu, ktorý ste opravili. Má nasledovať rovnaký rytmus ako tutorial o nastavení Dockeru?

@@ -8,7 +8,7 @@ author: "evan.mcdan@example.test"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "ci-jobs-pre-deti"
-published: true
+published: false
 ---
 
 You are a PHP developer and you like it when things work.

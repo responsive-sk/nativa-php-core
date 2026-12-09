@@ -6,7 +6,7 @@ excerpt: "Slovenský web vykreslil anglickú domovskú stránku a všetky brány
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: true
+published: false
 ---
 
 ## Časť I > Tri riadky, ktoré si odporujú

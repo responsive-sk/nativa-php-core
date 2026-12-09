@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-audit-log-pre-deti"
-published: true
+published: false
 ---
 
 > This is the second **member bonus** ... a record that can't be deleted,

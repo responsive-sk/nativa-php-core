@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "agent-state-protocol"
-published: true
+published: false
 ---
 
 V [dieli 9](/blog/lekalo-bindings-pre-deti) dostali témy routy v modeli.

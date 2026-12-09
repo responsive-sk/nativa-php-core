@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "spec-as-source-of-truth"
-published: true
+published: false
 ---
 
 > Toto je diel 4 série **OpenSpec pre deti**. V [dieli 1](/blog/co-je-openspec-pre-deti)

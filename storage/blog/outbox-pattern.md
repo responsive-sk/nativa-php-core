@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "outbox-pattern-when-cache-isnt-enough"
-published: true
+published: false
 ---
 
 ## Prečo nie len cache?

@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "lekalo-three-versions"
-published: true
+published: false
 ---
 
 V [dieli 10.2](/blog/lekalo-upgrade-pre-deti) stál model na 142 definíciách

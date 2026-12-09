@@ -8,7 +8,7 @@ author: "nativa.dev@example.test"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "lekalo-nove-prikazy"
-published: true
+published: false
 ---
 
 A new tool is a claim.

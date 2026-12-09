@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "rate-limit-cache-fallback"
-published: true
+published: false
 ---
 
 When a client exceeds our rate limit (60 requests per minute per IP),

@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "csp-htmx-interrazie"
-published: true
+published: false
 ---
 
 # CSP + HTMX: When Security Breaks Your Frontend (and How to Fix It)

@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-full-text-search"
-published: true
+published: false
 ---
 
 Vyhľadávanie na webe zvyčajne znamená Elasticsearch alebo Solr. Ale čo keď postačí jedna virtuálna tabuľka v pamäti?

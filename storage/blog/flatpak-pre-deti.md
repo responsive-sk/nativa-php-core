@@ -4,7 +4,7 @@ series: "Arch balíky pre deti"
 series-part: "3"
 date: "2026-09-24"
 version: "1.0.0"
-published: true
+published: false
 tags: ["arch", "linux", "pacman", "cachyos", "security", "beginners"]
 excerpt: "Tretia lekcia série: ako sandbox obmedzuje pohľad aplikácie na systém, prečo inštalácia platí iné pravidlá ako beh a čo presne znamená pravidlo „nativné prvé“."
 author: "Nativa Dev"

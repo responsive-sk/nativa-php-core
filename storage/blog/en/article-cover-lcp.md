@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "performance-pre-deti-diel-2-cover-lcp"
-published: true
+published: false
 ---
 
 > This is part 2 of the **Performance for kids** series. In [part 1](/en/blog/lcp-srcset-basics)

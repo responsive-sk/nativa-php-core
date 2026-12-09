@@ -6,7 +6,7 @@ excerpt: "Z pohľadu Rust typov je boolean príliš úzky. Zmerané v tomto stro
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: true
+published: false
 ---
 
 > „z pohladu RUST typov > nestaci iba true/false > ale potrebujeme aspon dva

@@ -10,7 +10,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "fallback-ladder"
-published: true
+published: false
 ---
 
 V [dieli 12](/blog/obalky-ako-kontrakt-pre-deti) sme presunuli identity

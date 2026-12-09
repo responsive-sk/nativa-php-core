@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-audit-log"
-published: true
+published: false
 ---
 
 > Toto je druhý **bonus pre členov** ... záznam, ktorý sa nedá vymazať,

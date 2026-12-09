@@ -9,7 +9,7 @@ author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "di-evolution"
-published: true
+published: false
 ---
 
 Thesis DIC is a small, opinionated dependency injection container for PHP 8.4.

@@ -4,7 +4,7 @@ series: "Rust & Lekalo"
 series-part: "16"
 date: "2026-09-27"
 version: "1.0.2"
-published: true
+published: false
 tags: ["rust", "lekalo", "trace-manifest", "comments", "openspec"]
 excerpt: "V modeli Lekalo stojí sedem modulov. Šesť z nich má svoj trace manifest, reťaz, ktorá spája špecifikáciu s testami. Komentáre sú siedmy. Ich reťaz vedie cez čakáreň: hosť napíše, admin schváli, článok to ukáže. Až potom príde manifest."
 author: "Nativa Dev"

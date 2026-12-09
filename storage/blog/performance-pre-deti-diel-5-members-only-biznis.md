@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "members-only-business-pattern"
-published: true
+published: false
 ---
 
 > Toto je diel 5 série **Performance pre deti**. Prvé štyri diely boli

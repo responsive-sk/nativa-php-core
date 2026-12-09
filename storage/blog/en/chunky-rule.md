@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "chunky-rule-pre-deti"
-published: true
+published: false
 ---
 
 > This is part 6 of the **PHP types for kids** series. Previous parts:

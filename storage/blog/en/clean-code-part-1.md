@@ -8,7 +8,7 @@ author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "co-je-cisty-kod-pre-deti"
-published: true
+published: false
 ---
 
 Have you ever looked at code you wrote a year ago and didn't recognize it? Not because it was bad. But because you weren't in it. And now imagine someone reading it for the first time. Without you. Without context. With only what you wrote.

@@ -7,7 +7,7 @@ excerpt: "Subdoména api.responsive.sk už beží a vracia celý web. Zmeral som
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: true
+published: false
 ---
 
 Otázka prišla v jednej vete a s hotovou adresou.

@@ -8,7 +8,7 @@ translation: "csp-onclick-silent-security-bug"
 excerpt: "Prečo vaše tlačidlo s onclick funguje v DEV ale padá v PROD? Pretože prehliadač kompiluje onclick na eval()."
 tags: ""
 category: "Architecture"
-published: true
+published: false
 lang: "sk"
 ---
 

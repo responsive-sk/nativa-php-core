@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Comparison"
 translation: "dsh-vs-other-frameworks"
-published: true
+published: false
 ---
 
 ## Prečo porovnávať

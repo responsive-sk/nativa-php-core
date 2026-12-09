@@ -8,7 +8,7 @@ author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Vision"
 translation: "deepseek-harness-a-cordis"
-published: true
+published: false
 ---
 
 ## What is DeepSeek Harness

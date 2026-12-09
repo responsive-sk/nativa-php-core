@@ -4,7 +4,7 @@ series: "Rust & Lekalo"
 series-part: "14"
 date: "2026-09-20"
 version: "1.0.2"
-published: true
+published: false
 tags: ["rust", "lekalo", "determinizmus", "kontrakty", "blog"]
 excerpt: "Sto dvadsaťpät pool pinov odišlo a test si ich zákaz zapamätal. Jeden pin ostal, legálny upload mimo poolu. Príbeh o poslednej výnimke, ktorá sa vzdala sama, a o teste, ktorý si ju už nikdy nenechá."
 author: "Nativa Dev"
