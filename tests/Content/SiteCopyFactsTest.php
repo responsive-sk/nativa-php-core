@@ -96,7 +96,7 @@ final class SiteCopyFactsTest extends TestCase
         $ranges = [];
 
         foreach ($citations as [$path, $start, $end]) {
-            $absolute = APP_BASE_PATH . '/' . $path;
+            $absolute = APP_BASE_PATH . '/' . self::citationSource($path);
             $lines = is_file($absolute) ? file($absolute) : false;
 
             if (false === $lines) {
@@ -137,6 +137,32 @@ final class SiteCopyFactsTest extends TestCase
                 );
             }
         }
+    }
+
+    /**
+     * The file a citation measures.
+     *
+     * A citation of an installed slice is a citation of catalogue text: the
+     * installed copy is written by `module:add` and absent on a kernel-only
+     * checkout, where the copy press still has to be checkable. The catalogue
+     * is the owner, so it answers for a path that is not installed. Kernel
+     * slices and every other path resolve as written.
+     */
+    private static function citationSource(string $path): string
+    {
+        if (is_file(APP_BASE_PATH . '/' . $path)) {
+            return $path;
+        }
+
+        if (1 === preg_match('#^src/Modules/([^/]+)/(.+)$#', $path, $match)) {
+            $catalogue = 'modules/' . $match[1] . '/' . $match[2];
+
+            if (is_file(APP_BASE_PATH . '/' . $catalogue)) {
+                return $catalogue;
+            }
+        }
+
+        return $path;
     }
 
     #[Test]
