@@ -15,6 +15,7 @@ use Modules\Presentations\Domain\SlideLayout;
 use Modules\Presentations\Domain\SlideSectionKind;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\SqliteDatabase;
 
 /**
  * PresentationGridTest — a slide's cells, in the store, the deck and the sheet.
@@ -24,19 +25,33 @@ use PHPUnit\Framework\TestCase;
  * each of them, and the empty grid, because the fallback is what keeps a
  * layout from blanking a slide.
  *
- * Rows are written to the real presentations.db and deleted in tearDown; the
- * slugs are unique per test, so the dev install's own decks are untouched.
+ * `DB_PRESENTATIONS` points at a throwaway file: the rows the grid tests
+ * write are theirs, and deleting them still moves the install's id counters.
  */
 final class PresentationGridTest extends TestCase
 {
+    use SqliteDatabase;
+
     /** @var list<int> */
     private array $ids = [];
+
+    private ?string $database = null;
 
     protected function setUp(): void
     {
         if (!class_exists(PresentationService::class)) {
             $this->markTestSkipped('Presentations is not installed — the grid lives in this module.');
         }
+
+        $this->pinSqliteDatabase();
+
+        $file = tempnam(sys_get_temp_dir(), 'pr-grid-');
+
+        self::assertIsString($file, 'the grid needs a presentations database of its own.');
+
+        $this->database = $file;
+        putenv('DB_PRESENTATIONS=' . $file);
+        DatabaseConnectionManager::resetInstance();
     }
 
     protected function tearDown(): void
@@ -50,6 +65,17 @@ final class PresentationGridTest extends TestCase
         }
 
         $this->ids = [];
+
+        putenv('DB_PRESENTATIONS');
+        DatabaseConnectionManager::resetInstance();
+
+        if (null !== $this->database && is_file($this->database)) {
+            unlink($this->database);
+        }
+
+        $this->database = null;
+
+        $this->restoreDatabaseEnvironment();
     }
 
     #[Test]

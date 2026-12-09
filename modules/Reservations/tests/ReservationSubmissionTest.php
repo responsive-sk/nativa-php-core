@@ -55,6 +55,7 @@ final class ReservationSubmissionTest extends TestCase
         putenv('DB_RESERVATIONS=' . $this->dir . '/reservations.db');
         putenv('DB_USERS=' . $this->dir . '/users.db');
         putenv('DB_CONFIG=' . $this->dir . '/config.db');
+        putenv('DB_OUTBOX=' . $this->dir . '/outbox.db');
         DatabaseConnectionManager::resetInstance();
         FormsServices::reset();
         ReservationsServices::reset();
@@ -68,6 +69,15 @@ final class ReservationSubmissionTest extends TestCase
         (new FormsDatabaseMigrator(DatabaseConnectionManager::instance()->connection('forms')))->run($output);
         (new ReservationsDatabaseMigrator(new \PDO('sqlite:' . $this->dir . '/reservations.db')))->run($output);
         (new SettingsDatabaseMigrator(new \PDO('sqlite:' . $this->dir . '/config.db')))->run($output);
+
+        // The submission announces itself through the outbox. Named inline
+        // behind `class_exists()` rather than imported: Outbox is optional, and
+        // a `use` line would make this test add it to the module's closure.
+        if (class_exists(\Modules\Outbox\Infrastructure\Persistence\Migrations\OutboxDatabaseMigrator::class)) {
+            (new \Modules\Outbox\Infrastructure\Persistence\Migrations\OutboxDatabaseMigrator(
+                new \PDO('sqlite:' . $this->dir . '/outbox.db'),
+            ))->run($output);
+        }
     }
 
     protected function tearDown(): void
@@ -85,6 +95,7 @@ final class ReservationSubmissionTest extends TestCase
         putenv('DB_RESERVATIONS');
         putenv('DB_USERS');
         putenv('DB_CONFIG');
+        putenv('DB_OUTBOX');
 
         foreach (glob($this->dir . '/*') ?: [] as $file) {
             is_file($file) && unlink($file);

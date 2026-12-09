@@ -11,6 +11,7 @@ use Modules\Pages\Interfaces\HTTP\Actions\PagesCreateAction;
 use Modules\Pages\Interfaces\HTTP\Actions\PagesEditAction;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\AuditDatabase;
 
 /**
  * PageEditorTabsTest — the page editor's tabs, and the tab a refusal opens.
@@ -25,6 +26,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class PageEditorTabsTest extends TestCase
 {
+    use AuditDatabase;
+
     private RouterInterface $router;
 
     /** @var list<string> */
@@ -37,6 +40,9 @@ final class PageEditorTabsTest extends TestCase
         if (!is_dir(APP_BASE_PATH . '/src/Modules/Pages')) {
             $this->markTestSkipped('Pages is not installed.');
         }
+
+        // The tab tests create and edit pages, which is audit history.
+        $this->useAuditDatabase();
 
         $this->router = new class implements RouterInterface {
             public function match(Request $request): ?array
@@ -65,6 +71,8 @@ final class PageEditorTabsTest extends TestCase
                 unlink($file);
             }
         }
+
+        $this->releaseAuditDatabase();
 
         parent::tearDown();
     }

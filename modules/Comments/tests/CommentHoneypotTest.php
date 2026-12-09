@@ -12,6 +12,7 @@ use Modules\Comments\Interfaces\HTTP\CommentsServices;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
 use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
+use Modules\Queue\Infrastructure\Persistence\Migrations\QueueDatabaseMigrator;
 use Modules\Users\Interfaces\HTTP\AuthServices;
 use PDO;
 use Modules\Core\Interfaces\CLI\CliOutput;
@@ -63,12 +64,20 @@ final class CommentHoneypotTest extends TestCase
         putenv('DB_COMMENTS=' . $this->tmpDir . '/comments.db');
         putenv('DB_USERS=' . $this->tmpDir . '/users.db');
         putenv('DB_OUTBOX=' . $this->tmpDir . '/outbox.db');
+        putenv('DB_QUEUE=' . $this->tmpDir . '/queue.db');
         DatabaseConnectionManager::resetInstance();
         CommentsServices::reset();
         AuthServices::reset();
 
         (new CommentsDatabaseMigrator(new PDO('sqlite:' . $this->tmpDir . '/comments.db')))
             ->run($this->quietOutput());
+
+        // A stored comment tells the panel about itself through the queue, so
+        // the module's absence is the only case without a jobs table to write.
+        if (is_dir(APP_BASE_PATH . '/src/Modules/Queue')) {
+            (new QueueDatabaseMigrator(new PDO('sqlite:' . $this->tmpDir . '/queue.db')))
+                ->run($this->quietOutput());
+        }
     }
 
     protected function tearDown(): void
@@ -80,6 +89,7 @@ final class CommentHoneypotTest extends TestCase
             putenv('DB_COMMENTS');
             putenv('DB_USERS');
             putenv('DB_OUTBOX');
+            putenv('DB_QUEUE');
             DatabaseConnectionManager::resetInstance();
             CommentsServices::reset();
             AuthServices::reset();

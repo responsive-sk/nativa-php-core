@@ -11,6 +11,7 @@ use Modules\Pages\Application\Services\PageCrudService;
 use Modules\Pages\Interfaces\HTTP\Actions\PagesCreateAction;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\AuditDatabase;
 
 /**
  * PageCreateFormTest — what /mark/pages/create makes, and what it refuses.
@@ -27,6 +28,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class PageCreateFormTest extends TestCase
 {
+    use AuditDatabase;
+
     private RouterInterface $router;
 
     /** @var list<array{string, string}> slug and locale of every page created */
@@ -41,6 +44,10 @@ final class PageCreateFormTest extends TestCase
         if (!is_dir(APP_BASE_PATH . '/src/Modules/Pages')) {
             $this->markTestSkipped('Pages is not installed.');
         }
+
+        // A create writes an audit row; it belongs in this test's log, not in
+        // the install's history.
+        $this->useAuditDatabase();
 
         $this->locale = ContentLocaleServices::mapper()->defaultLocale();
         $this->router = new class implements RouterInterface {
@@ -71,6 +78,8 @@ final class PageCreateFormTest extends TestCase
         }
 
         $this->saved = [];
+
+        $this->releaseAuditDatabase();
 
         parent::tearDown();
     }

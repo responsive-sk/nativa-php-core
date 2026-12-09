@@ -31,5 +31,11 @@ parameters:
         - src/init.php
     reportUnmatchedIgnoredErrors: false
     ignoreErrors:
+        # A trait in tests/Support whose users are module tests is invisible to
+        # this scope by design: `modules/` is the catalogue and is not analysed
+        # here, so the only evidence of a use lives outside paths. The trait is
+        # still type-checked when phpstan meets it; only the usage count is
+        # blind. Listing specific traits keeps a genuinely dead one visible.
+        - '#Trait Tests\\Support\\AuditDatabase is used zero times#'
         # MiddlewareRegistry::scanFile() uses array &$found by-ref pattern
         - '#Method Modules\\Core\\Interfaces\\HTTP\\Middleware\\MiddlewareRegistry::scanFile\(\) has parameter \$found with no value type specified in iterable type array\.#'

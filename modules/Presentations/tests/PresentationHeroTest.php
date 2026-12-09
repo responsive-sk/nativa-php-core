@@ -7,11 +7,13 @@ namespace Modules\Presentations\Tests;
 use Modules\Core\Application\Services\HomepageSectionRegistry;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Paths\AppPaths;
+use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
 use Modules\Core\Interfaces\HTTP\Kernel;
 use Modules\Core\Interfaces\HTTP\Router;
 use Modules\Presentations\Application\Services\PresentationService;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\SqliteDatabase;
 
 /**
  * PresentationHeroTest — the landing opens with a deck only when one is flagged.
@@ -20,21 +22,22 @@ use PHPUnit\Framework\TestCase;
  * operator turns it on: no flag, a draft flag or an empty deck all leave the
  * site's own hero in place, which is the fallback the landing keeps.
  *
- * Every fixture deck is deleted in tearDown, including its flag, so the Site
- * tests that assert the site's own hero are not content-dependent in CI. A dev
- * install that flagged its own deck exercises the same code path; the tests
- * that need the fallback install a fixture section in `SiteHomepageTest`.
+ * `DB_PRESENTATIONS` points at a throwaway file, so a fixture that flags
+ * itself hero writes no flag and no `updated_at` into the developer's deck
+ * store. The flag is operator state; a test that cleared it and then restored
+ * it would still be rewriting the row it never meant to touch.
  */
 final class PresentationHeroTest extends TestCase
 {
+    use SqliteDatabase;
+
     /** @var list<int> */
     private array $ids = [];
 
     /** @var list<string> */
     private array $files = [];
 
-    /** @var array<string, int> the operator's flagged deck per locale, restored in tearDown */
-    private array $heroes = [];
+    private ?string $database = null;
 
     protected function setUp(): void
     {
@@ -42,15 +45,15 @@ final class PresentationHeroTest extends TestCase
             $this->markTestSkipped('Presentations is not installed — the hero lives in this module.');
         }
 
-        $service = new PresentationService();
+        $this->pinSqliteDatabase();
 
-        foreach (['sk_SK', 'en_US'] as $locale) {
-            $hero = $service->hero($locale);
+        $file = tempnam(sys_get_temp_dir(), 'pr-hero-');
 
-            if (null !== $hero) {
-                $this->heroes[$locale] = (int) $hero['presentation']['id'];
-            }
-        }
+        self::assertIsString($file, 'the hero band needs a presentations database of its own.');
+
+        $this->database = $file;
+        putenv('DB_PRESENTATIONS=' . $file);
+        DatabaseConnectionManager::resetInstance();
 
         HomepageSectionRegistry::reset();
     }
@@ -79,18 +82,16 @@ final class PresentationHeroTest extends TestCase
 
         $this->files = [];
 
-        // The fixtures flag themselves hero, and flagging one deck clears the
-        // flag of the operator's deck in that locale. Give the operator their
-        // band back before the Site tests read it.
-        if (null !== $service) {
-            foreach ($this->heroes as $locale => $id) {
-                if (null !== $service->find($id)) {
-                    $service->setHero($id, true);
-                }
-            }
+        putenv('DB_PRESENTATIONS');
+        DatabaseConnectionManager::resetInstance();
+
+        if (null !== $this->database && is_file($this->database)) {
+            unlink($this->database);
         }
 
-        $this->heroes = [];
+        $this->database = null;
+
+        $this->restoreDatabaseEnvironment();
         HomepageSectionRegistry::reset();
     }
 

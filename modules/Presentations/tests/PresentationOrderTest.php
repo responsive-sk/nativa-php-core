@@ -4,9 +4,11 @@ declare(strict_types = 1);
 
 namespace Modules\Presentations\Tests;
 
+use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
 use Modules\Presentations\Application\Services\PresentationService;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\SqliteDatabase;
 
 /**
  * PresentationOrderTest — a whole slide list, written or refused, at the seam.
@@ -19,14 +21,28 @@ use PHPUnit\Framework\TestCase;
  */
 final class PresentationOrderTest extends TestCase
 {
+    use SqliteDatabase;
+
     /** @var list<int> */
     private array $ids = [];
+
+    private ?string $database = null;
 
     protected function setUp(): void
     {
         if (!class_exists(PresentationService::class)) {
             $this->markTestSkipped('Presentations is not installed — this order lives in this module.');
         }
+
+        $this->pinSqliteDatabase();
+
+        $file = tempnam(sys_get_temp_dir(), 'pr-order-');
+
+        self::assertIsString($file, 'the order needs a presentations database of its own.');
+
+        $this->database = $file;
+        putenv('DB_PRESENTATIONS=' . $file);
+        DatabaseConnectionManager::resetInstance();
     }
 
     protected function tearDown(): void
@@ -40,6 +56,17 @@ final class PresentationOrderTest extends TestCase
         }
 
         $this->ids = [];
+
+        putenv('DB_PRESENTATIONS');
+        DatabaseConnectionManager::resetInstance();
+
+        if (null !== $this->database && is_file($this->database)) {
+            unlink($this->database);
+        }
+
+        $this->database = null;
+
+        $this->restoreDatabaseEnvironment();
     }
 
     #[Test]

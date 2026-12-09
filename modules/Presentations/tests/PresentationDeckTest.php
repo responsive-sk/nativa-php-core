@@ -9,10 +9,12 @@ use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Kernel;
 use Modules\Core\Interfaces\HTTP\Router;
 use Modules\Core\Infrastructure\Paths\AppPaths;
+use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
 use Modules\Presentations\Application\PresentationsCopy;
 use Modules\Presentations\Application\Services\PresentationService;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\SqliteDatabase;
 
 /**
  * PresentationDeckTest — a deck is a page you can send, read and print.
@@ -22,13 +24,17 @@ use PHPUnit\Framework\TestCase;
  * server sent: without JavaScript the slides are stacked, the controls are
  * hidden, and the sheet's print rules are the ones a printer gets.
  *
- * Rows are written to the real presentations.db and deleted in tearDown; the
- * slugs are unique per test, so the dev install's own decks are untouched.
+ * `DB_PRESENTATIONS` points at a throwaway file: the rows the deck tests
+ * write are theirs, and deleting them still moves the install's id counters.
  */
 final class PresentationDeckTest extends TestCase
 {
+    use SqliteDatabase;
+
     /** @var list<int> */
     private array $ids = [];
+
+    private ?string $database = null;
 
     /** @var list<string> */
     private array $files = [];
@@ -38,6 +44,16 @@ final class PresentationDeckTest extends TestCase
         if (!class_exists(PresentationService::class)) {
             $this->markTestSkipped('Presentations is not installed — the deck lives in this module.');
         }
+
+        $this->pinSqliteDatabase();
+
+        $file = tempnam(sys_get_temp_dir(), 'pr-deck-');
+
+        self::assertIsString($file, 'the deck needs a presentations database of its own.');
+
+        $this->database = $file;
+        putenv('DB_PRESENTATIONS=' . $file);
+        DatabaseConnectionManager::resetInstance();
     }
 
     protected function tearDown(): void
@@ -61,6 +77,17 @@ final class PresentationDeckTest extends TestCase
         }
 
         $this->files = [];
+
+        putenv('DB_PRESENTATIONS');
+        DatabaseConnectionManager::resetInstance();
+
+        if (null !== $this->database && is_file($this->database)) {
+            unlink($this->database);
+        }
+
+        $this->database = null;
+
+        $this->restoreDatabaseEnvironment();
     }
 
     #[Test]

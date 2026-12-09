@@ -10,6 +10,7 @@ use Modules\Core\Application\Services\View\InlineJs;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Interfaces\HTTP\Kernel;
 use Modules\Core\Interfaces\HTTP\Router;
+use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
 use Modules\Presentations\Application\Port\DeckMarkdown;
 use Modules\Presentations\Application\Services\PresentationPageCache;
 use Modules\Presentations\Application\Services\PresentationService;
@@ -27,6 +28,7 @@ use Modules\Presentations\Interfaces\HTTP\Actions\MarkSlidesAction;
 use Modules\Presentations\Interfaces\HTTP\PresentationMarkUi;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\SqliteDatabase;
 
 /**
  * PresentationMarkTest — the panel's four screens and the store behind them.
@@ -37,16 +39,22 @@ use PHPUnit\Framework\TestCase;
  * itself is checked for the two things a panel cannot survive without, the
  * CSRF field and escaping, because both are one string concatenation away from
  * disappearing.
+ *
+ * `DB_PRESENTATIONS` points at a throwaway file, so the panel writes no deck
+ * and no hero flag into the developer's `storage/data/presentations.db`. The
+ * flag is operator state, and a fixture that sets it would otherwise outlive
+ * the run that made it.
  */
 final class PresentationMarkTest extends TestCase
 {
+    use SqliteDatabase;
+
     private Router $router;
 
     /** @var list<int> */
     private array $ids = [];
 
-    /** @var array<string, int> the operator's flagged deck per locale, restored in tearDown */
-    private array $heroes = [];
+    private ?string $database = null;
 
     /** @var list<string> the staged uploads this test owns */
     private array $uploaded = [];
@@ -68,18 +76,15 @@ final class PresentationMarkTest extends TestCase
         $_SESSION = [];
         $this->router = new Router([APP_BASE_PATH . '/src/Modules']);
 
-        // A fixture flagged hero clears the operator's flag, and deleting the
-        // fixture does not put it back. Read the band as it was, so tearDown
-        // can return it instead of leaving this install without a hero.
-        $service = new PresentationService();
+        $this->pinSqliteDatabase();
 
-        foreach (['sk_SK', 'en_US'] as $locale) {
-            $hero = $service->hero($locale);
+        $file = tempnam(sys_get_temp_dir(), 'pr-mark-');
 
-            if (null !== $hero) {
-                $this->heroes[$locale] = (int) $hero['presentation']['id'];
-            }
-        }
+        self::assertIsString($file, 'the panel needs a presentations database of its own.');
+
+        $this->database = $file;
+        putenv('DB_PRESENTATIONS=' . $file);
+        DatabaseConnectionManager::resetInstance();
     }
 
     protected function tearDown(): void
@@ -90,16 +95,20 @@ final class PresentationMarkTest extends TestCase
             foreach ($this->ids as $id) {
                 $service->delete($id);
             }
-
-            foreach ($this->heroes as $id) {
-                if (null !== $service->find($id)) {
-                    $service->setHero($id, true);
-                }
-            }
         }
 
         $this->ids = [];
-        $this->heroes = [];
+
+        putenv('DB_PRESENTATIONS');
+        DatabaseConnectionManager::resetInstance();
+
+        if (null !== $this->database && is_file($this->database)) {
+            unlink($this->database);
+        }
+
+        $this->database = null;
+
+        $this->restoreDatabaseEnvironment();
 
         foreach ($this->uploaded as $path) {
             if (is_file($path)) {

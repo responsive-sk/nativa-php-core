@@ -11,6 +11,7 @@ use Modules\Pages\Interfaces\HTTP\Actions\PagesCreateAction;
 use Modules\Pages\Interfaces\HTTP\Actions\PagesEditAction;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\AuditDatabase;
 
 /**
  * PagesFormFieldTest — the page editor owns `form:` as a string.
@@ -25,6 +26,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class PagesFormFieldTest extends TestCase
 {
+    use AuditDatabase;
+
     private RouterInterface $router;
 
     /** @var list<string> */
@@ -35,6 +38,10 @@ final class PagesFormFieldTest extends TestCase
         if (!is_dir(APP_BASE_PATH . '/src/Modules/Pages')) {
             $this->markTestSkipped('Pages is not installed.');
         }
+
+        // Every create and edit writes an audit row, so the editor needs a log
+        // of its own rather than the install's history.
+        $this->useAuditDatabase();
 
         $this->router = new class implements RouterInterface {
             public function match(Request $request): ?array
@@ -63,6 +70,8 @@ final class PagesFormFieldTest extends TestCase
                 unlink($file);
             }
         }
+
+        $this->releaseAuditDatabase();
     }
 
     /**
