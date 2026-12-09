@@ -4,40 +4,47 @@ declare(strict_types = 1);
 
 namespace Tests\Http;
 
+use Modules\Core\Application\Services\DiscoveryEntryRegistry;
+use Modules\Core\Domain\Contracts\DiscoveryContributor;
+use Modules\Core\Domain\DiscoveryEntry;
 use Modules\Core\Domain\DiscoverySpec;
 use Modules\Core\Infrastructure\Http\Request;
+use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Actions\DiscoveryManifestAction;
 use Modules\Core\Interfaces\HTTP\FrontendLayout;
 use Modules\Core\Interfaces\HTTP\Router;
 use Modules\Core\Interfaces\HTTP\ThemeResolver;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 /**
  * DiscoveryManifestTest — the machine-readable answer to "what can an agent
  * reach on this origin?".
  *
- * The tree ships no MCP server or agent skill, so the manifest's entry list is
- * empty. What is asserted here is that the document is still a valid one, that
- * both the ARD path and its predecessor answer with the same bytes, and that
- * the shell points at the canonical one.
+ * Two halves, and the split is the requirement. A tree whose modules contribute
+ * nothing answers with an empty `entries` array and stays a valid manifest. A
+ * tree whose modules do contribute answers with entries that name the artifact,
+ * its media type and an absolute URL, and every one of those URLs resolves in
+ * the router: an entry that points at a 404 is worse than no entry, because a
+ * registry trusts it. Both well-known paths serve the same bytes, and the shell
+ * points at the canonical one.
  */
 final class DiscoveryManifestTest extends TestCase
 {
     #[Test]
-    public function theArdManifestIsValidJsonWithAnEmptyEntryList(): void
+    public function theArdManifestIsValidJsonWithNoContributors(): void
     {
-        $response = self::handle(DiscoveryManifestAction::ARD_PATH);
+        $response = self::handle(DiscoveryManifestAction::ARD_PATH, []);
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame('application/json; charset=utf-8', $response->getHeader('Content-Type'));
         self::assertSame('public, max-age=3600', $response->getHeader('Cache-Control'));
 
-        $manifest = json_decode($response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $manifest = self::decode($response->getContent());
 
-        self::assertIsArray($manifest);
         self::assertSame(DiscoverySpec::AiCatalog->value, $manifest['specVersion']);
-        self::assertSame([], $manifest['entries'], 'The tree offers no agentic resource; an invented entry would be a lie.');
+        self::assertSame([], $manifest['entries'], 'A tree that contributes no artifact answers with an empty list, not an invented entry.');
 
         $host = $manifest['host'];
 
@@ -48,10 +55,92 @@ final class DiscoveryManifestTest extends TestCase
     }
 
     #[Test]
+    public function aContributorIsServedAsAnArdEntry(): void
+    {
+        $manifest = self::decode(self::handle(DiscoveryManifestAction::ARD_PATH, [self::contributor()])->getContent());
+        $entries = $manifest['entries'];
+
+        self::assertIsArray($entries);
+        self::assertCount(1, $entries);
+
+        $entry = $entries[0] ?? null;
+
+        self::assertIsArray($entry);
+        self::assertSame('urn:air:localhost:probe', $entry['identifier'], 'The publisher segment is the host that served the document.');
+        self::assertSame('A probe artifact', $entry['displayName']);
+        self::assertSame('application/json', $entry['type']);
+        self::assertSame('http://localhost/probe.json', $entry['url']);
+        self::assertSame('One line about the probe.', $entry['description']);
+        self::assertSame(['what is the probe'], $entry['representativeQueries']);
+    }
+
+    #[Test]
+    public function aThrowingContributorLeavesTheManifestValid(): void
+    {
+        $broken = new class () implements DiscoveryContributor {
+            public function entries(): array
+            {
+                throw new RuntimeException('fixture failure');
+            }
+        };
+
+        $response = self::handle(DiscoveryManifestAction::ARD_PATH, [$broken, self::contributor()]);
+        $manifest = self::decode($response->getContent());
+        $entries = $manifest['entries'];
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertIsArray($entries);
+
+        $identifiers = [];
+
+        foreach ($entries as $entry) {
+            self::assertIsArray($entry);
+            $identifiers[] = $entry['identifier'];
+        }
+
+        self::assertSame(
+            ['urn:air:localhost:probe'],
+            $identifiers,
+            'One module failure must not hide the entries the other modules own.',
+        );
+    }
+
+    /**
+     * The defect this exists for: an entry whose URL no route answers. The
+     * registry is the installed tree, so the assertion is vacuous on a
+     * kernel-only checkout and load-bearing on a deployment.
+     */
+    #[Test]
+    public function everyContributedEntryResolvesInTheRouter(): void
+    {
+        $router = new Router([APP_BASE_PATH . '/src/Modules']);
+        $manifest = self::decode(
+            self::handle(DiscoveryManifestAction::ARD_PATH, null, DiscoveryEntryRegistry::fromModules())->getContent(),
+        );
+        $entries = $manifest['entries'];
+
+        self::assertIsArray($entries);
+
+        foreach ($entries as $entry) {
+            self::assertIsArray($entry);
+            $url = $entry['url'] ?? null;
+            self::assertIsString($url);
+
+            $path = parse_url($url, PHP_URL_PATH);
+
+            self::assertIsString($path);
+            self::assertTrue(
+                $router->hasPath($path),
+                sprintf('The manifest advertises %s, which no installed module routes.', $path),
+            );
+        }
+    }
+
+    #[Test]
     public function theAiCatalogPredecessorServesTheSameDocument(): void
     {
-        $ard = self::handle(DiscoveryManifestAction::ARD_PATH);
-        $catalog = self::handle(DiscoveryManifestAction::AI_CATALOG_PATH);
+        $ard = self::handle(DiscoveryManifestAction::ARD_PATH, [self::contributor()]);
+        $catalog = self::handle(DiscoveryManifestAction::AI_CATALOG_PATH, [self::contributor()]);
 
         self::assertSame($ard->getContent(), $catalog->getContent(), 'One manifest, two names; the bytes must not drift.');
         self::assertSame(
@@ -86,14 +175,14 @@ final class DiscoveryManifestTest extends TestCase
                 self::assertSame(200, $status, 'The dev server must answer ' . $path . '.');
                 self::assertStringContainsString($mediaType, strtolower($headers));
 
-                $manifest = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+                $manifest = self::decode($body);
 
-                self::assertIsArray($manifest);
                 self::assertSame(
-                    [],
-                    $manifest['entries'] ?? null,
+                    DiscoverySpec::AiCatalog->value,
+                    $manifest['specVersion'],
                     'The path a dev origin answers is the manifest, not the server\'s 404.',
                 );
+                self::assertArrayHasKey('entries', $manifest);
             }
         } finally {
             proc_terminate($server);
@@ -122,9 +211,44 @@ final class DiscoveryManifestTest extends TestCase
         );
     }
 
-    private static function handle(string $path): \Modules\Core\Infrastructure\Http\Response
+    /**
+     * @param list<DiscoveryContributor>|null $contributors
+     */
+    private static function handle(string $path, ?array $contributors, ?DiscoveryEntryRegistry $registry = null): Response
     {
-        return (new DiscoveryManifestAction())->handle(Request::create('GET', $path));
+        $registry ??= DiscoveryEntryRegistry::fromContributors($contributors ?? []);
+
+        return (new DiscoveryManifestAction($registry))->handle(Request::create('GET', $path));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function decode(string $body): array
+    {
+        $decoded = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertIsArray($decoded);
+
+        /** @var array<string, mixed> $decoded */
+        return $decoded;
+    }
+
+    private static function contributor(): DiscoveryContributor
+    {
+        return new class () implements DiscoveryContributor {
+            public function entries(): array
+            {
+                return [new DiscoveryEntry(
+                    name: 'probe',
+                    displayName: 'A probe artifact',
+                    type: 'application/json',
+                    path: '/probe.json',
+                    description: 'One line about the probe.',
+                    queries: ['what is the probe'],
+                )];
+            }
+        };
     }
 
     private static string $devUrl = '';

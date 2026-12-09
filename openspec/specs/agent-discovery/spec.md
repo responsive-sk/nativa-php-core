@@ -14,19 +14,19 @@ tools; content and module capabilities stay with the module that owns them.
 `/.well-known/ard.json` SHALL answer 200 with the ARD manifest, and
 `/.well-known/ai-catalog.json` SHALL answer with the same bytes for readers
 that still use the predecessor name. The document SHALL carry `specVersion`
-and an `entries` array. A tree that offers no MCP server, A2A agent or agent
-skill SHALL answer with an empty `entries` array rather than invent one.
-Both responses SHALL be cacheable for one hour.
+and an `entries` array holding one entry per artifact the installed modules
+advertise. A tree that advertises none SHALL answer with an empty `entries`
+array rather than invent one. Both responses SHALL be cacheable for one hour.
 
 #### Scenario: A reader fetches the ARD manifest
 
-- GIVEN a tree with no agentic resource installed
+- GIVEN a tree whose modules contribute no entry
 - WHEN `GET /.well-known/ard.json` runs
 - THEN the response is 200
 - AND `entries` is an empty array
 - AND the host carries a non-empty display name
 
-- PINS: tests/Http/DiscoveryManifestTest.php::theArdManifestIsValidJsonWithAnEmptyEntryList
+- PINS: tests/Http/DiscoveryManifestTest.php::theArdManifestIsValidJsonWithNoContributors
 
 #### Scenario: The predecessor path stays readable
 
@@ -36,6 +36,55 @@ Both responses SHALL be cacheable for one hour.
 - AND the media type is `application/ai-catalog+json`
 
 - PINS: tests/Http/DiscoveryManifestTest.php::theAiCatalogPredecessorServesTheSameDocument
+
+### Requirement: A contributed artifact becomes an ARD entry
+
+The kernel SHALL build each entry from the terms the contributing module owns
+and the three only the request can answer. An entry SHALL carry `identifier`,
+`displayName`, `type` and `url`, the identifier's publisher SHALL be the host
+that served the document, and `representativeQueries` SHALL be carried when the
+contributor answers any. A contributed path SHALL be a route the installed tree
+answers. A contributor that throws SHALL cost only its own entries.
+
+#### Scenario: A module's artifact is advertised
+
+- GIVEN a contributor that answers one entry
+- WHEN `GET /.well-known/ard.json` runs
+- THEN the entry carries the host as its `urn:air:` publisher
+- AND its `url` is absolute
+- AND its queries are in the document
+
+- PINS: tests/Http/DiscoveryManifestTest.php::aContributorIsServedAsAnArdEntry
+
+#### Scenario: An advertised path is one the tree answers
+
+- GIVEN the manifest the installed modules produce
+- WHEN every entry's `url` is read against the router
+- THEN each path resolves
+
+- PINS: tests/Http/DiscoveryManifestTest.php::everyContributedEntryResolvesInTheRouter
+
+#### Scenario: One module's failure costs one module's entries
+
+- GIVEN a contributor that throws beside one that answers
+- WHEN the manifest is rendered
+- THEN the response is 200
+- AND only the healthy entry is listed
+
+- PINS: tests/Http/DiscoveryManifestTest.php::aThrowingContributorLeavesTheManifestValid
+- PINS: tests/Seo/DiscoveryEntryRegistryTest.php::aThrowingContributorDoesNotHideTheHealthyOne
+
+#### Scenario: An entry that cannot be advertised is refused
+
+- GIVEN an entry with an absolute path, a query, a name that is not a URN
+  segment or a type that is not a media type
+- WHEN the value object is built
+- THEN it is refused rather than served
+
+- PINS: tests/Seo/DiscoveryEntryTest.php::anAbsolutePathIsRefused
+- PINS: tests/Seo/DiscoveryEntryTest.php::aQueryStringIsRefused
+- PINS: tests/Seo/DiscoveryEntryTest.php::aNameThatIsNotAUrnSegmentIsRefused
+- PINS: tests/Seo/DiscoveryEntryTest.php::aTypeThatIsNotAMediaTypeIsRefused
 
 ### Requirement: Crawl and page surfaces point at the manifest
 

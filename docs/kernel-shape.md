@@ -112,6 +112,7 @@ exactly the movement the table exists to record.
 | 2026-12-02 | 503 150 B / 102 files | +164 958 B | After agent discovery: `DiscoveryManifestAction.php` (2 241 B) is added, bucket `runtime`, importers **2** (`FrontendLayout` and `RobotsAction`); `Domain/DiscoverySpec.php` (411 B) is an enum and needs no approval. The action serves `/.well-known/ard.json` and its predecessor, the shell carries `rel="ard"`, robots carries `Agentmap`, and the Boson search forms carry WebMCP annotations. Core types: 15 interface / **59 concrete**; `MAX_APPROVED` 56 -> 57. Source: `make kernel-size`, 2026-12-02. |
 | 2026-12-03 | 511 041 B / 106 files | +172 849 B | After the homepage-section port: `HomepageSectionRegistry` (5 493 B) is a `runtime` row and `AsHomepageSection` (723 B) is a `contract` row, with `Domain/Contracts/HomepageSection.php` (882 B) the free interface between them. The landing asks the registry for `hero` and keeps its own band when the answer is null, empty or throws, so a module can fill one band of `/` without owning the page. Core types: 16 interface / **62 concrete**; `MAX_APPROVED` 58 -> 60. Source: `make kernel-size`, 2026-12-03. |
 | 2026-12-02 | 503 922 B / 103 files | +165 730 B | After the WebMCP follow-up: `Domain/AgentSearchTool.php` (772 B) is added, bucket `runtime`, no kernel importer; its six readers are themes, which may import the kernel. It owns the tool name, the description and the parameter description the search forms declare, so Boson keeps only its mobile name and the other five catalogue themes read the same vocabulary. Core types: 15 interface / **60 concrete**; `MAX_APPROVED` 57 -> 58. Source: `make kernel-size`, 2026-12-02. |
+| 2026-12-09 | 537 064 B / 112 files | +198 872 B | After the manifest entries: `Domain/DiscoveryEntry.php` (4 056 B) and `Infrastructure/Attributes/AsDiscoveryContributor.php` (638 B) are `contract` rows, `Application/Services/DiscoveryEntryRegistry.php` (2 915 B) and `Application/Services/AttributeContributorScan.php` (6 415 B) are `runtime` rows, and `Domain/Contracts/DiscoveryContributor.php` (704 B) plus `Domain/Contracts/ContributorAttribute.php` (673 B) are free interfaces. The scan is the sitemap registry's walk lifted out, so `/sitemap.xml` and the manifest share one definition of a declaration; `SitemapContributorRegistry` fell 6 397 -> 2 709 B and `AsSitemapContributor` grew 469 -> 557 B for the marker interface it now implements. `DiscoveryManifestAction` grew 2 241 -> 4 226 B because its entries are now built from the request rather than answered empty. Core types: 18 interface / **66 concrete**; `MAX_APPROVED` 60 -> 64 with the four approvals. Source: `make kernel-size`, 2026-12-09. |
 
 ## Inventory
 
@@ -119,10 +120,12 @@ exactly the movement the table exists to record.
 |---|---:|---|---|---:|---|
 | `src/Modules/Core/Application/Events/EventDispatcher.php` | 1069 | Application | concrete | 0 | dead |
 | `src/Modules/Core/Application/Services/AssetManager.php` | 6398 | Application | concrete | 5 | runtime |
+| `src/Modules/Core/Application/Services/AttributeContributorScan.php` | 6415 | Application | concrete | 2 | runtime |
 | `src/Modules/Core/Application/Services/AuthProviderRegistry.php` | 5366 | Application | concrete | 0 | dead |
 | `src/Modules/Core/Application/Services/CacheInvalidator.php` | 1306 | Application | concrete | 31 | runtime |
 | `src/Modules/Core/Application/Services/ContentLocaleMapper.php` | 4360 | Application | concrete | 0 | runtime |
 | `src/Modules/Core/Application/Services/DiscoveryCache.php` | 12570 | Application | concrete | 2 | runtime |
+| `src/Modules/Core/Application/Services/DiscoveryEntryRegistry.php` | 2915 | Application | concrete | 3 | runtime |
 | `src/Modules/Core/Application/Services/DisposalRegistry.php` | 2295 | Application | concrete | 3 | runtime |
 | `src/Modules/Core/Application/Services/DocsCatalog.php` | 15865 | Application | concrete | 0 | runtime |
 | `src/Modules/Core/Application/Services/DocsSearchService.php` | 6912 | Application | concrete | 1 | runtime |
@@ -146,6 +149,8 @@ exactly the movement the table exists to record.
 | `src/Modules/Core/Domain/AuthIdentity.php` | 989 | Domain | concrete | 0 | contract |
 | `src/Modules/Core/Domain/Contracts/AuthPageTheme.php` | 2880 | Domain | interface | 3 | contract |
 | `src/Modules/Core/Domain/Contracts/AuthProvider.php` | 3280 | Domain | interface | 0 | contract |
+| `src/Modules/Core/Domain/Contracts/ContributorAttribute.php` | 673 | Domain | interface | 3 | contract |
+| `src/Modules/Core/Domain/Contracts/DiscoveryContributor.php` | 704 | Domain | interface | 5 | contract |
 | `src/Modules/Core/Domain/Contracts/DocsPageTheme.php` | 2705 | Domain | interface | 4 | contract |
 | `src/Modules/Core/Domain/Contracts/HomepageSurface.php` | 1345 | Domain | interface | 1 | contract |
 | `src/Modules/Core/Domain/Contracts/NavBadgeContract.php` | 2374 | Domain | interface | 1 | contract |
@@ -154,6 +159,7 @@ exactly the movement the table exists to record.
 | `src/Modules/Core/Domain/Contracts/SitemapContributor.php` | 569 | Domain | interface | 4 | contract |
 | `src/Modules/Core/Domain/Contracts/ThemeModule.php` | 3645 | Domain | interface | 10 | contract |
 | `src/Modules/Core/Domain/Contracts/ThemeSettings.php` | 1356 | Domain | interface | 8 | contract |
+| `src/Modules/Core/Domain/DiscoveryEntry.php` | 4056 | Domain | concrete | 6 | contract |
 | `src/Modules/Core/Domain/Homepage.php` | 1107 | Domain | concrete | 1 | contract |
 | `src/Modules/Core/Domain/LocalizedNav.php` | 3127 | Domain | concrete | 1 | contract |
 | `src/Modules/Core/Domain/MarkRoutePolicy.php` | 8285 | Domain | concrete | 0 | contract |
@@ -166,6 +172,7 @@ exactly the movement the table exists to record.
 | `src/Modules/Core/Domain/ThemeSetting.php` | 3220 | Domain | concrete | 4 | contract |
 | `src/Modules/Core/Domain/ThemeSettingValues.php` | 5021 | Domain | concrete | 5 | contract |
 | `src/Modules/Core/Infrastructure/Attributes/AsAuthProvider.php` | 766 | Infrastructure | concrete | 0 | contract |
+| `src/Modules/Core/Infrastructure/Attributes/AsDiscoveryContributor.php` | 638 | Infrastructure | concrete | 4 | contract |
 | `src/Modules/Core/Infrastructure/Attributes/AsHomepageSection.php` | 723 | Infrastructure | concrete | 4 | contract |
 | `src/Modules/Core/Infrastructure/Attributes/AsHomepageSurface.php` | 508 | Infrastructure | concrete | 2 | contract |
 | `src/Modules/Core/Infrastructure/Attributes/AsMarkdownBlock.php` | 715 | Infrastructure | concrete | 0 | contract |

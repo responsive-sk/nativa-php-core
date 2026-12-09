@@ -65,7 +65,9 @@ final class KernelShapeTest extends TestCase
      */
     private const array ALLOW_LIST = [
         'src/Modules/Core/Application/Services/AssetManager.php',
+        'src/Modules/Core/Application/Services/AttributeContributorScan.php',
         'src/Modules/Core/Application/Services/DiscoveryCache.php',
+        'src/Modules/Core/Application/Services/DiscoveryEntryRegistry.php',
         'src/Modules/Core/Application/Services/DisposalRegistry.php',
         'src/Modules/Core/Application/Services/HomepageSectionRegistry.php',
         'src/Modules/Core/Application/Services/HomepageSurfaceRegistry.php',
@@ -78,6 +80,7 @@ final class KernelShapeTest extends TestCase
         'src/Modules/Core/Application/Services/View/ViewRenderer.php',
         'src/Modules/Core/Application/Services/WebsiteStructuredData.php',
         'src/Modules/Core/Domain/AgentSearchTool.php',
+        'src/Modules/Core/Domain/DiscoveryEntry.php',
         'src/Modules/Core/Domain/Homepage.php',
         'src/Modules/Core/Domain/LocalizedNav.php',
         'src/Modules/Core/Domain/MarkRoutePolicy.php',
@@ -89,6 +92,7 @@ final class KernelShapeTest extends TestCase
         'src/Modules/Core/Domain/ThemePreference.php',
         'src/Modules/Core/Domain/ThemeSetting.php',
         'src/Modules/Core/Domain/ThemeSettingValues.php',
+        'src/Modules/Core/Infrastructure/Attributes/AsDiscoveryContributor.php',
         'src/Modules/Core/Infrastructure/Attributes/AsHomepageSection.php',
         'src/Modules/Core/Infrastructure/Attributes/AsHomepageSurface.php',
         'src/Modules/Core/Infrastructure/Attributes/AsMiddleware.php',
@@ -225,8 +229,15 @@ final class KernelShapeTest extends TestCase
      * `runtime` row and `AsHomepageSection` is a `contract` row, so the landing
      * can let a module fill one named band without taking the page over. Two
      * rows, two approvals, and no class left unclassified.
+     *
+     * 60 → 64 with the manifest entries: `DiscoveryEntry` and
+     * `AsDiscoveryContributor` are `contract` rows, `DiscoveryEntryRegistry` and
+     * `AttributeContributorScan` are `runtime` rows, and the port and the marker
+     * interface between them are free shapes. The scan is the sitemap
+     * registry's walk lifted out, so the two surfaces share one definition of a
+     * declaration instead of two that can drift.
      */
-    private const int MAX_APPROVED = 60;
+    private const int MAX_APPROVED = 64;
 
     /**
      * Rule 1: every `.php` file under `src/Modules/Core` is an interface, enum
