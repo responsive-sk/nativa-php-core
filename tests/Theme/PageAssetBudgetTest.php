@@ -4,10 +4,15 @@ declare(strict_types = 1);
 
 namespace Tests\Theme;
 
+use Modules\Core\Application\Services\HomepageSectionRegistry;
+use Modules\Core\Application\Services\HomepageSurfaceRegistry;
+use Modules\Core\Application\Services\ShellContextProviderRegistry;
 use Modules\Core\Domain\Contracts\ThemeModule;
 use Modules\Core\Domain\PageSurface;
+use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Paths\AppPaths;
 use Modules\Core\Interfaces\HTTP\FrontendLayout;
+use Modules\Core\Interfaces\HTTP\PageContext;
 use Modules\Core\Interfaces\HTTP\ThemeRegistry;
 use Modules\Core\Interfaces\HTTP\ThemeResolver;
 use PHPUnit\Framework\Attributes\Test;
@@ -315,6 +320,77 @@ final class PageAssetBudgetTest extends TestCase
     }
 
     /**
+     * The module-owned landing inlines its own scripts, budgeted apart.
+     *
+     * The shell rows measure a test page: the pre-paint restore and the shared
+     * toggle. A module owns the landing body and may inline a behaviour there,
+     * and those bytes belong to the real `/`, so only the homepage surface can
+     * answer them. A tree with no module owning `/` skips, and so does a tree
+     * whose landing carries no script, because a deck with one slide has no
+     * rotation to meter.
+     */
+    #[Test]
+    public function theLandingInlineScriptsStayUnderTheirCeiling(): void
+    {
+        HomepageSurfaceRegistry::reset();
+        HomepageSectionRegistry::reset();
+
+        $surface = HomepageSurfaceRegistry::first();
+
+        if (null === $surface) {
+            $this->markTestSkipped('No module owns the landing — the kernel renders its own home, so there is no module script to meter.');
+        }
+
+        $locale = ShellContextProviderRegistry::activeLocale()
+            ?? ShellContextProviderRegistry::defaultLocale();
+
+        if (null === $locale) {
+            $this->markTestSkipped('No locale is configured, so the landing cannot be rendered to meter it.');
+        }
+
+        $budgets = $this->budgets();
+        $measured = 0;
+        $over = [];
+
+        foreach (self::themes() as $name) {
+            if (!$this->hasBuild($name) || !isset($budgets[$name])) {
+                continue;
+            }
+
+            $home = $surface->homepage(PageContext::forHomepage(Request::create('GET', '/'), $name, $locale));
+            $inlineJs = strlen($this->inlinedScripts($home->content));
+
+            if (0 === $inlineJs) {
+                continue;
+            }
+
+            $ceiling = $budgets[$name]['landing']['inlineJs'] ?? null;
+            $measured++;
+
+            if (!is_int($ceiling)) {
+                $over[] = sprintf('%s has no landing ceiling', $name);
+
+                continue;
+            }
+
+            if ($inlineJs > $ceiling) {
+                $over[] = sprintf('%s landing inline JS %d > %d', $name, $inlineJs, $ceiling);
+            }
+        }
+
+        if (0 === $measured) {
+            $this->markTestSkipped('No landing inlines a module script — publish a deck with more than one slide before the landing can be metered.');
+        }
+
+        $this->assertSame(
+            [],
+            $over,
+            'The landing carries more inline script bytes than its recorded ceiling. Move the behaviour to a bundle, or record the growth in config/page-budget.json as a decision: '
+            . implode('; ', $over),
+        );
+    }
+
+    /**
      * Installed theme names, resolved once.
      *
      * @return list<string>
@@ -543,9 +619,12 @@ final class PageAssetBudgetTest extends TestCase
     }
 
     /**
-     * `config/page-budget.json`, keyed by theme and surface.
+     * `config/page-budget.json`, keyed by theme and row.
      *
-     * @return array<string, array<string, array{css: int, js: int}>>
+     * A surface row carries `css`, `js` and `inlineJs`; the landing row
+     * carries `inlineJs` alone, so the row itself stays an open byte map.
+     *
+     * @return array<string, array<string, array<string, int>>>
      */
     private function budgets(): array
     {
@@ -556,7 +635,7 @@ final class PageAssetBudgetTest extends TestCase
 
         $this->assertIsArray($decoded);
 
-        /** @var array<string, array<string, array{css: int, js: int}>> $ceilings */
+        /** @var array<string, array<string, array<string, int>>> $ceilings */
         $ceilings = $decoded['ceilings'] ?? [];
 
         return $ceilings;

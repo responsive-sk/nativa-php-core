@@ -66,9 +66,10 @@ surface SHALL render the bytes it renders today, in both files and scripts.
 ### Requirement: Every surface has a ceiling and stays under it
 
 `config/page-budget.json` SHALL own a CSS ceiling, a tagged-JS ceiling and an
-inline-JS ceiling per theme and surface. The suite SHALL fail when a declared
-surface has no ceiling, and when a rendered page exceeds the ceiling of its
-theme and surface.
+inline-JS ceiling per theme and surface, plus an inline-JS ceiling for the
+module-owned landing body. The suite SHALL fail when a declared surface has no
+ceiling, when a rendered page exceeds the ceiling of its theme and surface, and
+when the landing inlines more script than its recorded row.
 
 #### Scenario: A surface without a ceiling fails
 
@@ -84,3 +85,11 @@ theme and surface.
 - THEN the budget test fails and names the theme, the surface, the ceiling and
   the actual bytes
 - PINS: tests/Theme/PageAssetBudgetTest.php::noPageExceedsItsInlinedCeiling
+
+#### Scenario: A heavier landing fails
+
+- GIVEN the module-owned landing inlines one more script
+- WHEN the suite runs
+- THEN the budget test fails and names the theme, the landing and the actual
+  bytes
+- PINS: tests/Theme/PageAssetBudgetTest.php::theLandingInlineScriptsStayUnderTheirCeiling

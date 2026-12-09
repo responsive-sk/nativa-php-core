@@ -1,60 +1,69 @@
 {
   "measured": "2026-12-09",
-  "why": "One ceiling per theme and surface, in bytes of inlined CSS, tagged JS files and inline script bodies. A page at or under its ceiling is the theme as it ships; a page above it is a rule or a script that arrived from another surface. A lower number records an improvement, a higher one is a decision that shows in the diff. Byte counts are read from the built bundle under public/dist and from the rendered document, so a tree without a build is not measured here.",
+  "why": "One ceiling per theme and surface, in bytes of inlined CSS, tagged JS files and inline script bodies. A page at or under its ceiling is the theme as it ships; a page above it is a rule or a script that arrived from another surface. A lower number records an improvement, a higher one is a decision that shows in the diff. Byte counts are read from the built bundle under public/dist and from the rendered document, so a tree without a build is not measured here. A theme's landing row measures the inline scripts of the module-owned homepage body, which no shell row can see.",
   "ceilings": {
     "kernel": {
       "page": { "css": 2531, "js": 0, "inlineJs": 1333 },
       "home": { "css": 2531, "js": 0, "inlineJs": 1333 },
       "listing": { "css": 2531, "js": 0, "inlineJs": 1333 },
-      "article": { "css": 2531, "js": 0, "inlineJs": 1333 }
+      "article": { "css": 2531, "js": 0, "inlineJs": 1333 },
+      "landing": { "inlineJs": 2490 }
     },
     "boson": {
       "page": { "css": 30364, "js": 23418, "inlineJs": 1333 },
       "home": { "css": 43139, "js": 23418, "inlineJs": 1333 },
       "listing": { "css": 32783, "js": 23418, "inlineJs": 1333 },
-      "article": { "css": 38610, "js": 23418, "inlineJs": 1333 }
+      "article": { "css": 38610, "js": 23418, "inlineJs": 1333 },
+      "landing": { "inlineJs": 2769 }
     },
     "jednotka": {
       "page": { "css": 44166, "js": 22754, "inlineJs": 2544 },
       "home": { "css": 44166, "js": 22754, "inlineJs": 2544 },
       "listing": { "css": 44166, "js": 22754, "inlineJs": 2544 },
-      "article": { "css": 51110, "js": 34990, "inlineJs": 2544 }
+      "article": { "css": 51110, "js": 34990, "inlineJs": 2544 },
+      "landing": { "inlineJs": 2490 }
     },
     "mono": {
       "page": { "css": 44620, "js": 30146, "inlineJs": 1753 },
       "home": { "css": 44620, "js": 30146, "inlineJs": 1753 },
       "listing": { "css": 44620, "js": 30146, "inlineJs": 1753 },
-      "article": { "css": 49468, "js": 30146, "inlineJs": 1753 }
+      "article": { "css": 49468, "js": 30146, "inlineJs": 1753 },
+      "landing": { "inlineJs": 2490 }
     },
     "griffe": {
       "page": { "css": 31949, "js": 21657, "inlineJs": 1262 },
       "home": { "css": 31949, "js": 41107, "inlineJs": 1262 },
       "listing": { "css": 31949, "js": 21657, "inlineJs": 1262 },
-      "article": { "css": 32809, "js": 21657, "inlineJs": 1262 }
+      "article": { "css": 32809, "js": 21657, "inlineJs": 1262 },
+      "landing": { "inlineJs": 2490 }
     },
     "erik": {
       "page": { "css": 38334, "js": 22389, "inlineJs": 1333 },
       "home": { "css": 38334, "js": 22389, "inlineJs": 1333 },
       "listing": { "css": 38334, "js": 22389, "inlineJs": 1333 },
-      "article": { "css": 43817, "js": 34625, "inlineJs": 1333 }
+      "article": { "css": 43817, "js": 34625, "inlineJs": 1333 },
+      "landing": { "inlineJs": 2490 }
     },
     "nativa": {
       "page": { "css": 25790, "js": 13349, "inlineJs": 1262 },
       "home": { "css": 26398, "js": 13349, "inlineJs": 1262 },
       "listing": { "css": 26137, "js": 13349, "inlineJs": 1262 },
-      "article": { "css": 28020, "js": 13349, "inlineJs": 1262 }
+      "article": { "css": 28020, "js": 13349, "inlineJs": 1262 },
+      "landing": { "inlineJs": 2490 }
     },
     "ohniva": {
       "page": { "css": 72038, "js": 12163, "inlineJs": 10278 },
       "home": { "css": 72038, "js": 12163, "inlineJs": 10278 },
       "listing": { "css": 72038, "js": 12163, "inlineJs": 10278 },
-      "article": { "css": 72038, "js": 12163, "inlineJs": 10278 }
+      "article": { "css": 72038, "js": 12163, "inlineJs": 10278 },
+      "landing": { "inlineJs": 2490 }
     },
     "iskra": {
       "page": { "css": 16288, "js": 32388, "inlineJs": 1173 },
         "home": { "css": 16288, "js": 32388, "inlineJs": 1173 },
         "listing": { "css": 16288, "js": 32388, "inlineJs": 1173 },
-        "article": { "css": 16288, "js": 32388, "inlineJs": 1173 }
+        "article": { "css": 16288, "js": 32388, "inlineJs": 1173 },
+      "landing": { "inlineJs": 2490 }
     }
   },
   "decisions": {
