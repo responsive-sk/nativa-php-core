@@ -108,6 +108,57 @@ final class DeferredScriptFormatTest extends TestCase
     }
 
     /**
+     * The inline blocks are scripts too, and the pre-paint one runs before the
+     * page has a chance to recover: a module statement there would throw before
+     * the colour mode is applied, which is the flash the block exists to
+     * prevent. The same rule covers the theme toggle at the end of `<body>`.
+     *
+     * JSON-LD and any other `type=` block are data, not programmes, so they are
+     * skipped: only a script the browser executes as classic JavaScript is
+     * measured.
+     */
+    #[Test]
+    public function everyInlineScriptCarriesNoModuleSyntax(): void
+    {
+        $offenders = [];
+        $checked = 0;
+
+        foreach (self::themes() as $name) {
+            if (!$this->hasBuild($name)) {
+                continue;
+            }
+
+            $html = FrontendLayout::render('Test', '<p>x</p>', theme: $name);
+
+            preg_match_all('#<script\b([^>]*)>(.*?)</script>#s', $html, $blocks, PREG_SET_ORDER);
+
+            foreach ($blocks as [, $attributes, $body]) {
+                if (str_contains($attributes, 'src=') || str_contains($attributes, 'type=')) {
+                    continue;
+                }
+
+                $checked++;
+
+                if (preg_match('/(?:^|[;{}])\s*import(?:\s|\{|\(|["\'])/', $body) === 1
+                    || preg_match('/(?:^|[;{}])\s*export(?:\s|\{|default\b)/', $body) === 1) {
+                    $offenders[] = sprintf('%s: inline block of %d bytes', $name, strlen($body));
+                }
+            }
+        }
+
+        if (0 === $checked) {
+            $this->markTestSkipped('No built theme renders an inline script, so this gate measured nothing.');
+        }
+
+        $this->assertSame(
+            [],
+            $offenders,
+            'An inline `<script>` cannot carry ES module syntax: the block would throw before it did its work. Carried by: '
+            . implode(', ', $offenders),
+        );
+    }
+
+    /**
      * @return list<string>
      */
     private static function themes(): array
