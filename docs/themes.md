@@ -46,9 +46,10 @@ Nativa    4 files   68 KB   Theme/NativaTheme.php, assets/critical/nativa.css (8
 Ohniva    8 files  120 KB   Theme/OhnivaTheme.php, assets/critical/{ohniva,ohniva-ie6,cascade-ohniva}.css,
                             assets/scripts/ohniva.js, assets/vendor/ (2), 1 test
 Iskra     3 files   31 KB   Theme/IskraTheme.php, assets/critical/iskra.css, 1 test
-                            (read 2026-12-08; the Svelte island is a Frontend
-                            package, and the bundle ships JavaScript only, so the
-                            module sheet is what every surface inlines)
+                            (read 2026-12-09; the Svelte island is a Frontend
+                            package, and its bundle's `critical` entry imports
+                            the four module sheets, so a built page inlines that
+                            chunk and a tree without a build inlines the sheets)
 ```
 
 ### The three font names a module surface reads
@@ -92,11 +93,24 @@ repository is not free:
 
 1. **`criticalCss()` is a fallback, not always the truth.** For `boson` and `mono` the module
    CSS is the served stylesheet; for `erik` and `griffe` it is a hand-written subset and the
-   full stylesheet lives in `Frontend/packages/<theme>/src`; for `jednotka` it returns the
-   kernel's nine sheets (`FrontendLayout::BASE_CRITICAL_CSS`), so the theme ships no CSS of
-   its own.
+   full stylesheet lives in `Frontend/packages/<theme>/src`; for `iskra` the four module
+   sheets are the source its own bundle compiles into the `critical` entry, so a built page
+   carries that chunk and a tree without a build carries the sheets; for `jednotka` it
+   returns the kernel's nine sheets (`FrontendLayout::BASE_CRITICAL_CSS`), so the theme ships
+   no CSS of its own.
 2. **The build source is outside the module.** `module:add` copies the module only, so an
    installed theme is renderable but not rebuildable.
+
+Three routes answer for the inline `<style>`, and which one a page takes is the
+build's answer rather than a list this file keeps: the theme's compiled
+`critical` entry when its bundle carries one (Iskra, read 2026-12-09: 16 289
+bytes on every surface), the stylesheet its `jsKey()` and surface resolve
+(Boson, Erik, Griffe, Jednotka, Mono, Nativa, Ohniva), and the authored
+`criticalCss()` files when no build exists (the kernel theme, and every theme
+in a tree where `make assets` has not run).
+The pre-paint `<script>` follows the same route: the `critical` row's script
+when it exists, the theme's own block when it ships one, the shared authored
+file otherwise.
 
 ## What breaks when a theme is not installed
 
