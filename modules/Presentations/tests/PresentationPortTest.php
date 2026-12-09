@@ -198,7 +198,9 @@ final class PresentationPortTest extends TestCase
             self::fail('Two sections in one cell reach the unique key and have to fail the write.');
         } catch (\PDOException) {
             // The store refused the second section in one cell, after the old
-            // slides were already deleted inside the transaction.
+            // slides were already deleted inside the transaction. The refusal
+            // is the assertion, and the rollback below is what it is for.
+            // @mago-expect lint:no-empty-catch-clause
         }
 
         $deck = $service->find($id);

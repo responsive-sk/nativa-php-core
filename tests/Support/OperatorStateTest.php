@@ -64,6 +64,18 @@ final class OperatorStateTest extends TestCase
         );
     }
 
+    #[Test]
+    public function theLastStartedTestIsRemembered(): void
+    {
+        OperatorState::running('Tests\\Support\\OperatorStateTest::someTest');
+
+        self::assertSame(
+            'Tests\\Support\\OperatorStateTest::someTest',
+            OperatorState::current(),
+            'A failure has to name the test the runner started last.',
+        );
+    }
+
     private function remove(string $path): void
     {
         if (!is_dir($path)) {

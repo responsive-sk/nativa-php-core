@@ -37,7 +37,14 @@ Describe **what** and **why** in the PR, not how — the diff already says how.
 3. **PHPUnit** (`composer test`), including catalogue tests under
    `modules/*/tests/` — a module test **skips** when its module is not
    installed, it never fails (guard `tearDown()` too: PHPUnit runs it even
-   after a skipped `setUp()`; see `TaxonomyRegistryTest`)
+   after a skipped `setUp()`; see `TaxonomyRegistryTest`). The run also
+   fails when it changed the install's own storage: `Tests\Support\OperatorState`
+   hashes `storage/data`, `cache`, `uploads`, `pages` and `backups` before the
+   first test and compares them at shutdown. A test that needs a database
+   points `DB_<NAME>` at a temporary file (see `Tests\Support\SqliteDatabase`);
+   the failure names the changed file and the test PHPUnit started last.
+   `storage/logs` and `storage/sessions` are excluded because a request and a
+   PHP error write them by design.
 4. **Assets** — `Frontend/packages` must build, the manifest must carry
    `mark` / `mark-switch` / `moonshine`, no `@layer` in built CSS
 5. **Boot without vendor/** — the kernel boots with no `composer install`

@@ -29,6 +29,8 @@ final class OperatorState
     /** @var array<string, string>|null */
     private static ?array $before = null;
 
+    private static ?string $running = null;
+
     /**
      * The trees the guard watches. A method rather than a constant because the
      * name-ownership ledger counts declarations, and a guard is not a reason to
@@ -121,6 +123,22 @@ final class OperatorState
     public static function watch(): void
     {
         self::$before = self::snapshot();
+    }
+
+    /**
+     * The test PHPUnit started last. The extension in `phpunit.xml` writes it
+     * before every test body, so a leaked write can name the test whose
+     * `setUp()`, body or `tearDown()` produced it instead of sending the
+     * reader through the suite by hand.
+     */
+    public static function running(string $test): void
+    {
+        self::$running = $test;
+    }
+
+    public static function current(): ?string
+    {
+        return self::$running;
     }
 
     /**
