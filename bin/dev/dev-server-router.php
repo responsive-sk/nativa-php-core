@@ -6,13 +6,16 @@ declare(strict_types = 1);
  * The router PHP's built-in server runs in front of `public/`.
  *
  * Why it exists: `php -S -t public` answers a missing file from the front
- * controller, but not a missing file inside a directory that DOES exist.
- * `public/.well-known/` exists (a Chrome DevTools workspace file lives in it),
- * so `/.well-known/ard.json` and `/.well-known/ai-catalog.json` came back as
- * the built-in server's own 404 while a deployment answered them: nginx's
- * `try_files` and the shipped `.htaccess` both hand a missing file to
- * `index.php`. An agent reading a dev origin found no manifest, and the
- * Lighthouse audit reported it as a catalog that could not be loaded.
+ * controller, but not a missing file inside a directory that DOES exist. A
+ * Chrome DevTools workspace once committed
+ * `public/.well-known/appspecific/com.chrome.devtools.json`, and the
+ * directory that file created made `/.well-known/ard.json` and
+ * `/.well-known/ai-catalog.json` come back as the built-in server's own 404
+ * while a deployment answered them: nginx's `try_files` and the shipped
+ * `.htaccess` both hand a missing file to `index.php`. The file is ignored
+ * now and both paths answer without this script, but a checkout is no promise
+ * about what a browser has written into `public/.well-known/` since, so the
+ * documented start keeps the script.
  *
  * The router does what those two servers do and nothing more: a real file is
  * left to the built-in server, every other path is the application's.

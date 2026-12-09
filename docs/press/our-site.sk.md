@@ -37,7 +37,7 @@ CI job najprv overí, že vendor/ neexistuje
 a potom ten istý strom obsluhuje cez HTTP.
 
 ```sh
-php -S 127.0.0.1:8000 -t public
+php -S 127.0.0.1:8000 -t public bin/dev/dev-server-router.php
 ```
 
 ### 02 > Odobratie je meranie, nie tvrdenie
@@ -134,7 +134,7 @@ Prvý request alebo migrate postaví databázy prázdne,
 preto je prvý administrátor samostatný príkaz.
 
 ```sh
-php -S 127.0.0.1:8000 -t public
+php -S 127.0.0.1:8000 -t public bin/dev/dev-server-router.php
 php bin/nativa module:add Pages
 php bin/nativa module:remove Pages
 php bin/nativa user:operator

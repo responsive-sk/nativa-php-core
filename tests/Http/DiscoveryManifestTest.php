@@ -63,10 +63,13 @@ final class DiscoveryManifestTest extends TestCase
 
     /**
      * The regression this pins: `php -S -t public` answers a missing file from
-     * the front controller only while the directory above it does not exist.
-     * The tree ships `public/.well-known/appspecific/com.chrome.devtools.json`,
-     * so the built-in server answered both discovery paths with its own 404
-     * and an agent auditing a checkout found no catalog to validate.
+     * the front controller only while no real directory shadows it. A Chrome
+     * DevTools workspace file used to be tracked as
+     * `public/.well-known/appspecific/com.chrome.devtools.json`, so the built-in
+     * server answered both discovery paths with its own 404 and an agent
+     * auditing a checkout found no catalog to validate. The file is ignored
+     * now; this test keeps the router start honest for a checkout where the
+     * browser has written the directory back.
      */
     #[Test]
     public function theDevServerAnswersTheWellKnownPaths(): void

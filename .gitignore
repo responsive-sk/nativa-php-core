@@ -8,6 +8,15 @@
 .env.*
 !.env.example
 
+# Chrome writes `public/.well-known/appspecific/com.chrome.devtools.json` into
+# the docroot the moment a DevTools workspace is opened. It was tracked once,
+# and the directory it created made PHP's built-in server answer
+# `/.well-known/ard.json` with its own 404: the server hands a dotted path to
+# the front controller only while no real directory shadows it. The discovery
+# manifests are routes, so nothing under `public/.well-known/` is a thing this
+# tree ships.
+/public/.well-known/
+
 # Runtime data — the kernel's SQLite files and the things a running site writes.
 #
 # Ignore the CONTENTS, never the directory. A `/storage/logs/` rule followed by
