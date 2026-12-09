@@ -1,0 +1,11 @@
+{
+  "name": "@nativa/presentations",
+  "version": "0.1.0",
+  "description": "Nativa presentations module bundle — hero, deck and index, ES2015 / Chrome 70 baseline.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  }
+}

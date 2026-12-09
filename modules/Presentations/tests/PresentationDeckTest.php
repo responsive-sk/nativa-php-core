@@ -142,7 +142,11 @@ final class PresentationDeckTest extends TestCase
         self::assertSame(3, substr_count($html, 'data-slide '), 'No slide text is built in JavaScript.');
         self::assertStringContainsString('data-deck-controls hidden', $html, 'The controls wait for the script.');
         self::assertSame(0, preg_match('#<main class="pr-deck"[^>]*data-deck-ready#', $html), 'The script is what marks the deck ready.');
-        self::assertStringContainsString('break-after: page', $html, 'The sheet breaks a slide per printed page.');
+        self::assertMatchesRegularExpression(
+            '/break-after:\s*page/',
+            $this->deckSheet($html),
+            'The sheet breaks a slide per printed page.',
+        );
         self::assertStringContainsString('<progress', $html, 'The progress indicator is markup, not a widget.');
         self::assertStringContainsString('<script type="module"', $html);
         self::assertStringContainsString('data-note="p1"', $html);
@@ -672,6 +676,21 @@ final class PresentationDeckTest extends TestCase
         }
 
         return [$slug];
+    }
+
+    /**
+     * The deck's sheet, wherever the document carries it: the built stylesheet
+     * is a linked file, and a tree without a build keeps the inline block.
+     */
+    private function deckSheet(string $html): string
+    {
+        if (1 === preg_match('#<link rel="stylesheet" href="(/dist/[^\"]+)">#', $html, $match)) {
+            $bytes = file_get_contents(AppPaths::instance()->public(ltrim($match[1], '/')));
+
+            return is_string($bytes) ? $bytes : '';
+        }
+
+        return 1 === preg_match('#<style[^>]*>(.*?)</style>#s', $html, $match) ? $match[1] : '';
     }
 
     private function response(string $path): Response

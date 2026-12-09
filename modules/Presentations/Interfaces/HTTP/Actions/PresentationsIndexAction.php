@@ -14,6 +14,7 @@ use Modules\Core\Interfaces\HTTP\Attributes\Route;
 use Modules\Core\Interfaces\HTTP\FrontendLayout;
 use Modules\Core\Interfaces\HTTP\ResolvesRouteUrls;
 use Modules\Core\Interfaces\HTTP\ThemeResolver;
+use Modules\Presentations\Application\PresentationAssets;
 use Modules\Presentations\Application\PresentationsCopy;
 use Modules\Presentations\Application\Services\DeckRenderer;
 use Modules\Presentations\Application\Services\PresentationService;
@@ -60,9 +61,16 @@ final class PresentationsIndexAction
                 . '</span></a></li>';
         }
 
-        $content = '<style nonce="__CSP_NONCE_PLACEHOLDER__">'
-            . InlineCss::file('Modules/Presentations/Interfaces/HTTP/assets/styles/index.css')
-            . '</style>'
+        // The index is composed inside the site shell, so its sheet rides the
+        // head when the build has one; without a build the inline block is the
+        // page it always was.
+        $indexCss = (new PresentationAssets())->indexCssUrl();
+
+        $content = (null === $indexCss
+            ? '<style nonce="__CSP_NONCE_PLACEHOLDER__">'
+                . InlineCss::file('Modules/Presentations/Interfaces/HTTP/assets/styles/index.css')
+                . '</style>'
+            : '')
             . '<section class="pr-index">'
             . '<p class="pr-index__label">' . self::e($siteName) . '</p>'
             . '<h1 class="pr-index__heading">' . self::e($title) . '</h1>'
@@ -81,6 +89,7 @@ final class PresentationsIndexAction
             hreflangLinks: self::hreflang($request),
             noindex: true,
             theme: $theme,
+            headStylesheets: null === $indexCss ? null : [$indexCss],
         ));
     }
 

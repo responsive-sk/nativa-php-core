@@ -355,6 +355,36 @@ leaves the slice untouched. `--force` is the only way past a refusal.
 
 `Core` and `Database` can never be removed — they are the kernel itself.
 
+## A module's compiled assets (measured 2026-12-09)
+
+A module that inlines CSS or JavaScript may ship its own Vite package under
+`Frontend/packages/<bundle>/`, where `bundle` is the name its PHP asks for. The
+authored files under `modules/<Name>/` stay the source: the package imports
+them, `make assets` writes `public/dist/<bundle>/`, and the manifest is the
+only thing PHP reads.
+
+The reader is `AssetManager::forBundle('<bundle>')`. It skips the theme
+whitelist on purpose, because the caller is the module that owns the name, and
+it does not fall back to the `kernel` bundle: a missing module build answers
+empty, so the surface keeps the authored bytes instead of another bundle's.
+
+Presentations is the first module to use it:
+
+- `hero` stays inline: the band is the first viewport, and a linked sheet would
+  delay its own geometry by one request;
+- `deck` writes `<link rel="stylesheet">` and `<script type="module" src>`,
+  because the deck document is standalone and no shell writes its head;
+- `index` hands one hashed stylesheet to `FrontendLayout::render()` through
+  `headStylesheets`, which emits it after the theme block so the module sheet
+  wins the cascade.
+
+The build also emits an empty `index-*.js` for the stylesheet entry. No
+accessor offers it, so no page can tag a resource that does nothing.
+
+With `public/dist/<bundle>/` absent, every surface carries the authored bytes
+and no `/dist/<bundle>/` URL appears: the fallback is the document the tree
+rendered before the package existed.
+
 ## Spec scenarios name their test
 
 A canonical openspec scenario in `openspec/specs/` carries

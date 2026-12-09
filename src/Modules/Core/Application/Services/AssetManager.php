@@ -69,7 +69,7 @@ final class AssetManager
         ]));
     }
 
-    private readonly string $bundlePrefix;
+    private string $bundlePrefix;
 
     /** @var array<string, array{file?: string, css?: list<string>, imports?: list<string>}> */
     private array $manifest;
@@ -80,10 +80,42 @@ final class AssetManager
         // Every theme package builds into its own dist directory, so the
         // bundle name maps straight onto the manifest path. Unknown names
         // fall back to the kernel: the one theme this tree always has.
-        $manifestBundle = in_array($resolved, self::knownBundles(), true) ? $resolved : 'kernel';
-        $this->bundlePrefix = '/dist/' . $manifestBundle . '/';
+        $this->load(in_array($resolved, self::knownBundles(), true) ? $resolved : 'kernel');
+    }
 
-        $manifestPath = AppPaths::instance()->public('dist/' . $manifestBundle . '/manifest.json');
+    /**
+     * A reader for a bundle the caller itself owns — a module's, not a theme's.
+     *
+     * The constructor answers theme names and keeps its fallback to `kernel`,
+     * because a theme route that names a retired theme must still render. A
+     * module naming its own bundle is a different claim: it knows the bundle
+     * exists, and a missing manifest means the build has not run. So the
+     * whitelist is skipped here and there is no fallback — answering another
+     * bundle's files would inline bytes the page never asked for, which a
+     * missing build makes indistinguishable from a working one.
+     *
+     * `knownBundles()` is untouched: a module bundle is not a theme, and
+     * widening the theme list would make the theme fallback answer for it.
+     */
+    public function forBundle(string $bundle): self
+    {
+        $this->load($bundle);
+
+        return $this;
+    }
+
+    /**
+     * Point this reader at one bundle's manifest, or at no manifest at all.
+     *
+     * The one loader the constructor and `forBundle()` share: the fallback is
+     * decided by the caller, because the two answers differ (kernel for an
+     * unknown theme, empty for an unknown module bundle).
+     */
+    private function load(string $bundle): void
+    {
+        $this->bundlePrefix = '/dist/' . $bundle . '/';
+
+        $manifestPath = AppPaths::instance()->public('dist/' . $bundle . '/manifest.json');
 
         /** @var array<string, array{file?: string, css?: list<string>, imports?: list<string>}> $decoded */
         $decoded = [];

@@ -1,4 +1,4 @@
-# ADR 0001 > Theme assets are built by Vite
+# ADR 0001 > Theme and module assets are built by Vite
 
 - Status: accepted, 2026-11-24
 - Supersedes: none
@@ -7,9 +7,9 @@
 ## Context
 
 The kernel is PHP with no Composer packages, and its frontend is a pnpm
-workspace at `Frontend/packages`, one package per theme. Each package builds
-into `public/dist/<theme>/`, and PHP reads the result through one file:
-`manifest.json`. `Themes\AssetManager` probes the entry key and the source
+workspace at `Frontend/packages`, one package per theme and one per module
+bundle. Each package builds into `public/dist/<bundle>/`, and PHP reads the
+result through one file: `manifest.json`. `Themes\AssetManager` probes the entry key and the source
 variants of it inside that manifest, so an entry key is a PHP-visible name, not
 an implementation detail.
 
@@ -25,11 +25,13 @@ they produce are measured and pinned:
   from the installed copy under `src/Modules/`, which is gitignored.
 
 Today that shape lives in one place,
-`Frontend/packages/build/vite-theme-factory.ts`, and every theme's
-`vite.config.ts` is eight lines that call it. What is missing is the decision
-above it: why this bundler, and what a change may not introduce in its place.
-Without that, the answer to "can we try webpack for this one package" is a
-reviewer's memory rather than a recorded fact.
+`Frontend/packages/build/vite-theme-factory.ts`, and every package's
+`vite.config.ts` is a few lines that call it. A theme calls
+`createThemeConfig`; a module bundle such as `presentations` calls
+`createBundleConfig`. What is missing is the decision above it: why this
+bundler, and what a change may not introduce in its place. Without that, the
+answer to "can we try webpack for this one package" is a reviewer's memory
+rather than a recorded fact.
 
 ## Decision
 
@@ -39,10 +41,17 @@ live.
 
 - A theme package builds through
   `createThemeConfig({ theme, inputs })` from
-  `Frontend/packages/build/vite-theme-factory.ts`. A package may not carry its
-  own copy of the target, the manifest setting or the output directory.
-- A new theme adds a row to `THEME_PORTS` and an inputs record. That is the
-  whole build-side cost of a theme.
+  `Frontend/packages/build/vite-theme-factory.ts`. A module bundle builds
+  through `createBundleConfig({ bundle, inputs })` from the same file. A
+  package may not carry its own copy of the target, the manifest setting or the
+  output directory.
+- The two entry points differ in exactly two ways: a theme is checked against
+  `THEME_PORTS` and gets a dev server, because a theme package owns one; a
+  module bundle has neither, because the application serves it. The target,
+  the manifest name, the output directory and the `@layer` strip are shared.
+- A new theme adds a row to `THEME_PORTS` and an inputs record. A new module
+  bundle adds a package and an inputs record, with no `THEME_PORTS` row. That
+  is the whole build-side cost of each.
 - An extra entry, including a per-surface entry such as `boson-article`, is an
   ordinary key in `inputs`. The key names the source file and becomes the name
   PHP probes; nothing about the build changes because an entry exists for one
@@ -64,9 +73,9 @@ live.
 
 ## Consequences
 
-- The gate reads this file's machine block and asserts two directions: no
-  package declares a rejected bundler, and every theme config reaches the one
-  factory. Deleting a rule here fails the gate, so the decision cannot rot
+- The gate reads this file's machine block and asserts three directions: no
+  package declares a rejected bundler, every package config reaches one of the
+  two factory entry points, and the factory exports both of them. Deleting a rule here fails the gate, so the decision cannot rot
   into prose.
 - A bundler shipped by a dependency is not policed. The gate checks declared
   dependencies in `Frontend/**/package.json`, not the lockfile, because a

@@ -1,9 +1,11 @@
 /**
- * vite-theme-factory.ts — one Vite config shape for every theme package.
+ * vite-theme-factory.ts — one Vite config shape for every workspace package.
  *
- * Each theme in `Frontend/packages/<theme>/` builds itself through this
- * factory so the old-browser baseline and the manifest contract cannot drift
- * per package:
+ * Each theme in `Frontend/packages/<theme>/` builds itself through
+ * `createThemeConfig`, and a module bundle (`Frontend/packages/presentations`)
+ * builds itself through `createBundleConfig`. Both reach the same private
+ * `createConfig`, so the old-browser baseline and the manifest contract cannot
+ * drift per package:
  *
  *   - `target: 'es2015'` — Chrome 70 / Android 9+ baseline (no `?.` / `??`).
  *   - `manifest: 'manifest.json'` — read by PHP `AssetManager`.
@@ -25,6 +27,11 @@
  * path on the right. Those keys are load-bearing: `AssetManager::manifestEntry()`
  * probes `$key`, `src/$key.ts` and `src/$key.css`, and Vite keys the manifest
  * by the resolved source path — so an entry file keeps its exact path.
+ *
+ * A module bundle has no theme name and no port pair, so `createBundleConfig`
+ * takes the bundle name directly and skips the whitelist and the dev server.
+ * It still writes `public/dist/<bundle>/` with the same target and manifest,
+ * because a reader in PHP cannot tell a theme row from a module row.
  */
 
 import { defineConfig } from 'vite';
@@ -74,47 +81,46 @@ export interface ThemeConfigOptions {
   plugins?: PluginOption[];
 }
 
-/**
- * Build the Vite config for one theme package.
- *
- * @param options theme name and its entry inputs
- */
-export function createThemeConfig(options: ThemeConfigOptions) {
-  const { theme, inputs } = options;
-  const ports = THEME_PORTS[theme] ?? THEME_PORTS.starter;
+export interface BundleConfigOptions {
+  /** Bundle name — also the `public/dist/<bundle>/` directory and the base path. */
+  bundle: string;
+  /** Logical entry key → source path, relative to the package `src/`. */
+  inputs: Record<string, string>;
+  /** CSS minification; omitted or true keeps every other package unchanged. */
+  cssMinify?: boolean;
+  /** Extra Vite plugins; a plugin is not a bundler (docs/adr/0001). */
+  plugins?: PluginOption[];
+}
 
-  if (!(theme in THEME_PORTS)) {
-    throw new Error(
-      `vite-theme-factory: unknown theme "${theme}" — add it to THEME_PORTS first.`,
-    );
-  }
-
+/** Shared body: the one place the target, manifest, outDir and strip live. */
+function createConfig(options: BundleConfigOptions & {
+  server?: { dev: number; preview: number };
+}) {
+  const { bundle, inputs } = options;
   const singleEntry = Object.keys(inputs).length === 1;
 
   const input = Object.fromEntries(
     Object.entries(inputs).map(([key, source]) => [
       key,
-      resolve(packageDir, theme, source),
+      resolve(packageDir, bundle, source),
     ]),
   );
 
   return defineConfig({
-    base: `/dist/${theme}/`,
+    base: `/dist/${bundle}/`,
     publicDir: false,
     appType: 'custom',
-    server: {
-      allowedHosts: true,
-      port: ports.dev,
-    },
-    preview: {
-      allowedHosts: true,
-      port: ports.preview,
-    },
-    plugins: [...(options.plugins ?? []), stripAtLayerPlugin(resolve(repoRoot, 'public', 'dist', theme))],
+    ...(options.server
+      ? {
+          server: { allowedHosts: true, port: options.server.dev },
+          preview: { allowedHosts: true, port: options.server.preview },
+        }
+      : {}),
+    plugins: [...(options.plugins ?? []), stripAtLayerPlugin(resolve(repoRoot, 'public', 'dist', bundle))],
     build: {
       target: 'es2015',
       cssMinify: options.cssMinify ?? true,
-      outDir: resolve(repoRoot, 'public', 'dist', theme),
+      outDir: resolve(repoRoot, 'public', 'dist', bundle),
       emptyOutDir: true,
       manifest: 'manifest.json',
       rollupOptions: {
@@ -129,4 +135,39 @@ export function createThemeConfig(options: ThemeConfigOptions) {
       },
     },
   });
+}
+
+/**
+ * Build the Vite config for one theme package.
+ *
+ * @param options theme name and its entry inputs
+ */
+export function createThemeConfig(options: ThemeConfigOptions) {
+  const { theme } = options;
+
+  if (!(theme in THEME_PORTS)) {
+    throw new Error(
+      `vite-theme-factory: unknown theme "${theme}" — add it to THEME_PORTS first.`,
+    );
+  }
+
+  return createConfig({
+    ...options,
+    bundle: theme,
+    server: THEME_PORTS[theme] ?? THEME_PORTS.starter,
+  });
+}
+
+/**
+ * Build the Vite config for one module bundle.
+ *
+ * The caller is the module that owns the bundle, so there is no theme
+ * whitelist and no port pair: a module bundle is served by the application,
+ * not by its own dev server. The output directory, target, manifest name and
+ * `@layer` strip are still this file's decisions.
+ *
+ * @param options bundle name and its entry inputs
+ */
+export function createBundleConfig(options: BundleConfigOptions) {
+  return createConfig(options);
 }

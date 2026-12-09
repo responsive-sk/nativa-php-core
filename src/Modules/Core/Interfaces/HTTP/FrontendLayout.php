@@ -13,7 +13,6 @@ use Modules\Core\Domain\Contracts\ThemeSettings;
 use Modules\Core\Domain\PageSurface;
 use Modules\Core\Domain\ShellNavItem;
 use Modules\Core\Domain\ThemeSettingValues;
-use Modules\Core\Infrastructure\Paths\AppPaths;
 use Modules\Core\Interfaces\HTTP\Actions\DiscoveryManifestAction;
 
 /**
@@ -229,6 +228,8 @@ final class FrontendLayout
      *                                                                   rewritten on this page; when null, the theme's markup is untouched.
      * @param string                                  $searchPlaceholder Copy for the rewritten field.
      * @param string                                  $searchLabel       Label copy for the rewritten field.
+     * @param list<string>|null                       $headStylesheets   Built stylesheet URLs a page adds to <head>,
+     *                                                                   in order, after the theme block.
      */
     public static function render(
         string $title,
@@ -250,6 +251,7 @@ final class FrontendLayout
         string $searchPlaceholder = 'Search',
         string $searchLabel = 'Search',
         ?string $surface = null,
+        ?array $headStylesheets = null,
     ): string {
         // The site's own name comes first: a provider that knows it answers
         // through the port, and the caller's literal is the last resort (a
@@ -294,7 +296,8 @@ final class FrontendLayout
             self::noindexTag($noindex),
             self::structuredTag($structuredData),
             self::feedTags($feedLinks),
-            self::styleTag($bundle, $jsKey, $themeModule->criticalCss($surface), $surface),
+            self::styleTag($bundle, $jsKey, $themeModule->criticalCss($surface), $surface)
+                . self::headStylesheetTags($headStylesheets),
             self::themeInitScript($bundle, $themeModule->themeInitScript()),
             self::themeToggleScript(),
             self::jsTag($bundle, $jsKey, $surface),
@@ -452,10 +455,10 @@ final class FrontendLayout
     {
         $assets = new AssetManager($bundle);
 
-        $inlineCss = self::inlineUrls($assets->entryCssUrls('critical'));
+        $inlineCss = InlineCss::urls($assets->entryCssUrls('critical'));
 
         if ('' === $inlineCss) {
-            $inlineCss = self::inlineUrls($assets->cssUrlsForSurface($jsKey, $surface));
+            $inlineCss = InlineCss::urls($assets->cssUrlsForSurface($jsKey, $surface));
         }
 
         if ('' === $inlineCss) {
@@ -465,7 +468,7 @@ final class FrontendLayout
         // The bytes between the tags are the build's own, untouched: the theme
         // tests in `modules/Themes` compare them to the stylesheet on disk, and
         // that copy is byte-verified against nativa-themes (`make themes-check`).
-        // `inlineUrls()` leaves exactly one newline after each file, so `</style>`
+        // `InlineCss::urls()` leaves exactly one newline after each file, so `</style>`
         // can follow that newline with no row of its own: the second newline
         // this used to add rendered as a blank line inside the block for every
         // theme whose sheet already ends with one.
@@ -779,33 +782,30 @@ final class FrontendLayout
     }
 
     /**
-     * The bytes of an ordered list of built stylesheet URLs, exactly one
-     * newline after each file (a file that already ends with one keeps it and
-     * gets no second), and nothing for a file that is missing or blank.
+     * One `<link rel="stylesheet">` row per URL the page adds, in order, each
+     * same-origin and escaped, four spaces in like every other <head> row.
      *
-     * One owner for the joining rule: the compiled `critical` entry and the
-     * stylesheet a cascade resolves are inlined by the same code, so a page can
-     * never carry one shape of bytes from one route and another shape from the
-     * other.
+     * Rendered after the theme block, because a module's stylesheet is the
+     * narrower one: the cascade has to let it override the theme it sits in.
+     * `style-src 'self'` already allows the request. An empty or absent list
+     * answers nothing, so a caller that passes nothing gets today's document
+     * byte for byte.
      *
-     * @param list<string> $urls
+     * @param list<string>|null $urls
      */
-    private static function inlineUrls(array $urls): string
+    private static function headStylesheetTags(?array $urls): string
     {
-        $css = '';
+        $tags = '';
 
-        foreach ($urls as $url) {
-            $path = AppPaths::instance()->public(ltrim($url, '/'));
-
-            if (is_file($path)) {
-                $content = file_get_contents($path);
-                if (is_string($content) && '' !== trim($content)) {
-                    $css .= str_ends_with($content, "\n") ? $content : $content . "\n";
-                }
+        foreach ($urls ?? [] as $url) {
+            if ('' === trim($url)) {
+                continue;
             }
+
+            $tags .= '    <link rel="stylesheet" href="' . self::e($url) . '">' . "\n";
         }
 
-        return $css;
+        return $tags;
     }
 
     /**

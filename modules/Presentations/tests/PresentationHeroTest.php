@@ -226,9 +226,13 @@ final class PresentationHeroTest extends TestCase
         }
 
         self::assertStringContainsString('.pr-hero__title', $sheet, 'The slice is the module sheet.');
-        self::assertStringContainsString('font-family: var(--theme-font-title', $sheet);
-        self::assertStringContainsString('font-family: var(--theme-font-body', $sheet);
-        self::assertStringContainsString('font-family: var(--theme-font-mono', $sheet);
+
+        // The spacing is the minifier's, not the contract's: a built sheet
+        // writes `font-family:var(...)` where the authored one has a space.
+        // What must survive is the token name, which is the theme's own.
+        self::assertMatchesRegularExpression('/font-family:\s*var\(--theme-font-title/', $sheet);
+        self::assertMatchesRegularExpression('/font-family:\s*var\(--theme-font-body/', $sheet);
+        self::assertMatchesRegularExpression('/font-family:\s*var\(--theme-font-mono/', $sheet);
         self::assertStringNotContainsString(
             'var(--bo-font',
             $sheet,

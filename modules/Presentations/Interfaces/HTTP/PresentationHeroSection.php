@@ -6,11 +6,10 @@ namespace Modules\Presentations\Interfaces\HTTP;
 
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Markdown\Application\Services\MarkdownRenderer;
-use Modules\Core\Application\Services\View\InlineCss;
-use Modules\Core\Application\Services\View\InlineJs;
 use Modules\Core\Domain\Contracts\HomepageSection;
 use Modules\Core\Infrastructure\Attributes\AsHomepageSection;
 use Modules\Core\Interfaces\HTTP\PageContext;
+use Modules\Presentations\Application\PresentationAssets;
 use Modules\Presentations\Application\PresentationsCopy;
 use Modules\Presentations\Application\Services\DeckRenderer;
 use Modules\Presentations\Application\Services\PresentationService;
@@ -67,8 +66,12 @@ final readonly class PresentationHeroSection implements HomepageSection
         $motion = $presentation['mono_motion'] ? ' pr-hero--mono-motion' : '';
         $layout = $presentation['split'] ? ' pr-hero--split' : ' pr-hero--stack';
 
+        // The band is the first viewport, so its sheet stays inline; when the
+        // module's package is built, the bytes are the compiled ones.
+        $assets = new PresentationAssets();
+
         return '<style nonce="__CSP_NONCE_PLACEHOLDER__">'
-            . InlineCss::file('Modules/Presentations/Interfaces/HTTP/assets/styles/hero.css')
+            . $assets->heroCss()
             . '</style>'
             . '<section class="pr-hero' . $motion . $layout . '" id="prezentacia"'
             // 7000ms stays a literal here: a constant would be one more
@@ -111,7 +114,7 @@ final readonly class PresentationHeroSection implements HomepageSection
             . ('' === $rotation
                 ? ''
                 : '<script nonce="__CSP_NONCE_PLACEHOLDER__">'
-                    . InlineJs::file('Modules/Presentations/Interfaces/HTTP/assets/scripts/hero.js')
+                    . $assets->heroScript()
                     . '</script>');
     }
 

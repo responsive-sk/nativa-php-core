@@ -24,8 +24,9 @@ use RuntimeException;
  * - a declared dependency in any package file under `Frontend/` may not name a
  *   rejected bundler, so "let us try webpack for this one package" fails at
  *   review instead of at a bundle nobody compared;
- * - every theme config must reach `createThemeConfig`, so the target, the
- *   manifest name and the output directory cannot fork per package.
+ * - every package config must reach `createThemeConfig` or the module
+ *   `createBundleConfig`, so the target, the manifest name and the output
+ *   directory cannot fork per package.
  *
  * What it deliberately does not do: read `pnpm-lock.yaml`. A bundler pulled in
  * transitively is not a choice this gate can make for a dependency's author.
@@ -105,7 +106,7 @@ final class BundlerDecisionContractTest extends TestCase
     }
 
     #[Test]
-    public function everyThemeBuildReachesTheOneConfigShape(): void
+    public function everyPackageBuildReachesTheOneConfigShape(): void
     {
         $configs = self::themeConfigs();
         $packages = array_values(array_diff(
@@ -122,8 +123,8 @@ final class BundlerDecisionContractTest extends TestCase
         foreach ($configs as $file) {
             $source = (string) file_get_contents($file);
 
-            $this->assertStringContainsString(
-                'createThemeConfig',
+            $this->assertMatchesRegularExpression(
+                '/\bcreate(Theme|Bundle)Config\s*\(/',
                 $source,
                 sprintf(
                     '%s does not build through Frontend/packages/build/vite-theme-factory.ts.'
@@ -133,6 +134,26 @@ final class BundlerDecisionContractTest extends TestCase
                 ),
             );
         }
+    }
+
+    #[Test]
+    public function theFactoryOffersBothEntryPoints(): void
+    {
+        $factory = dirname(__DIR__, 2) . '/Frontend/packages/build/vite-theme-factory.ts';
+        $source = (string) file_get_contents($factory);
+
+        $this->assertMatchesRegularExpression(
+            '/export\s+function\s+createThemeConfig\s*\(/',
+            $source,
+            'The theme entry point is the only answer for a theme package.',
+        );
+
+        $this->assertMatchesRegularExpression(
+            '/export\s+function\s+createBundleConfig\s*\(/',
+            $source,
+            'A module package reaches the same build decisions through createBundleConfig,'
+            . ' so it does not carry a second copy of the target, the manifest or the output directory.',
+        );
     }
 
     /**

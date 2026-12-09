@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 namespace Modules\Core\Application\Services\View;
 
+use Modules\Core\Infrastructure\Paths\AppPaths;
+
 /**
  * InlineCss — reads runtime CSS assets from src/ and returns their bytes.
  *
@@ -44,6 +46,39 @@ final class InlineCss
         }
 
         return self::$cache[$path] = $css;
+    }
+
+    /**
+     * Concatenate an ordered list of built stylesheet URLs — same-origin
+     * paths under public/dist — with exactly one newline after each file.
+     *
+     * One owner for the joining rule: the compiled `critical` entry, a surface
+     * stylesheet and a module bundle are all inlined by this method, so a page
+     * cannot carry one shape of bytes from one route and another from the
+     * other. A file that already ends with a newline keeps it and gets no
+     * second; a missing or blank file contributes nothing.
+     *
+     * @param list<string> $urls
+     */
+    public static function urls(array $urls): string
+    {
+        $css = '';
+
+        foreach ($urls as $url) {
+            $path = AppPaths::instance()->public(ltrim($url, '/'));
+
+            if (!is_file($path)) {
+                continue;
+            }
+
+            $content = file_get_contents($path);
+
+            if (is_string($content) && '' !== trim($content)) {
+                $css .= str_ends_with($content, "\n") ? $content : $content . "\n";
+            }
+        }
+
+        return $css;
     }
 
     /**

@@ -10,6 +10,7 @@ use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Paths\AppPaths;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Markdown\Application\Services\MarkdownRenderer;
+use Modules\Presentations\Application\PresentationAssets;
 use Modules\Presentations\Application\PresentationsCopy;
 use Modules\Presentations\Domain\SlideLayout;
 use Modules\Presentations\Domain\SlideSectionBackground;
@@ -60,6 +61,13 @@ final readonly class DeckRenderer
                 . ' data-label-play="' . self::e(PresentationsCopy::text($copy, 'play')) . '"'
             : '';
 
+        // The deck is standalone, so it writes its own link and script. A
+        // build answers both as hashed URLs; a tree without one keeps the
+        // inline pair, which is the document this module always produced.
+        $assets = new PresentationAssets();
+        $deckCss = $assets->deckCssUrl();
+        $deckScript = $assets->deckScriptUrl();
+
         $head = '<!DOCTYPE html>'
             . '<html lang="' . self::e($language) . '">'
             . '<head>'
@@ -69,9 +77,11 @@ final readonly class DeckRenderer
             . '<title>' . self::e($title) . '</title>'
             . ('' === $this->presentation['summary'] ? '' : '<meta name="description" content="' . self::e($this->presentation['summary']) . '">')
             . '<link rel="canonical" href="' . self::e($this->canonical()) . '">'
-            . '<style nonce="__CSP_NONCE_PLACEHOLDER__">'
-            . InlineCss::file('Modules/Presentations/Interfaces/HTTP/assets/styles/deck.css')
-            . '</style>'
+            . (null === $deckCss
+                ? '<style nonce="__CSP_NONCE_PLACEHOLDER__">'
+                    . InlineCss::file('Modules/Presentations/Interfaces/HTTP/assets/styles/deck.css')
+                    . '</style>'
+                : '<link rel="stylesheet" href="' . self::e($deckCss) . '">')
             . '</head>'
             . '<body class="pr-body">';
 
@@ -85,9 +95,11 @@ final readonly class DeckRenderer
             . $this->controls($copy)
             . $this->help($copy)
             . $this->notes($copy)
-            . '<script type="module" nonce="__CSP_NONCE_PLACEHOLDER__">'
-            . InlineJs::file('Modules/Presentations/Interfaces/HTTP/assets/scripts/deck.js')
-            . '</script>'
+            . (null === $deckScript
+                ? '<script type="module" nonce="__CSP_NONCE_PLACEHOLDER__">'
+                    . InlineJs::file('Modules/Presentations/Interfaces/HTTP/assets/scripts/deck.js')
+                    . '</script>'
+                : '<script type="module" src="' . self::e($deckScript) . '"></script>')
             . '</body></html>';
 
         return $head . $body;
