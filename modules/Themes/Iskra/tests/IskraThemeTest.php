@@ -5,9 +5,11 @@ declare(strict_types = 1);
 namespace Modules\Themes\Iskra\Tests;
 
 use Modules\Core\Application\Services\AssetManager;
+use Modules\Core\Application\Services\View\InlineCss;
 use Modules\Core\Domain\ShellNavItem;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Paths\AppPaths;
+use Modules\Core\Interfaces\HTTP\FrontendLayout;
 use Modules\Core\Interfaces\HTTP\PageContext;
 use Modules\Core\Interfaces\HTTP\ShellContext;
 use Modules\Core\Interfaces\HTTP\ThemeRegistry;
@@ -339,17 +341,51 @@ final class IskraThemeTest extends TestCase
     #[Test]
     public function theRenderedPageInlinesTheThemesOwnStylesheet(): void
     {
-        $html = \Modules\Core\Interfaces\HTTP\FrontendLayout::render('Test', '<p>x</p>', theme: 'iskra');
+        $html = FrontendLayout::render('Test', '<p>x</p>', theme: 'iskra');
 
         self::assertStringContainsString('<body class="iskra-shell">', $html);
-        // A rule from the module's own sheet, not the kernel's: the bundle ships
-        // JavaScript only, so this is the theme's only stylesheet and every
-        // surface reads it with or without a build.
-        self::assertStringContainsString(
-            '--is-accent: #1f6f5c;',
-            $html,
-            'The page must carry the module sheet, which is the theme\'s only stylesheet.',
+
+        $theme = new IskraTheme();
+        $authored = InlineCss::files($theme->criticalCss());
+        $chunk = (new AssetManager($theme->bundle()))->entryCssUrls('critical')[0] ?? null;
+
+        // The four module sheets are the theme's only stylesheet, inlined on
+        // every surface. With a build the page carries what the bundler made of
+        // them; without one it carries the sources, byte for byte.
+        if (null === $chunk) {
+            self::assertSame(
+                $authored,
+                self::inlinedCss($html),
+                'The page without a build must carry the module sheets, which are the theme\'s only stylesheet.',
+            );
+
+            return;
+        }
+
+        // One newline after each built file, the same joining rule the shell
+        // uses for every built stylesheet.
+        self::assertSame(
+            (string) file_get_contents(AppPaths::instance()->public(ltrim($chunk, '/'))) . "\n",
+            self::inlinedCss($html),
+            'The page must inline the compiled `critical` chunk, not the module sources.',
         );
+        self::assertStringNotContainsString(
+            $authored,
+            $html,
+            'The page carries both the chunk and the sources it compiles: the shell answered twice.',
+        );
+    }
+
+    /**
+     * The `<style>` block's bytes, without the surrounding tags and rows.
+     */
+    private static function inlinedCss(string $html): string
+    {
+        $matched = preg_match('#<style nonce="__CSP_NONCE_PLACEHOLDER__">\n(.*)\n</style>#s', $html, $matches);
+
+        self::assertSame(1, $matched, 'The rendered document has no inlined `<style>` block.');
+
+        return $matches[1];
     }
 
     private static function shell(): ShellContext

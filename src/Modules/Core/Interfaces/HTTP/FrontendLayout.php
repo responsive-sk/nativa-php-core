@@ -295,7 +295,7 @@ final class FrontendLayout
             self::structuredTag($structuredData),
             self::feedTags($feedLinks),
             self::styleTag($bundle, $jsKey, $themeModule->criticalCss($surface), $surface),
-            self::themeInitScript($themeModule->themeInitScript()),
+            self::themeInitScript($bundle, $themeModule->themeInitScript()),
             self::themeToggleScript(),
             self::jsTag($bundle, $jsKey, $surface),
             $pageChrome,
@@ -440,11 +440,23 @@ final class FrontendLayout
 
     /** Built-stylesheet and font-preload <head> tags (critical-CSS fallback when the build is missing).
      *
+     * Three answers, in order: the theme's compiled `critical` entry, the
+     * stylesheet its `jsKey()` and surface resolve, and the authored files. The
+     * first is what the build produces for a theme that ships one row for both
+     * halves of its critical path; the rest are the trees this page must keep
+     * rendering: a theme without that entry, and a tree with no build at all.
+     *
      * @param list<string> $criticalCss
      */
     private static function styleTag(string $bundle, string $jsKey, array $criticalCss, ?string $surface): string
     {
-        $inlineCss = self::inlineCss(new AssetManager($bundle), $jsKey, $surface);
+        $assets = new AssetManager($bundle);
+
+        $inlineCss = self::inlineUrls($assets->entryCssUrls('critical'));
+
+        if ('' === $inlineCss) {
+            $inlineCss = self::inlineUrls($assets->cssUrlsForSurface($jsKey, $surface));
+        }
 
         if ('' === $inlineCss) {
             $inlineCss = InlineCss::files($criticalCss);
@@ -527,8 +539,17 @@ final class FrontendLayout
      * shared bytes exactly — the emitted block is identical either way, which
      * is why the golden-master documents of the other five do not move.
      */
-    private static function themeInitScript(string $themeScript): string
+    private static function themeInitScript(string $bundle, string $themeScript): string
     {
+        // The compiled half of the `critical` row runs here when the build
+        // wrote one. It is the same programme the shared file carries, so the
+        // block's shape (comment, indentation) is unchanged either way.
+        $compiled = (new AssetManager($bundle))->entryScript('critical');
+
+        if (null !== $compiled && '' !== trim($compiled)) {
+            return self::themeInitBlock($compiled);
+        }
+
         return '' !== $themeScript ? $themeScript : self::sharedThemeInitScript();
     }
 
@@ -550,8 +571,20 @@ final class FrontendLayout
             return '';
         }
 
-        // The asset is authored flush left; the emitted block sits four spaces
-        // in with the rest of <head>, so the base indent is added here.
+        return self::themeInitBlock($script);
+    }
+
+    /**
+     * The pre-paint block around a script body, whoever compiled it.
+     *
+     * The asset is authored flush left; the emitted block sits four spaces in
+     * with the rest of <head>, so the base indent is added here. The compiled
+     * chunk arrives minified onto one line, which is why the same indent pass
+     * is applied to both: the block's shape must not depend on which half of
+     * the build answered.
+     */
+    private static function themeInitBlock(string $script): string
+    {
         $body = '        ' . str_replace("\n", "\n        ", rtrim($script));
 
         return <<<HTML
@@ -742,16 +775,21 @@ final class FrontendLayout
     }
 
     /**
-     * Read the built stylesheet contents from the Vite manifest so the CSS
-     * can be inlined (critical CSS is small — no separate request).
+     * The bytes of an ordered list of built stylesheet URLs, one newline after
+     * each file, and nothing for a file that is missing or blank.
      *
-     * @return string concatenated built CSS (empty when the build is missing)
+     * One owner for the joining rule: the compiled `critical` entry and the
+     * stylesheet a cascade resolves are inlined by the same code, so a page can
+     * never carry one shape of bytes from one route and another shape from the
+     * other.
+     *
+     * @param list<string> $urls
      */
-    private static function inlineCss(AssetManager $assets, string $jsKey, ?string $surface): string
+    private static function inlineUrls(array $urls): string
     {
         $css = '';
 
-        foreach ($assets->cssUrlsForSurface($jsKey, $surface) as $url) {
+        foreach ($urls as $url) {
             $path = AppPaths::instance()->public(ltrim($url, '/'));
 
             if (is_file($path)) {

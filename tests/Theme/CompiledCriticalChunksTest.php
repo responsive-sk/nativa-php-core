@@ -5,7 +5,12 @@ declare(strict_types = 1);
 namespace Tests\Theme;
 
 use Modules\Core\Application\Services\AssetManager;
+use Modules\Core\Application\Services\View\InlineCss;
+use Modules\Core\Application\Services\View\InlineJs;
+use Modules\Core\Domain\Contracts\ThemeModule;
 use Modules\Core\Infrastructure\Paths\AppPaths;
+use Modules\Core\Interfaces\HTTP\FrontendLayout;
+use Modules\Core\Interfaces\HTTP\ThemeRegistry;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -152,6 +157,162 @@ final class CompiledCriticalChunksTest extends TestCase
         }
     }
 
+    #[Test]
+    public function theInlineStyleIsTheBuiltCriticalChunk(): void
+    {
+        $row = $this->criticalRow();
+
+        if (null === $row) {
+            $this->markTestSkipped('No built theme carries a `critical` row, so the page has no compiled stylesheet to inline.');
+        }
+
+        [$bundle, $theme, $entry] = $row;
+
+        $html = FrontendLayout::render('Test', '<p>x</p>', theme: $theme->name());
+        $expected = '';
+
+        foreach ($entry['css'] ?? [] as $file) {
+            $expected .= (string) file_get_contents(self::path($bundle, $file)) . "\n";
+        }
+
+        $this->assertNotSame('', $expected, 'The `critical` row names no stylesheet to compare against.');
+        $this->assertSame(
+            $expected,
+            $this->inlinedCss($html),
+            sprintf('The `%s` page does not inline the compiled `critical` CSS: another route answered.', $theme->name()),
+        );
+    }
+
+    #[Test]
+    public function thePrePaintScriptIsTheBuiltCriticalChunk(): void
+    {
+        $row = $this->criticalRow();
+
+        if (null === $row) {
+            $this->markTestSkipped('No built theme carries a `critical` row, so the page has no compiled pre-paint script to inline.');
+        }
+
+        [$bundle, $theme, $entry] = $row;
+        $scriptFile = $entry['file'] ?? '';
+
+        $html = FrontendLayout::render('Test', '<p>x</p>', theme: $theme->name());
+
+        $this->assertSame(
+            self::scriptProgramme((string) file_get_contents(self::path($bundle, $scriptFile))),
+            self::scriptProgramme($this->firstInlineScript($html)),
+            sprintf('The `%s` pre-paint block is not the compiled `critical` script.', $theme->name()),
+        );
+    }
+
+    /**
+     * The tree the change must not move: no build, so no row, and the page is
+     * the one this theme rendered before the entry existed.
+     *
+     * The bundle directory is moved aside for the render and restored in
+     * `finally`; `public/dist` is build output, and a test may not leave it
+     * renamed.
+     */
+    #[Test]
+    public function aTreeWithoutTheBuildInlinesTheAuthoredFiles(): void
+    {
+        $row = $this->criticalRow();
+
+        if (null === $row) {
+            $this->markTestSkipped('No built theme carries a `critical` row, so there is no compiled page to fall back from.');
+        }
+
+        [$bundle, $theme] = $row;
+
+        // A theme with its own pre-paint block keeps it without a build; the
+        // shared-script expectation below belongs to the compiled theme.
+        if ('' !== $theme->themeInitScript()) {
+            $this->markTestSkipped(sprintf('`%s` ships its own pre-paint script, so the shared fallback has no subject here.', $theme->name()));
+        }
+
+        $dist = self::bundlePath($bundle);
+        $aside = $dist . '.test-away';
+
+        rename($dist, $aside);
+
+        try {
+            $html = FrontendLayout::render('Test', '<p>x</p>', theme: $theme->name());
+
+            $this->assertSame(
+                InlineCss::files($theme->criticalCss()),
+                $this->inlinedCss($html),
+                sprintf('The `%s` page without its build does not inline the authored critical files.', $theme->name()),
+            );
+
+            $this->assertSame(
+                self::scriptProgramme(InlineJs::file('Modules/Core/Interfaces/HTTP/assets/scripts/theme-init.js')),
+                self::scriptProgramme($this->firstInlineScript($html)),
+                'The pre-paint block without a build is not the shared authored script.',
+            );
+        } finally {
+            rename($aside, $dist);
+        }
+    }
+
+    /**
+     * The built bundle that carries the row, its theme and the row itself.
+     *
+     * @return array{string, ThemeModule, array{file?: string, css?: list<string>}}|null
+     */
+    private function criticalRow(): ?array
+    {
+        $bundle = $this->bundleWithCriticalRow();
+
+        if (null === $bundle) {
+            return null;
+        }
+
+        $theme = self::themeForBundle($bundle);
+
+        if (null === $theme) {
+            return null;
+        }
+
+        return [$bundle, $theme, self::manifest($bundle)['src/critical.ts']];
+    }
+
+    /**
+     * The `<style>` block's bytes, without the surrounding tags and rows.
+     */
+    private function inlinedCss(string $html): string
+    {
+        $matched = preg_match('#<style nonce="__CSP_NONCE_PLACEHOLDER__">\n(.*)\n</style>#s', $html, $matches);
+
+        $this->assertSame(1, $matched, 'The rendered document has no inlined `<style>` block.');
+
+        return $matches[1];
+    }
+
+    /**
+     * A script's programme with the block's indentation removed.
+     *
+     * The layout indents every line of the body by four spaces to sit with the
+     * rest of `<head>`, so the bytes differ from the file by leading whitespace
+     * alone. The programme is what the block must carry, so that is what is
+     * compared.
+     */
+    private static function scriptProgramme(string $body): string
+    {
+        return (string) preg_replace('/^[ \t]+/m', '', trim($body));
+    }
+
+    /**
+     * The first inline `<script>` of the document: the pre-paint block. A block
+     * with `type=` is data (JSON-LD) and is skipped.
+     */
+    private function firstInlineScript(string $html): string
+    {
+        $matched = preg_match('#<script nonce="__CSP_NONCE_PLACEHOLDER__">(.*?)</script>#s', $html, $matches);
+
+        $this->assertSame(1, $matched, 'The rendered document has no inline `<script>` block.');
+
+        return $matches[1];
+    }
+
     /**
      * The first built bundle whose manifest carries a resolved `critical` entry.
      */
@@ -210,5 +371,21 @@ final class CompiledCriticalChunksTest extends TestCase
     private static function path(string $bundle, string $file): string
     {
         return self::bundlePath($bundle) . '/' . $file;
+    }
+
+    /**
+     * The theme whose `bundle()` is this bundle.
+     */
+    private static function themeForBundle(string $bundle): ?ThemeModule
+    {
+        foreach (array_keys(ThemeRegistry::all()) as $name) {
+            $theme = ThemeRegistry::get($name);
+
+            if (null !== $theme && $theme->bundle() === $bundle) {
+                return $theme;
+            }
+        }
+
+        return null;
     }
 }
