@@ -65,6 +65,12 @@ Frontend/packages/minimal
 Frontend/packages/mono
 Frontend/packages/starter
 
+# Module asset packages. The kernel-only profile ships no modules, so the
+# modules/<Name> sources these packages import are gone and the build would
+# fail to resolve them instead of building nothing.
+Frontend/packages/presentations
+Frontend/packages/site
+
 # The theme gallery: a static site that renders the theme class names, not
 # part of the application and not part of the exported tree. The modules it
 # renders live under modules/Themes and ship as installed slices.

@@ -76,6 +76,12 @@ Frontend/packages/minimal
 Frontend/packages/mono
 Frontend/packages/nativa
 
+# Module asset packages whose module this profile does not ship. Both import
+# modules/<Name> sources, and the catalogue prune removes those modules, so
+# the package would fail to resolve its imports instead of building nothing.
+Frontend/packages/presentations
+Frontend/packages/site
+
 # Replaced by bin/export/ohniva-show/<same name>. Each one names something the
 # client tree does not have, or asserts a floor only this tree meets.
 Makefile
