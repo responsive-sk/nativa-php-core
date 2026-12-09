@@ -179,18 +179,24 @@ final class JednotkaTheme implements ThemeModule, ThemeSettings
     }
 
     /**
-     * The shared critical set, exactly as the showcase declared it.
+     * The shared critical set, widened with the two names the kernel asks for.
      *
      * Not a recolour of anything and not theme-owned CSS in disguise: with the
      * manifest present the layout inlines this theme's own build, and this list
      * is only the degraded path when no build exists. Inventing a hand-written
-     * subset here would be a second stylesheet to drift from the real one.
+     * subset here would be a second stylesheet to drift from the real one, so
+     * the one file this theme adds declares no selector at all: it carries the
+     * shell offset a module band cancels, which the build's `tokens.css` also
+     * carries, and nothing else.
      *
      * @return list<string>
      */
     public function criticalCss(?string $surface = null): array
     {
-        return FrontendLayout::criticalCssFiles($surface);
+        return [
+            ...FrontendLayout::criticalCssFiles($surface),
+            'Modules/Jednotka/assets/critical/jednotka.css',
+        ];
     }
 
     /**

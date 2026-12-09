@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace Tests\Theme;
 
-use Modules\Core\Application\Services\AssetManager;
 use Modules\Core\Interfaces\HTTP\FrontendLayout;
 use Modules\Core\Interfaces\HTTP\ThemeRegistry;
 use Modules\Core\Interfaces\HTTP\ThemeResolver;
@@ -37,12 +36,11 @@ use PHPUnit\Framework\TestCase;
  * In a built checkout it measures the bundle instead, and a miss there is a
  * real miss: the build is what the page serves.
  *
- * `jednotka` is the one theme with no authored sheet of its own — its
- * `criticalCss()` is the shared kernel chain, deliberately, because a
- * hand-written subset would be a second stylesheet to drift from the build.
- * A no-build tree therefore has no bytes of its own to check, and the theme is
- * reported as unread rather than failed; with a build present the bundle is
- * measured like every other theme's.
+ * `jednotka` borrows the kernel's nine sheets, so the file it adds to them
+ * declares no selector: it carries the two names below and nothing else,
+ * because a hand-written subset of its stylesheet would be a second sheet to
+ * drift from the build. Every selectable theme is therefore measured, and
+ * none is excused for having no sheet of its own.
  */
 final class ThemeShellOffsetTest extends TestCase
 {
@@ -80,16 +78,6 @@ final class ThemeShellOffsetTest extends TestCase
                 ),
             ));
 
-            if ([] === $absent) {
-                continue;
-            }
-
-            // A theme with no authored sheet and no build has nothing to read;
-            // its tokens live only in the bundle this checkout does not have.
-            if ($this->authorsNoSheet($theme)) {
-                continue;
-            }
-
             foreach ($absent as $token) {
                 $missing[] = $theme . ' is missing ' . $token;
             }
@@ -101,27 +89,6 @@ final class ThemeShellOffsetTest extends TestCase
             'A selectable theme does not declare the shell offset a module band cancels, so the band falls back to 0 and can end below the fold: '
             . implode('; ', $missing),
         );
-    }
-
-    /**
-     * Whether this theme owns no stylesheet a no-build tree can read.
-     *
-     * True only when its `criticalCss()` is the shared kernel chain AND no
-     * manifest resolves for its bundle: with a build, the page inlines the
-     * build and a missing token there is a defect, not a missing sheet.
-     */
-    private function authorsNoSheet(string $theme): bool
-    {
-        $module = ThemeRegistry::get($theme);
-
-        if (null === $module) {
-            // The kernel theme ships its sheet in the kernel slice.
-            return false;
-        }
-
-        $own = array_diff($module->criticalCss(), FrontendLayout::criticalCssFiles(null));
-
-        return [] === $own && !(new AssetManager($module->bundle()))->isAvailable();
     }
 
     /**

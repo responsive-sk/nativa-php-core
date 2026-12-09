@@ -1,0 +1,10 @@
+/* Jednotka's no-build sheet: the two names the kernel's hero band reads.
+   Not a subset of the theme's stylesheet. That sheet is the build's job, and
+   a hand-written copy of it would be a second stylesheet to drift from the
+   real one; these two lines are the contract every theme answers, and the
+   build carries the same values in `src/jednotka/tokens.css`. The masthead is
+   a ruled band in the flow, so a band that cancelled it would cover it. */
+:root {
+    --theme-header-height: 0px;
+    --theme-page-inset: 0px;
+}

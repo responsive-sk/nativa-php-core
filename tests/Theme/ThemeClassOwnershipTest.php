@@ -60,12 +60,13 @@ use PHPUnit\Framework\TestCase;
  *     prefix `k`. Counting the plan's four would have left the kernel
  *     theme unmeasured.
  *  2. **`criticalCss()` is the only truth.** Erik, Griffe, Mono and kernel
- *     each ship one or two `.css` files of their own; `jednotka` ships
- *     NONE and returns `FrontendLayout::BASE_CRITICAL_CSS`, nine kernel
- *     files. Grepping the theme's own assets directory therefore measures
- *     `jednotka` as empty — which reads as "owns nothing" and is actually
- *     "owns the kernel's". Since all nine are the kernel's, `jednotka` owns
- *     no class and claims none, and that is asserted rather than assumed.
+ *     each ship one or two `.css` files of their own; `jednotka` returns
+ *     `FrontendLayout::BASE_CRITICAL_CSS`, nine kernel files, plus one sheet
+ *     of its own that declares no selector. Grepping the theme's own assets
+ *     directory therefore measures `jednotka` as empty — which reads as
+ *     "owns nothing" and is actually "owns the kernel's". Since all nine are
+ *     the kernel's, `jednotka` owns no class and claims none, and that is
+ *     asserted rather than assumed.
  *  3. **`:root` variables are not classes.** A first pass counted 18
  *     "collisions" that were `--active`, `--sub`, `--primary`, `--outline` —
  *     custom properties shared by name across themes and resolved per
@@ -156,10 +157,11 @@ final class ThemeClassOwnershipTest extends TestCase
      *
      * Measured, and three guesses about it were wrong in a row:
      *
-     *  - `jednotka` returns BASE_CRITICAL_CSS, so those files are reachable
-     *    under two names. They are the kernel's vocabulary and the kernel's
-     *    alone: `st-` is what the CSS says, `ThemeModule::prefix()` documents
-     *    it (`'st', 'er', 'ms'`), and six modules ship the markup — Pages,
+     *  - `jednotka` returns BASE_CRITICAL_CSS plus a sheet of its own that
+     *    declares no selector, so those files are reachable under two names.
+     *    They are the kernel's vocabulary and the kernel's alone: `st-` is
+     *    what the CSS says, `ThemeModule::prefix()` documents it
+     *    (`'st', 'er', 'ms'`), and six modules ship the markup — Pages,
      *    Blog, Media, Audit, Cardboard, Core.
      *  - `KernelTheme::prefix()` returns `k`, and that is CORRECT: 19 `k-`
      *    classes in its own markup, defined by its own stylesheet. The
@@ -405,9 +407,10 @@ final class ThemeClassOwnershipTest extends TestCase
         foreach ($themes as $theme) {
             foreach ($theme['files'] as $file) {
                 // A borrowed kernel sheet carries the KERNEL's classes, not the
-                // theme's. `jednotka` resolves none of its own and reaches
-                // BASE_CRITICAL_CSS, so its nine files are 104 `st-` classes
-                // that belong to nobody-but-the-kernel and are correct here.
+                // theme's. `jednotka` reaches BASE_CRITICAL_CSS, so its nine
+                // kernel files are 104 `st-` classes that belong to
+                // nobody-but-the-kernel and are correct here; the one sheet it
+                // adds declares no class at all.
                 $borrowed = str_contains($file, '/Modules/Core/Interfaces/HTTP/assets/critical/');
 
                 foreach (array_keys($this->classesIn($file)) as $class) {
@@ -481,9 +484,9 @@ final class ThemeClassOwnershipTest extends TestCase
     /**
      * A theme with no stylesheet of its own owns nothing and claims nothing.
      *
-     * `jednotka` returns `FrontendLayout::BASE_CRITICAL_CSS` — nine kernel
-     * files. Measured that way it has 155 `je-` classes in its markup and
-     * zero selectors to match them, which is worth stating rather than
+     * `jednotka` returns `FrontendLayout::BASE_CRITICAL_CSS` plus one sheet
+     * that declares no selector, so it has 155 `je-` classes in its markup
+     * and zero selectors to match them, which is worth stating rather than
      * leaving as a silent pass.
      */
     #[Test]
@@ -509,11 +512,12 @@ final class ThemeClassOwnershipTest extends TestCase
             );
         }
 
-        // The measured answer today, not an expectation: every theme ships its
-        // own styles, and `jednotka` returns the kernel's nine — which resolve,
-        // so it is NOT in this list. The assertion that matters is the one in
-        // noClassIsDefinedByTwoThemes: nine kernel files under two names would
-        // show up there as a collision between the kernel and jednotka.
+        // The measured answer today, not an expectation: every theme resolves
+        // at least one file, and `jednotka` reaches the kernel's nine plus its
+        // own two-token sheet — which resolve, so it is NOT in this list. The
+        // assertion that matters is the one in noClassIsDefinedByTwoThemes:
+        // nine kernel files under two names would show up there as a collision
+        // between the kernel and jednotka.
         self::assertSame(
             [],
             $borrowing,
