@@ -103,14 +103,15 @@ repository is not free:
 
 Three routes answer for the inline `<style>`, and which one a page takes is the
 build's answer rather than a list this file keeps: the theme's compiled
-`critical` entry when its bundle carries one (Iskra, read 2026-12-09: 16 289
+`critical` entry when its bundle carries one (Iskra, read 2026-12-09: 16 288
 bytes on every surface), the stylesheet its `jsKey()` and surface resolve
 (Boson, Erik, Griffe, Jednotka, Mono, Nativa, Ohniva), and the authored
 `criticalCss()` files when no build exists (the kernel theme, and every theme
 in a tree where `make assets` has not run).
 The pre-paint `<script>` follows the same route: the `critical` row's script
 when it exists, the theme's own block when it ships one, the shared authored
-file otherwise.
+file otherwise. A block carries exactly one newline after its last rule, and
+`</style>` follows that newline on the next line rather than after a blank row.
 
 ## What breaks when a theme is not installed
 

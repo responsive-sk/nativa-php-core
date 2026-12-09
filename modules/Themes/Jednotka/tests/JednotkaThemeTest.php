@@ -126,7 +126,7 @@ final class JednotkaThemeTest extends TestCase
         $inlined = $this->styleBlock($html);
 
         $this->assertSame(
-            $build . "\n",
+            $build,
             $inlined,
             'The inlined CSS is not the theme build — the layout resolved another bundle.'
             . ' (The critical subset is ' . strlen(FrontendLayout::criticalCss()) . ' chars.)',
@@ -801,10 +801,10 @@ final class JednotkaThemeTest extends TestCase
         );
     }
 
-    /** The body of the single `<style>` the layout emits, without its trailing newline. */
+    /** The body of the single `<style>` the layout emits, the file's trailing newline included. */
     private function styleBlock(string $html): string
     {
-        $matched = preg_match('~<style nonce="[^"]*">\n(.*?)\n</style>~s', $html, $matches);
+        $matched = preg_match('~<style nonce="[^"]*">\n(.*?)</style>~s', $html, $matches);
 
         $this->assertSame(1, $matched, 'The document has no inlined <style> block.');
 

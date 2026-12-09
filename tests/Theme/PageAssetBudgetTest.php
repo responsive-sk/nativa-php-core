@@ -370,8 +370,9 @@ final class PageAssetBudgetTest extends TestCase
 
     /**
      * The inlined CSS a page of one surface must carry: the base entry's files,
-     * then the surface entry's, each followed by a newline — the same join the
-     * renderer performs, derived here from the manifest instead of from it.
+     * then the surface entry's, each carrying exactly one trailing newline — the
+     * same join the renderer performs, derived here from the manifest instead of
+     * from it.
      */
     private function expectedCss(string $name, string $surface): string
     {
@@ -390,7 +391,8 @@ final class PageAssetBudgetTest extends TestCase
     }
 
     /**
-     * Concatenated file bytes of a manifest entry, each followed by a newline.
+     * Concatenated file bytes of a manifest entry, each carrying exactly one
+     * trailing newline.
      *
      * @param array{file?: string, css?: list<string>}|null $entry
      */
@@ -412,7 +414,8 @@ final class PageAssetBudgetTest extends TestCase
             $path = $this->distPath($name) . '/' . $file;
 
             if (is_file($path)) {
-                $css .= (string) file_get_contents($path) . "\n";
+                $bytes = (string) file_get_contents($path);
+                $css .= str_ends_with($bytes, "\n") ? $bytes : $bytes . "\n";
             }
         }
 
@@ -488,11 +491,12 @@ final class PageAssetBudgetTest extends TestCase
     }
 
     /**
-     * The `<style>` block's bytes, without the surrounding tags and rows.
+     * The bytes between the tags, the trailing newline of the last file
+     * included: the block adds none of its own.
      */
     private function inlinedCss(string $html): string
     {
-        $matched = preg_match('#<style nonce="__CSP_NONCE_PLACEHOLDER__">\n(.*)\n</style>#s', $html, $matches);
+        $matched = preg_match('#<style nonce="__CSP_NONCE_PLACEHOLDER__">\n(.*?)</style>#s', $html, $matches);
 
         $this->assertSame(1, $matched, 'The rendered document has no inlined `<style>` block to measure.');
 

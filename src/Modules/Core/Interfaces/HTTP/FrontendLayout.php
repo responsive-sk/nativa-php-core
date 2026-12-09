@@ -465,10 +465,14 @@ final class FrontendLayout
         // The bytes between the tags are the build's own, untouched: the theme
         // tests in `modules/Themes` compare them to the stylesheet on disk, and
         // that copy is byte-verified against nativa-themes (`make themes-check`).
-        // So `</style>` stays flush left and the stylesheet's trailing newline
-        // stays with it; the rows around the block are this file's to indent.
+        // `inlineUrls()` leaves exactly one newline after each file, so `</style>`
+        // can follow that newline with no row of its own: the second newline
+        // this used to add rendered as a blank line inside the block for every
+        // theme whose sheet already ends with one.
         return self::fontPreloads($inlineCss)
-            . '    <style nonce="__CSP_NONCE_PLACEHOLDER__">' . "\n" . $inlineCss . "\n" . '</style>' . "\n";
+            . '    <style nonce="__CSP_NONCE_PLACEHOLDER__">' . "\n"
+            . (str_ends_with($inlineCss, "\n") ? $inlineCss : $inlineCss . "\n")
+            . '</style>' . "\n";
     }
 
     /**
@@ -775,8 +779,9 @@ final class FrontendLayout
     }
 
     /**
-     * The bytes of an ordered list of built stylesheet URLs, one newline after
-     * each file, and nothing for a file that is missing or blank.
+     * The bytes of an ordered list of built stylesheet URLs, exactly one
+     * newline after each file (a file that already ends with one keeps it and
+     * gets no second), and nothing for a file that is missing or blank.
      *
      * One owner for the joining rule: the compiled `critical` entry and the
      * stylesheet a cascade resolves are inlined by the same code, so a page can
@@ -795,7 +800,7 @@ final class FrontendLayout
             if (is_file($path)) {
                 $content = file_get_contents($path);
                 if (is_string($content) && '' !== trim($content)) {
-                    $css .= $content . "\n";
+                    $css .= str_ends_with($content, "\n") ? $content : $content . "\n";
                 }
             }
         }

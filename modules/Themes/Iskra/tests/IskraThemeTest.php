@@ -362,10 +362,10 @@ final class IskraThemeTest extends TestCase
             return;
         }
 
-        // One newline after each built file, the same joining rule the shell
-        // uses for every built stylesheet.
+                // The file's bytes, with the single trailing newline it already carries:
+        // the same joining rule the shell uses for every built stylesheet.
         self::assertSame(
-            (string) file_get_contents(AppPaths::instance()->public(ltrim($chunk, '/'))) . "\n",
+            (string) file_get_contents(AppPaths::instance()->public(ltrim($chunk, '/'))),
             self::inlinedCss($html),
             'The page must inline the compiled `critical` chunk, not the module sources.',
         );
@@ -377,11 +377,11 @@ final class IskraThemeTest extends TestCase
     }
 
     /**
-     * The `<style>` block's bytes, without the surrounding tags and rows.
+     * The bytes between the tags, the last file's trailing newline included.
      */
     private static function inlinedCss(string $html): string
     {
-        $matched = preg_match('#<style nonce="__CSP_NONCE_PLACEHOLDER__">\n(.*)\n</style>#s', $html, $matches);
+        $matched = preg_match('#<style nonce="__CSP_NONCE_PLACEHOLDER__">\n(.*?)</style>#s', $html, $matches);
 
         self::assertSame(1, $matched, 'The rendered document has no inlined `<style>` block.');
 

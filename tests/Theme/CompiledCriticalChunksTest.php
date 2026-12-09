@@ -172,7 +172,8 @@ final class CompiledCriticalChunksTest extends TestCase
         $expected = '';
 
         foreach ($entry['css'] ?? [] as $file) {
-            $expected .= (string) file_get_contents(self::path($bundle, $file)) . "\n";
+            $bytes = (string) file_get_contents(self::path($bundle, $file));
+            $expected .= str_ends_with($bytes, "\n") ? $bytes : $bytes . "\n";
         }
 
         $this->assertNotSame('', $expected, 'The `critical` row names no stylesheet to compare against.');
@@ -276,11 +277,11 @@ final class CompiledCriticalChunksTest extends TestCase
     }
 
     /**
-     * The `<style>` block's bytes, without the surrounding tags and rows.
+     * The bytes between the tags, the file's own trailing newline included.
      */
     private function inlinedCss(string $html): string
     {
-        $matched = preg_match('#<style nonce="__CSP_NONCE_PLACEHOLDER__">\n(.*)\n</style>#s', $html, $matches);
+        $matched = preg_match('#<style nonce="__CSP_NONCE_PLACEHOLDER__">\n(.*?)</style>#s', $html, $matches);
 
         $this->assertSame(1, $matched, 'The rendered document has no inlined `<style>` block.');
 
