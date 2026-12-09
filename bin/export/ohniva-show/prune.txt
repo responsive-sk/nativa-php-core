@@ -62,11 +62,14 @@ public/dist/nativa
 
 # Theme sources the site does not build. The workspace keeps ohniva, build and
 # starter; starter is not a shipped theme, but Forms' block test reads
-# starter/src/form.css as its fixture.
+# starter/src/form.css as its fixture. iskra is here because its package
+# imports the four sheets under modules/Themes/Iskra, and the catalogue prune
+# removes that module from this tree, so the package would build nothing.
 Frontend/packages/basic
 Frontend/packages/boson
 Frontend/packages/erik
 Frontend/packages/griffe
+Frontend/packages/iskra
 Frontend/packages/jednotka
 Frontend/packages/magazine
 Frontend/packages/minimal

@@ -65,10 +65,13 @@ public/dist/nativa
 # starter/src/form.css as its fixture. ohniva is here for the same reason as
 # the rest: the profile names only Boson, so the catalogue prune removes
 # modules/Themes/Ohniva, and the package that imports its critical CSS builds
-# nothing in this tree.
+# nothing in this tree. iskra joins them for that second reason exactly: its
+# package imports the four sheets under modules/Themes/Iskra, and this
+# catalogue has no Iskra to import them from.
 Frontend/packages/basic
 Frontend/packages/erik
 Frontend/packages/griffe
+Frontend/packages/iskra
 Frontend/packages/jednotka
 Frontend/packages/magazine
 Frontend/packages/minimal

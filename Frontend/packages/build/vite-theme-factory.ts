@@ -9,13 +9,16 @@
  *   - `manifest: 'manifest.json'` — read by PHP `AssetManager`.
  *   - `outDir: public/dist/<theme>/` — one bundle directory per theme, so
  *     `AssetManager` maps bundle → `dist/<bundle>/` uniformly.
- *   - `codeSplitting: false` for single-entry packages — NOT optional there. A
- *     shared Rollup chunk would emit `import` statements, and the deferred
+ *   - `codeSplitting: false` for single-entry packages, and NOT optional there.
+ *     A shared Rollup chunk would emit `import` statements, and the deferred
  *     `<script defer>` (no `type="module"`) cannot execute them on the Chrome 70
- *     baseline. Rolldown rejects the flag outright for multi-input builds, so
- *     it is only set when there is exactly one entry; multi-entry packages
- *     (moonshine) must keep their entries free of shared JavaScript, which
- *     `bin/build/verify-build.php` asserts for every emitted bundle.
+ *     baseline. Rolldown rejects the flag outright for a multi-input build
+ *     (measured 2026-12-09: `multiple inputs are not supported when
+ *     "output.codeSplitting" is false`), so it is set only while a package has
+ *     exactly one input. A package that grows a second one (moonshine, and the
+ *     `critical` entry every compiled theme will gain) keeps its entries free of
+ *     shared JavaScript instead, and `bin/build/check-theme-bundles.sh` asserts
+ *     that for every emitted `.js` in every bundle.
  *   - `stripAtLayerPlugin` — Chrome 70 (< 99) drops `@layer` blocks entirely.
  *
  * The `inputs` record carries the logical entry key on the left and the source
@@ -117,9 +120,10 @@ export function createThemeConfig(options: ThemeConfigOptions) {
       rollupOptions: {
         input,
         output: {
-          // One self-contained file per entry, no shared chunks — a classic
+          // One self-contained file per entry, no shared chunks: a classic
           // `<script defer>` cannot execute ES module imports (Chrome 70).
-          // Rolldown only accepts this for a single input.
+          // Rolldown only accepts this for a single input, so a second entry
+          // relies on `check-theme-bundles.sh` for the same guarantee.
           ...(singleEntry ? { codeSplitting: false } : {}),
         },
       },

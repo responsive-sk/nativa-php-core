@@ -103,6 +103,22 @@ for module in "${THEMES[@]}"; do
         missing=$((missing + 1))
         echo "FAIL theme=$key — the manifest carries no entry (isEntry), so nothing would be loaded." >&2
     fi
+
+    # Self-contained scripts. A classic `<script defer>` (no type="module")
+    # cannot execute an ES import, which is why the factory sets
+    # `codeSplitting: false`; Rolldown refuses that flag for a multi-input
+    # build (measured 2026-12-09), so a package with two entries, or a theme
+    # whose `critical` row sits beside its page entry, has nothing but this
+    # loop between it and a shared chunk. Every emitted `.js` is read, not only
+    # the files the manifest names: a chunk that no entry names is exactly the
+    # failure this looks for.
+    while IFS= read -r js; do
+        [ -n "$js" ] || continue
+        if grep -qE '^(import|export)[[:space:]]' "$js"; then
+            missing=$((missing + 1))
+            echo "FAIL theme=$key: ${js#"$ROOT/"} starts a line with a module statement; a classic deferred <script> cannot execute it." >&2
+        fi
+    done < <(find "$ROOT/$bundle" -type f -name '*.js' | LC_ALL=C sort)
 done
 
 if [ "$missing" -gt 0 ]; then

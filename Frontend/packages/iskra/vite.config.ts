@@ -7,10 +7,11 @@
  * the factory's decisions: a framework changes what is compiled, never how it
  * is delivered.
  *
- * The package declares no CSS import on purpose. The theme's one stylesheet
- * lives in the module (`assets/critical/iskra.css`) and the layout inlines it
- * with or without a build; a built copy beside it would be the same rules
- * twice, and two copies of one fact is the defect this repository names.
+ * Two entries: `iskra` is the deferred island, and `critical` is everything
+ * the page needs before first paint. The critical entry imports the sheets
+ * from the module (`assets/critical/*.css`) rather than copying them, so the
+ * rules have one owner; the layout inlines that row's CSS and script when a
+ * build exists and the module's own files when it does not.
  */
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { createThemeConfig } from '../build/vite-theme-factory.ts';
@@ -18,5 +19,8 @@ import { createThemeConfig } from '../build/vite-theme-factory.ts';
 export default createThemeConfig({
   theme: 'iskra',
   plugins: [svelte()],
-  inputs: { iskra: 'src/iskra.ts' },
+  inputs: {
+    iskra: 'src/iskra.ts',
+    critical: 'src/critical.ts',
+  },
 });
