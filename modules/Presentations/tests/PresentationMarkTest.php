@@ -45,6 +45,9 @@ final class PresentationMarkTest extends TestCase
     /** @var list<int> */
     private array $ids = [];
 
+    /** @var array<string, int> the operator's flagged deck per locale, restored in tearDown */
+    private array $heroes = [];
+
     /** @var list<string> the staged uploads this test owns */
     private array $uploaded = [];
 
@@ -64,6 +67,19 @@ final class PresentationMarkTest extends TestCase
         ob_start();
         $_SESSION = [];
         $this->router = new Router([APP_BASE_PATH . '/src/Modules']);
+
+        // A fixture flagged hero clears the operator's flag, and deleting the
+        // fixture does not put it back. Read the band as it was, so tearDown
+        // can return it instead of leaving this install without a hero.
+        $service = new PresentationService();
+
+        foreach (['sk_SK', 'en_US'] as $locale) {
+            $hero = $service->hero($locale);
+
+            if (null !== $hero) {
+                $this->heroes[$locale] = (int) $hero['presentation']['id'];
+            }
+        }
     }
 
     protected function tearDown(): void
@@ -74,9 +90,16 @@ final class PresentationMarkTest extends TestCase
             foreach ($this->ids as $id) {
                 $service->delete($id);
             }
+
+            foreach ($this->heroes as $id) {
+                if (null !== $service->find($id)) {
+                    $service->setHero($id, true);
+                }
+            }
         }
 
         $this->ids = [];
+        $this->heroes = [];
 
         foreach ($this->uploaded as $path) {
             if (is_file($path)) {
