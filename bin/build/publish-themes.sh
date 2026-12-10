@@ -100,6 +100,15 @@ rsync -a \
 step "Rendering the demo pages from the theme modules"
 php "$ROOT/bin/build/render-theme-pages.php" --out="$STAGE"
 
+# The kernel's shell advertises `/ard.json`, its fallback for a host that
+# refuses `.well-known` before PHP runs, while the gallery's own pages advertise
+# `/.well-known/ard.json`. A static host serves no router, so both addresses
+# have to be files. One source, the canonical copy, mirrored at the fallback
+# the rendered pages name.
+ard="$STAGE/public/.well-known/ard.json"
+[ -f "$ard" ] || fail "the staged gallery ships no ARD manifest at public/.well-known/ard.json" 3
+cp "$ard" "$STAGE/public/ard.json"
+
 files="$(find "$STAGE" -type f | wc -l | tr -d ' ')"
 size="$(du -sh "$STAGE" | cut -f1)"
 
