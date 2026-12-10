@@ -12,7 +12,7 @@ the reason it is there.
 
 ## The contact form
 
-The form on the [contact page](/contact) sends a name, an address, a topic and
+The form on the [contact page](/en/contact) sends a name, an address, a topic and
 the text of a message by e-mail. Along with the message it stores the IP
 address, which exists only to defend against spam.
 
