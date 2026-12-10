@@ -48,6 +48,7 @@ use Modules\Core\Application\Services\View\ViewRenderer;
 #[Route(path: '/mark/settings/theme', method: 'POST', name: 'mark.settings.theme', handlerMethod: 'saveThemeSettings')]
 #[Route(path: '/mark/settings/nav', method: 'POST', name: 'mark.settings.nav', handlerMethod: 'saveNav')]
 #[Route(path: '/mark/settings/nav/{id}/delete', method: 'POST', name: 'mark.settings.nav.delete', handlerMethod: 'deleteNav')]
+    #[Route(path: '/mark/settings/nav/{id}/key', method: 'POST', name: 'mark.settings.nav.key', handlerMethod: 'updateNavKey')]
 #[Route(path: '/mark/settings/nav/reorder', method: 'POST', name: 'mark.settings.nav.reorder', handlerMethod: 'reorderNav')]
 #[Route(path: '/mark/settings/flush-cache', method: 'POST', name: 'mark.settings.flush-cache', handlerMethod: 'flushCache')]
 #[Route(path: '/mark/settings/database', method: 'POST', name: 'mark.settings.database', handlerMethod: 'saveDatabase')]
@@ -1231,10 +1232,20 @@ final class SettingsAction
             $labelKey = (string) ($item['label_key'] ?? '');
             $iconDelete = CardboardLayout::iconDelete();
             $deleteUrl = $this->url('mark.settings.nav.delete', ['id' => $itemId]);
+            // The key is edited in the row that holds it: the add form sets one
+            // and nothing could change it afterwards. A blank field clears it,
+            // and the label then renders exactly as typed.
+            $keyUrl = CardboardLayout::e($this->url('mark.settings.nav.key', ['id' => $itemId]));
+            $keyForm = '<form method="POST" action="' . $keyUrl . '" class="m-inline-form m-inline-form--icon">'
+                . $csrf
+                . '<input type="text" name="label_key" size="12" value="' . CardboardLayout::e($labelKey) . '"'
+                . ' placeholder="nav.contact" title="Translation key; blank keeps the label as typed">'
+                . '<button class="m-btn m-btn-sm" title="Save key">✓</button>'
+                . '</form>';
             $rows .= "<tr data-nav-id=\"{$itemId}\" draggable=\"true\">"
                 . '<td class="m-drag-handle" title="Drag to reorder">⋮⋮</td>'
                 . "<td>{$label}</td>"
-                . '<td>' . ('' === $labelKey ? '' : '<code>' . CardboardLayout::e($labelKey) . '</code>') . '</td>'
+                . '<td>' . $keyForm . '</td>'
                 . "<td><code>{$href}</code></td>"
                 . '<td>'
                 . "<form method=\"POST\" action=\"{$deleteUrl}\" class=\"m-inline-form\">"
@@ -1513,6 +1524,33 @@ final class SettingsAction
             CardboardServices::menu()->delete($id);
             CacheInvalidator::flush();
             \Modules\Audit\Interfaces\HTTP\AuditServices::log('settings.nav.delete', 'settings', 'Deleted nav item ' . $id, $request->getClientIp());
+        }
+
+        return Response::redirect($this->url('mark.settings'));
+    }
+
+    /**
+     * Store the translation key of a stored header row.
+     *
+     * The add form could set a key and nothing could change one, so fixing a
+     * wrong key meant delete and re-add, losing the row's order and its audit
+     * trail. A blank post clears the key, which is how an operator takes a row
+     * back to the label they typed.
+     */
+    public function updateNavKey(Request $request): Response
+    {
+        $id = $request->routeParam('id');
+        $labelKey = trim($request->bodyString('label_key'));
+
+        if (null !== $id) {
+            CardboardServices::menu()->updateLabelKey($id, $labelKey);
+            CacheInvalidator::flush();
+            \Modules\Audit\Interfaces\HTTP\AuditServices::log(
+                'settings.nav.key',
+                'settings',
+                'Updated the translation key of nav item ' . $id,
+                $request->getClientIp(),
+            );
         }
 
         return Response::redirect($this->url('mark.settings'));

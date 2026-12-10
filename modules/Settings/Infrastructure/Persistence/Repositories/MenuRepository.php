@@ -126,6 +126,21 @@ final readonly class MenuRepository
     }
 
     /**
+     * Replace the translation key of a menu item.
+     *
+     * The add form can set a key, and this is the half that lets an existing
+     * row change or clear one. An empty key is stored as empty, which puts the
+     * row back on the label exactly as typed.
+     */
+    public function updateLabelKey(string $id, string $labelKey): void
+    {
+        Statement::prepare(
+            $this->connection,
+            'UPDATE menu_items SET label_key = :key, updated_at = CURRENT_TIMESTAMP WHERE id = :id',
+        )->execute([':id' => $id, ':key' => $labelKey]);
+    }
+
+    /**
      * Update the icon of a menu item.
      */
     public function updateIcon(string $id, string $icon): void
