@@ -74,7 +74,7 @@ final class TaxonomyLinkContractTest extends TestCase
         self::assertSame(
             [],
             $offenders,
-            "A taxonomy link builds its own segment. Use Modules\\Core\\Domain\\Slug::segment(\$term):"
+            'A taxonomy link builds its own segment. Use Modules\\Core\\Domain\\Slug::segment($term):'
             . "\n  " . implode("\n  ", $offenders),
         );
     }
