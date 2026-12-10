@@ -63,6 +63,8 @@ final class SeedData
             // Navigation
             ['key' => 'nav.home', 'sk_SK' => 'Domov', 'en_US' => 'Home', 'group' => 'nav'],
             ['key' => 'nav.blog', 'sk_SK' => 'Články', 'en_US' => 'Articles', 'group' => 'nav'],
+            ['key' => 'nav.nativa-php', 'sk_SK' => 'Nativa PHP', 'en_US' => 'Nativa PHP', 'group' => 'nav'],
+            ['key' => 'nav.contact', 'sk_SK' => 'Kontakt', 'en_US' => 'Contact', 'group' => 'nav'],
             ['key' => 'nav.admin', 'sk_SK' => 'Mark', 'en_US' => 'Mark', 'group' => 'nav'],
             ['key' => 'nav.search', 'sk_SK' => 'Hľadať', 'en_US' => 'Search', 'group' => 'nav'],
             ['key' => 'nav.search_articles', 'sk_SK' => 'Hľadať v článkoch', 'en_US' => 'Search articles', 'group' => 'nav'],
