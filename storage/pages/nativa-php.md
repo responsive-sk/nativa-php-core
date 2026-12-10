@@ -37,15 +37,16 @@ v `src/` nie je žiadny `MarkdownRenderer.php`.
 `composer install` je vývojový nástroj, nie podmienka behu.
 
 **Odobratie je meranie.**
-Po cykle `module:add Scratch`, request a `module:remove Scratch`
-musí byť hash stromu rovnaký na bajt
-(`tests/Modules/ModuleLifecycleTest.php:103`).
+Inštalácia sa nedá prepísať
+(`src/Modules/Tooling/ModuleInstaller.php:55`)
+a bežiaca kópia sa meria proti katalógu hashom po súboroch, nie dojmom
+(`src/Modules/Tooling/ModuleCatalog.php:285-297`).
 
 **Neprítomnosť je platná odpoveď.**
 Kernel-only strom odpovie 200 na `/`, `/robots.txt` a `/sitemap.xml`
 a 404 na `/docs`, `/nope` a `/mark`, pričom `/mark` preto,
 že admin je modul, a preto 404 a nie 403 ani 500
-(`.github/workflows/ci.yml:1141-1161`).
+(`tests/Boot/KernelOnlyBootTest.php:46-64`).
 
 **Hranica je vynútená dvakrát.**
 `tests/Architecture/KernelCouplingTest.php` číta `use` riadky kernelu

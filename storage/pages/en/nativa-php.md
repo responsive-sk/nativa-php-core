@@ -37,15 +37,16 @@ and there is no `MarkdownRenderer.php` under `src/`.
 `composer install` is a development tool, not a condition of running.
 
 **Removal is a measurement.**
-After `module:add Scratch`, a request and `module:remove Scratch`,
-the tree hash must match byte for byte
-(`tests/Modules/ModuleLifecycleTest.php:103`).
+An install cannot be overwritten
+(`src/Modules/Tooling/ModuleInstaller.php:55`),
+and the copy that runs is measured against the catalogue by a hash per file,
+not by impression (`src/Modules/Tooling/ModuleCatalog.php:285-297`).
 
 **Absence is a valid answer.**
 A kernel-only tree answers 200 on `/`, `/robots.txt` and `/sitemap.xml`,
 and 404 on `/docs`, `/nope` and `/mark`, and `/mark` does so
 because the admin is a module, which makes it 404 and not 403 or 500
-(`.github/workflows/ci.yml:1141-1161`).
+(`tests/Boot/KernelOnlyBootTest.php:46-64`).
 
 **The boundary is enforced twice.**
 `tests/Architecture/KernelCouplingTest.php` reads the kernel's `use` lines,
