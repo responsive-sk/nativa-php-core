@@ -186,6 +186,8 @@ final class PagesEditAction
             'translation'     => is_string($meta['translation'] ?? null) ? $meta['translation'] : '',
             'form'            => is_string($meta['form'] ?? null) ? $meta['form'] : '',
             'form_submitted'  => '1',
+            'questions'       => false === ($meta['questions'] ?? true) ? '' : '1',
+            'questions_submitted' => '1',
             'published'       => true === ($meta['published'] ?? false) ? '1' : '',
             'body'            => $page['body'],
         ];
@@ -201,6 +203,7 @@ final class PagesEditAction
         $e = static fn (string $key, string $default = ''): string => CardboardLayout::e($data[$key] ?? $default);
         $slugEscaped = CardboardLayout::e($slug);
         $publishedChecked = '1' === ($data['published'] ?? '') ? 'checked' : '';
+        $questionsChecked = '1' === ($data['questions'] ?? '') ? 'checked' : '';
 
         return '<div class="m-card"><div class="m-form">'
             . '<label for="title">Title *</label>'
@@ -212,6 +215,8 @@ final class PagesEditAction
             . '<label for="form">Embedded form slug (optional)</label>'
             . '<input type="text" id="form" name="form" value="' . $e('form') . '" placeholder="contact" maxlength="80">'
             . '<label class="m-check" for="published"><input type="checkbox" id="published" name="published" value="1" ' . $publishedChecked . '> Published</label>'
+            . '<input type="hidden" name="questions_submitted" value="1">'
+            . '<label class="m-check" for="questions"><input type="checkbox" id="questions" name="questions" value="1" ' . $questionsChecked . '> Reader questions</label>'
             . '</div></div>';
     }
 
@@ -274,6 +279,8 @@ final class PagesEditAction
             // does not submit the field must keep the page's embedded form.
             'form'            => strtolower(trim($str($request->body('form')))),
             'form_submitted'  => null !== $request->body('form') ? '1' : '',
+            'questions'       => '1' === $str($request->body('questions')) ? '1' : '',
+            'questions_submitted' => null !== $request->body('questions_submitted') ? '1' : '',
             'seo_title'       => trim($str($request->body('seo_title'))),
             'seo_description' => trim($str($request->body('seo_description'))),
             'image'           => trim($str($request->body('image'))),
@@ -353,6 +360,16 @@ final class PagesEditAction
                 $meta['form'] = $data['form'];
             } else {
                 unset($meta['form']);
+            }
+        }
+
+        // Same contract as `form:`: a path that does not post the marker
+        // keeps the page's answer, and an unticked box IS an answer.
+        if ('1' === ($data['questions_submitted'] ?? '')) {
+            if ('1' === ($data['questions'] ?? '')) {
+                unset($meta['questions']);
+            } else {
+                $meta['questions'] = false;
             }
         }
 

@@ -129,6 +129,42 @@ final class PageEditorTabsTest extends TestCase
         );
     }
 
+    #[Test]
+    public function theEditorOffersTheQuestionsToggle(): void
+    {
+        $slug = $this->create();
+
+        (new PageCrudService())->save($slug, [
+            'title' => 'Page tabs case',
+            'published' => true,
+            'questions' => false,
+        ], 'Body', 'sk_SK');
+
+        $response = (new PagesEditAction($this->router))->handle(
+            self::request('GET', [], $slug),
+        );
+
+        self::assertSame(200, $response->getStatusCode());
+
+        $html = $response->getContent();
+
+        self::assertStringContainsString(
+            'name="questions_submitted"',
+            $html,
+            'The hidden marker keeps an unticked box an answer rather than a missing field.',
+        );
+        self::assertStringContainsString(
+            'name="questions"',
+            $html,
+            'A page can turn its reader questions off from the editor.',
+        );
+        self::assertStringNotContainsString(
+            'id="questions" name="questions" value="1" checked',
+            $html,
+            'A page whose questions are off opens with the box unticked, so saving does not turn it back on.',
+        );
+    }
+
     private function createAndOpen(): string
     {
         $slug = $this->create();

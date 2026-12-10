@@ -193,7 +193,7 @@ final class PageViewAction
         $content = '<section class="' . $prefix . '-section">'
             . '<h1 class="' . $prefix . '-section__title">' . FrontendLayout::e($title) . '</h1>'
             . '<div class="' . $prefix . '-article__body">' . $bodyHtml . '</div>'
-            . $this->questionBlock($request, $slug, $locale, $prefix)
+            . $this->questionBlock($request, $slug, $locale, $prefix, $page['meta'])
             . '</section>';
 
         return Response::html(FrontendLayout::render(
@@ -327,9 +327,24 @@ final class PageViewAction
      *
      * Only ever reached for a PUBLISHED page — the draft gate answers 404
      * first — so a reader can never see a box on text they cannot read.
+     *
+     * A page turns the box off with `questions: false` in its front matter.
+     * Only that boolean is an answer: the key is content, and the string
+     * `"false"` is something somebody typed, not a decision.
+     *
+     * @param array<string, mixed> $meta the page's front matter
      */
-    private function questionBlock(Request $request, string $slug, string $locale, string $prefix): string
-    {
+    private function questionBlock(
+        Request $request,
+        string $slug,
+        string $locale,
+        string $prefix,
+        array $meta,
+    ): string {
+        if (false === ($meta['questions'] ?? true)) {
+            return '';
+        }
+
         // Guarded by class_exists, never imported: a page is complete
         // without its questions box, so Pages installs and renders without
         // Questions. A use-statement here would close an install-order

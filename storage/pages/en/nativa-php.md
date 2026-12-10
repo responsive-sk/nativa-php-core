@@ -2,6 +2,7 @@
 title: "Nativa PHP"
 published: true
 translation: "nativa-php"
+questions: false
 seo_title: "Nativa PHP: a modular PHP CMS whose core is only the kernel"
 seo_description: "A modular PHP CMS whose core is only the kernel: four modules, zero Composer packages at runtime, eight themes and an admin at /mark. Every claim carries a file and a line in the repository."
 ---

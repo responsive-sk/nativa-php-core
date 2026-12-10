@@ -185,3 +185,33 @@ parameter cannot become an element on the panel surface.
 - THEN the markup is escaped
 - AND no element is created from it
 - PINS: modules/Pages/tests/MarkEscapeTest.php::rowNeutralizesHostileLocale
+
+### Requirement: A page may switch its reader questions off
+
+A page's `questions: false` in its front matter SHALL keep the
+reader-questions block out of its rendered body. A missing key SHALL keep the
+block, and a value that is not the boolean false SHALL be read as the default.
+The panel's Page tab SHALL carry the toggle, and saving the form SHALL write
+`false` when it is unticked and remove the key when it is ticked.
+
+#### Scenario: A page says no to the questions box
+
+- GIVEN a published page whose front matter carries `questions: false`
+- WHEN it renders
+- THEN no questions block is in the body
+- PINS: modules/Pages/tests/PageQuestionsToggleTest.php::aPageCanTurnItsQuestionsOff
+
+#### Scenario: A page that says nothing keeps the box
+
+- GIVEN a published page with no `questions` key
+- WHEN it renders
+- THEN the questions block is in the body
+- PINS: modules/Pages/tests/PageQuestionsToggleTest.php::aPageWithoutTheKeyKeepsItsQuestions
+
+#### Scenario: The editor carries the toggle
+
+- GIVEN a page whose questions are off
+- WHEN its edit screen renders
+- THEN the toggle is present and unticked
+- AND the form carries the marker that makes an unticked box an answer
+- PINS: modules/Pages/tests/PageEditorTabsTest.php::theEditorOffersTheQuestionsToggle

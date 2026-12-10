@@ -2,6 +2,7 @@
 title: "Nativa PHP"
 published: true
 translation: "nativa-php"
+questions: false
 seo_title: "Nativa PHP: modulárny PHP CMS s jadrom len z kernelu"
 seo_description: "Modulárny PHP CMS, ktorého jadro je len kernel: štyri moduly, nula Composer balíkov v runtime, osem tém a admin na /mark. Každé tvrdenie má v repozitári súbor a riadok."
 ---
