@@ -9,6 +9,7 @@ use Modules\Core\Application\Services\View\InlineJs;
 use Modules\Core\Domain\MarkRoutePolicy;
 use Modules\Core\Domain\AgentSearchTool;
 use Modules\Core\Domain\ShellNavItem;
+use Modules\Core\Domain\Slug;
 use Modules\Core\Domain\ThemeSetting;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Interfaces\HTTP\PageContext;
@@ -735,7 +736,7 @@ final class GriffeTheme implements ThemeModule, ThemeSettings
             }
 
             $chips .= '<a class="gr-chip' . ($term === $active ? ' gr-chip--active' : '') . '"'
-                . ' href="/blog/' . $kind . '/' . self::e($term) . '">'
+                . ' href="/blog/' . $kind . '/' . Slug::segment($term) . '">'
                 . self::e($label) . '</a>';
         }
 

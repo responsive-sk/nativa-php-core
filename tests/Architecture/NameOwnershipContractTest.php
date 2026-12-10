@@ -614,7 +614,10 @@ final class NameOwnershipContractTest extends TestCase
     // twice.
     // 394 with the glossary surface (2026-12-10), the same five names the
     // neighbouring ratchet records plus the moved diacritics table.
-    private const int MAX_DECLARATIONS = 394;
+    // 396 with TaxonomyLinkContractTest: its two rule lists (`SURFACES` and
+    // `HAND_ENCODINGS`) are constants like every other list in this tree, and
+    // they claim no value the tree already owned.
+    private const int MAX_DECLARATIONS = 396;
     // 352 with media galleries (2026-11-29): six declarations for the new
     // surface. `MediaGalleryService` owns the title and alt caps, the position
     // step and the slug pattern; `MediaGalleryRepository` owns the gallery
@@ -736,7 +739,8 @@ final class NameOwnershipContractTest extends TestCase
     // the kernel instead of being copied: themes and the site homepage build
     // the same tag URL and may not import a module, and two copies of the
     // fold is exactly how the encoding drifted apart.
-    private const int MAX_NAMES = 300;
+    // 302 with TaxonomyLinkContractTest for the two lists named above.
+    private const int MAX_NAMES = 302;
     // 264 with media galleries (2026-11-29): five distinct new names for the
     // six declarations above. `MAX_TITLE_LENGTH`, `MAX_ALT_LENGTH`,
     // `POSITION_STEP`, `SLUG_PATTERN` and `SELECT_GALLERY` did not exist

@@ -9,6 +9,7 @@ use Modules\Core\Application\Services\View\InlineJs;
 use Modules\Core\Domain\MarkRoutePolicy;
 use Modules\Core\Domain\AgentSearchTool;
 use Modules\Core\Domain\ShellNavItem;
+use Modules\Core\Domain\Slug;
 use Modules\Core\Domain\ThemeSetting;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Interfaces\HTTP\PageContext;
@@ -630,7 +631,7 @@ final class NativaTheme implements AuthPageTheme, DocsPageTheme, ThemeModule, Th
             }
 
             $chips .= '<a class="na-chip' . ($term === $active ? ' na-chip--active' : '') . '"'
-                . ' href="/blog/' . $kind . '/' . self::e($term) . '">'
+                . ' href="/blog/' . $kind . '/' . Slug::segment($term) . '">'
                 . self::e($label) . '</a>';
         }
 
