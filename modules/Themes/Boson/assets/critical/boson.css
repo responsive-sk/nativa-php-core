@@ -454,10 +454,15 @@ table th {
   text-transform: uppercase;
 }
 
+/* The menu sits at the right end of its cell, against the search field, so
+   the brand keeps the empty middle and the header reads as two groups rather
+   than one left-aligned run. The cell still takes the free width: only the
+   links move, the field stays where it was. */
 .bo-nav {
   flex: 1;
   display: flex;
   align-items: stretch;
+  justify-content: flex-end;
   gap: 1.25em;
   padding: 0 1.5em;
   border-right: 1px solid var(--bo-line);
