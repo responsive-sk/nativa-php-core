@@ -10,8 +10,9 @@ use PHPUnit\Framework\TestCase;
 /**
  * CitationPinContractTest: a `path:line` in the prose names a line that exists.
  *
- * README and every text under `docs/press/` cite the tree the way a reader
- * checks it: a path, a line, sometimes a range. That is the part of the prose
+ * README, every text under `docs/press/` and every page under
+ * `storage/pages/` cite the tree the way a reader checks it:
+ * a path, a line, sometimes a range. That is the part of the prose
  * which rots silently, because a renamed file or a shifted import leaves the
  * sentence confident and wrong. This test reads every citation and answers the
  * question a reader would ask first:
@@ -23,8 +24,8 @@ use PHPUnit\Framework\TestCase;
  *
  * What the cited line SAYS is a stronger claim and stays with
  * `SiteCopyFactsTest`, which holds the site copy to tokens. This test is the
- * floor every cited surface gets: a new text under `docs/press/` is guarded the
- * day it lands, without a second ledger.
+ * floor every cited surface gets: a new text under `docs/press/` or a new page
+ * under `storage/pages/` is guarded the day it lands, without a second ledger.
  *
  * @internal
  *
@@ -111,7 +112,30 @@ final class CitationPinContractTest extends TestCase
             $documents[] = 'README.md';
         }
 
-        return [...$documents, ...self::press()];
+        return [...$documents, ...self::press(), ...self::pages()];
+    }
+
+    /**
+     * The site's own pages, default locale and English, because their claims
+     * cite the tree the same way the press copy does.
+     *
+     * @return list<string>
+     */
+    private static function pages(): array
+    {
+        $documents = [];
+
+        foreach (['storage/pages', 'storage/pages/en'] as $directory) {
+            $files = glob(APP_BASE_PATH . '/' . $directory . '/*.md');
+
+            foreach (false === $files ? [] : $files as $file) {
+                $documents[] = $directory . '/' . basename($file);
+            }
+        }
+
+        sort($documents);
+
+        return $documents;
     }
 
     /**
