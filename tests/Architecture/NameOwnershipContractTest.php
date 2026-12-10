@@ -187,12 +187,11 @@ final class NameOwnershipContractTest extends TestCase
         // test, not a duplicate it failed to notice, and the module name has an
         // owner in the catalogue, which this file asks instead of guessing.
         'tests/Architecture/MarkClassContractTest.php',
-        // The URL-segment gate. It spells the surface roots, the URL prefixes
-        // and the three family names to measure where a segment is built; those
-        // spellings are the SUBJECT of the test, not a second owner for a
-        // production value. Counting them would let a surface move raise a
-        // ceiling that exists to measure production spellings. Rule 1 still
-        // reads this file.
+        // The URL-segment gate. It spells the surface roots and the URL
+        // prefixes to measure where a segment is built; those spellings are the
+        // SUBJECT of the test, not a second owner for a production value.
+        // Counting them would let a surface move raise a ceiling that exists to
+        // measure production spellings. Rule 1 still reads this file.
         'tests/Architecture/TaxonomyLinkContractTest.php',
         // The drift gate beside the service it measures. It builds a fixture
         // catalogue out of temp directories, so it spells a group name, a theme

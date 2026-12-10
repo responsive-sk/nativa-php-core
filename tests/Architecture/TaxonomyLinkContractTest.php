@@ -75,14 +75,6 @@ final class TaxonomyLinkContractTest extends TestCase
      */
     private const array HAND_ENCODINGS = ['rawurlencode(', 'urlencode(', 'MarkdownRenderer::slugify('];
 
-    /**
-     * The families the two rules cover, asserted so a rule that stops matching
-     * anything fails instead of passing vacuously.
-     *
-     * @var list<string>
-     */
-    private const array FAMILIES = ['taxonomy', 'author', 'page'];
-
     #[Test]
     public function aDisplayValueBecomesTheKernelSlug(): void
     {
@@ -126,23 +118,34 @@ final class TaxonomyLinkContractTest extends TestCase
     }
 
     #[Test]
-    public function everyUrlFamilyStillHasABuilder(): void
+    public function everyUrlFamilyStillHasABuilderInItsOwner(): void
     {
-        $seen = [];
+        $root = dirname(__DIR__, 2);
 
-        foreach ($this->urlStatements([...self::SURFACES, ...self::PAGE_SURFACES]) as $statement) {
-            $family = $this->family($statement);
+        // The module that answers each route. An export profile prunes modules,
+        // and a family whose owner is absent has nothing to guard, so it is
+        // skipped (the resp profile carries no theme that builds an author
+        // link, which is not a defect). A family whose owner IS present must
+        // still match a builder, or the needle has gone stale.
+        $owners = [
+            'taxonomy' => 'modules/Blog',
+            'author' => 'modules/Blog',
+            'page' => 'modules/Pages',
+        ];
 
-            if (null !== $family) {
-                $seen[$family] = true;
+        foreach ($owners as $family => $owner) {
+            if (!is_dir($root . '/' . $owner)) {
+                continue;
             }
-        }
 
-        foreach (self::FAMILIES as $family) {
-            self::assertArrayHasKey(
-                $family,
-                $seen,
-                'The ' . $family . ' rule matches no URL builder; the surface moved or the family needle is stale.',
+            $matches = array_filter(
+                $this->urlStatements([$owner]),
+                fn (string $statement): bool => $family === $this->family($statement),
+            );
+
+            self::assertNotEmpty(
+                $matches,
+                'The ' . $family . ' rule matches no builder in ' . $owner . '; the needle is stale.',
             );
         }
     }
