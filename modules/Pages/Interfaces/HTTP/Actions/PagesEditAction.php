@@ -15,6 +15,7 @@ use Modules\Core\Interfaces\HTTP\Attributes\Route;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Media\Interfaces\HTTP\MediaEditorHelper;
 use Modules\Pages\Application\Services\PageCrudService;
+use Modules\Pages\Interfaces\HTTP\PageFormField;
 use Modules\Validation\Validation\Validator;
 
 /**
@@ -212,8 +213,7 @@ final class PagesEditAction
             . '<input type="text" id="slug" name="slug" value="' . $slugEscaped . '" placeholder="changing it renames the page — old URLs keep working">'
             . '<label for="translation">Translation slug (the paired page\'s slug in the other language)</label>'
             . '<input type="text" id="translation" name="translation" value="' . $e('translation') . '" placeholder="slug-of-translated-version">'
-            . '<label for="form">Embedded form slug (optional)</label>'
-            . '<input type="text" id="form" name="form" value="' . $e('form') . '" placeholder="contact" maxlength="80">'
+            . PageFormField::render($data['form'] ?? '', $locale)
             . '<label class="m-check" for="published"><input type="checkbox" id="published" name="published" value="1" ' . $publishedChecked . '> Published</label>'
             . '<input type="hidden" name="questions_submitted" value="1">'
             . '<label class="m-check" for="questions"><input type="checkbox" id="questions" name="questions" value="1" ' . $questionsChecked . '> Reader questions</label>'

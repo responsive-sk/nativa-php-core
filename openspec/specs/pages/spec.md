@@ -215,3 +215,39 @@ The panel's Page tab SHALL carry the toggle, and saving the form SHALL write
 - THEN the toggle is present and unticked
 - AND the form carries the marker that makes an unticked box an answer
 - PINS: modules/Pages/tests/PageEditorTabsTest.php::theEditorOffersTheQuestionsToggle
+
+### Requirement: The page editor offers the installed form definitions
+
+The embedded-form field SHALL be a picker over the definitions the Forms module
+holds for the page's locale, with None as an explicit answer. A slug the list
+no longer carries SHALL stay a selected option. When no installed module
+answers the field, the editor SHALL keep a text input, so a kernel-only tree
+still edits a page.
+
+#### Scenario: The editor picks from the definitions
+
+- GIVEN Forms defines `contact` in the page's locale
+- WHEN the editor opens a page that embeds it
+- THEN the field is a select and `contact` is the selected option
+- PINS: modules/Pages/tests/PageFormPickerTest.php::theEditorPicksFromTheFormDefinitions
+
+#### Scenario: The create form offers the same picker
+
+- GIVEN Forms defines `contact` in the page's locale
+- WHEN the new-page form opens
+- THEN the embedded-form field is the same select
+- PINS: modules/Pages/tests/PageFormPickerTest.php::theCreateFormOffersTheSamePicker
+
+#### Scenario: A slug the locale no longer defines stays selected
+
+- GIVEN a page whose form slug the locale no longer defines
+- WHEN the editor opens it
+- THEN the slug is still a selected option
+- PINS: modules/Pages/tests/PageFormPickerTest.php::aSlugTheListNoLongerCarriesStaysSelected
+
+#### Scenario: Nothing answering the picker leaves the text input
+
+- GIVEN no installed module offers choices for the field
+- WHEN the editor opens a page
+- THEN the field is a text input holding the page's form slug
+- PINS: modules/Pages/tests/PageFormPickerTest.php::withoutASourceTheFieldStaysATextInput

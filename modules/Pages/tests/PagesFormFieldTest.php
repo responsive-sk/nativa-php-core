@@ -138,7 +138,11 @@ final class PagesFormFieldTest extends TestCase
         );
 
         self::assertSame(200, $edit->getStatusCode());
-        self::assertStringContainsString('name="form" value="contact"', $edit->getContent());
+        self::assertMatchesRegularExpression(
+            '/<option value="contact" selected>[^<]*<\/option>/',
+            $edit->getContent(),
+            'The editor comes back with the page\'s form still chosen.',
+        );
     }
 
     #[Test]

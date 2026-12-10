@@ -15,6 +15,7 @@ use Modules\Core\Interfaces\HTTP\Attributes\Route;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Media\Interfaces\HTTP\MediaEditorHelper;
 use Modules\Pages\Application\Services\PageCrudService;
+use Modules\Pages\Interfaces\HTTP\PageFormField;
 use Modules\Validation\Validation\Validator;
 
 /**
@@ -124,14 +125,14 @@ final class PagesCreateAction
         $titleValue = $e('title');
         $slugValue = $e('slug');
         $translationValue = $e('translation');
-        $formValue = $e('form');
+        $formField = PageFormField::render($data['form'] ?? '', $locale);
         $seoTitleValue = $e('seo_title');
         $seoDescValue = $e('seo_description');
         $imageValue = $e('image');
         $publishedChecked = '1' === ($data['published'] ?? '') ? 'checked' : '';
         $bodyValue = $e('body');
 
-        return ViewRenderer::render('Modules/Pages/Interfaces/HTTP/templates/page-create.phtml', ['formValue' => $formValue, 'bodyValue' => $bodyValue, 'imageValue' => $imageValue, 'localeInput' => $localeInput, 'publishedChecked' => $publishedChecked, 'seoDescValue' => $seoDescValue, 'seoTitleValue' => $seoTitleValue, 'slugValue' => $slugValue, 'titleValue' => $titleValue, 'translationValue' => $translationValue]);
+        return ViewRenderer::render('Modules/Pages/Interfaces/HTTP/templates/page-create.phtml', ['formField' => $formField, 'bodyValue' => $bodyValue, 'imageValue' => $imageValue, 'localeInput' => $localeInput, 'publishedChecked' => $publishedChecked, 'seoDescValue' => $seoDescValue, 'seoTitleValue' => $seoTitleValue, 'slugValue' => $slugValue, 'titleValue' => $titleValue, 'translationValue' => $translationValue]);
     }
 
     /**
