@@ -12,7 +12,7 @@ a dôvod, prečo to tam je.
 
 ## Kontaktný formulár
 
-Formulár na stránke [Kontakt](/contact) odošle e-mailom meno, adresu, tému
+Formulár na stránke [Kontakt](/kontakt) odošle e-mailom meno, adresu, tému
 a text správy. Spolu so správou sa uloží aj IP adresa, ktorá slúži jedine
 na obranu proti spamu.
 

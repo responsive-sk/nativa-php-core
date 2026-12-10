@@ -99,4 +99,4 @@ Nativa vyžaduje PHP 8.5.12+ a testuje sa na 8.5.
 - [Dokumentácia](/docs): jadro, moduly a témy.
 - [Články](/blog): rozhodnutia s odkazom na konkrétny súbor a commit.
 - [GitHub](https://github.com/responsive-sk/nativa-php-core): celý strom je verejný.
-- [Kontakt](/contact): otázka alebo projekt.
+- [Kontakt](/kontakt): otázka alebo projekt.
