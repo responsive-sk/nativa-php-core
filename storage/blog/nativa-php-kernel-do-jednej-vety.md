@@ -6,7 +6,7 @@ excerpt: "Všetko mimo jadra je plugin. Tá veta znie ako reklama, kým za ňou 
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: false
+published: true
 ---
 
 **Nativa PHP** je jadro a všetko ostatné je modul.
@@ -29,7 +29,8 @@ Zvyšok stromu je katalóg v `modules/` a nič z neho v jadre nie je.
 
 Modul sa nainštaluje jedným príkazom a odstráni druhým.
 Medzi tým strom odpovedá na požiadavky, ktoré modul obsluhuje.
-Po odstránení má ten istý hash ako predtým, a to je celý dôkaz.
+Po odstránení v strome nezostane súbor modulu.
+To je celý dôkaz.
 
 ```sh
 php bin/nativa module:add Blog
@@ -48,9 +49,9 @@ Tri anglické príručky držia fakty a tento článok drží príbeh.
 `/docs/press` je krátka verzia pre redaktora.
 
 Tri články o Cordise a DSH zostávajú ich vlastníkmi.
-`/blog/cordis-hlboky-ponor`, `/blog/deepseek-harness-a-cordis`
-a `/blog/capability-seams` vravia, čo je spoločné a čo nie.
-Tu tie čísla neopakujeme, iba na ne odkazujeme.
+Jeden je hlboký ponor do Cordisu.
+Druhý spája Harness s Cordisom a tretí pomenúva capability seams.
+Tu tie čísla neopakujeme.
 
 ## Čo tento strom netvrdí
 

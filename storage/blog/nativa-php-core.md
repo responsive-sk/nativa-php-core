@@ -6,13 +6,12 @@ excerpt: "Kernel-only strom, ktorý drží dve veci naraz: runtime bez jedinej C
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: false
+published: true
 ---
 
 **Nativa PHP Core** je kernel-only strom:
-dve modulové vetvy idú celé
-`Modules\Core` a `Modules\Database`
-plus jedna téma.
+štyri plátky cestujú celé
+`Modules\Core`, `Modules\Database`, `Modules\Tooling` a `Modules\KernelTheme`.
 Všetko ostatné je modul
 ktorý sa do stromu **skopíruje** (`bin/nativa module:add`)
 a dá sa **preukázateľne odstrániť** (`bin/nativa module:remove`).
@@ -54,12 +53,13 @@ Rozhranie, ktoré potrebuje modul, patrí modulu
 nie jadru.
 Jadro vlastní routing, dvojicu request/response
 middleware pipeline aj jeho discovery, migrátor runner
-SQLite connection manager, resolver assetov, renderovanie Markdownu
+SQLite connection manager, resolver assetov
 chybové stránky a textové SEO plochy (`/robots.txt`, `/sitemap.xml`)
 degradované na to, čo dokážu odpovedať s **ničím** nainštalovaným.
 
-Jadro dnes vlastní aj jednu tému, ktorá naschvál **nemá CSS**.
-Stránka, ktorú vykreslí, je platná a neštylizovaná.
+Jadro dnes vlastní aj jednu tému, ktorá má jediný ručne písaný list.
+`kernel.css` sa inlinuje a žiadny build k nemu netreba.
+Stránka, ktorú vykreslí, je platná a jednoduchá.
 To je rozdiel medzi „funguje" a „je navrhnutá"
 a je čestnejšie ho priznať než zamaskovať.
 
@@ -82,8 +82,8 @@ port vlastní jadro, implementácia prichádza s modulom.
 
 Dva adresáre, dva rôzne svety:
 
-- `modules/` je **katalóg** : commitnutý, šestnásť slices, text;
-- `src/Modules/<Name>` (okrem `Core`/`Database`) je **nainštalovaná kópia**
+- `modules/` je **katalóg** : commitnutý, 43 slices, text;
+- `src/Modules/<Name>` (okrem štyroch jadrových) je **nainštalovaná kópia**
   operatorský stav, ktorý je v `.gitignore`, presne ako databázový súbor.
 
 Bez tohto rozlíšenia by každé `module:add` stage-ovalo runtime stav
@@ -117,10 +117,12 @@ Ten job tvrdenie vyvrátil.
 `Router::scanDirectory()` volal `class_exists()`
 na každý súbor v action adresároch
 čím sa **rodič** každej triedy stal load-time závislosťou *routingu*.
-Jadro pritom samo vezie `MigrateCommand` a `ServeCommand`
-ktoré dedia z `symfony/console`
+Jadro vtedy viezlo `MigrateCommand` a `ServeCommand`
+ktoré dedili z `symfony/console`
 čo je **dev** závislosť.
-Checkout bez `vendor/` odpovedal **500 na každú požiadavku**, vrátane `/`.
+Tie dve triedy sú dnes preč ako mŕtvy kód
+ale modulový `GenerateImagesCommand` je živý dôvod, prečo guard zostáva.
+Checkout bez `vendor/` vtedy odpovedal **500 na každú požiadavku**, vrátane `/`.
 
 Riešenie je prevzaté z upstreamu
 `Router::mayDeclareRoute()` prečíta súbor **ako text** a preskočí ho
@@ -133,36 +135,34 @@ Namerané po oprave, v stromoch bez `vendor/`:
 `/`, `/sitemap.xml`
 `/robots.txt`, `/docs` → **200**; `/nope` a `/mark` → **404** (nikdy 403
 admin je modul); `module:add` → `200` → `module:remove` → `404`
-a to aj so **14 nainštalovanými modulmi**.
+a to aj so **42 nainštalovanými modulmi**.
 
-## Extrakcia a ledger divergence
+## Export a profil
 
 Strom nie je fork showcase
-je jeho **zdroj pravdy** pre jadro
-a `bin/build/extract-kernel.sh --check` je poistka
-z upstreamu zloží slice do dočasného adresára a porovná ho
-s týmto stromom.
-Rozdiel je povolený len vtedy
-keď je zapísaný v `bin/build/kernel-divergence.txt`
-a to v oboch smeroch.
-Nelegovaná ručná úprava padne rovnako ako upstream zmena
-ktorú nikto neprešiel.
-
-Aktuálny stav:
-**246 identických, 42 zapísaných divergencií**.
-Číslo nie je dekorácia
-je to zoznam miest, kde sa jadro od showcase líši, s dôvodom pri každom.
+je jeho **zdroj pravdy** pre jadro.
+Dve exportované kópie z neho skladá `bin/build/export-core.sh`
+a každá má vlastný profil, ktorý hovorí, čo vezie a čo zahodí.
+`bin/export/core/` stavia verejný `nativa-core`
+a `make core-export-check` ho zostaví, načíta jeho registry
+spustí lint a jeho vlastnú PHPUnit suitu.
+`bin/export/resp/` stavia klientsky `nativa-resp`
+a `make resp-export-check` ho overí rovnako, aj s migráciami.
+Profil je jediné miesto, kde sa rozhoduje, čo z jadra odíde
+a export sa reže z commitu, nikdy z pracovného stromu.
+Ručná úprava v exportovanom strome sa stratí pri ďalšom exporte.
+To je vlastnosť, nie náhoda.
 
 ## Čo dnes meriame
 
 | plocha | stav |
 |---|---|
-| súbory PHP v jadre | 72 v `Core` (≈8 800 riadkov), 2 v `Database` |
-| katalóg / nainštalované | 16 slices / 14 modulov |
-| testy (stanica) | 18 testov, 45 asertí, 1 skip |
-| testy (kernel-only checkout) | 18 testov, 32 asertí, 5 skipov |
-| `extract-check` | 246 identických / 42 zapísaných |
-| build tém | 7 bundle v `public/dist` |
+| súbory PHP v jadre | 85 v `Core` (10 750 riadkov), 28 v `Database` |
+| katalóg / nainštalované | 43 slices / 42 nainštalovaných |
+| veľkosť jadra | 541 750 B / 113 súborov (`make kernel-size`) |
+| brány | 42 `make` targetov, z toho 25 padá |
+| CI | 16 jobov |
+| build tém | 15 bundle v `public/dist` |
 
 Kernel-only suita si pritom zaslúži vlastnú poznámku
 je to **iný strom** (žiadne nainštalované slices), takže testy
