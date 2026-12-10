@@ -395,6 +395,18 @@ table th {
   border-left: 1px solid var(--bo-line);
 }
 
+/* The rails are decoration and the menu is not.
+   Under 1240 px the four labels and the 190 px field no longer fit beside
+   two 120 px rails, and the links, which may overflow their cell, ran under
+   the input (measured at 1150 px, where "Kontakt" sat inside the field).
+   Dropping the rails gives the 240 px back.
+   The compact block below 1100 px drops them anyway. */
+@media (max-width: 1240px) {
+  .bo-header__dots {
+    display: none;
+  }
+}
+
 .bo-header__brand {
   display: flex;
   align-items: center;
