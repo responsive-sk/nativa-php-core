@@ -118,6 +118,15 @@
                 "Users"
             ]
         },
+        "Glossary": {
+            "source": "modules/Glossary",
+            "requires": [
+                "Cardboard",
+                "ContentLocale",
+                "Locales",
+                "Markdown"
+            ]
+        },
         "Griffe": {
             "source": "modules/Themes/Griffe",
             "requires": [

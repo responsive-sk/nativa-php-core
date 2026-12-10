@@ -105,7 +105,7 @@ generated from the registry, so it cannot go stale.
 | `make security-audit` | no tracked `.env`, no secret-shaped literal in tracked code |
 | `make dependency-audit` | no high or critical advisory in either lockfile |
 | `make modules-install` | every catalogued module installs in closure order |
-| `make admin-smoke` | the panel boots and walks its admin flows over HTTP |
+| `make mark-smoke` | the panel boots and walks its admin flows over HTTP |
 | `make assets` | do the bundles build, and does every manifest name assets that exist |
 | `make dist-check` | a clean clone builds a green artifact |
 

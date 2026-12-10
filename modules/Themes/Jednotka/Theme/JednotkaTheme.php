@@ -7,6 +7,7 @@ namespace Modules\Themes\Jednotka\Theme;
 use Modules\Markdown\Application\Services\MarkdownRenderer;
 use Modules\Core\Application\Services\View\InlineJs;
 use Modules\Core\Domain\AgentSearchTool;
+use Modules\Core\Domain\Slug;
 use Modules\Core\Domain\ShellNavItem;
 use Modules\Core\Domain\ThemeSetting;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
@@ -979,7 +980,7 @@ HTML;
     private function listing(PageContext $context, string $kind, string $term, string $chips): string
     {
         $count = $context->totalArticles;
-        $path = '/blog/' . strtolower('Tag' === $kind ? 'tags' : 'categories') . '/' . rawurlencode($term);
+        $path = '/blog/' . strtolower('Tag' === $kind ? 'tags' : 'categories') . '/' . Slug::segment($term);
 
         return '<section class="je-unit je-blog-index">'
             . '<header class="je-blog-index__header">'

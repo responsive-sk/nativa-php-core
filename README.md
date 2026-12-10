@@ -105,6 +105,9 @@ php bin/nativa user:operator you@example.com 'your-password'  # your own credent
 
 ## Database engines
 
+The decision behind the three engines, and the boundary they all keep, is
+[ADR 0002](docs/adr/0002-database-engines.md).
+
 SQLite is the default: one file per module under `storage/data/`.
 
 PostgreSQL uses one database for every module. Each module gets a schema named

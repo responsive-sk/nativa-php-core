@@ -11,6 +11,7 @@ use Modules\Tooling\ModuleInstaller;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Tests\Support\PreservesCache;
 
 /**
  * ModuleLifecycleTest (task 3.3) — the round trip the CLI promises:
@@ -34,9 +35,25 @@ use RuntimeException;
  */
 final class ModuleLifecycleTest extends TestCase
 {
+    use PreservesCache;
+
     private const string LEAF = 'Scratch';
 
     private const string HOLDER = 'TempHolder';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->captureCache();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreCache();
+
+        parent::tearDown();
+    }
 
     #[Test]
     public function roundTripLeavesAByteIdenticalTree(): void
@@ -115,10 +132,6 @@ final class ModuleLifecycleTest extends TestCase
             );
         } finally {
             self::removeLeaf();
-
-            if (is_file($marker)) {
-                unlink($marker);
-            }
         }
     }
 

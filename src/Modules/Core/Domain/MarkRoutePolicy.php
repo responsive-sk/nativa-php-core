@@ -95,6 +95,7 @@ final class MarkRoutePolicy
         '/mark/questions'        => Permissions::CONTENT,
         '/mark/media'            => Permissions::CONTENT,
         '/mark/forms'            => Permissions::CONTENT,
+        '/mark/glossary'         => Permissions::CONTENT,
         '/mark/events'           => Permissions::CONTENT,
         '/mark/reservations'     => Permissions::CONTENT,
         '/mark/outbox'           => Permissions::ROLES,

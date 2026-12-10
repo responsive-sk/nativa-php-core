@@ -117,6 +117,15 @@ final class BlogArticleAction
             ),
         );
 
+        // A term's FIRST mention becomes its glossary link, when the Glossary
+        // module is installed. Guarded, never imported: a tree without it
+        // renders the article exactly as before, the same contract Pages uses
+        // for its questions block. The module links once per article and
+        // skips code, headings and existing links.
+        if (class_exists('Modules\\Glossary\\Application\\Services\\TermLinker')) {
+            $bodyHtml = (new \Modules\Glossary\Application\Services\TermLinker())->link($bodyHtml, $locale);
+        }
+
         // One ThemeKernel call per surface — page composition lives in the
         // theme module (theme-as-module); the comment prefix comes from the
         // module's declared BEM prefix instead of a hardcoded 'er'/'st'.

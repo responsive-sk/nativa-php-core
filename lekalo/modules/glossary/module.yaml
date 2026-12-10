@@ -1,0 +1,11 @@
+{
+  "schema_version": "0.2.16",
+  "definitions": [
+    {
+      "id": "glossary",
+      "kind": "module",
+      "version": 1,
+      "description": "Glossary — the term dictionary: markdown terms with aliases and a language pair, served at /slovnik and /en/glossary with canonical URLs, hreflang, DefinedTerm markup and sitemap rows."
+    }
+  ]
+}

@@ -12,6 +12,7 @@ use Modules\Tooling\ModuleInstaller;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Tests\Support\PreservesCache;
 
 /**
  * DiscoveryCacheTest (RFC-1) — the fingerprint-validated discovery cache
@@ -31,11 +32,20 @@ use RuntimeException;
  */
 final class DiscoveryCacheTest extends TestCase
 {
+    use PreservesCache;
+
     /** @var list<string> */
     private array $tmpFiles = [];
 
     /** @var list<string> */
     private array $tmpDirs = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->captureCache();
+    }
 
     protected function tearDown(): void
     {
@@ -55,6 +65,8 @@ final class DiscoveryCacheTest extends TestCase
         $this->tmpDirs = [];
 
         MiddlewareRegistry::reset();
+
+        $this->restoreCache();
 
         parent::tearDown();
     }

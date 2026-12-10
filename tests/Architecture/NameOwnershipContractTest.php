@@ -612,7 +612,9 @@ final class NameOwnershipContractTest extends TestCase
     // already owned one of, but a new value rather than a rename, and the shell
     // and robots read it from that one owner instead of spelling `/ard.json`
     // twice.
-    private const int MAX_DECLARATIONS = 388;
+    // 394 with the glossary surface (2026-12-10), the same five names the
+    // neighbouring ratchet records plus the moved diacritics table.
+    private const int MAX_DECLARATIONS = 394;
     // 352 with media galleries (2026-11-29): six declarations for the new
     // surface. `MediaGalleryService` owns the title and alt caps, the position
     // step and the slug pattern; `MediaGalleryRepository` owns the gallery
@@ -726,7 +728,15 @@ final class NameOwnershipContractTest extends TestCase
     // no constant in the scope carried, and it renames nothing. The canonical
     // path keeps its name: the fallback is a second address for the same
     // document, not a second spelling of the canonical name.
-    private const int MAX_NAMES = 295;
+    // 300 with the glossary surface (2026-12-10): `SLOVAK_PATH`,
+    // `ENGLISH_PATH` and the `PATHS` pair are the two addresses the module
+    // answers on, `FAMILY` is the `storage/` directory its terms live in, and
+    // `DEFINITION_LIMIT` is the index card's cap. None renames a constant the
+    // tree already had. `Slug::DIACRITICS` moved from `MarkdownRenderer` into
+    // the kernel instead of being copied: themes and the site homepage build
+    // the same tag URL and may not import a module, and two copies of the
+    // fold is exactly how the encoding drifted apart.
+    private const int MAX_NAMES = 300;
     // 264 with media galleries (2026-11-29): five distinct new names for the
     // six declarations above. `MAX_TITLE_LENGTH`, `MAX_ALT_LENGTH`,
     // `POSITION_STEP`, `SLUG_PATTERN` and `SELECT_GALLERY` did not exist

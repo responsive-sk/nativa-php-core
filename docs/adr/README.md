@@ -15,3 +15,4 @@ a later change would otherwise answer again by taste.
 | ADR | decision |
 |---|---|
 | [0001](0001-theme-assets-build-with-vite.md) | theme assets are built by Vite, through one config shape |
+| [0002](0002-database-engines.md) | the boundary is one database per module, the engine is a deployment choice |

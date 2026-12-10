@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Modules\Markdown\Application\Services;
 
+use Modules\Core\Domain\Slug;
 use Modules\Markdown\Interfaces\HTTP\Markdown\MarkdownBlockContext;
 use Modules\Markdown\Interfaces\HTTP\Markdown\MarkdownBlockRegistry;
 
@@ -19,47 +20,18 @@ use Modules\Markdown\Interfaces\HTTP\Markdown\MarkdownBlockRegistry;
 final class MarkdownRenderer
 {
     /**
-     * Diacritics folding map for heading anchors — Slovak/Czech Latin
-     * letters → plain ASCII (same folding convention the FTS search uses
-     * via unicode61). Both cases included: strtolower() is not multibyte-
-     * safe, so the fold runs BEFORE the lowercase.
-     */
-    private const array DIACRITICS = [
-        'á' => 'a', 'Á' => 'a', 'à' => 'a', 'À' => 'a', 'â' => 'a', 'Â' => 'a', 'ä' => 'a', 'Ä' => 'a',
-        'ã' => 'a', 'Ã' => 'a', 'å' => 'a', 'Å' => 'a', 'ā' => 'a', 'Ā' => 'a', 'ă' => 'a', 'Ă' => 'a', 'ą' => 'a', 'Ą' => 'a',
-        'é' => 'e', 'É' => 'e', 'è' => 'e', 'È' => 'e', 'ê' => 'e', 'Ê' => 'e', 'ë' => 'e', 'Ë' => 'e',
-        'ě' => 'e', 'Ě' => 'e', 'ē' => 'e', 'Ē' => 'e', 'ė' => 'e', 'Ė' => 'e', 'ę' => 'e', 'Ę' => 'e',
-        'í' => 'i', 'Í' => 'i', 'ì' => 'i', 'Ì' => 'i', 'î' => 'i', 'Î' => 'i', 'ï' => 'i', 'Ï' => 'i',
-        'ī' => 'i', 'Ī' => 'i', 'į' => 'i', 'Į' => 'i', 'ĭ' => 'i', 'Ĭ' => 'i',
-        'ó' => 'o', 'Ó' => 'o', 'ò' => 'o', 'Ò' => 'o', 'ô' => 'o', 'Ô' => 'o', 'ö' => 'o', 'Ö' => 'o',
-        'õ' => 'o', 'Õ' => 'o', 'ō' => 'o', 'Ō' => 'o', 'ŏ' => 'o', 'Ŏ' => 'o',
-        'ú' => 'u', 'Ú' => 'u', 'ù' => 'u', 'Ù' => 'u', 'û' => 'u', 'Û' => 'u', 'ü' => 'u', 'Ü' => 'u',
-        'ů' => 'u', 'Ů' => 'u', 'ū' => 'u', 'Ū' => 'u', 'ű' => 'u', 'Ű' => 'u', 'ŭ' => 'u', 'Ŭ' => 'u',
-        'ý' => 'y', 'Ý' => 'y', 'ÿ' => 'y', 'Ÿ' => 'y',
-        'č' => 'c', 'Č' => 'c', 'ć' => 'c', 'Ć' => 'c', 'ç' => 'c', 'Ç' => 'c',
-        'ď' => 'd', 'Ď' => 'd', 'đ' => 'd', 'Đ' => 'd',
-        'ň' => 'n', 'Ň' => 'n', 'ñ' => 'n', 'Ñ' => 'n', 'ń' => 'n', 'Ń' => 'n',
-        'ř' => 'r', 'Ř' => 'r', 'ŕ' => 'r', 'Ŕ' => 'r',
-        'š' => 's', 'Š' => 's', 'ś' => 's', 'Ś' => 's', 'ş' => 's', 'Ş' => 's', 'ș' => 's', 'Ș' => 's',
-        'ť' => 't', 'Ť' => 't', 'ț' => 't', 'Ț' => 't',
-        'ž' => 'z', 'Ž' => 'z', 'ź' => 'z', 'Ź' => 'z', 'ż' => 'z', 'Ż' => 'z',
-        'ľ' => 'l', 'Ľ' => 'l', 'ĺ' => 'l', 'Ĺ' => 'l', 'ł' => 'l', 'Ł' => 'l',
-        'ğ' => 'g', 'Ğ' => 'g',
-        'ß' => 'ss', 'æ' => 'ae', 'Æ' => 'ae', 'œ' => 'oe', 'Œ' => 'oe',
-    ];
-
-    /**
      * Slugify a human string (tag, category, heading) into a URL-safe slug
-     * with the same diacritics folding the heading anchors use — č→c, š→s,
-     * ž→z, … so Slovak values yield clean ASCII slugs. Shared by the blog
-     * tags/categories routes and the heading anchors.
+     * with the diacritics folding the heading anchors use — č→c, š→s,
+     * ž→z, … so Slovak values yield clean ASCII slugs.
+     *
+     * The folding table is the kernel's (`Modules\Core\Domain\Slug`): the
+     * themes and the site homepage build the same tag URLs and may not import
+     * this module, so a second copy of the map here is how the two encodings
+     * drifted apart in the first place.
      */
     public static function slugify(string $text): string
     {
-        $slug = strtolower(strtr($text, self::DIACRITICS));
-        $slug = (string) preg_replace('/[^a-z0-9]+/', '-', $slug);
-
-        return trim($slug, '-');
+        return Slug::of($text);
     }
 
     /**
@@ -252,7 +224,7 @@ final class MarkdownRenderer
 
         // Fold diacritics FIRST (strtolower is not multibyte-safe), then
         // lowercase the now-ASCII slug.
-        $slug = strtolower(strtr($text, self::DIACRITICS));
+        $slug = Slug::fold($text);
         $slug = (string) (preg_replace('/[^a-z0-9\s-]/', '', $slug) ?? '');
         $slug = (string) (preg_replace('/[\s-]+/', '-', $slug) ?? '');
 

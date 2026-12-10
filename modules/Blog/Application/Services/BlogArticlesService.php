@@ -365,7 +365,7 @@ final class BlogArticlesService
         if ([] !== $article->tags) {
             $chips = [];
             foreach ($article->tags as $tag) {
-                $tagHref = '/blog/tags/' . urlencode(strtolower($tag));
+                $tagHref = TaxonomyUrl::tag($tag);
                 $chips[] = '<a class="st-article__tag" href="' . FrontendLayout::e($tagHref) . '">' . FrontendLayout::e($tag) . '</a>';
             }
             $tagChips = '<p class="st-blog-index__tags">' . implode('', $chips) . '</p>';

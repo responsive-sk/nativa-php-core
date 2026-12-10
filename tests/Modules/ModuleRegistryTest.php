@@ -11,6 +11,7 @@ use Modules\Tooling\RegistryTransport;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Tests\Support\PreservesCache;
 
 /**
  * ModuleRegistryTest — the registry producer and consumer meet at a static
@@ -19,10 +20,16 @@ use RuntimeException;
  */
 final class ModuleRegistryTest extends TestCase
 {
+    use PreservesCache;
+
     private string $root;
 
     protected function setUp(): void
     {
+        parent::setUp();
+
+        $this->captureCache();
+
         $this->root = sys_get_temp_dir() . '/nativa-registry-' . bin2hex(random_bytes(6));
 
         mkdir($this->root . '/modules', 0o775, true);
@@ -34,6 +41,10 @@ final class ModuleRegistryTest extends TestCase
     protected function tearDown(): void
     {
         self::removeTree($this->root);
+
+        $this->restoreCache();
+
+        parent::tearDown();
     }
 
     #[Test]

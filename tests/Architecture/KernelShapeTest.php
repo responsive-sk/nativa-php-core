@@ -88,6 +88,7 @@ final class KernelShapeTest extends TestCase
         'src/Modules/Core/Domain/Permissions.php',
         'src/Modules/Core/Domain/ShellNavItem.php',
         'src/Modules/Core/Domain/SitemapEntry.php',
+        'src/Modules/Core/Domain/Slug.php',
         'src/Modules/Core/Domain/SubmitResult.php',
         'src/Modules/Core/Domain/ThemePreference.php',
         'src/Modules/Core/Domain/ThemeSetting.php',
@@ -237,7 +238,7 @@ final class KernelShapeTest extends TestCase
      * registry's walk lifted out, so the two surfaces share one definition of a
      * declaration instead of two that can drift.
      */
-    private const int MAX_APPROVED = 64;
+    private const int MAX_APPROVED = 65;
 
     /**
      * Rule 1: every `.php` file under `src/Modules/Core` is an interface, enum

@@ -51,7 +51,7 @@ final readonly class BlogArticleHelper
 
         $chips = [];
         foreach ($tags as $tag) {
-            $href = '/blog/tags/' . urlencode(strtolower($tag));
+            $href = TaxonomyUrl::tag($tag);
             $chips[] = '<a class="st-article__tag" href="' . FrontendLayout::e($href) . '">' . FrontendLayout::e($tag) . '</a>';
         }
 

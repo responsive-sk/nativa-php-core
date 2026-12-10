@@ -7,6 +7,7 @@ namespace Modules\Themes\Ohniva\Theme;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Application\Services\View\InlineJs;
 use Modules\Core\Domain\MarkRoutePolicy;
+use Modules\Core\Domain\Slug;
 use Modules\Core\Domain\ShellNavItem;
 use Modules\Core\Domain\Contracts\AuthPageTheme;
 use Modules\Core\Domain\Contracts\ThemeModule;
@@ -800,7 +801,7 @@ final class OhnivaTheme implements AuthPageTheme, ThemeModule
 
         foreach ($terms as $term) {
             $count = $counts[$term] ?? 0;
-            $html .= '<a class="oh-tag" href="/blog/' . self::e($kind) . '/' . rawurlencode($term) . '">'
+            $html .= '<a class="oh-tag" href="/blog/' . self::e($kind) . '/' . Slug::segment($term) . '">'
                 . self::e($term) . ' (' . $count . ')</a>';
         }
 

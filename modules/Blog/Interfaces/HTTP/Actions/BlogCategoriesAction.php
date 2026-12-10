@@ -8,8 +8,8 @@ use Modules\Blog\Application\BlogServices;
 use Modules\Blog\Application\Services\BlogArticleHelper;
 use Modules\Blog\Application\Services\BlogArticlesService;
 use Modules\Blog\Domain\Entities\Article;
-use Modules\Markdown\Application\Services\MarkdownRenderer;
 use Modules\Blog\Application\Services\StructuredDataService;
+use Modules\Blog\Application\Services\TaxonomyUrl;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
@@ -25,7 +25,7 @@ use Modules\Locales\Interfaces\HTTP\LocalesServices;
  * Blog categories — category grid index (/blog/categories) and
  * category-filtered article list (/blog/categories/{category}).
  *
- * Category URLs use the MarkdownRenderer slug convention (diacritics
+ * Category URLs use the kernel slug convention (diacritics
  * folded). Both pages are search-like surfaces: noindex + no canonical.
  * Theme-aware: moonshine renders the card grid + sidebar, starter a simple
  * heading + card grid.
@@ -75,7 +75,7 @@ final class BlogCategoriesAction
 
         $articles = [];
         foreach ($this->articles($locale) as $article) {
-            if ('' !== $article->category && strtolower($category) === MarkdownRenderer::slugify($article->category)) {
+            if ('' !== $article->category && TaxonomyUrl::matches($category, $article->category)) {
                 $articles[] = $article;
             }
         }

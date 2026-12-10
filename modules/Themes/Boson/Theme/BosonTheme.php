@@ -7,6 +7,7 @@ namespace Modules\Themes\Boson\Theme;
 use Modules\Core\Application\Services\AssetManager;
 use Modules\Core\Application\Services\View\InlineJs;
 use Modules\Core\Domain\AgentSearchTool;
+use Modules\Core\Domain\Slug;
 use Modules\Core\Domain\MarkRoutePolicy;
 use Modules\Core\Application\Services\ShellContextProviderRegistry;
 use Modules\Core\Domain\ShellNavItem;
@@ -1228,7 +1229,7 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
             $label = $term . (null === $count ? '' : ' (' . $count . ')');
 
             $chips .= '<a class="bo-chip' . ($term === $active ? ' bo-chip--active' : '') . '"'
-                . ' href="' . $base . '/blog/' . self::e($kind) . '/' . rawurlencode($term) . '">'
+                . ' href="' . $base . '/blog/' . self::e($kind) . '/' . Slug::segment($term) . '">'
                 . self::e($label) . '</a>';
         }
 

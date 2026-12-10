@@ -8,6 +8,7 @@ use Modules\Tooling\ModuleInstaller;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Tests\Support\PreservesCache;
 
 /**
  * The contract behind “Install with dependencies”: the plan is complete before
@@ -16,6 +17,22 @@ use RuntimeException;
  */
 final class ModuleDependencyInstallTest extends TestCase
 {
+    use PreservesCache;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->captureCache();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreCache();
+
+        parent::tearDown();
+    }
+
     #[Test]
     public function installsDependenciesBeforeTheRequestedModule(): void
     {

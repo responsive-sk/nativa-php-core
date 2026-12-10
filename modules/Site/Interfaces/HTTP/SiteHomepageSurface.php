@@ -8,6 +8,7 @@ use Modules\Core\Application\Services\AssetManager;
 use Modules\Core\Application\Services\HomepageSectionRegistry;
 use Modules\Core\Infrastructure\Attributes\AsHomepageSurface;
 use Modules\Core\Domain\Homepage;
+use Modules\Core\Domain\Slug;
 use Modules\Core\Domain\Contracts\HomepageSurface;
 use Modules\Core\Interfaces\HTTP\PageContext;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
@@ -596,7 +597,7 @@ final class SiteHomepageSurface implements HomepageSurface
     private static function tagHref(string $blog, mixed $tag): string
     {
         return is_string($tag) && '' !== trim($tag)
-            ? $blog . '/tags/' . rawurlencode($tag)
+            ? $blog . '/tags/' . Slug::segment($tag)
             : '';
     }
 

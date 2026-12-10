@@ -7,8 +7,8 @@ namespace Modules\Blog\Interfaces\HTTP\Actions;
 use Modules\Blog\Application\BlogServices;
 use Modules\Blog\Application\Services\BlogArticleHelper;
 use Modules\Blog\Application\Services\BlogArticlesService;
+use Modules\Blog\Application\Services\TaxonomyUrl;
 use Modules\Blog\Domain\Entities\Article;
-use Modules\Markdown\Application\Services\MarkdownRenderer;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
@@ -24,9 +24,11 @@ use Modules\Locales\Interfaces\HTTP\LocalesServices;
  * Blog tags — tag cloud index (/blog/tags) and tag-filtered article list
  * (/blog/tags/{tag}).
  *
- * Tag URLs use the MarkdownRenderer slug convention (diacritics folded), so
+ * Tag URLs use the kernel slug convention (diacritics folded), so
  * Slovak tags like "PHP typy" become /blog/tags/php-typy. Both pages are
  * search-like surfaces: noindex + no canonical (same treatment as /blog?q=).
+ * Links and this filter both go through `TaxonomyUrl`, which is the one place
+ * that decides how a tag becomes a URL segment.
  * Theme-aware: moonshine renders the cloud/grid + sidebar, starter a simple
  * chip cloud + card grid.
  */
@@ -114,12 +116,11 @@ final class BlogTagsAction
      */
     private function filtered(string $tag, string $locale): array
     {
-        $slug = strtolower($tag);
         $articles = [];
 
         foreach ($this->articles($locale) as $article) {
             foreach ($article->tags as $articleTag) {
-                if ($slug === MarkdownRenderer::slugify($articleTag)) {
+                if (TaxonomyUrl::matches($tag, $articleTag)) {
                     $articles[] = $article;
 
                     break;

@@ -51,7 +51,7 @@ use Modules\Core\Infrastructure\Paths\AppPaths;
  * present: they are the decisions the articles argue about, they link each
  * other with plain `.md` targets (which `rewriteLinks()` turns into
  * `/docs/adr/...`), and a reader following a series on themes needs the ADR to
- * check the claim. This tree has none today; the map gains one line per ADR.
+ * check the claim. The map gains one line per ADR.
  */
 final readonly class DocsCatalog
 {
@@ -117,6 +117,8 @@ final readonly class DocsCatalog
         'name-ownership' => 'name-ownership.md',
         'tree-history' => 'tree-history.md',
         'press' => 'press.md',
+        'adr/0001-theme-assets-build-with-vite' => 'adr/0001-theme-assets-build-with-vite.md',
+        'adr/0002-database-engines' => 'adr/0002-database-engines.md',
     ];
 
     private string $docsDir;
