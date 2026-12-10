@@ -441,7 +441,7 @@ HTML;
         $chips = '';
 
         foreach ($context->tags as $tag) {
-            $chips .= '<a class="je-article__tag" href="/blog/tags/' . self::e(MarkdownRenderer::slugify($tag)) . '">'
+            $chips .= '<a class="je-article__tag" href="/blog/tags/' . Slug::segment($tag) . '">'
                 . self::e($tag) . ' (' . ($context->counts[$tag] ?? 0) . ')</a>';
         }
 
@@ -468,7 +468,7 @@ HTML;
         $chips = '';
 
         foreach ($context->categories as $category) {
-            $chips .= '<a class="je-article__tag" href="/blog/categories/' . self::e(MarkdownRenderer::slugify($category)) . '">'
+            $chips .= '<a class="je-article__tag" href="/blog/categories/' . Slug::segment($category) . '">'
                 . self::e($category) . ' (' . ($context->counts[$category] ?? 0) . ')</a>';
         }
 
@@ -962,7 +962,7 @@ HTML;
             $excerpt = is_string($excerpt) ? $excerpt : '';
 
             $items .= '<li class="je-widget__item">'
-                . '<a class="je-widget__link" href="/blog/tags/' . self::e(MarkdownRenderer::slugify($tag)) . '">'
+                . '<a class="je-widget__link" href="/blog/tags/' . Slug::segment($tag) . '">'
                 . '<span class="je-widget__tag">' . self::e(ucfirst($tag)) . '</span>'
                 . '<span class="je-widget__count">' . count($articles) . '</span>'
                 . '<span class="je-widget__lead">'
