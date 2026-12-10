@@ -1228,11 +1228,13 @@ final class SettingsAction
             $itemId = CardboardLayout::e((string) $item['id']);
             $label = CardboardLayout::e((string) $item['label']);
             $href = CardboardLayout::e((string) $item['href']);
+            $labelKey = (string) ($item['label_key'] ?? '');
             $iconDelete = CardboardLayout::iconDelete();
             $deleteUrl = $this->url('mark.settings.nav.delete', ['id' => $itemId]);
             $rows .= "<tr data-nav-id=\"{$itemId}\" draggable=\"true\">"
                 . '<td class="m-drag-handle" title="Drag to reorder">⋮⋮</td>'
                 . "<td>{$label}</td>"
+                . '<td>' . ('' === $labelKey ? '' : '<code>' . CardboardLayout::e($labelKey) . '</code>') . '</td>'
                 . "<td><code>{$href}</code></td>"
                 . '<td>'
                 . "<form method=\"POST\" action=\"{$deleteUrl}\" class=\"m-inline-form\">"
@@ -1255,7 +1257,7 @@ final class SettingsAction
             . '</div>'
             . '<div class="m-table-scroll"><table class="m-table" id="header-nav-table" data-nav-table'
             . ' data-reorder-url="' . CardboardLayout::e($this->url('mark.settings.nav.reorder')) . '">'
-            . '<thead><tr><th class="m-table__cell--drag"></th><th>Label</th><th>Href</th><th></th></tr></thead>'
+            . '<thead><tr><th class="m-table__cell--drag"></th><th>Label</th><th>Key</th><th>Href</th><th></th></tr></thead>'
             . "<tbody>{$rows}</tbody></table></div>";
     }
 
@@ -1478,6 +1480,10 @@ final class SettingsAction
     {
         $label = trim($request->bodyString('label'));
         $href = trim($request->bodyString('href'));
+        // Optional: the Locales module answers this key per request language,
+        // so one stored row renders in every language. Blank leaves the label
+        // as typed; a key without a translation falls back to it too.
+        $labelKey = trim($request->bodyString('label_key'));
         $sortRaw = $request->body('sort_order');
         $sort = is_numeric($sortRaw) ? (int) $sortRaw : 0;
 
@@ -1491,7 +1497,7 @@ final class SettingsAction
         }
 
         if ('' !== $label && '' !== $href) {
-            CardboardServices::menu()->create($label, $href, 'header', $sort);
+            CardboardServices::menu()->create($label, $href, 'header', $sort, labelKey: $labelKey);
             CacheInvalidator::flush();
             \Modules\Audit\Interfaces\HTTP\AuditServices::log('settings.nav', 'settings', 'Added nav item ' . $label, $request->getClientIp());
         }

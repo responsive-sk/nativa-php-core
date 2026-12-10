@@ -86,6 +86,11 @@ final readonly class MenuRepository
 
     /**
      * Create a menu item.
+     *
+     * `$labelKey` is optional: the seeded rows carry one (`nav.home`) so the
+     * shell can render them in the request's locale, and a row the operator
+     * types can carry one too. Its label stays the floor when the key has no
+     * translation, and an empty key keeps the wording exactly as typed.
      */
     public function create(
         string $label,
@@ -96,23 +101,25 @@ final readonly class MenuRepository
         bool $external = false,
         ?string $target = null,
         string $icon = '',
+        string $labelKey = '',
     ): string {
         $id = bin2hex(random_bytes(16));
 
         Statement::prepare(
             $this->connection,
-            'INSERT INTO menu_items (id, label, href, parent_item_id, sort_order, location, external, target, icon, is_active, created_at, updated_at)
-             VALUES (:id, :label, :href, :parent, :sort, :loc, :ext, :target, :icon, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)',
+            'INSERT INTO menu_items (id, label, label_key, href, parent_item_id, sort_order, location, external, target, icon, is_active, created_at, updated_at)
+             VALUES (:id, :label, :label_key, :href, :parent, :sort, :loc, :ext, :target, :icon, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)',
         )->execute([
-            ':id'     => $id,
-            ':label'  => $label,
-            ':href'   => $href,
-            ':parent' => $parentItemId,
-            ':sort'   => $sortOrder,
-            ':loc'    => $location,
-            ':ext'    => $external ? 1 : 0,
-            ':target' => $target,
-            ':icon'   => $icon,
+            ':id'        => $id,
+            ':label'     => $label,
+            ':label_key' => $labelKey,
+            ':href'      => $href,
+            ':parent'    => $parentItemId,
+            ':sort'      => $sortOrder,
+            ':loc'       => $location,
+            ':ext'       => $external ? 1 : 0,
+            ':target'    => $target,
+            ':icon'      => $icon,
         ]);
 
         return $id;
