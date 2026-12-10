@@ -1034,11 +1034,15 @@ final class SettingsAction
      * The panel-navigation table: one row per item, plus the drag toolbar and
      * the "Save order" button the shared widget binds to.
      *
-     * @param list<array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string}> $items
-     * @param list<array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string}> $stored
+     * @param list<array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string, label_key?: string}> $items
+     * @param list<array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string, label_key?: string}> $stored
      */
     private function panelNavTable(array $items, array $stored, string $csrf): string
     {
+        // A declaration has no row to write, so only a stored item carries an
+        // editable key. The check is by id: the merged set keeps the row's id
+        // and a declaration keeps the id it was registered under.
+        $storedIds = array_map(static fn (array $row): string => (string) $row['id'], $stored);
         $rows = '';
 
         foreach ($items as $item) {
@@ -1062,9 +1066,13 @@ final class SettingsAction
                 . $this->moveParentOptions($stored, $item['id'], $item['parent_id'] ?? null) . '</select>';
             $indent = $isChild ? ' class="m-nav-row--child"' : '';
             $prefix = $isChild ? '<span class="m-nav-row__branch">└</span> ' : '';
+            $keyCell = in_array((string) $item['id'], $storedIds, true)
+                ? $this->navKeyForm((string) $item['id'], (string) ($item['label_key'] ?? ''), $csrf)
+                : '';
             $rows .= "<tr data-nav-id=\"{$itemId}\" draggable=\"true\"{$indent}>
                 <td class=\"m-drag-handle\" title=\"Drag to reorder\">⋮⋮</td>
                 <td><span class=\"{$statusClass}\">{$prefix}{$label}</span></td>
+                <td>{$keyCell}</td>
                 <td><code>{$href}</code></td>
                 <td>                        <form method=\"POST\" action=\"{$iconUrl}\" class=\"m-inline-form m-inline-form--icon\">
                         {$csrf}
@@ -1232,20 +1240,7 @@ final class SettingsAction
             $labelKey = (string) ($item['label_key'] ?? '');
             $iconDelete = CardboardLayout::iconDelete();
             $deleteUrl = $this->url('mark.settings.nav.delete', ['id' => $itemId]);
-            // The key is edited in the row that holds it: the add form sets one
-            // and nothing could change it afterwards. A blank field clears it,
-            // and the label then renders exactly as typed.
-            // Wide enough for the key it holds: a fixed 12 clipped
-            // `nav.some.rather.long.translation.key` to its first dozen
-            // characters, which reads as a shorter key than the row carries.
-            $keySize = max(12, min(48, strlen($labelKey) + 1));
-            $keyUrl = CardboardLayout::e($this->url('mark.settings.nav.key', ['id' => $itemId]));
-            $keyForm = '<form method="POST" action="' . $keyUrl . '" class="m-inline-form m-inline-form--icon">'
-                . $csrf
-                . '<input type="text" class="m-input" name="label_key" size="' . $keySize . '" value="' . CardboardLayout::e($labelKey) . '"'
-                . ' placeholder="nav.contact" title="Translation key; blank keeps the label as typed">'
-                . '<button class="m-btn m-btn-sm" title="Save key">✓</button>'
-                . '</form>';
+            $keyForm = $this->navKeyForm((string) $item['id'], $labelKey, $csrf);
             $rows .= "<tr data-nav-id=\"{$itemId}\" draggable=\"true\">"
                 . '<td class="m-drag-handle" title="Drag to reorder">⋮⋮</td>'
                 . "<td>{$label}</td>"
@@ -1274,6 +1269,29 @@ final class SettingsAction
             . ' data-reorder-url="' . CardboardLayout::e($this->url('mark.settings.nav.reorder')) . '">'
             . '<thead><tr><th class="m-table__cell--drag"></th><th>Label</th><th>Key</th><th>Href</th><th></th></tr></thead>'
             . "<tbody>{$rows}</tbody></table></div>";
+    }
+
+    /**
+     * The inline translation-key form one stored row carries.
+     *
+     * Both nav tables write the same `menu_items` column and post to the same
+     * route, so the control has one owner rather than two copies that drift.
+     * The field is sized to the key it holds and capped at 48 characters:
+     * a fixed twelve clipped `nav.some.rather.long.translation.key` to its
+     * first dozen characters, so the row read as holding a key it did not.
+     * A blank field clears the key, and the stored label is then what renders.
+     */
+    private function navKeyForm(string $id, string $labelKey, string $csrf): string
+    {
+        $keySize = max(12, min(48, strlen($labelKey) + 1));
+
+        return '<form method="POST" action="' . CardboardLayout::e($this->url('mark.settings.nav.key', ['id' => $id]))
+            . '" class="m-inline-form m-inline-form--icon">'
+            . $csrf
+            . '<input type="text" class="m-input" name="label_key" size="' . $keySize . '" value="' . CardboardLayout::e($labelKey) . '"'
+            . ' placeholder="nav.contact" title="Translation key; blank keeps the label as typed">'
+            . '<button class="m-btn m-btn-sm" title="Save key">✓</button>'
+            . '</form>';
     }
 
     public function saveSite(Request $request): Response

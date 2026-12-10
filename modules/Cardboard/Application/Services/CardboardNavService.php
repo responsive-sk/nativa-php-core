@@ -52,7 +52,7 @@ use Modules\Navigation\Infrastructure\NavTreeBuilder;
  * Reads `config.db.menu_items` (location = 'mark') through its own `Statement`
  * to avoid importing another module's Infrastructure layer.
  *
- * @phpstan-type NavItem array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string, permission: ?string}
+ * @phpstan-type NavItem array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string, permission: ?string, label_key?: string}
  * @phpstan-type NavTreeItem array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string, permission: ?string, children: list<NavItem>, is_expanded: bool, is_current: bool}
  */
 final readonly class CardboardNavService
@@ -463,7 +463,7 @@ final readonly class CardboardNavService
     {
         $stmt = Statement::prepare(
             $this->connection,
-            'SELECT id, label, href, sort_order, is_active, icon, parent_item_id FROM menu_items
+            'SELECT id, label, label_key, href, sort_order, is_active, icon, parent_item_id FROM menu_items
              WHERE location = :loc ORDER BY sort_order ASC, created_at ASC',
         );
         $stmt->execute([':loc' => 'mark']);
@@ -486,6 +486,7 @@ final readonly class CardboardNavService
                 'icon'       => (string) ($row['icon'] ?? ''),
                 'parent_id'  => null === $row['parent_item_id'] ? null : (string) $row['parent_item_id'],
                 'permission' => null,
+                'label_key'  => (string) ($row['label_key'] ?? ''),
             ];
         }
 

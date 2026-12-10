@@ -126,6 +126,21 @@ final class HeaderNavKeyTest extends TestCase
     }
 
     #[Test]
+    public function aPanelRowCarriesTheSameEditableKey(): void
+    {
+        $id = $this->storedRow('', 'mark', 'Users', '/mark/users');
+
+        $this->saveKey($id, 'nav.users');
+
+        $response = (new SettingsAction(self::router()))->handle(
+            Request::create('GET', '/mark/settings', ['tab' => 'panel-nav']),
+        );
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('value="nav.users"', (string) $response->getContent());
+    }
+
+    #[Test]
     public function theSettingsPageRendersTheSavedKey(): void
     {
         $id = $this->storedRow('nav.contact');
@@ -156,9 +171,13 @@ final class HeaderNavKeyTest extends TestCase
         self::assertSame('nav.contact', $this->storedKey($id));
     }
 
-    private function storedRow(string $labelKey): string
-    {
-        $id = CardboardServices::menu()->create('Kontakt', '/kontakt', 'header', 0, labelKey: $labelKey);
+    private function storedRow(
+        string $labelKey,
+        string $location = 'header',
+        string $label = 'Kontakt',
+        string $href = '/kontakt',
+    ): string {
+        $id = CardboardServices::menu()->create($label, $href, $location, 0, labelKey: $labelKey);
         CardboardServices::reset();
 
         return $id;
