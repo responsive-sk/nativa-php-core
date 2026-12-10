@@ -146,8 +146,7 @@
         "Jednotka": {
             "source": "modules/Themes/Jednotka",
             "requires": [
-                "ContentLocale",
-                "Markdown"
+                "ContentLocale"
             ]
         },
         "Locales": {

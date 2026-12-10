@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace Modules\Themes\Jednotka\Theme;
 
-use Modules\Markdown\Application\Services\MarkdownRenderer;
 use Modules\Core\Application\Services\View\InlineJs;
 use Modules\Core\Domain\AgentSearchTool;
 use Modules\Core\Domain\Slug;
@@ -1199,7 +1198,7 @@ HTML;
     private function authorPath(PageContext $context, string $name): string
     {
         return ('en_US' === $context->locale ? '/en' : '') . '/authors/'
-            . rawurlencode(MarkdownRenderer::slugify($name));
+            . Slug::segment($name);
     }
 
     /**
