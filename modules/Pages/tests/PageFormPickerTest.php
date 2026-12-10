@@ -36,11 +36,19 @@ final class PageFormPickerTest extends TestCase
     /** @var list<string> */
     private array $slugs = [];
 
+    /** Did setUp() get far enough to leave state behind? */
+    private bool $installed = false;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        if (!is_dir(APP_BASE_PATH . '/src/Modules/Pages') || !is_dir(APP_BASE_PATH . '/src/Modules/Cardboard')) {
+        $this->installed = is_dir(APP_BASE_PATH . '/src/Modules/Pages')
+            && is_dir(APP_BASE_PATH . '/src/Modules/Cardboard');
+
+        if (!$this->installed) {
+            // PHPUnit runs tearDown() after a skipped setUp(), so the flag
+            // above is what keeps the cleanup off a class the tree lacks.
             $this->markTestSkipped('Pages or Cardboard is not installed.');
         }
 
@@ -66,6 +74,12 @@ final class PageFormPickerTest extends TestCase
 
     protected function tearDown(): void
     {
+        if (!$this->installed) {
+            parent::tearDown();
+
+            return;
+        }
+
         FieldChoiceRegistry::setSources(null);
 
         foreach ($this->slugs as $slug) {
