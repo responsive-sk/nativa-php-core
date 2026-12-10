@@ -126,6 +126,26 @@ final class HeaderNavKeyTest extends TestCase
     }
 
     #[Test]
+    public function theSettingsPageRendersTheSavedKey(): void
+    {
+        $id = $this->storedRow('nav.contact');
+
+        $this->saveKey($id, 'nav.contact-us');
+
+        $response = (new SettingsAction(self::router()))->handle(
+            Request::create('GET', '/mark/settings', ['tab' => 'nav']),
+        );
+
+        self::assertSame(200, $response->getStatusCode());
+
+        $html = (string) $response->getContent();
+
+        self::assertStringContainsString('name="label_key"', $html);
+        self::assertStringContainsString('value="nav.contact-us"', $html);
+        self::assertStringNotContainsString('value="nav.contact"', $html);
+    }
+
+    #[Test]
     public function anUnknownIdChangesNothing(): void
     {
         $id = $this->storedRow('nav.contact');

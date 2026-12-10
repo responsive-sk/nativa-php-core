@@ -1235,10 +1235,14 @@ final class SettingsAction
             // The key is edited in the row that holds it: the add form sets one
             // and nothing could change it afterwards. A blank field clears it,
             // and the label then renders exactly as typed.
+            // Wide enough for the key it holds: a fixed 12 clipped
+            // `nav.some.rather.long.translation.key` to its first dozen
+            // characters, which reads as a shorter key than the row carries.
+            $keySize = max(12, min(48, strlen($labelKey) + 1));
             $keyUrl = CardboardLayout::e($this->url('mark.settings.nav.key', ['id' => $itemId]));
             $keyForm = '<form method="POST" action="' . $keyUrl . '" class="m-inline-form m-inline-form--icon">'
                 . $csrf
-                . '<input type="text" name="label_key" size="12" value="' . CardboardLayout::e($labelKey) . '"'
+                . '<input type="text" class="m-input" name="label_key" size="' . $keySize . '" value="' . CardboardLayout::e($labelKey) . '"'
                 . ' placeholder="nav.contact" title="Translation key; blank keeps the label as typed">'
                 . '<button class="m-btn m-btn-sm" title="Save key">✓</button>'
                 . '</form>';
