@@ -17,6 +17,7 @@ use Modules\Core\Interfaces\HTTP\ThemeResolver;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Tests\Support\PreservesCache;
 
 /**
  * DiscoveryManifestTest — the machine-readable answer to "what can an agent
@@ -33,6 +34,22 @@ use RuntimeException;
  */
 final class DiscoveryManifestTest extends TestCase
 {
+    use PreservesCache;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->captureCache();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreCache();
+
+        parent::tearDown();
+    }
+
     #[Test]
     public function theArdManifestIsValidJsonWithNoContributors(): void
     {
