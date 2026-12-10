@@ -187,6 +187,13 @@ final class NameOwnershipContractTest extends TestCase
         // test, not a duplicate it failed to notice, and the module name has an
         // owner in the catalogue, which this file asks instead of guessing.
         'tests/Architecture/MarkClassContractTest.php',
+        // The URL-segment gate. It spells the surface roots, the URL prefixes
+        // and the three family names to measure where a segment is built; those
+        // spellings are the SUBJECT of the test, not a second owner for a
+        // production value. Counting them would let a surface move raise a
+        // ceiling that exists to measure production spellings. Rule 1 still
+        // reads this file.
+        'tests/Architecture/TaxonomyLinkContractTest.php',
         // The drift gate beside the service it measures. It builds a fixture
         // catalogue out of temp directories, so it spells a group name, a theme
         // name and a flat module name — the layout it asserts, not a second
@@ -614,10 +621,7 @@ final class NameOwnershipContractTest extends TestCase
     // twice.
     // 394 with the glossary surface (2026-12-10), the same five names the
     // neighbouring ratchet records plus the moved diacritics table.
-    // 396 with TaxonomyLinkContractTest: its two rule lists (`SURFACES` and
-    // `HAND_ENCODINGS`) are constants like every other list in this tree, and
-    // they claim no value the tree already owned.
-    private const int MAX_DECLARATIONS = 396;
+    private const int MAX_DECLARATIONS = 394;
     // 352 with media galleries (2026-11-29): six declarations for the new
     // surface. `MediaGalleryService` owns the title and alt caps, the position
     // step and the slug pattern; `MediaGalleryRepository` owns the gallery
@@ -739,8 +743,7 @@ final class NameOwnershipContractTest extends TestCase
     // the kernel instead of being copied: themes and the site homepage build
     // the same tag URL and may not import a module, and two copies of the
     // fold is exactly how the encoding drifted apart.
-    // 302 with TaxonomyLinkContractTest for the two lists named above.
-    private const int MAX_NAMES = 302;
+    private const int MAX_NAMES = 300;
     // 264 with media galleries (2026-11-29): five distinct new names for the
     // six declarations above. `MAX_TITLE_LENGTH`, `MAX_ALT_LENGTH`,
     // `POSITION_STEP`, `SLUG_PATTERN` and `SELECT_GALLERY` did not exist

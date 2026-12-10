@@ -11,32 +11,36 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
 /**
- * TaxonomyLinkContractTest — a taxonomy segment is the kernel's slug.
+ * TaxonomyLinkContractTest: a URL segment built from a display value is the
+ * kernel's slug, and a URL builder never encodes that value itself.
  *
- * A tag or category URL is `/blog/tags/<slug>`, and the route matches the path
- * against a folded slug. A caller that encodes the DISPLAY value instead
- * (`rawurlencode('architektúra')` → `architekt%C3%BAra`) builds a link no route
- * answers: every Slovak tag became a 404 that way, and `schema.org` folded to
- * `schema-org` while the link said `schema.org`.
+ * Three families answer on this tree, and two of them are built by surfaces
+ * that may not import the module which owns the route:
+ *
+ * - a TAG or CATEGORY (`/blog/tags/<slug>`), built by Blog's `TaxonomyUrl`
+ *   and by every theme that renders the same cloud;
+ * - an AUTHOR (`/authors/<slug>`), built by Blog's avatar line and by the
+ *   theme that renders the profile pager;
+ * - a PAGE (`/<slug>`), built by Pages from a slug it already owns, so its
+ *   segment is NOT a display value and only the hand-encoding rule applies.
  *
  * The encoder is `Modules\Core\Domain\Slug::segment()`. It lives in the kernel
- * because the three surfaces that build the link cannot share a module: Blog
- * owns the path shape, and Themes and Site render the same cloud but may not
- * import Blog (a theme that named a module would be removable only after it).
- * So `Slug` is the one owner of the segment, and this test is what keeps a
- * surface from hand-building it again — the fix that was applied to six call
- * sites would otherwise be one `rawurlencode()` away from being undone.
+ * because Themes and Site may not import Blog (a theme that named a module
+ * would be removable only after it). Encoding the DISPLAY value instead
+ * (`rawurlencode('architektúra')` → `architekt%C3%BAra`) builds a path no
+ * route answers: every Slovak tag 404'd that way, and `schema.org` folded to
+ * `schema-org` while the link said `schema.org`.
  *
- * This is a SOURCE test, not a rendered one, and deliberately dumb like
- * `KernelShapeTest` beside it: comments are blanked with the tokeniser (this
- * tree documents its URL shapes at length, and a docblock must not fail the
- * rule), then each remaining code line that builds a child taxonomy URL must
- * name `Slug::segment(` and must not call an encoder itself.
+ * This is a SOURCE test, and deliberately dumb like `KernelShapeTest` beside
+ * it: comments are dropped by the tokeniser (this tree documents its URL
+ * shapes at length, and a docblock must not fail the rule), and a URL
+ * assembled over several lines is read as ONE statement, because the author
+ * path in Jednotka put the prefix on one line and the segment on the next.
  *
- * The surface list is the tracked catalogue (`modules/Themes`, `modules/Site`),
- * never `src/Modules`: the installed copy is operator state, so a result must
- * not depend on which modules this checkout happens to have installed. A
- * kernel-only export has no `modules/` at all and skips rather than fails.
+ * The surface list is the tracked catalogue, never `src/Modules`: the installed
+ * copy is operator state, so a result must not depend on which modules this
+ * checkout happens to have installed. A kernel-only export has no `modules/`
+ * at all and skips rather than fails.
  *
  * @internal
  *
@@ -45,49 +49,68 @@ use RecursiveIteratorIterator;
 final class TaxonomyLinkContractTest extends TestCase
 {
     /**
-     * The surfaces that build a taxonomy link but may not import Blog.
+     * The surfaces that build a taxonomy or author link but may not import the
+     * module which answers it.
      *
      * @var list<string>
      */
     private const array SURFACES = ['modules/Themes', 'modules/Site'];
 
     /**
+     * Pages answers a root address from the slug the page already owns, so its
+     * segment is not a display value; this surface is scanned for hand
+     * encoding only.
+     *
+     * @var list<string>
+     */
+    private const array PAGE_SURFACES = ['modules/Pages'];
+
+    /**
      * The calls that encode a display value instead of folding it. Each one
      * shipped here at least once: `urlencode(strtolower($tag))` in the blog,
-     * `rawurlencode($tag)` in the homepage and the themes.
+     * `rawurlencode($tag)` in the homepage and the themes, and
+     * `rawurlencode(slugify($name))` on the author path.
      *
      * @var list<string>
      */
     private const array HAND_ENCODINGS = ['rawurlencode(', 'urlencode(', 'MarkdownRenderer::slugify('];
 
+    /**
+     * The families the two rules cover, asserted so a rule that stops matching
+     * anything fails instead of passing vacuously.
+     *
+     * @var list<string>
+     */
+    private const array FAMILIES = ['taxonomy', 'author', 'page'];
+
     #[Test]
-    public function aTaxonomySegmentIsBuiltByTheKernelSlug(): void
+    public function aDisplayValueBecomesTheKernelSlug(): void
     {
         $offenders = [];
 
-        foreach ($this->taxonomyLines() as $where => $code) {
-            if (!str_contains($code, 'Slug::segment(')) {
-                $offenders[] = $where . ': ' . trim($code);
+        foreach ($this->urlStatements(self::SURFACES) as $where => $statement) {
+            if (!str_contains($statement, 'Slug::segment(')) {
+                $offenders[] = $where . ': ' . $statement;
             }
         }
 
         self::assertSame(
             [],
             $offenders,
-            'A taxonomy link builds its own segment. Use Modules\\Core\\Domain\\Slug::segment($term):'
+            'A taxonomy or author link builds its own segment. Use Modules\\Core\\Domain\\Slug::segment($term):'
             . "\n  " . implode("\n  ", $offenders),
         );
     }
 
     #[Test]
-    public function aTaxonomyLinkDoesNotEncodeTheDisplayValue(): void
+    public function aUrlBuilderDoesNotEncodeTheDisplayValue(): void
     {
         $offenders = [];
 
-        foreach ($this->taxonomyLines() as $where => $code) {
+        foreach ($this->urlStatements([...self::SURFACES, ...self::PAGE_SURFACES]) as $where => $statement) {
             foreach (self::HAND_ENCODINGS as $call) {
-                if (str_contains($code, $call)) {
-                    $offenders[] = $where . ': ' . $call . ' in ' . trim($code);
+                if (str_contains($statement, $call)) {
+                    $offenders[] = $where . ': ' . $call . ' in ' . $statement;
 
                     break;
                 }
@@ -97,87 +120,146 @@ final class TaxonomyLinkContractTest extends TestCase
         self::assertSame(
             [],
             $offenders,
-            'A taxonomy link encoded the display value instead of folding it; that path is a 404:'
+            'A URL builder encoded the display value instead of folding it; that path is a 404:'
             . "\n  " . implode("\n  ", $offenders),
         );
     }
 
+    #[Test]
+    public function everyUrlFamilyStillHasABuilder(): void
+    {
+        $seen = [];
+
+        foreach ($this->urlStatements([...self::SURFACES, ...self::PAGE_SURFACES]) as $statement) {
+            $family = $this->family($statement);
+
+            if (null !== $family) {
+                $seen[$family] = true;
+            }
+        }
+
+        foreach (self::FAMILIES as $family) {
+            self::assertArrayHasKey(
+                $family,
+                $seen,
+                'The ' . $family . ' rule matches no URL builder; the surface moved or the family needle is stale.',
+            );
+        }
+    }
+
     /**
-     * Every code line in a surface that builds a CHILD taxonomy URL, keyed
+     * Every statement in a surface that builds one of the three URLs, keyed
      * `file:line`. The index link (`/blog/tags` with no trailing slash) is not
-     * a taxonomy term URL and is left out; neither is an article URL
-     * (`/blog/<slug>`), which is a different route.
+     * a term URL and is left out; neither is an article URL (`/blog/<slug>`).
+     *
+     * @param list<string> $surfaces
      *
      * @return array<string, string>
      */
-    private function taxonomyLines(): array
+    private function urlStatements(array $surfaces): array
     {
-        $lines = [];
+        $statements = [];
         $root = dirname(__DIR__, 2);
 
-        foreach (self::SURFACES as $surface) {
+        foreach ($surfaces as $surface) {
             $directory = $root . '/' . $surface;
 
             if (!is_dir($directory)) {
-                self::markTestSkipped('The module catalogue is absent — a kernel-only export has no ' . $surface . '.');
+                self::markTestSkipped('The module catalogue is absent: a kernel-only export has no ' . $surface . '.');
             }
 
             foreach ($this->phpFiles($directory) as $file) {
                 $relative = str_replace($root . '/', '', $file);
 
-                foreach (explode("\n", $this->withoutComments($file)) as $index => $code) {
-                    if ($this->buildsATaxonomyUrl($code)) {
-                        $lines[$relative . ':' . ($index + 1)] = $code;
+                foreach ($this->statements($file) as [$line, $statement]) {
+                    if (null !== $this->family($statement)) {
+                        $statements[$relative . ':' . $line] = $statement;
                     }
                 }
             }
         }
 
-        return $lines;
+        return $statements;
     }
 
     /**
-     * A child taxonomy URL, in any of the shapes the surfaces use:
+     * The URL family a statement builds, or null when it builds none of them.
      *
-     * - the literal prefix, `'/blog/tags/'` or `/blog/categories/`;
-     * - a base plus the suffix, `$blog . '/tags/'`;
-     * - a kind-driven path, `'/blog/' . $kind . '/'`, which the blog index
-     *   renders for both tags and categories.
+     * The page family is the `pageHref()` builder itself plus its callers: the
+     * definition reads `pageHref(string $locale, string $slug)`, which is the
+     * place an encoder would be introduced.
      */
-    private function buildsATaxonomyUrl(string $code): bool
+    private function family(string $statement): ?string
     {
-        if (str_contains($code, 'blog/tags/') || str_contains($code, 'blog/categories/')) {
-            return true;
+        if (str_contains($statement, 'blog/tags/') || str_contains($statement, 'blog/categories/')) {
+            return 'taxonomy';
         }
 
-        if (str_contains($code, '/tags/') || str_contains($code, '/categories/')) {
-            return true;
+        if (str_contains($statement, 'blog/') && str_contains($statement, '$kind')) {
+            return 'taxonomy';
         }
 
-        return str_contains($code, 'blog/') && str_contains($code, '$kind');
+        if (str_contains($statement, 'authors/')) {
+            return 'author';
+        }
+
+        if (str_contains($statement, 'pageHref(')) {
+            return 'page';
+        }
+
+        return null;
     }
 
     /**
-     * The file with every comment token blanked, newlines kept, so line
-     * numbers still point at the source a reader will open.
+     * The file as statements, so an expression assembled over several lines is
+     * read whole. Split on the `;` TOKEN, never on the character: a semicolon
+     * inside a string or a heredoc is content, not a terminator.
+     *
+     * @return list<array{int, string}> first line, collapsed statement
      */
-    private function withoutComments(string $file): string
+    private function statements(string $file): array
     {
-        $code = '';
+        $statements = [];
+        $buffer = '';
+        $start = 0;
+        $line = 1;
 
         foreach (token_get_all((string) file_get_contents($file)) as $token) {
-            if (!is_array($token)) {
-                $code .= $token;
+            if (is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                $line += substr_count($token[1], "\n");
 
                 continue;
             }
 
-            $code .= in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)
-                ? (string) preg_replace('/[^\n]/', ' ', $token[1])
-                : $token[1];
+            $text = is_array($token) ? $token[1] : $token;
+
+            if (';' === $text) {
+                $statement = trim((string) preg_replace('/\s+/', ' ', $buffer));
+
+                if ('' !== $statement) {
+                    $statements[] = [$start, $statement];
+                }
+
+                $buffer = '';
+
+                continue;
+            }
+
+            if ('' === $buffer && '' === trim($text)) {
+                $line += substr_count($text, "\n");
+
+                continue;
+            }
+
+            if ('' === $buffer) {
+                $start = $line;
+            }
+
+            $buffer .= $text;
+            $line += substr_count($text, "\n");
         }
 
-        return $code;
+        return $statements;
     }
 
     /**
