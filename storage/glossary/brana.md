@@ -1,6 +1,6 @@
 ---
 term: "Brána"
-aliases: ["gate", "kontrola"]
+aliases: ["gate"]
 translation: "gate"
 ---
 

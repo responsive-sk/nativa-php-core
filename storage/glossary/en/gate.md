@@ -1,6 +1,6 @@
 ---
 term: "Gate"
-aliases: ["check", "CI gate"]
+aliases: ["CI gate"]
 translation: "brana"
 ---
 
