@@ -656,6 +656,81 @@ refused="$(dbq DB_OUTBOX "SELECT COUNT(*) FROM outbox_messages WHERE event_type 
 want_at_least 'the middleware refusal recorded' 1 "$refused"
 
 # ---------------------------------------------------------------------------
+# The header-nav EDITOR's key field — set on add, changed and cleared in place
+# ---------------------------------------------------------------------------
+# A stored row's translation key is what lets ONE label render in every
+# language, and the add form could take one while nothing could change it: a
+# typo meant delete and re-add, losing the row's order and its audit trail. The
+# field now sits in the row that holds it. The database is the assertion, not
+# the 302 — that status is also the answer for a value the form dropped — and
+# the rendered page is checked too, because a field that saves but never comes
+# back is still a broken editor.
+check 'admin GET /mark/settings (nav key)' '/mark/settings?tab=nav' 200 -b "$ADMIN_JAR" -c "$ADMIN_JAR"
+ADMIN_TOKEN="$(token)"
+
+got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/settings/nav" \
+    --data-urlencode 'label=Smoke Contact' --data-urlencode 'href=/smoke-contact' \
+    --data-urlencode 'label_key=nav.smoke-contact' --data-urlencode 'sort_order=91' \
+    --data-urlencode "_token=$ADMIN_TOKEN" -H "Origin: $BASE")"
+want 'admin POST /mark/settings/nav with a key' 302 "$got"
+
+KEY_ROW="$(dbq DB_CONFIG "SELECT id FROM menu_items WHERE location = 'header' AND href = '/smoke-contact'")"
+if [ -n "$KEY_ROW" ]; then ok 'the header row was written'; else bad 'the header row was not written'; fi
+want 'the add form stored the key' 'nav.smoke-contact' \
+    "$(dbq DB_CONFIG "SELECT label_key FROM menu_items WHERE id = '$KEY_ROW'")"
+
+check 'admin GET /mark/settings (key rendered)' '/mark/settings?tab=nav' 200 -b "$ADMIN_JAR" -c "$ADMIN_JAR"
+body_has 'the table renders the stored key' 'value="nav.smoke-contact"'
+
+status -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE/mark/settings?tab=nav" > /dev/null
+ADMIN_TOKEN="$(token)"
+got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/settings/nav/$KEY_ROW/key" \
+    --data-urlencode 'label_key=nav.smoke-contact-edited' \
+    --data-urlencode "_token=$ADMIN_TOKEN" -H "Origin: $BASE")"
+want 'admin POST /mark/settings/nav/{id}/key' 302 "$got"
+
+want 'the row holds the edited key' 'nav.smoke-contact-edited' \
+    "$(dbq DB_CONFIG "SELECT label_key FROM menu_items WHERE id = '$KEY_ROW'")"
+
+check 'admin GET /mark/settings (edited key)' '/mark/settings?tab=nav' 200 -b "$ADMIN_JAR" -c "$ADMIN_JAR"
+body_has 'the table renders the edited key' 'value="nav.smoke-contact-edited"'
+if grep -qF 'value="nav.smoke-contact"' "$TMP/last.out"; then
+    bad 'the table still renders the superseded key'
+else
+    ok 'the superseded key is gone from the table'
+fi
+
+# A blank field is how an operator takes a row back to the label they typed.
+# The absence is asserted in both places it has to hold: the stored column is
+# empty and no field carries the old value any more.
+status -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE/mark/settings?tab=nav" > /dev/null
+ADMIN_TOKEN="$(token)"
+got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/settings/nav/$KEY_ROW/key" \
+    --data-urlencode 'label_key=' \
+    --data-urlencode "_token=$ADMIN_TOKEN" -H "Origin: $BASE")"
+want 'admin POST /mark/settings/nav/{id}/key with a blank field' 302 "$got"
+
+want 'the cleared key is empty' '' \
+    "$(dbq DB_CONFIG "SELECT label_key FROM menu_items WHERE id = '$KEY_ROW'")"
+
+check 'admin GET /mark/settings (cleared key)' '/mark/settings?tab=nav' 200 -b "$ADMIN_JAR" -c "$ADMIN_JAR"
+if grep -qF 'value="nav.smoke-contact-edited"' "$TMP/last.out"; then
+    bad 'a cleared key still renders in the table'
+else
+    ok 'a cleared key is gone from the table'
+fi
+
+# The row is deleted again: later sections render this table, and a fixture
+# nobody declared would be a leftover this script itself must not leave.
+status -b "$ADMIN_JAR" -c "$ADMIN_JAR" "$BASE/mark/settings?tab=nav" > /dev/null
+ADMIN_TOKEN="$(token)"
+got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/settings/nav/$KEY_ROW/delete" \
+    --data-urlencode "_token=$ADMIN_TOKEN" -H "Origin: $BASE")"
+want 'admin POST /mark/settings/nav/{id}/delete (key fixture)' 302 "$got"
+left="$(dbq DB_CONFIG "SELECT COUNT(*) FROM menu_items WHERE href = '/smoke-contact'")"
+want 'the key fixture row is gone' 0 "$left"
+
+# ---------------------------------------------------------------------------
 # The panel-nav EDITOR — where a declaration becomes an operator's override
 # ---------------------------------------------------------------------------
 # A sidebar entry is declared in code (`#[AsCardboardNavItem]`) and overridden by
