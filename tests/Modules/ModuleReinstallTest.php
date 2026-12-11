@@ -187,6 +187,56 @@ final class ModuleReinstallTest extends TestCase
         $this->assertDirectoryDoesNotExist($backup);
     }
 
+    /**
+     * A completed reinstall must not leave a `.reinstall-` sibling behind,
+     * even when the backup cannot be deleted: `sweep()` restores that name
+     * when the target is missing, which would resurrect the module after an
+     * operator later removes it. The failed delete is made with a `locked/`
+     * directory the same way the removal test makes one.
+     */
+    #[Test]
+    public function aCompletedReinstallSettlesItsBackupEvenWhenDeletionFails(): void
+    {
+        if (function_exists('posix_geteuid') && 0 === posix_geteuid()) {
+            self::markTestSkipped('Running as root: mode 0500 does not block unlink.');
+        }
+
+        $module = 'TempDrift';
+
+        self::writeModule($module);
+        ModuleInstaller::fromAppPaths()->add($module);
+
+        $locked = APP_BASE_PATH . '/src/Modules/' . $module . '/locked';
+
+        if (!mkdir($locked, 0o700) && !is_dir($locked)) {
+            throw new RuntimeException('Cannot create the locked fixture: ' . $locked);
+        }
+
+        file_put_contents($locked . '/kept.txt', "kept\n");
+        chmod($locked, 0o500);
+
+        try {
+            $result = ModuleInstaller::fromAppPaths()->reinstall($module);
+            $leftovers = implode("\n", $result['leftovers']);
+
+            $this->assertStringContainsString('.trash-', $leftovers, 'The backup must settle under the trash name.');
+            $this->assertStringContainsString('could not be deleted', $leftovers);
+            $this->assertSame(
+                [],
+                glob(APP_BASE_PATH . '/src/Modules/.reinstall-' . $module . '-*') ?: [],
+                'A completed reinstall must never leave a restorable backup behind.',
+            );
+        } finally {
+            foreach (glob(APP_BASE_PATH . '/src/Modules/.trash-' . $module . '-*') ?: [] as $path) {
+                if (is_dir($path . '/locked')) {
+                    chmod($path . '/locked', 0o755);
+                }
+
+                ModuleInstaller::deleteTree($path);
+            }
+        }
+    }
+
     #[Test]
     public function reinstallKeepsAGroupedSliceInItsGroup(): void
     {

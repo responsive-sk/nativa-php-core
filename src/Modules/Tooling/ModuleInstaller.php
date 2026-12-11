@@ -344,13 +344,22 @@ final class ModuleInstaller
 
         $leftovers = [];
 
+        // The swap completed, so the backup is now an ordinary leftover. It is
+        // renamed to `.trash-` before the delete for one reason: a
+        // `.reinstall-` sibling is restored by `sweep()` when its target is
+        // missing, and a backup that outlived a completed reinstall would
+        // resurrect the module after an operator later removes it.
+        $trash = dirname($backup) . DIRECTORY_SEPARATOR . self::siblingPrefix('trash', $name)
+            . bin2hex(random_bytes(6));
+        $settled = @rename($backup, $trash) ? $trash : $backup;
+
         try {
-            self::deleteTree($backup);
+            self::deleteTree($settled);
         } catch (Throwable $e) {
             // The module is installed; failing now would report a state that is
             // not true. The leftover is named and swept by the next operation.
-            error_log(sprintf('[modules] could not delete %s: %s', $backup, $e->getMessage()));
-            $leftovers[] = $backup . ' (reinstall backup — could not be deleted)';
+            error_log(sprintf('[modules] could not delete %s: %s', $settled, $e->getMessage()));
+            $leftovers[] = $settled . ' (trash — could not be deleted)';
         }
 
         Bootstrapper::invalidateMigrations();
