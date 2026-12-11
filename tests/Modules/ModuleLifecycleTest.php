@@ -270,6 +270,33 @@ final class ModuleLifecycleTest extends TestCase
     }
 
     /**
+     * `--force` is the one way past the importer guard, and it must say which
+     * files it overrode: the holders keep a class that no longer exists, so the
+     * operator needs the list to repair or remove them.
+     */
+    #[Test]
+    public function forcedRemovalReportsTheHoldersItOverrides(): void
+    {
+        self::createHolderFixture();
+
+        try {
+            $installer = ModuleInstaller::fromAppPaths();
+            $installer->add(self::LEAF);
+            $installer->add(self::HOLDER);
+
+            $result = $installer->remove(self::LEAF, true);
+            $holders = implode("\n", $result['holders']);
+
+            $this->assertStringContainsString(self::HOLDER, $holders, 'A forced removal must name the holder it overrode.');
+            $this->assertStringContainsString('Holder.php', $holders);
+            $this->assertDirectoryDoesNotExist(APP_BASE_PATH . '/src/Modules/' . self::LEAF);
+            $this->assertDirectoryExists(APP_BASE_PATH . '/src/Modules/' . self::HOLDER);
+        } finally {
+            self::cleanup();
+        }
+    }
+
+    /**
      * A throwaway catalog fixture: one file importing the leaf, so the
      * removal guard has a holder to name. Removed in cleanup().
      */

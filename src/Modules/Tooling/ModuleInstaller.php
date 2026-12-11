@@ -221,9 +221,12 @@ final class ModuleInstaller
 
             // The cache was built for the set this call touched, and the
             // rollback may have left the tree at an intermediate state. One
-            // invalidation for the plan, not one per module.
+            // invalidation for the plan, not one per module. A page rendered
+            // while the plan was mid-copy belongs to a module set that no
+            // longer exists, so the page cache goes with the other two.
             Bootstrapper::invalidateMigrations();
             DiscoveryCache::clearCache();
+            $this->flushPageCache();
 
             throw $e;
         }
@@ -304,10 +307,15 @@ final class ModuleInstaller
             ), 0, $e);
         }
 
-        $trash = dirname($target) . DIRECTORY_SEPARATOR . self::siblingPrefix('trash', $name)
+        // The backup is named `.reinstall-`, not `.trash-`, because the two
+        // need opposite recovery: a trash left by a removal is gone on
+        // purpose, while a backup left by a crashed reinstall is the only
+        // copy of a module whose target is missing. `sweep()` restores the
+        // second and deletes the first.
+        $backup = dirname($target) . DIRECTORY_SEPARATOR . self::siblingPrefix('reinstall', $name)
             . bin2hex(random_bytes(6));
 
-        if (!@rename($target, $trash)) {
+        if (!@rename($target, $backup)) {
             self::removeQuietly($staging);
 
             throw new RuntimeException(sprintf(
@@ -317,24 +325,32 @@ final class ModuleInstaller
         }
 
         if (!@rename($staging, $target)) {
-            @rename($trash, $target);
+            $restored = @rename($backup, $target);
             self::removeQuietly($staging);
 
+            if ($restored) {
+                throw new RuntimeException(sprintf(
+                    "Cannot reinstall '%s': the previous slice was restored: the staged copy could not be moved into place.",
+                    $name,
+                ));
+            }
+
             throw new RuntimeException(sprintf(
-                "Cannot reinstall '%s': the previous slice was restored: the staged copy could not be moved into place.",
+                "Cannot reinstall '%s': the staged copy could not be moved into place and the previous slice could not be restored from %s.",
                 $name,
+                $backup,
             ));
         }
 
         $leftovers = [];
 
         try {
-            self::deleteTree($trash);
+            self::deleteTree($backup);
         } catch (Throwable $e) {
             // The module is installed; failing now would report a state that is
             // not true. The leftover is named and swept by the next operation.
-            error_log(sprintf('[modules] could not delete %s: %s', $trash, $e->getMessage()));
-            $leftovers[] = $trash . ' (trash — could not be deleted)';
+            error_log(sprintf('[modules] could not delete %s: %s', $backup, $e->getMessage()));
+            $leftovers[] = $backup . ' (reinstall backup — could not be deleted)';
         }
 
         Bootstrapper::invalidateMigrations();
@@ -657,20 +673,42 @@ final class ModuleInstaller
             throw new RuntimeException(sprintf('Cannot create directory: %s', $to));
         }
 
-        $count = 0;
+        $source = realpath($from);
+
+        if (false === $source) {
+            throw new RuntimeException(sprintf('Cannot read the source tree: %s', $from));
+        }
+
         $iterator = new \RecursiveIteratorIterator(
             new \RecursiveDirectoryIterator($from, \FilesystemIterator::SKIP_DOTS),
             \RecursiveIteratorIterator::SELF_FIRST,
         );
 
+        $count = 0;
+        /** @var list<array{path: string, mode: int}> $directories */
+        $directories = [];
+
         /** @var \SplFileInfo $entry */
         foreach ($iterator as $entry) {
             $target = $to . DIRECTORY_SEPARATOR . $iterator->getSubPathname();
+
+            // A symlink is recreated, never followed. Following a directory
+            // link would either duplicate its contents or, because the
+            // recursive iterator does not follow links, install an empty
+            // directory while silently dropping every file in it.
+            if ($entry->isLink()) {
+                self::copyLink($entry->getPathname(), $target, $source);
+                $count++;
+
+                continue;
+            }
 
             if ($entry->isDir()) {
                 if (!is_dir($target) && !@mkdir($target, 0o775, true) && !is_dir($target)) {
                     throw new RuntimeException(sprintf('Cannot create directory: %s', $target));
                 }
+
+                $directories[] = ['path' => $target, 'mode' => $entry->getPerms() & 0o777];
 
                 continue;
             }
@@ -679,10 +717,71 @@ final class ModuleInstaller
                 throw new RuntimeException(sprintf('Cannot copy %s to %s.', $entry->getPathname(), $target));
             }
 
+            // `copy()` writes a new file with the process umask, so an
+            // executable bit the slice ships would be lost without this.
+            if (!@chmod($target, $entry->getPerms() & 0o777)) {
+                throw new RuntimeException(sprintf('Cannot set the mode of %s.', $target));
+            }
+
             $count++;
         }
 
+        // Directory modes are applied after their children: a read-only source
+        // directory would otherwise refuse the files copied into it.
+        foreach ($directories as $directory) {
+            if (!@chmod($directory['path'], $directory['mode'])) {
+                throw new RuntimeException(sprintf('Cannot set the mode of %s.', $directory['path']));
+            }
+        }
+
         return $count;
+    }
+
+    /**
+     * Recreate a slice's symlink instead of following it.
+     *
+     * A slice may link one of its own files (`../assets/x.css`), and that link
+     * is part of the tree, so it is recreated with the target it declares. An
+     * absolute target would point the installed copy back at the catalogue, and
+     * a target outside the slice is not the slice's to copy; both are refused.
+     * A dangling link is refused as well, which is the failure the atomic
+     * install fixture relies on.
+     */
+    private static function copyLink(string $path, string $target, string $source): void
+    {
+        $link = readlink($path);
+
+        if (false === $link) {
+            throw new RuntimeException(sprintf('Cannot read the symlink: %s', $path));
+        }
+
+        if (str_starts_with($link, '/') || str_starts_with($link, '\\')
+            || 1 === preg_match('#^[A-Za-z]:[\\\\/]#', $link)
+        ) {
+            throw new RuntimeException(sprintf(
+                'Cannot copy the absolute symlink %s -> %s: a slice may only link inside itself.',
+                $path,
+                $link,
+            ));
+        }
+
+        $resolved = realpath(dirname($path) . DIRECTORY_SEPARATOR . $link);
+
+        if (false === $resolved) {
+            throw new RuntimeException(sprintf('Cannot copy the dangling symlink %s -> %s.', $path, $link));
+        }
+
+        if ($resolved !== $source && !str_starts_with($resolved, $source . DIRECTORY_SEPARATOR)) {
+            throw new RuntimeException(sprintf(
+                'Cannot copy the symlink %s -> %s: its target is outside the slice.',
+                $path,
+                $link,
+            ));
+        }
+
+        if (!@symlink($link, $target)) {
+            throw new RuntimeException(sprintf('Cannot create the symlink %s -> %s.', $target, $link));
+        }
     }
 
     /**
@@ -786,6 +885,12 @@ final class ModuleInstaller
             }
 
             foreach (scandir($root) ?: [] as $entry) {
+                if (str_starts_with($entry, '.reinstall-')) {
+                    self::recoverReinstallBackup($root, $entry);
+
+                    continue;
+                }
+
                 if (!str_starts_with($entry, '.install-') && !str_starts_with($entry, '.trash-')) {
                     continue;
                 }
@@ -793,5 +898,44 @@ final class ModuleInstaller
                 self::removeQuietly($root . DIRECTORY_SEPARATOR . $entry);
             }
         }
+    }
+
+    /**
+     * Settle a `.reinstall-` backup left by a crashed reinstall.
+     *
+     * A reinstall renames the installed slice aside before the staged copy is
+     * moved in. A crash between those two renames leaves the module absent and
+     * its only copy under the backup name. Restoring the backup is the same
+     * outcome the failure path promises, so the next locked operation does it
+     * instead of sweeping the copy away. When the target exists the swap
+     * completed and the backup is an ordinary leftover.
+     */
+    private static function recoverReinstallBackup(string $root, string $entry): void
+    {
+        $path = $root . DIRECTORY_SEPARATOR . $entry;
+
+        if (1 !== preg_match('/^\.reinstall-([A-Z][A-Za-z0-9]*)-[0-9a-f]{12}$/', $entry, $match)
+            || !ModuleCatalog::isValidName($match[1])
+        ) {
+            self::removeQuietly($path);
+
+            return;
+        }
+
+        $target = $root . DIRECTORY_SEPARATOR . $match[1];
+
+        if (file_exists($target) || is_link($target)) {
+            self::removeQuietly($path);
+
+            return;
+        }
+
+        if (!@rename($path, $target)) {
+            error_log(sprintf('[modules] could not restore the reinstall backup %s', $path));
+
+            return;
+        }
+
+        error_log(sprintf('[modules] restored %s from a reinstall backup', $target));
     }
 }

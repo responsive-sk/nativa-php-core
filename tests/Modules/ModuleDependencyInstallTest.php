@@ -117,6 +117,53 @@ final class ModuleDependencyInstallTest extends TestCase
         }
     }
 
+    /**
+     * A page rendered while the plan was mid-copy belongs to a module set
+     * that the rollback removed, so the failed plan must flush the page cache
+     * along with the discovery cache and the migration marker.
+     */
+    #[Test]
+    public function aRolledBackPlanFlushesThePageCache(): void
+    {
+        $dependency = 'TempPageDep';
+        $root = 'TempPageRoot';
+
+        self::cleanup($root, $dependency);
+
+        $pages = APP_BASE_PATH . '/storage/cache/pages';
+
+        if (!is_dir($pages) && !mkdir($pages, 0o775, true) && !is_dir($pages)) {
+            throw new RuntimeException('Cannot create the page-cache fixture: ' . $pages);
+        }
+
+        $page = $pages . '/TempRolledBackPlan.json';
+        file_put_contents($page, "{}\n");
+
+        try {
+            self::writeModule(
+                $dependency,
+                "namespace Modules\\TempPageDep;\n\nfinal class TempPageDep\n{\n}",
+            );
+            self::writeModule(
+                $root,
+                "namespace Modules\\TempPageRoot;\n\nuse Modules\\TempPageDep\\TempPageDep;\n\nfinal class TempPageRoot\n{\n    public function dependency(): string\n    {\n        return TempPageDep::class;\n    }\n}",
+                broken: true,
+            );
+
+            try {
+                ModuleInstaller::fromAppPaths()->addWithDependencies($root);
+                $this->fail('A failing copy must roll the plan back.');
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('nothing was installed', $e->getMessage());
+            }
+
+            $this->assertFileDoesNotExist($page, 'A rolled-back plan must flush the page cache it could have poisoned.');
+        } finally {
+            @unlink($page);
+            self::cleanup($root, $dependency);
+        }
+    }
+
     #[Test]
     public function refusesACycleBeforeCopyingAnything(): void
     {

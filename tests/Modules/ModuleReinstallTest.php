@@ -29,12 +29,12 @@ final class ModuleReinstallTest extends TestCase
 
         $this->captureCache();
 
-        self::cleanup('TempDrift', 'TempImportBase', 'TempImportHolder');
+        self::cleanup('TempDrift', 'TempImportBase', 'TempImportHolder', 'TempCrash', 'TempCrashSweep', 'TempTheme');
     }
 
     protected function tearDown(): void
     {
-        self::cleanup('TempDrift', 'TempImportBase', 'TempImportHolder');
+        self::cleanup('TempDrift', 'TempImportBase', 'TempImportHolder', 'TempCrash', 'TempCrashSweep', 'TempTheme');
 
         $this->restoreCache();
 
@@ -127,6 +127,92 @@ final class ModuleReinstallTest extends TestCase
         $this->assertFileExists(APP_BASE_PATH . '/src/Modules/' . $holder . '/src/' . $holder . '.php');
     }
 
+    /**
+     * A crash between the two renames leaves the module absent and its only
+     * copy under the `.reinstall-` backup name. The next locked operation must
+     * put it back, not sweep it away like an ordinary trash leftover.
+     */
+    #[Test]
+    public function aStrandedReinstallBackupIsRestoredByTheNextOperation(): void
+    {
+        $module = 'TempCrash';
+        $sweeper = 'TempCrashSweep';
+
+        self::writeModule($module);
+        self::writeModule($sweeper);
+
+        $installer = ModuleInstaller::fromAppPaths();
+        $installer->add($module);
+
+        $root = APP_BASE_PATH . '/src/Modules';
+        $backup = $root . '/.reinstall-' . $module . '-' . bin2hex(random_bytes(6));
+
+        if (!rename($root . '/' . $module, $backup)) {
+            throw new RuntimeException('Cannot stage the crash fixture: ' . $backup);
+        }
+
+        $this->assertDirectoryDoesNotExist($root . '/' . $module);
+
+        $installer->add($sweeper);
+
+        $this->assertDirectoryExists($root . '/' . $module, 'The backup is the only copy and must be restored.');
+        $this->assertFileExists($root . '/' . $module . '/src/' . $module . '.php');
+        $this->assertDirectoryDoesNotExist($backup, 'A restored backup must not stay behind.');
+    }
+
+    /**
+     * The same sibling after a completed swap is an ordinary leftover: the
+     * target is present, so the backup is deleted rather than restored over it.
+     */
+    #[Test]
+    public function aReinstallBackupBesideAnInstalledSliceIsSwept(): void
+    {
+        $module = 'TempCrash';
+        $sweeper = 'TempCrashSweep';
+
+        self::writeModule($module);
+        self::writeModule($sweeper);
+
+        $installer = ModuleInstaller::fromAppPaths();
+        $installer->add($module);
+
+        $root = APP_BASE_PATH . '/src/Modules';
+        $backup = $root . '/.reinstall-' . $module . '-' . bin2hex(random_bytes(6));
+
+        ModuleInstaller::copyTree($root . '/' . $module, $backup);
+
+        $installer->add($sweeper);
+
+        $this->assertDirectoryExists($root . '/' . $module);
+        $this->assertDirectoryDoesNotExist($backup);
+    }
+
+    #[Test]
+    public function reinstallKeepsAGroupedSliceInItsGroup(): void
+    {
+        $module = 'TempTheme';
+
+        self::writeThemeModule($module);
+
+        $installer = ModuleInstaller::fromAppPaths();
+        $installer->add($module);
+
+        $grouped = APP_BASE_PATH . '/src/Modules/Themes/' . $module;
+        $flat = APP_BASE_PATH . '/src/Modules/' . $module;
+
+        $this->assertDirectoryExists($grouped);
+        $this->assertDirectoryDoesNotExist($flat);
+
+        file_put_contents($grouped . '/src/' . $module . '.php', "<?php\n\n// operator edit\n");
+
+        $result = $installer->reinstall($module);
+
+        $this->assertGreaterThan(0, $result['copied']);
+        $this->assertDirectoryExists($grouped);
+        $this->assertDirectoryDoesNotExist($flat);
+        $this->assertSame('identical', ModuleCatalog::fromAppPaths()->drift($module)['status']);
+    }
+
     private static function writeModule(string $name, ?string $imports = null, bool $broken = false): void
     {
         $root = APP_BASE_PATH . '/modules/' . $name;
@@ -185,19 +271,59 @@ final class ModuleReinstallTest extends TestCase
                 }
             }
 
-            foreach (['install', 'trash'] as $kind) {
-                foreach (glob(APP_BASE_PATH . '/src/Modules/.' . $kind . '-' . $name . '-*') ?: [] as $path) {
-                    if (is_dir($path)) {
-                        ModuleInstaller::deleteTree($path);
+            foreach (['install', 'trash', 'reinstall'] as $kind) {
+                $patterns = [
+                    APP_BASE_PATH . '/src/Modules/.' . $kind . '-' . $name . '-*',
+                    APP_BASE_PATH . '/src/Modules/Themes/.' . $kind . '-' . $name . '-*',
+                ];
+
+                foreach ($patterns as $pattern) {
+                    foreach (glob($pattern) ?: [] as $path) {
+                        if (is_dir($path)) {
+                            ModuleInstaller::deleteTree($path);
+                        }
                     }
                 }
             }
 
-            $dir = APP_BASE_PATH . '/modules/' . $name;
-
-            if (is_dir($dir)) {
-                ModuleInstaller::deleteTree($dir);
+            foreach ([
+                APP_BASE_PATH . '/modules/' . $name,
+                APP_BASE_PATH . '/modules/Themes/' . $name,
+            ] as $dir) {
+                if (is_dir($dir)) {
+                    ModuleInstaller::deleteTree($dir);
+                }
             }
         }
+    }
+
+    /**
+     * A catalogue fixture filed under the `Themes` group. The installed tree
+     * must carry the same shape, and reinstall must stage inside that group.
+     */
+    private static function writeThemeModule(string $name): void
+    {
+        $root = APP_BASE_PATH . '/modules/Themes/' . $name;
+        $dir = $root . '/src';
+
+        if (!is_dir($dir) && !mkdir($dir, 0o775, true) && !is_dir($dir)) {
+            throw new RuntimeException('Cannot create the fixture directory: ' . $dir);
+        }
+
+        file_put_contents(
+            $root . '/module.json',
+            json_encode([
+                'name'        => $name,
+                'version'     => '0.0.1',
+                'description' => 'Grouped reinstall test fixture (removed by the test).',
+                'routes'      => [],
+                'scripts'     => [],
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n",
+        );
+
+        file_put_contents(
+            $dir . '/' . $name . '.php',
+            "<?php\n\ndeclare(strict_types = 1);\n\nnamespace Modules\\Themes\\" . $name . ";\n\nfinal class " . $name . "\n{\n}\n",
+        );
     }
 }
