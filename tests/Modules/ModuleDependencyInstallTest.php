@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Tests\Modules;
 
+use Modules\Core\Application\Services\DiscoveryCache;
 use Modules\Tooling\ModuleInstaller;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -61,6 +62,56 @@ final class ModuleDependencyInstallTest extends TestCase
             $this->assertGreaterThanOrEqual(2, $result['copied']);
             $this->assertDirectoryExists(APP_BASE_PATH . '/src/Modules/' . $dependency);
             $this->assertDirectoryExists(APP_BASE_PATH . '/src/Modules/' . $root);
+        } finally {
+            self::cleanup($root, $dependency);
+        }
+    }
+
+    /**
+     * The plan copies dependencies first, so a later failure has already
+     * changed the tree. Everything this call installed is removed in reverse
+     * order and the original error is the one the operator sees.
+     *
+     * The failing copy is the dangling symlink from the atomic-install
+     * fixture: `copy()` opens a missing target and fails for any user, root
+     * included, so the rollback is not proved by a permission a CI run may not
+     * have.
+     */
+    #[Test]
+    public function rollsBackInstalledDependenciesWhenALaterCopyFails(): void
+    {
+        $dependency = 'TempRollDep';
+        $root = 'TempRollRoot';
+
+        self::cleanup($root, $dependency);
+
+        try {
+            self::writeModule(
+                $dependency,
+                "namespace Modules\\TempRollDep;\n\nfinal class TempRollDep\n{\n}",
+            );
+            self::writeModule(
+                $root,
+                "namespace Modules\\TempRollRoot;\n\nuse Modules\\TempRollDep\\TempRollDep;\n\nfinal class TempRollRoot\n{\n    public function dependency(): string\n    {\n        return TempRollDep::class;\n    }\n}",
+                broken: true,
+            );
+
+            try {
+                ModuleInstaller::fromAppPaths()->addWithDependencies($root);
+                $this->fail('A failing copy must roll the plan back.');
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('nothing was installed', $e->getMessage());
+                $this->assertStringContainsString('broken.php', $e->getMessage());
+            }
+
+            $this->assertDirectoryDoesNotExist(APP_BASE_PATH . '/src/Modules/' . $dependency);
+            $this->assertDirectoryDoesNotExist(APP_BASE_PATH . '/src/Modules/' . $root);
+            $this->assertSame([], glob(APP_BASE_PATH . '/src/Modules/.install-TempRoll*-*') ?: []);
+            $this->assertSame([], glob(APP_BASE_PATH . '/src/Modules/.trash-TempRoll*-*') ?: []);
+            $this->assertFileDoesNotExist(
+                APP_BASE_PATH . '/storage/cache/' . DiscoveryCache::FILE,
+                'The plan invalidates the discovery cache once instead of leaving the pre-install cache in place.',
+            );
         } finally {
             self::cleanup($root, $dependency);
         }
@@ -130,7 +181,7 @@ final class ModuleDependencyInstallTest extends TestCase
      * A catalogue fixture with one PHP file, which is all the closure scanner
      * needs to read the `use Modules\<Name>\…` edge.
      */
-    private static function writeModule(string $name, string $body): void
+    private static function writeModule(string $name, string $body, bool $broken = false): void
     {
         $dir = APP_BASE_PATH . '/modules/' . $name . '/src';
 
@@ -143,6 +194,20 @@ final class ModuleDependencyInstallTest extends TestCase
 
         if (false === file_put_contents($file, $source)) {
             throw new RuntimeException('Cannot write fixture file: ' . $file);
+        }
+
+        if (!$broken) {
+            return;
+        }
+
+        $link = $dir . '/broken.php';
+
+        if (is_link($link) || is_file($link)) {
+            @unlink($link);
+        }
+
+        if (false === @symlink('../missing/Target.php', $link)) {
+            self::markTestSkipped('This platform cannot create symlinks; the copy-failure fixture needs one.');
         }
     }
 

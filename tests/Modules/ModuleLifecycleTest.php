@@ -110,6 +110,58 @@ final class ModuleLifecycleTest extends TestCase
     }
 
     /**
+     * The slice leaves the module set in one rename, before a single file is
+     * deleted. A delete that fails afterwards must not turn a removal that has
+     * already happened into an error: the module is gone, the trash path is
+     * named as a leftover and the next operation sweeps it.
+     *
+     * The failure is a `locked/` directory with mode 0500, so unlinking its
+     * child is refused for a normal user. Root bypasses the mode, so the test
+     * skips there and says why rather than passing on a write it did not stop.
+     */
+    #[Test]
+    public function removalRenamesBeforeDeleting(): void
+    {
+        if (function_exists('posix_geteuid') && 0 === posix_geteuid()) {
+            self::markTestSkipped('Running as root: mode 0500 does not block unlink, so the delete cannot be made to fail.');
+        }
+
+        ModuleInstaller::fromAppPaths()->add(self::LEAF);
+
+        $locked = APP_BASE_PATH . '/src/Modules/' . self::LEAF . '/locked';
+
+        if (!is_dir($locked) && !mkdir($locked, 0o775, true) && !is_dir($locked)) {
+            throw new RuntimeException('Cannot create the locked fixture directory: ' . $locked);
+        }
+
+        file_put_contents($locked . '/kept.txt', "a file the delete cannot remove\n");
+        chmod($locked, 0o500);
+
+        try {
+            $result = ModuleInstaller::fromAppPaths()->remove(self::LEAF, true);
+            $report = implode("\n", $result['leftovers']);
+
+            $this->assertStringContainsString(
+                '/src/Modules/.trash-' . self::LEAF . '-',
+                $report,
+                'a failed trash delete must name the trash path it left behind.',
+            );
+            $this->assertStringContainsString('could not be deleted', $report);
+            $this->assertDirectoryDoesNotExist(APP_BASE_PATH . '/src/Modules/' . self::LEAF);
+        } finally {
+            foreach (glob(APP_BASE_PATH . '/src/Modules/.trash-' . self::LEAF . '-*') ?: [] as $trash) {
+                foreach (glob($trash . '/locked', GLOB_ONLYDIR) ?: [] as $dir) {
+                    chmod($dir, 0o775);
+                }
+
+                if (is_dir($trash)) {
+                    ModuleInstaller::deleteTree($trash);
+                }
+            }
+        }
+    }
+
+    /**
      * Installing a slice must drop the first-request migration marker.
      *
      * The marker says "the migrators of this module set have run"; a new

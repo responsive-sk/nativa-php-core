@@ -421,8 +421,13 @@ final class ModulesAction
     }
 
     /**
-     * Remove and re-add, closing drift at the cost of operator edits inside the
-     * slice. The installer's overwrite refusal is the reason this is one step.
+     * Replace the slice from its catalogue entry in one operation.
+     *
+     * This used to be `remove($name, true)` followed by `add($name)`; a failure
+     * between the two calls left a running site without a module it was
+     * serving. The installer's reinstall keeps the previous slice until the
+     * staged copy is in place and restores it when the swap fails, so the route
+     * is one call and one visible state.
      */
     public function reinstall(Request $request): Response
     {
@@ -433,15 +438,7 @@ final class ModulesAction
         }
 
         try {
-            $catalog = ModuleCatalog::fromAppPaths();
-
-            if ($catalog->isInstalled($name)) {
-                // The refusal the installer issues is the point, not an obstacle:
-                // a slice exists, and overwriting it would drop operator edits.
-                ModuleInstaller::fromAppPaths()->remove($name, true);
-            }
-
-            $result = ModuleInstaller::fromAppPaths()->add($name);
+            $result = ModuleInstaller::fromAppPaths()->reinstall($name);
         } catch (\Throwable $e) {
             return $this->back($request, error: $name . ': ' . $e->getMessage());
         }

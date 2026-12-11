@@ -115,8 +115,22 @@ final readonly class ModuleCatalog
     }
 
     /**
+     * The installed tree's root (`src/Modules`). The lifecycle lock sweeps its
+     * own staging and trash siblings here, so the path has one owner.
+     */
+    public function installedRoot(): string
+    {
+        return $this->modulesDir;
+    }
+
+    /**
      * Catalogue entries: every module, installed or not, wherever it is filed.
      * Group directories are not entries; their children are.
+     *
+     * A directory whose name is not a valid module name is not an entry: the
+     * lifecycle's staging (`.install-*`) and trash (`.trash-*`) siblings live
+     * beside the slices, and listing one as a module would make `module:list`
+     * and the panel report a copy that is still in progress.
      *
      * @return list<string>
      */
@@ -124,12 +138,15 @@ final readonly class ModuleCatalog
     {
         $names = array_values(array_filter(
             $this->childDirs($this->catalogDir),
-            static fn (string $name): bool => !in_array($name, self::catalogueGroups(), true),
+            static fn (string $name): bool => self::isValidName($name)
+                && !in_array($name, self::catalogueGroups(), true),
         ));
 
         foreach (self::catalogueGroups() as $group) {
             foreach ($this->childDirs($this->catalogDir . DIRECTORY_SEPARATOR . $group) as $name) {
-                $names[] = $name;
+                if (self::isValidName($name)) {
+                    $names[] = $name;
+                }
             }
         }
 
@@ -150,13 +167,16 @@ final readonly class ModuleCatalog
     {
         $names = array_values(array_filter(
             $this->childDirs($this->modulesDir),
-            static fn (string $name): bool => !in_array($name, self::KERNEL_MODULES, true)
+            static fn (string $name): bool => self::isValidName($name)
+                && !in_array($name, self::KERNEL_MODULES, true)
                 && !in_array($name, self::catalogueGroups(), true),
         ));
 
         foreach (self::catalogueGroups() as $group) {
             foreach ($this->childDirs($this->modulesDir . DIRECTORY_SEPARATOR . $group) as $name) {
-                $names[] = $name;
+                if (self::isValidName($name)) {
+                    $names[] = $name;
+                }
             }
         }
 

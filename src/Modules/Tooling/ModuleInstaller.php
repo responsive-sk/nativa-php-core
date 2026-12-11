@@ -8,6 +8,7 @@ use Modules\Core\Application\Services\DiscoveryCache;
 use Modules\Core\Infrastructure\Bootstrap\Bootstrapper;
 use Modules\Core\Infrastructure\Paths\AppPaths;
 use RuntimeException;
+use Throwable;
 
 /**
  * ModuleInstaller — the add/remove half of bin/nativa, as a service.
@@ -20,11 +21,29 @@ use RuntimeException;
  *
  * Every refusal throws RuntimeException with the exact message bin/nativa
  * prints — one source of truth for the wording, two front-ends (CLI, tests).
+ *
+ * A slice appears complete or not at all. The copy lands in a sibling staging
+ * directory whose name is not a valid module name, and one rename moves it into
+ * place; removal renames the slice out of the tree before deleting it. Every
+ * operation that changes the tree holds one non-blocking lifecycle lock, and
+ * the lock is re-entrant inside a process so the registry can call the
+ * installer while it holds the same lock.
+ *
+ * The class is not `readonly` because PHP refuses a static property there, and
+ * the re-entrant lock keeps its depth in one. The service itself is still
+ * immutable: the catalogue is `private readonly`.
  */
-final readonly class ModuleInstaller
+final class ModuleInstaller
 {
+    /**
+     * How many nested lock holders this process has. Zero means the file lock
+     * is not held; a nested call increments it instead of asking `flock()` for
+     * the same lock twice, which would deadlock against itself.
+     */
+    private static int $lockDepth = 0;
+
     public function __construct(
-        private ModuleCatalog $catalog,
+        private readonly ModuleCatalog $catalog,
     ) {
     }
 
@@ -34,16 +53,86 @@ final readonly class ModuleInstaller
     }
 
     /**
+     * Run one lifecycle transaction under the process-wide module lock.
+     *
+     * The lock is advisory and non-blocking: a second writer is refused before
+     * it copies anything, rather than queued behind an operation that may take
+     * seconds. `flock()` is released by the OS when the process exits, so a
+     * crashed writer leaves an empty lock file and no stale held lock.
+     *
+     * A nested call (the registry holding the lock and calling `add()`, or a
+     * test calling `add()` inside `withLock()`) proceeds on the depth counter.
+     *
+     * @template T
+     *
+     * @param callable(): T $operation
+     *
+     * @throws RuntimeException when another process holds the lock
+     *
+     * @return T
+     */
+    public static function withLock(callable $operation): mixed
+    {
+        if (self::$lockDepth > 0) {
+            self::$lockDepth++;
+
+            try {
+                return $operation();
+            } finally {
+                self::$lockDepth--;
+            }
+        }
+
+        $path = self::lockPath();
+        $directory = dirname($path);
+
+        if (!is_dir($directory) && !@mkdir($directory, 0o775, true) && !is_dir($directory)) {
+            throw new RuntimeException(sprintf('Cannot create the module lock directory: %s', $directory));
+        }
+
+        $handle = @fopen($path, 'c');
+
+        if (false === $handle) {
+            throw new RuntimeException(sprintf('Cannot open the module lock: %s', $path));
+        }
+
+        if (!flock($handle, LOCK_EX | LOCK_NB)) {
+            fclose($handle);
+
+            throw new RuntimeException(sprintf('Another module operation is running (lock: %s).', $path));
+        }
+
+        self::$lockDepth = 1;
+
+        try {
+            return $operation();
+        } finally {
+            self::$lockDepth = 0;
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+    }
+
+    /**
      * Install a catalogued module: refuse an incomplete closure BEFORE
      * copying anything (a half-installed module answers for dependencies
      * that never arrived), then copy the slice verbatim and flush.
-     *
      *
      * @throws RuntimeException on refusal (unknown / invalid / installed / closure)
      *
      * @return array{copied: int, flushed: int}
      */
     public function add(string $name): array
+    {
+        return self::withLock(fn (): array => $this->addLocked($name));
+    }
+
+    /**
+     * @throws RuntimeException on refusal (unknown / invalid / installed / closure)
+     *
+     * @return array{copied: int, flushed: int}
+     */
+    private function addLocked(string $name): array
     {
         $manifest = $this->catalog->manifest($name);
 
@@ -65,11 +154,13 @@ final readonly class ModuleInstaller
             ));
         }
 
+        $this->sweep();
+
         // The target follows the catalogue's shape: a grouped module installs
         // into `src/Modules/<Group>/<Name>/` with the namespace to match, so
         // `module:add` and `module:remove` never disagree with `catalogued()`.
         $target = $this->catalog->installedPath($name);
-        $copied = self::copyTree($manifest->sourceDir, $target);
+        $copied = self::installTree($manifest->sourceDir, $target);
 
         // The new slice may carry #[AsMigrator] classes, so the first-request
         // marker must not outlive the module set it was written for. The
@@ -89,24 +180,167 @@ final readonly class ModuleInstaller
      * operation and leaves the tree untouched. Already-installed dependencies
      * are skipped, not reinstalled — this is an install step, not a repair.
      *
+     * A failure after the first copy removes the slices this call created, in
+     * reverse order, and rethrows the original error. The discovery cache and
+     * the migration marker are invalidated once for the whole plan.
+     *
      * @throws RuntimeException on refusal (unknown / invalid / installed / closure / cycle)
      *
      * @return array{copied: int, flushed: int, installed: list<string>}
      */
     public function addWithDependencies(string $name): array
     {
+        return self::withLock(fn (): array => $this->addWithDependenciesLocked($name));
+    }
+
+    /**
+     * @throws RuntimeException on refusal (unknown / invalid / installed / closure / cycle)
+     *
+     * @return array{copied: int, flushed: int, installed: list<string>}
+     */
+    private function addWithDependenciesLocked(string $name): array
+    {
         $plan = $this->installPlan($name);
 
-        $copied = 0;
-        $flushed = 0;
+        $this->sweep();
 
-        foreach ($plan as $module) {
-            $result = $this->add($module);
-            $copied += $result['copied'];
-            $flushed += $result['flushed'];
+        $copied = 0;
+        /** @var list<string> $installed */
+        $installed = [];
+
+        try {
+            foreach ($plan as $module) {
+                $manifest = $this->catalog->manifest($module);
+                $copied += self::installTree($manifest->sourceDir, $this->catalog->installedPath($module));
+                $installed[] = $module;
+            }
+        } catch (Throwable $e) {
+            foreach (array_reverse($installed) as $module) {
+                $this->removeInstalledQuietly($module);
+            }
+
+            // The cache was built for the set this call touched, and the
+            // rollback may have left the tree at an intermediate state. One
+            // invalidation for the plan, not one per module.
+            Bootstrapper::invalidateMigrations();
+            DiscoveryCache::clearCache();
+
+            throw $e;
         }
 
-        return ['copied' => $copied, 'flushed' => $flushed, 'installed' => $plan];
+        Bootstrapper::invalidateMigrations();
+        DiscoveryCache::clearCache();
+
+        return ['copied' => $copied, 'flushed' => $this->flushPageCache(), 'installed' => $plan];
+    }
+
+    /**
+     * Replace an installed slice with a fresh copy of its catalogue entry, in
+     * one visible step.
+     *
+     * A fresh copy is staged beside the installed slice first; only then is the
+     * installed slice renamed aside and the staged copy renamed into place. A
+     * failure before the swap leaves the previous slice untouched, and a
+     * failure during the swap puts the previous slice back. Importers do not
+     * block the operation: the same namespace is being replaced, so a holder
+     * never loses its target.
+     *
+     * @throws RuntimeException on refusal (invalid / not catalogued / not installed /
+     *                              missing dependency) or a failed copy
+     *
+     * @return array{copied: int, flushed: int, leftovers: list<string>}
+     */
+    public function reinstall(string $name): array
+    {
+        return self::withLock(fn (): array => $this->reinstallLocked($name));
+    }
+
+    /**
+     * @throws RuntimeException on refusal (invalid / not catalogued / not installed /
+     *                              missing dependency) or a failed copy
+     *
+     * @return array{copied: int, flushed: int, leftovers: list<string>}
+     */
+    private function reinstallLocked(string $name): array
+    {
+        if (!ModuleCatalog::isValidName($name)) {
+            throw new RuntimeException(sprintf("Invalid module name '%s'.", $name));
+        }
+
+        $manifest = $this->catalog->manifest($name);
+
+        if (!$this->catalog->isInstalled($name)) {
+            throw new RuntimeException(sprintf(
+                "Cannot reinstall '%s': it is not installed. Use module:add instead.",
+                $name,
+            ));
+        }
+
+        $missing = $this->catalog->missingDependencies($manifest);
+
+        if ([] !== $missing) {
+            throw new RuntimeException(sprintf(
+                "Cannot reinstall '%s': missing dependencies: %s. The previous slice was restored.",
+                $name,
+                implode(', ', $missing),
+            ));
+        }
+
+        $this->sweep();
+
+        $target = $this->catalog->installedPath($name);
+        $staging = dirname($target) . DIRECTORY_SEPARATOR . self::siblingPrefix('install', $name)
+            . bin2hex(random_bytes(6));
+
+        try {
+            $copied = self::copyTree($manifest->sourceDir, $staging);
+        } catch (Throwable $e) {
+            self::removeQuietly($staging);
+
+            throw new RuntimeException(sprintf(
+                "Cannot reinstall '%s': the previous slice was restored: %s",
+                $name,
+                $e->getMessage(),
+            ), 0, $e);
+        }
+
+        $trash = dirname($target) . DIRECTORY_SEPARATOR . self::siblingPrefix('trash', $name)
+            . bin2hex(random_bytes(6));
+
+        if (!@rename($target, $trash)) {
+            self::removeQuietly($staging);
+
+            throw new RuntimeException(sprintf(
+                "Cannot reinstall '%s': the previous slice was restored: it could not be moved aside.",
+                $name,
+            ));
+        }
+
+        if (!@rename($staging, $target)) {
+            @rename($trash, $target);
+            self::removeQuietly($staging);
+
+            throw new RuntimeException(sprintf(
+                "Cannot reinstall '%s': the previous slice was restored: the staged copy could not be moved into place.",
+                $name,
+            ));
+        }
+
+        $leftovers = [];
+
+        try {
+            self::deleteTree($trash);
+        } catch (Throwable $e) {
+            // The module is installed; failing now would report a state that is
+            // not true. The leftover is named and swept by the next operation.
+            error_log(sprintf('[modules] could not delete %s: %s', $trash, $e->getMessage()));
+            $leftovers[] = $trash . ' (trash — could not be deleted)';
+        }
+
+        Bootstrapper::invalidateMigrations();
+        DiscoveryCache::clearCache();
+
+        return ['copied' => $copied, 'flushed' => $this->flushPageCache(), 'leftovers' => $leftovers];
     }
 
     /**
@@ -214,12 +448,25 @@ final readonly class ModuleInstaller
      * The uploads root itself is shared, so only the directory named after the
      * module is attributable to it.
      *
+     * The slice leaves the tree in one rename. If deleting the renamed tree
+     * fails, the module is still gone: the trash path is reported as a leftover
+     * and the removal does not fail for a state that is already true.
      *
      * @throws RuntimeException on refusal (invalid / kernel / missing / imported)
      *
      * @return array{flushed: int, leftovers: list<string>, holders: list<string>}
      */
     public function remove(string $name, bool $force = false): array
+    {
+        return self::withLock(fn (): array => $this->removeLocked($name, $force));
+    }
+
+    /**
+     * @throws RuntimeException on refusal (invalid / kernel / missing / imported)
+     *
+     * @return array{flushed: int, leftovers: list<string>, holders: list<string>}
+     */
+    private function removeLocked(string $name, bool $force): array
     {
         if (!ModuleCatalog::isValidName($name)) {
             throw new RuntimeException(sprintf("Invalid module name '%s'.", $name));
@@ -244,7 +491,9 @@ final readonly class ModuleInstaller
             ));
         }
 
-        self::deleteTree($this->catalog->installedPath($name));
+        $this->sweep();
+
+        $trash = self::removeTree($this->catalog->installedPath($name));
 
         // The remaining module set may differ from the one the marker was
         // written for — let the next request re-derive it. Same for the
@@ -255,6 +504,11 @@ final readonly class ModuleInstaller
         $flushed = $this->flushPageCache();
 
         $leftovers = [];
+
+        if (null !== $trash) {
+            $leftovers[] = $trash . ' (trash — could not be deleted)';
+        }
+
         $db = AppPaths::instance()->storage('data' . DIRECTORY_SEPARATOR . strtolower($name) . '.db');
 
         foreach ([$db, $db . '-wal', $db . '-shm', $db . '-journal'] as $file) {
@@ -302,6 +556,82 @@ final readonly class ModuleInstaller
         }
 
         return $count;
+    }
+
+    /**
+     * Copy a catalogue tree into a staging sibling and move it into place with
+     * one rename.
+     *
+     * The target must be absent: the caller has proven so, and proving it again
+     * here keeps a file or a leftover from being silently replaced. The staging
+     * name starts with a dot, so `ModuleCatalog::isValidName()` rejects it and
+     * no listing reports a copy that is still in progress.
+     *
+     * @throws RuntimeException when the copy fails or the target already exists
+     */
+    public static function installTree(string $from, string $target): int
+    {
+        if (file_exists($target) || is_link($target)) {
+            throw new RuntimeException(sprintf(
+                "Cannot install '%s': %s already exists.",
+                basename($target),
+                $target,
+            ));
+        }
+
+        $staging = dirname($target) . DIRECTORY_SEPARATOR . self::siblingPrefix('install', basename($target))
+            . bin2hex(random_bytes(6));
+
+        try {
+            $copied = self::copyTree($from, $staging);
+
+            if (!@rename($staging, $target)) {
+                throw new RuntimeException(sprintf('Cannot move the staged copy into place: %s', $target));
+            }
+        } catch (Throwable $e) {
+            self::removeQuietly($staging);
+
+            throw new RuntimeException(sprintf(
+                "Cannot install '%s': the copy failed and nothing was installed: %s",
+                basename($target),
+                $e->getMessage(),
+            ), 0, $e);
+        }
+
+        return $copied;
+    }
+
+    /**
+     * Rename a tree out of its parent, then delete it.
+     *
+     * The rename is the visible step: the tree leaves the module set before a
+     * single file is deleted, so a visitor never sees a half-removed slice. A
+     * failed delete returns the trash path instead of throwing, because the
+     * module is already gone and a throw would describe a state that is not
+     * true. The next locked operation sweeps stale trash.
+     *
+     * @return string|null the trash path when the delete failed
+     *
+     * @throws RuntimeException when the tree cannot be moved aside
+     */
+    public static function removeTree(string $path): ?string
+    {
+        $trash = dirname($path) . DIRECTORY_SEPARATOR . self::siblingPrefix('trash', basename($path))
+            . bin2hex(random_bytes(6));
+
+        if (!@rename($path, $trash)) {
+            throw new RuntimeException(sprintf("Cannot move '%s' out of the tree: %s", $path, $trash));
+        }
+
+        try {
+            self::deleteTree($trash);
+
+            return null;
+        } catch (Throwable $e) {
+            error_log(sprintf('[modules] could not delete %s: %s', $trash, $e->getMessage()));
+
+            return $trash;
+        }
     }
 
     /**
@@ -380,6 +710,88 @@ final readonly class ModuleInstaller
 
         if (!@rmdir($dir)) {
             throw new RuntimeException(sprintf('Cannot remove directory: %s', $dir));
+        }
+    }
+
+    private static function lockPath(): string
+    {
+        return AppPaths::instance()->storage('cache' . DIRECTORY_SEPARATOR . 'module-lifecycle.lock');
+    }
+
+    /**
+     * The prefix every staging and trash sibling starts with. The leading dot
+     * is what `ModuleCatalog::isValidName()` rejects, so the listing filter
+     * needs no second rule.
+     */
+    private static function siblingPrefix(string $kind, string $name): string
+    {
+        return '.' . $kind . '-' . $name . '-';
+    }
+
+    /**
+     * Remove a tree best-effort, logging instead of throwing.
+     */
+    private static function removeQuietly(string $path): void
+    {
+        if (!is_dir($path) && !is_file($path) && !is_link($path)) {
+            return;
+        }
+
+        try {
+            if (is_dir($path) && !is_link($path)) {
+                self::deleteTree($path);
+
+                return;
+            }
+
+            @unlink($path);
+        } catch (Throwable $e) {
+            error_log(sprintf('[modules] could not clean %s: %s', $path, $e->getMessage()));
+        }
+    }
+
+    /**
+     * Remove a slice this install call created, after a later copy failed.
+     */
+    private function removeInstalledQuietly(string $name): void
+    {
+        try {
+            $leftover = self::removeTree($this->catalog->installedPath($name));
+
+            if (null !== $leftover) {
+                error_log(sprintf('[modules] rollback could not delete %s', $leftover));
+            }
+        } catch (Throwable $e) {
+            error_log(sprintf('[modules] rollback could not remove the slice of %s: %s', $name, $e->getMessage()));
+        }
+    }
+
+    /**
+     * Delete staging and trash siblings left behind by a crashed process.
+     *
+     * The caller holds the lock, which is the proof that no other lifecycle
+     * writer owns them.
+     */
+    private function sweep(): void
+    {
+        $roots = [$this->catalog->installedRoot()];
+
+        foreach (ModuleCatalog::catalogueGroups() as $group) {
+            $roots[] = $this->catalog->installedRoot() . DIRECTORY_SEPARATOR . $group;
+        }
+
+        foreach ($roots as $root) {
+            if (!is_dir($root)) {
+                continue;
+            }
+
+            foreach (scandir($root) ?: [] as $entry) {
+                if (!str_starts_with($entry, '.install-') && !str_starts_with($entry, '.trash-')) {
+                    continue;
+                }
+
+                self::removeQuietly($root . DIRECTORY_SEPARATOR . $entry);
+            }
         }
     }
 }

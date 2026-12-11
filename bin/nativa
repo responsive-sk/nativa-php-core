@@ -14,6 +14,7 @@ declare(strict_types = 1);
  *   module:list              installed + catalogued modules
  *   module:show [<Name>]     the catalogue → slice drift, or one module's manifest
  *   module:add <Name>        copy the slice in (refuses an incomplete closure by name)
+ *   module:reinstall <Name>  replace a drifted slice from its catalogue entry
  *   module:remove <Name>     delete the slice (refuses while another module imports it)
  *   migrate                  run every module migrator (the first-request run, forced)
  *   db:export <dir>          write every module database as a portable NDJSON snapshot
@@ -293,7 +294,7 @@ function printDrift(ModuleCatalog $catalog, string $name, array $drift): void
     if ($drift['testsOnly']) {
         out('               expected: test files only — run from modules/, never loaded by the app');
     } else {
-        out('               RUNTIME drift: reinstall the module (`php bin/nativa module:remove <Name> --force && php bin/nativa module:add <Name>`)');
+        out('               RUNTIME drift: reinstall the module (`php bin/nativa module:reinstall <Name>`)');
     }
 
     foreach ($drift['onlyInCatalog'] as $file) {
@@ -309,10 +310,16 @@ function printDrift(ModuleCatalog $catalog, string $name, array $drift): void
     }
 }
 
-function cmdAdd(ModuleInstaller $installer, ModuleCatalog $catalog, string $name): void
+function cmdAdd(ModuleInstaller $installer, ModuleCatalog $catalog, string $name, bool $withDependencies = false): void
 {
     try {
-        $result = $installer->add($name);
+        if ($withDependencies) {
+            $plan = $installer->addWithDependencies($name);
+            $result = ['copied' => $plan['copied'], 'flushed' => $plan['flushed']];
+            out(sprintf("Installed closure: %s.", implode(', ', $plan['installed'])));
+        } else {
+            $result = $installer->add($name);
+        }
     } catch (RuntimeException $e) {
         fail($e->getMessage());
     }
@@ -328,6 +335,22 @@ function cmdAdd(ModuleInstaller $installer, ModuleCatalog $catalog, string $name
 
     out(sprintf("Installed '%s': %d file(s) copied to %s/.", $name, $result['copied'], $shown));
     out(sprintf('Page cache flushed (%d entr%s removed) — routes are reachable on the next request.', $result['flushed'], 1 === $result['flushed'] ? 'y' : 'ies'));
+}
+
+function cmdReinstall(ModuleInstaller $installer, string $name): void
+{
+    try {
+        $result = $installer->reinstall($name);
+    } catch (RuntimeException $e) {
+        fail($e->getMessage());
+    }
+
+    out(sprintf("Reinstalled '%s': %d file(s) copied.", $name, $result['copied']));
+    out(sprintf('Page cache flushed (%d entr%s removed).', $result['flushed'], 1 === $result['flushed'] ? 'y' : 'ies'));
+
+    foreach ($result['leftovers'] as $leftover) {
+        out('  - ' . $leftover);
+    }
 }
 
 function cmdRemove(ModuleInstaller $installer, string $name, bool $force): void
@@ -391,7 +414,8 @@ function usageLines(): array
         '',
         '  module:list              installed + catalogued modules',
         '  module:show [<Name>]     drift report, or one module\'s manifest',
-        '  module:add <Name>        install a module (refuses an incomplete closure)',
+        '  module:add <Name>' . optionUsage('module:add') . ' install a module (refuses an incomplete closure)',
+        '  module:reinstall <Name>  replace a drifted slice from its catalogue entry',
         '  module:remove <Name>' . optionUsage('module:remove') . '  remove a module (refuses while imported)',
         '  migrate                  run every module migrator (the first-request run, forced)',
         '  db:export <dir>          write every module database as a portable NDJSON snapshot',
@@ -885,7 +909,8 @@ function commandOptions(): array
     return [
         'module:list'       => [],
         'module:show'       => [],
-        'module:add'        => [],
+        'module:add'        => ['--with-dependencies' => '[--with-dependencies]'],
+        'module:reinstall'  => [],
         'module:remove'     => ['--force' => '[--force]'],
         'migrate'           => [],
 
@@ -1026,7 +1051,16 @@ function main(array $argv): void
                 fail('module:add needs a module name.');
             }
 
-            cmdAdd($installer, $catalog, $parsed['args'][0]);
+            cmdAdd($installer, $catalog, $parsed['args'][0], array_key_exists('--with-dependencies', $parsed['options']));
+
+            break;
+
+        case 'module:reinstall':
+            if (!isset($parsed['args'][0])) {
+                fail('module:reinstall needs a module name.');
+            }
+
+            cmdReinstall($installer, $parsed['args'][0]);
 
             break;
 

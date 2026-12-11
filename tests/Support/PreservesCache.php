@@ -30,7 +30,10 @@ trait PreservesCache
     {
         $this->cacheState = new CacheState(
             APP_BASE_PATH . '/storage/cache',
-            [DiscoveryCache::FILE, Bootstrapper::MARKER, 'pages'],
+            // The lifecycle lock is a runtime file like the caches beside it:
+            // the first operation creates it and the OS releases the claim on
+            // exit, so a run must not leave it behind as new operator state.
+            [DiscoveryCache::FILE, Bootstrapper::MARKER, 'pages', 'module-lifecycle.lock'],
         );
         $this->cacheState->capture();
     }
