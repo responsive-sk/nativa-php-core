@@ -573,6 +573,7 @@ php -r '
     $keys = [
         "theme", "site_name", "site_description", "timezone",
         "admin_email", "mail_transport", "mail_from", "mail_sendmail_path", "mail_api_url",
+        "locale",
     ];
 
     // mail_api_key is a credential, and a profile is committed to the exported
