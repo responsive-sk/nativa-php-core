@@ -11,6 +11,7 @@
     "install_modules": false,
     "migrate_before_tests": false,
     "minimum_tests": 800,
+    "minimum_tests_installed": 400,
     "deploy": {
         "theme": "kernel"
     },

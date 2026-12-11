@@ -232,6 +232,17 @@ DEFAULT_TARGET="$(profile_field default_target)"
 INSTALL_MODULES="$(profile_field install_modules)"
 MIGRATE_BEFORE_TESTS="$(profile_field migrate_before_tests)"
 MINIMUM_TESTS="$(profile_field minimum_tests)"
+
+# An installed export prunes the catalogue to its chosen closure, so the suite
+# it runs is smaller than the kernel-only one. The profile owns both floors; a
+# profile that carries only one keeps it.
+if [ "$INSTALL_MODULES" = true ] && printf '%s' "$PROFILE_JSON" | php -r '
+    $profile = json_decode((string) stream_get_contents(STDIN), true);
+    exit(isset($profile["minimum_tests_installed"]) ? 0 : 1);
+'; then
+    MINIMUM_TESTS="$(profile_field minimum_tests_installed)"
+fi
+
 DEPLOY_THEME="$(profile_field deploy.theme)"
 
 LABEL="export-$SLUG"
