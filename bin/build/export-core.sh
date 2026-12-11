@@ -371,6 +371,29 @@ if [ "$INSTALL_MODULES" = true ] && [ -f "$STAGE/prune.installed.txt" ]; then
     PRUNE_FILE="$STAGE/prune.installed.txt"
 fi
 
+# The verifier checks a short checklist in the profile, not the whole prune
+# list. An installed export keeps docs, Frontend, themes and the article
+# corpus, so the checklist drops every entry this run did not prune.
+php -r '
+    $path = $argv[1];
+    $profile = json_decode((string) file_get_contents($path), true);
+    $pruned = [];
+
+    foreach (file($argv[2], FILE_IGNORE_NEW_LINES) as $line) {
+        $entry = trim(explode("#", $line, 2)[0]);
+
+        if ("" !== $entry) {
+            $pruned[] = $entry;
+        }
+    }
+
+    $profile["pruned_paths"] = array_values(array_intersect($profile["pruned_paths"], $pruned));
+    file_put_contents(
+        $path,
+        json_encode($profile, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n",
+    );
+' "$STAGE/profile.json" "$PRUNE_FILE"
+
 pruned=0
 unmatched=()
 while IFS= read -r line || [ -n "$line" ]; do
