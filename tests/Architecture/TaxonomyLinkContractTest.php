@@ -133,10 +133,14 @@ final class TaxonomyLinkContractTest extends TestCase
             'page' => 'modules/Pages',
         ];
 
+        $checked = 0;
+
         foreach ($owners as $family => $owner) {
             if (!is_dir($root . '/' . $owner)) {
                 continue;
             }
+
+            $checked++;
 
             $matches = array_filter(
                 $this->urlStatements([$owner]),
@@ -147,6 +151,10 @@ final class TaxonomyLinkContractTest extends TestCase
                 $matches,
                 'The ' . $family . ' rule matches no builder in ' . $owner . '; the needle is stale.',
             );
+        }
+
+        if (0 === $checked) {
+            self::markTestSkipped('No URL family owner is in this export, so there is no builder to guard.');
         }
     }
 
