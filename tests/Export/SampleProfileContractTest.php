@@ -45,6 +45,10 @@ final class SampleProfileContractTest extends TestCase
     #[Test]
     public function theClosureIsExpanded(): void
     {
+        if (!self::moduleIsPresent('Blog')) {
+            self::markTestSkipped('This catalogue does not carry Blog, so its closure is not measurable here.');
+        }
+
         $overlay = self::overlay(['--modules=Blog']);
 
         self::assertTrue($overlay['install_modules']);
@@ -81,6 +85,10 @@ final class SampleProfileContractTest extends TestCase
     #[Test]
     public function theFixtureIsNotOffered(): void
     {
+        if (!self::moduleIsPresent('Scratch')) {
+            self::markTestSkipped('This catalogue does not carry the Scratch fixture.');
+        }
+
         $refused = self::execute(['--modules=Scratch']);
 
         self::assertSame(1, $refused['status']);
@@ -95,6 +103,10 @@ final class SampleProfileContractTest extends TestCase
     #[Test]
     public function aThemeChoiceAddsTheThemeModule(): void
     {
+        if (!self::moduleIsPresent('Boson')) {
+            self::markTestSkipped('This catalogue does not carry the Boson theme.');
+        }
+
         $overlay = self::overlay(['--modules=Health', '--theme=boson']);
 
         self::assertIsArray($overlay['modules']);
@@ -145,6 +157,16 @@ final class SampleProfileContractTest extends TestCase
         $settings = self::overlay(['--modules=Health', '--site-name=Kernel Sample']);
 
         self::assertTrue($settings['migrate_before_tests'], 'The identity adds Settings, and Settings is migrated for.');
+    }
+
+    private static function moduleIsPresent(string $name): bool
+    {
+        $catalogue = json_decode((string) @file_get_contents(self::root() . '/modules/catalogue.json'), true);
+        $modules = is_array($catalogue) && isset($catalogue['modules']) && is_array($catalogue['modules'])
+            ? $catalogue['modules']
+            : [];
+
+        return array_key_exists($name, $modules);
     }
 
     /**

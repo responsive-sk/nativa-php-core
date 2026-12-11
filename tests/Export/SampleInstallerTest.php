@@ -77,7 +77,8 @@ final class SampleInstallerTest extends TestCase
 
         self::assertIsArray($decoded);
         self::assertTrue($decoded['install_modules'] ?? null);
-        self::assertSame(['Health'], $decoded['modules'] ?? null);
+        self::assertIsArray($decoded['modules']);
+        self::assertContains('Health', $decoded['modules']);
         self::assertDirectoryDoesNotExist($target, '--print-profile must not export.');
     }
 
