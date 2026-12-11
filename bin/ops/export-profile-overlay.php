@@ -3,6 +3,12 @@
 
 declare(strict_types = 1);
 
+use Modules\Core\Interfaces\HTTP\ThemeResolver;
+use Modules\Settings\Application\Mail\MailConfiguration;
+
+require_once __DIR__ . '/../../src/Modules/Core/Interfaces/HTTP/ThemeResolver.php';
+require_once __DIR__ . '/../../modules/Settings/Application/Mail/MailConfiguration.php';
+
 /*
  * export-profile-overlay.php: merge the installer's choice over a committed
  * export profile.
@@ -26,29 +32,6 @@ declare(strict_types = 1);
  *
  * Prints the merged profile as JSON on stdout; exits 1 on a refusal.
  */
-
-const OVERLAY_KEYS = ['install_modules', 'modules', 'deploy', 'migrate_before_tests'];
-
-/**
- * The deploy keys the exporter's config/deploy.php generator accepts.
- *
- * `locale` is here because the Settings migrator seeds it; the exporter's own
- * list is built from the same names.
- *
- * @var list<string>
- */
-const DEPLOY_KEYS = [
-    'theme',
-    'site_name',
-    'site_description',
-    'timezone',
-    'admin_email',
-    'mail_transport',
-    'mail_from',
-    'mail_sendmail_path',
-    'mail_api_url',
-    'locale',
-];
 
 /**
  * @return never
@@ -155,7 +138,8 @@ $options = options(array_slice($argv, 1));
 $base = readObject($options['base'], 'base profile');
 $overlay = readObject($options['overlay'], 'overlay');
 
-$unknown = array_values(array_diff(array_keys($overlay), OVERLAY_KEYS));
+$overlayKeys = ['install_modules', 'modules', 'deploy', 'migrate_before_tests'];
+$unknown = array_values(array_diff(array_keys($overlay), $overlayKeys));
 
 if ([] !== $unknown) {
     fail('the overlay may not change: ' . implode(', ', $unknown));
@@ -196,12 +180,28 @@ if (array_key_exists('deploy', $overlay)) {
         fail('the base profile has no deploy object to merge onto');
     }
 
+    // The deploy keys the exporter's config/deploy.php generator accepts.
+    // `locale` is here because the Settings migrator seeds it; the exporter's
+    // own list is built from the same names.
+    $deployKeys = [
+        ThemeResolver::THEME_SETTING,
+        'site_name',
+        'site_description',
+        'timezone',
+        'admin_email',
+        MailConfiguration::KEY_TRANSPORT,
+        MailConfiguration::KEY_FROM,
+        MailConfiguration::KEY_SENDMAIL_PATH,
+        MailConfiguration::KEY_API_URL,
+        'locale',
+    ];
+
     foreach (array_keys($overlay['deploy']) as $key) {
-        if ('mail_api_key' === $key) {
+        if (MailConfiguration::KEY_API_KEY === $key) {
             fail('mail_api_key is a credential and is not a deploy key; set it in Mark Settings after the build');
         }
 
-        if (!in_array($key, DEPLOY_KEYS, true)) {
+        if (!in_array($key, $deployKeys, true)) {
             fail(sprintf('deploy key %s is not one the exporter writes', $key));
         }
 

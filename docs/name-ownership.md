@@ -291,6 +291,13 @@ is still caught. The two counts — rule 2's literal places and rule 3's
 declarations — exclude them, because the exemption reasons are themselves
 literals spelled in the gate file.
 
+The installer's three contract tests (`tests/Export/SampleProfileContractTest`,
+`ExportOverlayContractTest` and `SampleInstallerTest`) are excluded for the
+same reason. Their subject is the catalogue's module names and the overlay's
+key vocabulary; those spellings are the input each test asserts, and counting
+them would let a catalogue edit move a ceiling that exists to measure
+production spellings.
+
 The ceilings moved together three times, and both numbers carry the reason at
 the constant in the test. Up, once: 241 → 243 and 203 → 205 for
 `ModuleTreeState::IGNORED`, the list of directory prefixes excluded from a drift

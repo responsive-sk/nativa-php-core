@@ -160,6 +160,14 @@ final class NameOwnershipContractTest extends TestCase
         // would let the next theme edit move a ceiling that exists to measure
         // PRODUCTION spellings. Rule 1 still reads this file.
         'tests/Theme/ThemeClassOwnershipTest.php',
+        // The installer's contract gates. Their subject IS the catalogue's
+        // module names and the overlay's key vocabulary; those spellings are
+        // the input each test asserts, and counting them would let a catalogue
+        // edit move a ceiling that exists to measure production spellings.
+        // Rule 1 still reads these files.
+        'tests/Export/SampleProfileContractTest.php',
+        'tests/Export/ExportOverlayContractTest.php',
+        'tests/Export/SampleInstallerTest.php',
         // The sticky-rail gate. It spells the two elements whose overflow it
         // measures (`html`, `body`), the declaration it looks for and the value
         // that breaks it — those spellings ARE the subject of the test, and

@@ -3,6 +3,12 @@
 
 declare(strict_types = 1);
 
+use Modules\Core\Interfaces\HTTP\ThemeResolver;
+use Modules\Settings\Application\Mail\MailConfiguration;
+
+require_once __DIR__ . '/../../src/Modules/Core/Interfaces/HTTP/ThemeResolver.php';
+require_once __DIR__ . '/../../modules/Settings/Application/Mail/MailConfiguration.php';
+
 /*
  * sample-profile.php: turn the installer's answers into an export overlay.
  *
@@ -31,8 +37,6 @@ declare(strict_types = 1);
  * per catalogue entry: name, kind (`module` or `theme`), requires.
  */
 
-const SNIPPET_MODULE = 'Scratch';
-
 /**
  * @return never
  */
@@ -54,18 +58,28 @@ function options(array $argv): array
         'modules' => null,
         'all' => false,
         'none' => false,
-        'theme' => 'kernel',
+        ThemeResolver::THEME_SETTING => ThemeResolver::KERNEL_THEME,
         'site_name' => '',
         'site_description' => '',
         'timezone' => '',
         'admin_email' => '',
-        'mail_from' => '',
+        MailConfiguration::KEY_FROM => '',
         'locale' => '',
         'list' => false,
         'explain' => false,
     ];
 
-    $valueOptions = ['root', 'modules', 'theme', 'site_name', 'site_description', 'timezone', 'admin_email', 'mail_from', 'locale'];
+    $valueOptions = [
+        'root',
+        'modules',
+        ThemeResolver::THEME_SETTING,
+        'site_name',
+        'site_description',
+        'timezone',
+        'admin_email',
+        MailConfiguration::KEY_FROM,
+        'locale',
+    ];
     $count = count($argv);
 
     for ($index = 0; $index < $count; $index++) {
@@ -296,7 +310,7 @@ function expand(array $catalogue, array $requested): array
  *
  * @return list<string>
  */
-function requestedNames(string $value): array
+function requestedNames(string $value, string $fixture): array
 {
     $names = [];
 
@@ -307,8 +321,8 @@ function requestedNames(string $value): array
             continue;
         }
 
-        if (SNIPPET_MODULE === $name) {
-            fail(sprintf('%s is the lifecycle fixture, not a choice', SNIPPET_MODULE));
+        if ($fixture === $name) {
+            fail(sprintf('%s is the lifecycle fixture, not a choice', $fixture));
         }
 
         if (!preg_match('/^[A-Z][A-Za-z0-9]*$/', $name)) {
@@ -330,7 +344,7 @@ function requestedNames(string $value): array
  *
  * @return list<string>
  */
-function chosenModules(array $options, array $catalogue): array
+function chosenModules(array $options, array $catalogue, string $fixture): array
 {
     if (true === $options['all'] && null !== $options['modules']) {
         fail('choose --all or --modules, not both');
@@ -343,10 +357,10 @@ function chosenModules(array $options, array $catalogue): array
     if (true === $options['all']) {
         $names = array_values(array_filter(
             array_keys($catalogue),
-            static fn (string $name): bool => SNIPPET_MODULE !== $name,
+            static fn (string $name): bool => $fixture !== $name,
         ));
     } elseif (is_string($options['modules'])) {
-        $names = requestedNames($options['modules']);
+        $names = requestedNames($options['modules'], $fixture);
     } else {
         $names = [];
     }
@@ -369,7 +383,7 @@ function identity(array $options): array
 {
     $identity = [];
 
-    foreach (['site_name', 'site_description', 'timezone', 'admin_email', 'mail_from', 'locale'] as $key) {
+    foreach (['site_name', 'site_description', 'timezone', 'admin_email', MailConfiguration::KEY_FROM, 'locale'] as $key) {
         $value = $options[$key];
 
         if (!is_string($value) || '' === trim($value)) {
@@ -379,7 +393,7 @@ function identity(array $options): array
         $identity[$key] = trim($value);
     }
 
-    foreach (['admin_email', 'mail_from'] as $key) {
+    foreach (['admin_email', MailConfiguration::KEY_FROM] as $key) {
         if (isset($identity[$key]) && false === filter_var($identity[$key], FILTER_VALIDATE_EMAIL)) {
             fail(sprintf('%s is not an e-mail address: %s', $key, $identity[$key]));
         }
@@ -411,25 +425,33 @@ if (!is_dir($root)) {
 $catalogue = catalogue($root);
 $modules = $catalogue['modules'];
 
+$fixture = '';
+
+foreach ($modules as $name => $entry) {
+    if ('modules/Scratch' === rtrim($entry['source'], '/')) {
+        $fixture = $name;
+    }
+}
+
 if (true === $options['list']) {
     foreach ($modules as $name => $entry) {
-        if (SNIPPET_MODULE === $name) {
+        if ($fixture === $name) {
             continue;
         }
 
         fwrite(
             STDOUT,
-            $name . "\t" . (isTheme($modules, $name) ? 'theme' : 'module') . "\t" . implode(',', $entry['requires']) . PHP_EOL,
+            $name . "\t" . (isTheme($modules, $name) ? ThemeResolver::THEME_SETTING : 'module') . "\t" . implode(',', $entry['requires']) . PHP_EOL,
         );
     }
 
     exit(0);
 }
 
-$requested = chosenModules($options, $modules);
-$theme = (string) $options['theme'];
+$requested = chosenModules($options, $modules, $fixture);
+$theme = (string) $options[ThemeResolver::THEME_SETTING];
 
-if ('kernel' !== $theme) {
+if (ThemeResolver::KERNEL_THEME !== $theme) {
     $theme = strtolower($theme);
 
     if (!in_array($theme, themeNames($modules), true)) {
@@ -461,15 +483,29 @@ if ('kernel' !== $theme) {
 
 $identity = identity($options);
 
-if (([] !== $identity || 'kernel' !== $theme) && !in_array('Settings', $requested, true)) {
-    $requested[] = 'Settings';
+$settings = '';
+
+foreach ($modules as $name => $entry) {
+    if ('modules/Settings' === rtrim($entry['source'], '/')) {
+        $settings = $name;
+    }
+}
+
+if ([] !== $identity || ThemeResolver::KERNEL_THEME !== $theme) {
+    if ('' === $settings) {
+        fail('the catalogue carries no Settings module; the identity has nowhere to live');
+    }
+
+    if (!in_array($settings, $requested, true)) {
+        $requested[] = $settings;
+    }
 }
 
 $expanded = expand($modules, $requested);
 $names = array_keys($expanded);
 sort($names);
 
-$deploy = ['theme' => $theme];
+$deploy = [ThemeResolver::THEME_SETTING => $theme];
 
 foreach ($identity as $key => $value) {
     $deploy[$key] = $value;
@@ -478,7 +514,7 @@ foreach ($identity as $key => $value) {
 $overlay = [
     'install_modules' => [] !== $names,
     'deploy' => $deploy,
-    'migrate_before_tests' => in_array('Settings', $names, true),
+    'migrate_before_tests' => in_array($settings, $names, true),
 ];
 
 if ([] !== $names) {
@@ -489,13 +525,13 @@ if (true === $options['explain']) {
     $requestedSet = array_fill_keys($requested, true);
     $added = array_values(array_filter($names, static fn (string $name): bool => !isset($requestedSet[$name])));
 
-    if ('kernel' !== $theme) {
+    if (ThemeResolver::KERNEL_THEME !== $theme) {
         fwrite(STDERR, sprintf('sample-profile: added %s for --theme=%s', ucfirst($theme), $theme) . PHP_EOL);
     }
 
     if ([] !== $identity) {
         fwrite(STDERR, 'sample-profile: added Settings because an identity key is set' . PHP_EOL);
-    } elseif ('kernel' !== $theme) {
+    } elseif (ThemeResolver::KERNEL_THEME !== $theme) {
         fwrite(STDERR, 'sample-profile: added Settings because the theme is stored there' . PHP_EOL);
     }
 
