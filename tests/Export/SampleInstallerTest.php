@@ -33,6 +33,10 @@ final class SampleInstallerTest extends TestCase
             self::markTestSkipped('The installer is source-only: this tree does not carry it.');
         }
 
+        if (!file_exists(self::root() . '/.git')) {
+            self::markTestSkipped('The installer exports a commit, and this tree carries no git history.');
+        }
+
         $catalogue = json_decode((string) @file_get_contents(self::root() . '/modules/catalogue.json'), true);
         $modules = is_array($catalogue) && isset($catalogue['modules']) && is_array($catalogue['modules'])
             ? $catalogue['modules']
