@@ -5,6 +5,57 @@ says so here too, because a changelog that only lists what worked is a brochure.
 
 ## Unreleased
 
+### The module lifecycle is one transaction per command
+
+`module:add`, `module:remove` and the new `module:reinstall <Name>` run through
+`ModuleInstaller` as one transaction each. A slice is copied into a dot-prefixed
+staging sibling and moved into place with one rename; a copy that fails leaves
+no target and no staging directory. Removal renames the slice out of
+`src/Modules` before it deletes anything, so a failed delete reports the trash
+path as a leftover instead of turning a removal that already happened into an
+error.
+
+`module:reinstall` replaces the two-command round trip: it stages a fresh
+catalogue copy beside the installed slice, renames the installed slice aside,
+moves the staged copy in, and puts the previous slice back if the swap fails.
+Importers do not block it, because the same namespace is replaced. The panel's
+Reinstall button calls the same service, so the button and the command cannot
+drift. A crash between the two renames used to leave the only copy under a
+trash name that the next sweep deleted; that backup is now named
+`.reinstall-<Name>-<hex>`, and the next locked operation restores it when the
+target is missing and deletes it when the swap completed. A completed swap
+renames the backup to `.trash-` before deleting it, so a backup that outlives
+its reinstall can never be restored after an operator later removes the module.
+
+`module:add <Name> --with-dependencies` installs the missing closure in plan
+order, dependencies first, and removes the slices it created in reverse order
+when a later copy fails. Without the flag the command still refuses an
+incomplete closure and copies nothing. A rolled-back plan now flushes the page
+cache too, because a page rendered while the plan was mid-copy describes a
+module set that no longer exists.
+
+Every write holds one non-blocking lock on
+`storage/cache/module-lifecycle.lock`; a second writer is refused before it
+copies anything, and the lock is re-entrant for the registry, which replaces
+the catalogue and reinstalls the slice under the same lock. A failed registry
+update restores the previous catalogue and leaves the installed slice present.
+
+`ModuleInstaller::copyTree()` now keeps a file's mode and copies a symlink as a
+link. An absolute link, a link that leaves the slice and a dangling link are
+refused with the path and the target, so a slice cannot install an empty
+directory where a link was, or link the installed copy back at the catalogue.
+
+A reinstall is still two renames: a request that reads the module tree exactly
+between them can miss the slice for the duration of one rename. Writers are
+serialised; readers are not. Closing that window needs an atomic directory
+exchange PHP does not expose.
+
+Measured: `composer test` 2 296 tests and 15 693 assertions, 19 skipped. The
+new coverage pins a stranded reinstall backup, a backup beside a completed
+swap, a backup whose delete fails after the swap, a grouped reinstall, forced
+removal naming its holders, the page-cache flush on rollback, file modes, and
+every symlink outcome.
+
 ### A literal route segment wins over a placeholder
 
 `Router::matchPass()` now prefers the pattern with more literal segments inside
