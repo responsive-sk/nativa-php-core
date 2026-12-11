@@ -158,6 +158,60 @@ final class ModuleLifecycleTest extends TestCase
     }
 
     /**
+     * The code is not the data: removal deletes the slice and names what the
+     * module wrote, so an operator can back it up or delete it on purpose.
+     *
+     * Both shapes are created here rather than borrowed from an installed
+     * module: the database file and a module-scoped uploads directory. The
+     * test fails if either is missing from the report, and it also asserts the
+     * files are still there afterwards, because a report that describes a
+     * deletion it also performed is worse than no report.
+     */
+    #[Test]
+    public function removalReportsTheDatabaseAndTheUploadsItKeeps(): void
+    {
+        $db = APP_BASE_PATH . '/storage/data/' . strtolower(self::LEAF) . '.db';
+        $uploads = APP_BASE_PATH . '/storage/uploads/' . strtolower(self::LEAF);
+
+        ModuleInstaller::fromAppPaths()->add(self::LEAF);
+
+        try {
+            file_put_contents($db, "sqlite placeholder\n");
+
+            if (!is_dir($uploads) && !mkdir($uploads, 0o775, true) && !is_dir($uploads)) {
+                throw new RuntimeException('Cannot create the uploads fixture dir: ' . $uploads);
+            }
+
+            file_put_contents($uploads . '/cover.txt', "a cover\n");
+
+            $result = ModuleInstaller::fromAppPaths()->remove(self::LEAF, true);
+            $report = implode("\n", $result['leftovers']);
+
+            self::assertStringContainsString(
+                $db . ' (module database — kept)',
+                $report,
+                'removal did not name the module database it left behind.',
+            );
+            self::assertStringContainsString(
+                $uploads . ' (module uploads — kept)',
+                $report,
+                'removal did not name the module uploads it left behind.',
+            );
+
+            self::assertFileExists($db, 'the report named the database, so removal must not delete it.');
+            self::assertFileExists($uploads . '/cover.txt', 'the report named the uploads, so removal must not delete them.');
+        } finally {
+            if (is_file($db)) {
+                unlink($db);
+            }
+
+            if (is_dir($uploads)) {
+                ModuleInstaller::deleteTree($uploads);
+            }
+        }
+    }
+
+    /**
      * A throwaway catalog fixture: one file importing the leaf, so the
      * removal guard has a holder to name. Removed in cleanup().
      */

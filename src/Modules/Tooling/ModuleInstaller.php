@@ -208,6 +208,12 @@ final readonly class ModuleInstaller
      * imports it (unless forced), and never touches module data: the code
      * is not the data, so leftovers are reported, not deleted.
      *
+     * Three shapes are kept and named: the module database and its sqlite
+     * journals under `storage/data`, a module-scoped uploads directory under
+     * `storage/uploads`, and a workspace package under `Frontend/packages`.
+     * The uploads root itself is shared, so only the directory named after the
+     * module is attributable to it.
+     *
      *
      * @throws RuntimeException on refusal (invalid / kernel / missing / imported)
      *
@@ -255,6 +261,18 @@ final readonly class ModuleInstaller
             if (is_file($file)) {
                 $leftovers[] = $file . ' (module database — kept)';
             }
+        }
+
+        $uploads = AppPaths::instance()->storage('uploads' . DIRECTORY_SEPARATOR . strtolower($name));
+
+        if (is_dir($uploads)) {
+            $leftovers[] = $uploads . ' (module uploads — kept)';
+        }
+
+        $package = APP_BASE_PATH . '/Frontend/packages/' . strtolower($name);
+
+        if (is_dir($package)) {
+            $leftovers[] = $package . ' (frontend package — kept)';
         }
 
         return ['flushed' => $flushed, 'leftovers' => $leftovers, 'holders' => $force ? $holders : []];

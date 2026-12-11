@@ -54,9 +54,13 @@ final class KernelCoupling
      * after this scanner was written unguarded against a `Modules\Blog` import
      * nobody had to think twice about.
      *
+     * `KernelTheme` is the fourth slice and was the same gap: it is committed
+     * kernel code, so walking it turns its one feature-module edge into a
+     * classified row instead of a sentence in a document.
+     *
      * @var list<string>
      */
-    public const array KERNEL_MODULES = ['Core', 'Database', 'Tooling'];
+    public const array KERNEL_MODULES = ['Core', 'Database', 'Tooling', 'KernelTheme'];
 
     /**
      * Every `Modules\…` import under the kernel, kernel modules included,

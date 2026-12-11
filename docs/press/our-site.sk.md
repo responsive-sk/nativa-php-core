@@ -85,16 +85,25 @@ a cesta, na ktorú kernel nemá route, je NOT FOUND.
 
 ### 04 > Hranica sa vynucuje dvakrát
 
-tests/Architecture/KernelCouplingTest.php zlyhá na každom
-`use Modules\…` v súbore jadra.
-`make mago-guard` vidí to isté spojenie aj vtedy,
+`KernelCouplingTest` číta každý `use Modules\…` v súbore jadra
+a bez klasifikácie zlyhá; jedna položka má dôvod.
+`make mago-guard` vidí to isté spojenie v prvých troch plátkoch aj vtedy,
 keď príde ako inline FQCN alebo `::class` konštanta, a nemá baseline.
 Kedysi hlásil 8 dosahov do `Modules\Outbox`,
 tie sa odstránili v zdroji cez port `SecurityEventSink`, ktorý vlastní kernel.
-Prázdny report je tvrdenie:
-`COUPLING_LEDGER = []` (tests/Architecture/KernelCouplingTest.php:73)
+Report je krátky a každá položka má dôvod.
+`COUPLING_LEDGER = [` (tests/Architecture/KernelCouplingTest.php:73)
+drží výnimku `G` pre štvrtý plátok
 a `UNRESOLVED_EDGES_BASELINE = 0`
-(tests/Architecture/KernelCouplingTest.php:83).
+(tests/Architecture/KernelCouplingTest.php:92).
+
+Štvrtý plátok má vlastnú výnimku
+
+`KernelTheme` volá `ContentLocaleServices` za `class_exists()`,
+takže neprítomnosť modulu je odpoveď.
+Mago ju nevidí, lebo jeho perimeter je nad namespace
+a jednu triedu z modulu povoliť nevie.
+Test ju vidí a drží v ledgeri ako `G`.
 
 Výnimka, ktorá patrí k tejto vete
 

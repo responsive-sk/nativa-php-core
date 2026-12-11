@@ -71,7 +71,7 @@ final class SiteCopyFactsTest extends TestCase
                 'class_exists(SecurityRateLimiter::class)',
             ],
             'tests/Architecture/KernelCouplingTest.php' => [
-                'COUPLING_LEDGER = []',
+                'COUPLING_LEDGER = [',
                 'UNRESOLVED_EDGES_BASELINE = 0',
             ],
             'tests/Modules/ModuleLifecycleTest.php' => [

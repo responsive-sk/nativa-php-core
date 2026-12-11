@@ -39,7 +39,13 @@ feature-module edges.
 One edge remains in the fourth slice.
 It sits at `src/Modules/KernelTheme/Theme/KernelTheme.php:8`, and it names
 `Modules\ContentLocale`.
-Neither gate walks that slice, so the edge is named here rather than hidden.
+`KernelCouplingTest` walks that slice and classifies the edge as `G`.
+The call site is guarded, so `class_exists` makes the module's absence
+an answer, and the kernel-only sample app renders its homepage
+with `ContentLocale` missing.
+`make mago-guard` still reads `Core`, `Database` and `Tooling`, because its
+perimeter is namespace-level and cannot permit one class of a module without
+permitting the module.
 
 The 34 edges across 14 files are history, not the model.
 `docs/kernel-status/01-import-and-edge-cuts.md` records 34 to 0 on 2026-10-11,
@@ -106,7 +112,7 @@ That sentence is true here in the tree's own words.
 | registry, discovery | attribute plus directory scan | `AsShellContextProvider` is the attribute, and the registry is the scan |
 | lifecycle state machine | catalogue state | `src/Modules/Tooling/ModuleCatalog.php:281` types the four states `module:show` prints |
 | priority arbitration | `PreferenceVote` | `src/Modules/Core/Application/Services/PreferenceVote.php` decides same-priority providers |
-| hot-swap | none, and this page says so | `bin/nativa` lists no reload or restart command |
+| hot-swap | none, and this page says so | `CliCommandSurfaceTest` reads the dispatch table: no reload or restart command exists |
 
 The difference is stated here rather than inferred.
 Cordis swaps a plugin inside a running process.

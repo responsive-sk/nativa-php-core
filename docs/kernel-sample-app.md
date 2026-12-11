@@ -111,7 +111,7 @@ reason per line.
 
 | Claim | Owner |
 |---|---|
-| a kernel file may not import a module | `KernelCouplingTest` and `make mago-guard` |
+| a kernel file may not import a module | `KernelCouplingTest` and `make mago-guard`, with the one recorded exception in [kernel edges](kernel-edges.md) |
 | the six surfaces | `KernelOnlyBootTest` |
 | the removal round trip | `ModuleLifecycleTest` |
 | the four slices and the ports | [kernel edges](kernel-edges.md) |
@@ -121,4 +121,4 @@ reason per line.
 This page adds the app and the measured run.
 It does not restate a contract another document owns.
 This guide and its contract test landed one commit later.
-An export of a later commit carries one more file and a few more tests.
+An export of a later commit carries more files and tests than that run.
