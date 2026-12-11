@@ -58,7 +58,37 @@ A removal reports the data it leaves behind, and it never deletes it.
 The round trip is the proof.
 The tree hashes identically before and after.
 
-## 4. Choose a profile
+## 4. Choose what an export installs
+
+The module round trip installs into the running tree.
+An exported sample can instead start with a chosen set.
+`bin/build/install-sample.sh` asks for modules, a theme and an identity.
+The exporter receives the choice as one explicit overlay and still reads its
+base profile from the commit.
+A pipe must name its choice.
+
+```sh
+bin/build/install-sample.sh --modules=Health --theme=kernel \
+  --to=../kernel-health
+```
+
+`Health` is a leaf with no dependency, so the export carries one catalogue
+entry and two installed slices.
+The kernel slice `KernelTheme` is the second.
+`--check` exports into a temporary tree and runs its suite.
+
+```sh
+cd ../kernel-health
+php -S 127.0.0.1:8001 -t public bin/dev/dev-server-router.php
+```
+
+`/health` answers 200.
+`/mark` and `/docs` answer 404, because the admin and Docs are not in this set.
+The installer is pruned from the export, so the choice cannot be repeated
+there.
+[the sample guide](kernel-sample-app.md) records the measured counts.
+
+## 5. Choose a profile
 
 Development is a clone with `composer install`, the whole test suite, PHPStan,
 Rector, php-cs-fixer and the theme build.
