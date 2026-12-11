@@ -93,19 +93,127 @@ installed.
 The prose that says "no installed module" means no feature module.
 This page states the difference rather than rounding it away.
 
+## Choose a set at export time
+
+The kernel-only profile is the default, not the only answer.
+`bin/build/install-sample.sh` asks for a module set, a theme and a deploy
+identity.
+It expands the closure from `modules/catalogue.json` and hands the exporter
+one explicit overlay.
+The profile in the commit stays the base, and the overlay may change
+only `install_modules`, `modules`, `deploy` and `migrate_before_tests`.
+The installer itself is pruned from every export.
+
+On a terminal it prompts; a pipe must name its choice:
+
+```sh
+bin/build/install-sample.sh --modules=Blog --theme=boson \
+  --site-name="Kernel Sample" --locale=sk_SK --to=../sample-blog
+```
+
+`--modules` takes comma-separated names, `--all` selects every catalogue entry
+except `Scratch`, and `--none` keeps the kernel only.
+`--check` exports into a temporary tree and runs its suite.
+`--print-profile` prints the resolved overlay and exports nothing.
+
+A non-kernel theme adds its own module, and its closure, because a theme
+is a module.
+Any identity key, or a non-kernel theme, adds `Settings` and its closure,
+because that is where the values are stored.
+When `Settings` is in the set, the exporter migrates before the suite runs.
+`Scratch` is never offered.
+The lifecycle fixture exists only in the kernel-only catalogue.
+
+## Two measured samples
+
+Both runs used commit `cf25a90f` and ran `--check` first.
+The counts below are the written trees.
+
+### One leaf, no admin
+
+```sh
+bin/build/install-sample.sh --modules=Health --theme=kernel \
+  --to=/tmp/nativa-sample-health
+```
+
+The closure is `Health` alone.
+It has no dependency, and no identity was set.
+The tree carries 1 730 files, a catalogue of 1 entry and 2 installed slices,
+`Health` and `KernelTheme`.
+Its suite discovers 453 tests and skips 63 whose subject the tree does not
+carry.
+The panel check prints `ok  Cardboard is not installed; no panel to check`.
+
+| Request | Status |
+|---|---|
+| `/` | 200 |
+| `/health` | 200 |
+| `/blog` | 404 |
+| `/mark` | 404 |
+| `/docs` | 404 |
+| `/nope` | 404 |
+
+`module:list` reports `Installed (2): Health, KernelTheme`.
+It reports `Catalogued (1): Health`.
+
+### The content set
+
+```sh
+bin/build/install-sample.sh --modules=Blog --theme=boson \
+  --site-name="Kernel Sample" --locale=sk_SK --to=/tmp/nativa-sample-blog
+```
+
+The installer added `Boson` for the theme and `Settings` for the identity.
+The closure added `Audit`, `Auth`, `Cardboard`, `ContentLocale`, `Locales`,
+`Markdown`, `Media`, `Navigation`, `Notifications`, `Outbox`, `PageCache`,
+`Pagination`, `Queue`, `Security`, `Uploads`, `Users`, `Validation`.
+That is 20 catalogue entries and 21 installed slices with `KernelTheme`.
+The tree carries 2 642 files, and its suite discovers 1 093 tests
+and skips 54.
+`config/deploy.php` carries three keys.
+They are `theme => boson`, `site_name => Kernel Sample` and `locale => sk_SK`.
+`php bin/nativa migrate` creates the module databases first.
+
+| Request | Status |
+|---|---|
+| `/` | 200 |
+| `/blog` | 200 |
+| `/mark` | 302, the login redirect |
+| `/health` | 404 |
+| `/docs` | 404 |
+| `/nope` | 404 |
+
+`module:list` reports `Installed (21)`, `Catalogued (20)` and one theme,
+`Boson`.
+
+## What an installed export keeps
+
+The kernel-only prune list drops `docs`, `Frontend`, `themes`, the article
+corpus and `public/demo`.
+An installed export keeps them.
+A module test opens those paths by name, and the exclusion list
+cannot be chosen per module.
+`bin/export/kernel/prune.installed.txt` is the shorter list; `prune.txt` stays
+the kernel-only default.
+The installed `.gitignore` also tracks `src/Modules`.
+A clone boots the chosen set without an install step.
+The marker carries `"overlay": true`, which is how a tree says which state it
+is in.
+
 ## What the check runs
 
 ```sh
 bin/build/export-core.sh --profile bin/export/kernel --check
 ```
 
-Measured on 2026-12-11, the run lints every exported PHP file
-and validates the composer manifest.
+Measured on 2026-12-11 at commit 4a8c4d5f, the kernel-only run lints every
+exported PHP file and validates the composer manifest.
 It discovers 2 073 tests.
 Of those, 1 698 skip because their subject is a module this app does not
 install.
 The exclusions live in `bin/export/kernel/phpunit.exclude`, one path and one
 reason per line.
+The two installed runs above ran the same checks and are green.
 
 ## Where each claim is owned
 
@@ -117,6 +225,9 @@ reason per line.
 | the four slices and the ports | [kernel edges](kernel-edges.md) |
 | the catalogue and the installed slice | [modules](modules.md) |
 | the install path | [quickstart](quickstart.md) |
+| the export-time choice | `SampleProfileContractTest` and `SampleInstallerTest` |
+| the overlay's four keys | `ExportOverlayContractTest` |
+| the installed state's prune and ignore lists | `prune.installed.txt` and `.gitignore.installed` |
 
 This page adds the app and the measured run.
 It does not restate a contract another document owns.

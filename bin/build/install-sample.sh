@@ -364,7 +364,7 @@ fi
 EXPORTER=("$ROOT/bin/build/export-core.sh" --profile "$PROFILE" --profile-overlay "$OVERLAY" --ref "$REF_SHA")
 
 if [ -n "$TARGET" ]; then
-    EXPORTER+=(--to="$TARGET")
+    EXPORTER+=(--to "$TARGET")
 fi
 
 if [ "$CHECK" = true ]; then

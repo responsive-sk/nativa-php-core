@@ -75,10 +75,13 @@ rewrites it, and `make catalogue-check` (also a CI gate) fails when a module or
 an import has changed without it. The export regenerates the index after
 pruning, so the shipped list names only modules that tree actually carries.
 
-The index is not an installer and does not fetch code. It is the stable list a
-release registry can serve later: a consumer should not have to scan every PHP
-file to learn that `Cardboard` needs `Navigation`, `Settings` and the rest. It deliberately carries no version — that belongs to the release registry, not
-to the directory tree.
+The index is not a runtime installer and does not fetch code. It is the stable
+list a release registry can serve later: a consumer should not have to scan
+every PHP file to learn that `Cardboard` needs `Navigation`, `Settings` and the
+rest. At export time `bin/build/install-sample.sh` reads the same index to
+offer a module set and expand its closure, but the choice still becomes an
+explicit profile overlay, not a runtime install. The index deliberately carries
+no version — that belongs to the release registry, not to the directory tree.
 
 ## Remote registry (opt-in)
 
