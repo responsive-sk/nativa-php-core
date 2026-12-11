@@ -1,0 +1,11 @@
+{
+  "name": "responsive-sk/nativa-kernel-sample",
+  "description": "responsive.sk Nativa Kernel Sample: the kernel-only tree with no module installed, assembled from responsive-sk/nativa-php-core.",
+  "keywords": [
+    "php",
+    "kernel",
+    "zero-dependency",
+    "sample",
+    "modular"
+  ]
+}

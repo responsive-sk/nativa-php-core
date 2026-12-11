@@ -1,0 +1,120 @@
+# =============================================================================
+# Nativa Kernel Sample — CI
+# =============================================================================
+# GENERATED into the sample repository by bin/build/export-core.sh. This file is
+# the export's own gate list, not a filtered copy of the source workflow: the
+# source jobs that need a module set, a sibling checkout or the source tree's
+# architectural model do not exist here.
+#
+# Every `make` target below is a target of the exported Makefile. The exporter
+# asserts that in both directions, so a job cannot call a recipe that is not
+# shipped.
+#
+#   1. analysis         lint
+#   2. kernel-dependency the kernel-to-module rule (mago guard)
+#   3. curated-lint     the curated lint count, ceiling zero
+#   4. tests            PHPUnit: tests/ plus modules/*/tests/
+# =============================================================================
+
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PHP_VERSION: "8.5"
+
+jobs:
+  analysis:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: json, mbstring, pdo, pdo_sqlite, sqlite3
+          tools: composer:v2
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Lint every PHP file
+        run: make lint
+
+  kernel-dependency:
+    name: Kernel dependency (mago guard)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Cache mago
+        uses: actions/cache@v5
+        with:
+          path: storage/cache/mago-spike
+          key: mago-1.60.2-x86_64-unknown-linux-gnu
+
+      - name: Guard gate
+        run: make mago-guard
+
+  curated-lint:
+    name: Curated lint count (mago lint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Cache mago
+        uses: actions/cache@v5
+        with:
+          path: storage/cache/mago-spike
+          key: mago-1.60.2-x86_64-unknown-linux-gnu
+
+      - name: Lint gate
+        run: make mago-lint
+
+  tests:
+    name: PHPUnit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: json, mbstring, pdo, pdo_sqlite, sqlite3
+          tools: composer:v2
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Run PHPUnit
+        run: make test

@@ -1,0 +1,78 @@
+# The kernel sample: paths that stay in nativa-php-core.
+#
+# Format: <repo-relative path> [# reason]
+#
+# A path names a file or a directory, and a directory prunes its whole subtree.
+# The exporter FAILS when an entry matches nothing, so a path that moved is a
+# red run instead of a rule that quietly stopped pruning.
+#
+# The sample app is the kernel with nothing installed. The catalogue stays,
+# because it is a catalogue and not an installation: `module:add` and
+# `module:remove` are two of the claims the app exists to prove.
+#
+# What is pruned is the material that describes or builds this tree: the boot
+# log and the approval ledgers, the article corpus, the guides, the theme build,
+# the architectural model, the plans, and the scripts that assemble an export.
+
+# How this tree was built, and the numbers that belong to it.
+docs
+archive
+
+# The article corpus and the pages a site ships. The sample app boots empty.
+storage/blog
+storage/blog-images
+storage/pages
+
+# The pnpm workspace and the theme sources. The sample app ships the frozen
+# Moonshine stylesheet and the kernel theme, which needs no build.
+Frontend
+themes
+fixtures
+public/demo
+
+# The architectural model and the plans.
+lekalo
+lekalo.lock
+openspec
+.ai-factory
+.codex
+
+# Writing rules and the contribution loop belong to the source repository.
+CONTRIBUTING.md
+AGENTS.md
+
+# Instruments whose subject the sample app does not carry: this repository's
+# kernel measurement, the gallery renderer, the publishing scripts, the lab,
+# and the exporter itself.
+bin/build/kernel-size.sh
+bin/build/render-theme-pages.php
+bin/build/publish-themes.sh
+bin/build/lekalo-modules.sh
+bin/build/mago-modules-report.sh
+bin/ops/lekalo-reports.php
+bin/build/build-prod.sh
+bin/build/clickhouse-smoke.sh
+bin/build/mark-smoke.sh
+bin/build/migrate-sqlite-defaults.sh
+bin/generate
+bin/lab
+bin/build/export-core.sh
+bin/build/lekalo-cli.sh
+bin/build/publish-core.sh
+bin/ops/export-core-registry.php
+bin/ops/export-core-verify.php
+bin/export
+
+# The gallery's workflows publish a site this tree does not carry.
+.github/workflows/gallery-pages.yml
+.github/workflows/gallery-pages-check.yml
+.github/workflows/themes-publish.yml
+
+# Replaced by bin/export/kernel/<same name>: each names a surface the sample
+# app does not have, or asserts a floor only the source tree meets.
+Makefile
+toolchain.json
+phpunit.xml
+.github/workflows/ci.yml
+.gitignore
+README.md
