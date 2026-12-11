@@ -369,6 +369,16 @@ final class ThemeClassOwnershipTest extends TestCase
     #[Test]
     public function aSharedContractEntryStillCoversACollision(): void
     {
+        $marker = dirname(__DIR__, 2) . '/.nativa-kernel-export.json';
+
+        if (is_file($marker)) {
+            $export = json_decode((string) file_get_contents($marker), true);
+
+            if (is_array($export) && true === ($export['overlay'] ?? false)) {
+                self::markTestSkipped('An installed export carries the chosen themes only, not the full catalogue set.');
+            }
+        }
+
         if (count($this->themes()) < 2) {
             self::markTestSkipped('Fewer than two themes discovered — no collision is measurable.');
         }
