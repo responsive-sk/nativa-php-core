@@ -206,6 +206,38 @@ final readonly class ModuleCatalog
     }
 
     /**
+     * The installed slice as it actually exists, or `null`.
+     *
+     * `installedPath()` answers where the catalogue's shape says the slice
+     * belongs; this answers where it is. The two disagree when a module is
+     * filed into a group after it was installed flat: the catalogue now says
+     * `src/Modules/Themes/<Name>/`, while the tree still holds
+     * `src/Modules/<Name>/`. A command that only looked at the constructive
+     * path would report that module missing, install a second copy beside it,
+     * or refuse to remove the copy that is there.
+     *
+     * The canonical location wins when both exist, because that is the one
+     * `drift()` and the autoloader resolve; the other is a duplicate no
+     * operation creates on purpose.
+     */
+    public function existingInstalledPath(string $name): ?string
+    {
+        if (in_array($name, self::catalogueGroups(), true)) {
+            return null;
+        }
+
+        $canonical = $this->installedPath($name);
+
+        if (is_dir($canonical)) {
+            return $canonical;
+        }
+
+        $flat = $this->modulesDir . DIRECTORY_SEPARATOR . $name;
+
+        return is_dir($flat) ? $flat : null;
+    }
+
+    /**
      * The namespace an installed module owns — the part `importedBy()` looks
      * for and the autoloader resolves: `Modules\<Name>` or
      * `Modules\<Group>\<Name>`.
@@ -228,11 +260,9 @@ final readonly class ModuleCatalog
     {
         // A group directory exists in src/Modules too (`Themes/` holds four
         // slices), so existence alone would report the GROUP as installed.
-        if (in_array($name, self::catalogueGroups(), true)) {
-            return false;
-        }
-
-        return is_dir($this->installedPath($name));
+        // `existingInstalledPath()` carries that check and also resolves a
+        // slice that predates the catalogue's current shape.
+        return null !== $this->existingInstalledPath($name);
     }
 
     /**
@@ -275,9 +305,9 @@ final readonly class ModuleCatalog
             throw new \RuntimeException(sprintf("'%s' is a module GROUP, not an installed module.", $name));
         }
 
-        $dir = $this->installedPath($name);
+        $dir = $this->existingInstalledPath($name);
 
-        if (!is_dir($dir)) {
+        if (null === $dir) {
             throw new \RuntimeException(sprintf("Module '%s' is not installed.", $name));
         }
 
@@ -308,10 +338,16 @@ final readonly class ModuleCatalog
 
         $cataloguePath = $this->cataloguePath($name);
         $catalogued = null !== $cataloguePath;
-        $installed = $this->isInstalled($name);
+        $installedPath = $this->existingInstalledPath($name);
+        $installed = null !== $installedPath;
+
+        // A slice in the other shape holds the same files but answers a
+        // different namespace, so the content comparison alone would call it
+        // identical while the autoloader cannot find its classes.
+        $shapeDrifted = $installed && $installedPath !== $this->installedPath($name);
 
         $catalog = null !== $cataloguePath ? $this->relativeFiles($cataloguePath) : [];
-        $slice = $installed ? $this->relativeFiles($this->installedPath($name)) : [];
+        $slice = null !== $installedPath ? $this->relativeFiles($installedPath) : [];
 
         $onlyInCatalog = array_keys(array_diff_key($catalog, $slice));
         $onlyInInstalled = array_keys(array_diff_key($slice, $catalog));
@@ -331,7 +367,7 @@ final readonly class ModuleCatalog
             $status = 'not-catalogued';
         } elseif (!$installed) {
             $status = 'not-installed';
-        } elseif ([] === $onlyInCatalog && [] === $onlyInInstalled && [] === $changed) {
+        } elseif ([] === $onlyInCatalog && [] === $onlyInInstalled && [] === $changed && !$shapeDrifted) {
             $status = 'identical';
         } else {
             $status = 'drifted';
@@ -397,7 +433,12 @@ final readonly class ModuleCatalog
                 continue;
             }
 
-            $dir = $this->installedPath($installed);
+            $dir = $this->existingInstalledPath($installed);
+
+            if (null === $dir) {
+                continue;
+            }
+
             foreach ($this->phpFiles($dir) as $file) {
                 $content = file_get_contents($file);
 

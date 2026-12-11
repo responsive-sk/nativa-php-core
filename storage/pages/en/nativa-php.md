@@ -40,7 +40,7 @@ and there is no `MarkdownRenderer.php` under `src/`.
 An install cannot be overwritten
 (`src/Modules/Tooling/ModuleInstaller.php:55`),
 and the copy that runs is measured against the catalogue by a hash per file,
-not by impression (`src/Modules/Tooling/ModuleCatalog.php:285-297`).
+not by impression (`src/Modules/Tooling/ModuleCatalog.php:349-358`).
 
 **Absence is a valid answer.**
 A kernel-only tree answers 200 on `/`, `/robots.txt` and `/sitemap.xml`,

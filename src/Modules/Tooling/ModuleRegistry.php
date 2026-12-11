@@ -372,7 +372,7 @@ final readonly class ModuleRegistry
                 $this->restoreCatalogue($name, $catalogue, $backup['path']);
             } catch (\Throwable $restore) {
                 throw new RuntimeException(sprintf(
-                    'Update failed and the previous version could not be restored: %s / %s',
+                    'Update failed and the previous version could not be fully restored: %s / %s',
                     $e->getMessage(),
                     $restore->getMessage(),
                 ), 0, $e);
@@ -580,7 +580,7 @@ final readonly class ModuleRegistry
                 $this->restoreCatalogue($name, $catalogue, $current['path']);
             } catch (\Throwable $restore) {
                 throw new RuntimeException(sprintf(
-                    'Rollback failed and the current version could not be restored: %s / %s',
+                    'Rollback failed and the current version could not be fully restored: %s / %s',
                     $e->getMessage(),
                     $restore->getMessage(),
                 ), 0, $e);

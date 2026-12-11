@@ -263,6 +263,116 @@ final class ModuleReinstallTest extends TestCase
         $this->assertSame('identical', ModuleCatalog::fromAppPaths()->drift($module)['status']);
     }
 
+    /**
+     * A slice installed before its module was filed into a group still sits
+     * flat. The catalogue's shape now says otherwise, so the flat copy answers
+     * `Modules\<Name>` while the source declares `Modules\Themes\<Name>`.
+     * Every lifecycle command must see that slice, and reinstall must move it
+     * instead of refreshing the wrong shape in place.
+     */
+    #[Test]
+    public function reinstallRelocatesASliceInstalledFlatBeforeTheGroupExisted(): void
+    {
+        $module = 'TempTheme';
+
+        self::writeModule($module);
+        ModuleInstaller::fromAppPaths()->add($module);
+
+        $flat = APP_BASE_PATH . '/src/Modules/' . $module;
+        $grouped = APP_BASE_PATH . '/src/Modules/Themes/' . $module;
+
+        $this->assertDirectoryExists($flat);
+
+        // The catalogue moves the module into the group; the installed tree
+        // keeps the shape it was installed with.
+        ModuleInstaller::deleteTree(APP_BASE_PATH . '/modules/' . $module);
+        self::writeThemeModule($module);
+
+        $catalog = ModuleCatalog::fromAppPaths();
+
+        $this->assertTrue($catalog->isInstalled($module), 'The flat slice is still the installed one.');
+        $this->assertSame(
+            'drifted',
+            $catalog->drift($module)['status'],
+            'A slice in the shape the catalogue abandoned must not read as identical.',
+        );
+
+        try {
+            ModuleInstaller::fromAppPaths()->add($module);
+            $this->fail('An installed slice must not be copied a second time.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('already installed', $e->getMessage());
+        }
+
+        $result = ModuleInstaller::fromAppPaths()->reinstall($module);
+
+        $this->assertGreaterThan(0, $result['copied']);
+        $this->assertDirectoryDoesNotExist($flat);
+        $this->assertDirectoryExists($grouped);
+        $this->assertSame('identical', $catalog->drift($module)['status']);
+    }
+
+    /**
+     * A registry swap stages and trashes in the catalogue root. A crash there
+     * leaves `.install-`/`.trash-` siblings the installed-tree sweep never
+     * saw; the next lifecycle operation must clear them before it stages its
+     * own.
+     */
+    #[Test]
+    public function aLifecycleOperationSweepsCatalogueLeftovers(): void
+    {
+        $root = sys_get_temp_dir() . '/nativa-catalogue-sweep-' . bin2hex(random_bytes(6));
+        $catalogue = $root . '/modules';
+        $installed = $root . '/src/Modules';
+
+        foreach ([$catalogue . '/Themes', $installed] as $dir) {
+            if (!mkdir($dir, 0o775, true) && !is_dir($dir)) {
+                throw new RuntimeException('Cannot create the sweep fixture: ' . $dir);
+            }
+        }
+
+        try {
+            $module = 'TempSweep';
+
+            mkdir($catalogue . '/' . $module . '/src', 0o775, true);
+            file_put_contents(
+                $catalogue . '/' . $module . '/module.json',
+                json_encode([
+                    'name'        => $module,
+                    'version'     => '0.0.1',
+                    'description' => 'Catalogue sweep fixture (removed by the test).',
+                    'routes'      => [],
+                    'scripts'     => [],
+                ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n",
+            );
+            file_put_contents(
+                $catalogue . '/' . $module . '/src/' . $module . '.php',
+                "<?php\n\ndeclare(strict_types = 1);\n\nnamespace Modules\\" . $module . ";\n\nfinal class " . $module . "\n{\n}\n",
+            );
+
+            $leftovers = [];
+
+            foreach (['', '/Themes'] as $side) {
+                foreach (['install', 'trash'] as $kind) {
+                    $path = $catalogue . $side . '/.' . $kind . '-Stale-' . bin2hex(random_bytes(6));
+                    mkdir($path, 0o775, true);
+                    file_put_contents($path . '/stale.txt', "stale\n");
+                    $leftovers[] = $path;
+                }
+            }
+
+            (new ModuleInstaller(new ModuleCatalog($catalogue, $installed)))->add($module);
+
+            foreach ($leftovers as $path) {
+                $this->assertDirectoryDoesNotExist($path, 'A crashed registry swap must not survive the next lifecycle operation.');
+            }
+        } finally {
+            if (is_dir($root)) {
+                ModuleInstaller::deleteTree($root);
+            }
+        }
+    }
+
     private static function writeModule(string $name, ?string $imports = null, bool $broken = false): void
     {
         $root = APP_BASE_PATH . '/modules/' . $name;

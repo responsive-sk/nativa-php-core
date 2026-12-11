@@ -248,6 +248,11 @@ final class ModuleInstaller
      * block the operation: the same namespace is being replaced, so a holder
      * never loses its target.
      *
+     * The new copy always lands at the path the catalogue's shape prescribes.
+     * A slice installed flat before its module was filed into a group is
+     * therefore relocated, not refreshed in place: the source declares the
+     * grouped namespace, and only the grouped path resolves it.
+     *
      * @throws RuntimeException on refusal (invalid / not catalogued / not installed /
      *                              missing dependency) or a failed copy
      *
@@ -271,8 +276,9 @@ final class ModuleInstaller
         }
 
         $manifest = $this->catalog->manifest($name);
+        $target = $this->catalog->existingInstalledPath($name);
 
-        if (!$this->catalog->isInstalled($name)) {
+        if (null === $target) {
             throw new RuntimeException(sprintf(
                 "Cannot reinstall '%s': it is not installed. Use module:add instead.",
                 $name,
@@ -291,8 +297,11 @@ final class ModuleInstaller
 
         $this->sweep();
 
-        $target = $this->catalog->installedPath($name);
-        $staging = dirname($target) . DIRECTORY_SEPARATOR . self::siblingPrefix('install', $name)
+        // The destination follows the catalogue's shape; `$target` is the
+        // slice as it exists, which may be the flat path of a module since
+        // filed into a group.
+        $destination = $this->catalog->installedPath($name);
+        $staging = dirname($destination) . DIRECTORY_SEPARATOR . self::siblingPrefix('install', $name)
             . bin2hex(random_bytes(6));
 
         try {
@@ -324,7 +333,7 @@ final class ModuleInstaller
             ));
         }
 
-        if (!@rename($staging, $target)) {
+        if (!@rename($staging, $destination)) {
             $restored = @rename($backup, $target);
             self::removeQuietly($staging);
 
@@ -501,7 +510,9 @@ final class ModuleInstaller
             throw new RuntimeException(sprintf("Module '%s' is the kernel itself — it cannot be removed.", $name));
         }
 
-        if (!$this->catalog->isInstalled($name)) {
+        $path = $this->catalog->existingInstalledPath($name);
+
+        if (null === $path) {
             throw new RuntimeException(sprintf("Module '%s' is not installed.", $name));
         }
 
@@ -518,7 +529,7 @@ final class ModuleInstaller
 
         $this->sweep();
 
-        $trash = self::removeTree($this->catalog->installedPath($name));
+        $trash = self::removeTree($path);
 
         // The remaining module set may differ from the one the marker was
         // written for — let the next request re-derive it. Same for the
@@ -863,8 +874,14 @@ final class ModuleInstaller
      */
     private function removeInstalledQuietly(string $name): void
     {
+        $path = $this->catalog->existingInstalledPath($name);
+
+        if (null === $path) {
+            return;
+        }
+
         try {
-            $leftover = self::removeTree($this->catalog->installedPath($name));
+            $leftover = self::removeTree($path);
 
             if (null !== $leftover) {
                 error_log(sprintf('[modules] rollback could not delete %s', $leftover));
@@ -877,15 +894,25 @@ final class ModuleInstaller
     /**
      * Delete staging and trash siblings left behind by a crashed process.
      *
+     * Both trees are swept. The installed tree carries the installer's own
+     * siblings, and the catalogue root carries the same names written by a
+     * registry update or rollback (`ModuleRegistry::replaceCatalogue()`). A
+     * crashed registry swap leaves them in `modules/`, where the installer
+     * never looked, and a second registry swap would then stage beside them.
+     *
      * The caller holds the lock, which is the proof that no other lifecycle
      * writer owns them.
      */
     private function sweep(): void
     {
-        $roots = [$this->catalog->installedRoot()];
+        $roots = [
+            $this->catalog->installedRoot(),
+            $this->catalog->catalogueRoot(),
+        ];
 
         foreach (ModuleCatalog::catalogueGroups() as $group) {
             $roots[] = $this->catalog->installedRoot() . DIRECTORY_SEPARATOR . $group;
+            $roots[] = $this->catalog->catalogueRoot() . DIRECTORY_SEPARATOR . $group;
         }
 
         foreach ($roots as $root) {

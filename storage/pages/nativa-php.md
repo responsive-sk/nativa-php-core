@@ -40,7 +40,7 @@ v `src/` nie je žiadny `MarkdownRenderer.php`.
 Inštalácia sa nedá prepísať
 (`src/Modules/Tooling/ModuleInstaller.php:55`)
 a bežiaca kópia sa meria proti katalógu hashom po súboroch, nie dojmom
-(`src/Modules/Tooling/ModuleCatalog.php:285-297`).
+(`src/Modules/Tooling/ModuleCatalog.php:349-358`).
 
 **Neprítomnosť je platná odpoveď.**
 Kernel-only strom odpovie 200 na `/`, `/robots.txt` a `/sitemap.xml`

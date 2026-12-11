@@ -45,16 +45,24 @@ link. An absolute link, a link that leaves the slice and a dangling link are
 refused with the path and the target, so a slice cannot install an empty
 directory where a link was, or link the installed copy back at the catalogue.
 
+A slice installed flat before its catalogue entry moved into a group is still
+the installed slice: `module:remove` resolves it, `module:add` refuses it
+instead of copying a second one beside it, and `module:reinstall` relocates it
+to the grouped path the source's namespace now requires. The sweep also covers
+the catalogue root, so a crashed registry swap no longer leaves its
+`.install-`/`.trash-` siblings in `modules/` for the next swap to stage beside.
+
 A reinstall is still two renames: a request that reads the module tree exactly
 between them can miss the slice for the duration of one rename. Writers are
 serialised; readers are not. Closing that window needs an atomic directory
 exchange PHP does not expose.
 
-Measured: `composer test` 2 296 tests and 15 693 assertions, 19 skipped. The
+Measured: `composer test` 2 298 tests and 15 705 assertions, 19 skipped. The
 new coverage pins a stranded reinstall backup, a backup beside a completed
-swap, a backup whose delete fails after the swap, a grouped reinstall, forced
-removal naming its holders, the page-cache flush on rollback, file modes, and
-every symlink outcome.
+swap, a backup whose delete fails after the swap, a grouped reinstall, a slice
+relocated out of the flat shape, catalogue leftovers swept, forced removal
+naming its holders, the page-cache flush on rollback, file modes, and every
+symlink outcome.
 
 ### A literal route segment wins over a placeholder
 
