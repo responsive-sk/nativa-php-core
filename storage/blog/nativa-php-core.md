@@ -103,6 +103,54 @@ ktorý beží len na jednom súborovom systéme.
 Opravené v kontrakte:
 `copyTree()` najprv vytvorí cieľ, potom kopíruje.
 
+## Inštalácia modulu
+
+Inštalácia nie je `composer require`.
+Katalóg je súčasť stromu a `module:add` z neho kopíruje slice
+do `src/Modules/<Name>/`, kde ho runtime objaví pri ďalšom requeste.
+Preto funguje aj v exporte bez `vendor/`,
+a preto sa nedá nainštalovať modul, ktorý v katalógu nie je.
+
+```sh
+php bin/nativa module:list          # katalóg a nainštalované slices
+php bin/nativa module:add Blog      # skopíruje slice, vyčistí page cache
+php bin/nativa migrate              # založí tabuľky a seedované riadky
+```
+
+Poradie je dôležité.
+`module:add` nespúšťa migrácie, takže tabuľky modulu vzniknú až druhým krokom.
+Web medzitým odpovedá, ale stránky, ktoré potrebujú databázu,
+narazia na chýbajúcu tabuľku.
+
+Závislosti sa neriešia otázkou.
+`module:add` najprv prečíta `use` riadky kandidáta
+a zloží zoznam závislostí.
+Ak v ňom chýba modul, ktorý nie je nainštalovaný ani v katalógu,
+príkaz skončí s exit 1 a neskopíruje nič.
+To isté pravidlo platí v paneli na `/mark/settings/modules`,
+kde neúplný zoznam ponúkne **Install with dependencies**.
+
+Odobrať modul je rovnako explicitné:
+
+```sh
+php bin/nativa module:remove Blog          # odmietne, ak ho iný modul importuje
+php bin/nativa module:remove Blog --force  # odstráni slice, dáta ostanú
+```
+
+`module:remove` zmaže kód, nie dáta.
+Databáza v `storage/data/` a nahraté súbory ostanú na mieste
+a príkaz vypíše, čo ponechal.
+
+Úprava modulu sa testuje z katalógu, nie z nainštalovanej kópie.
+`module:add` totiž neprepíše existujúci slice,
+takže bez odobratia by test bežal nad starou kópiou.
+Preto sa obe cesty robia spolu:
+
+```sh
+php bin/nativa module:remove Blog --force
+php bin/nativa module:add Blog
+```
+
 ## Nulová závislosť runtime > a ako sme ju vyvrátili
 
 Hlavné tvrdenie jadra je, že runtime má **nula** Composer balíkov.
