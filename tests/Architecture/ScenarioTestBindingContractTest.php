@@ -55,11 +55,22 @@ use PHPUnit\Framework\TestCase;
  *
  * ## The ratchet
  *
- * 1 scenario is unpinned today and that number is held EXACTLY: more
+ * 4 scenarios are unpinned today and that number is held EXACTLY: more
  * unpinned scenarios than the allowance fail, and fewer fail too, because
  * lowering it is part of the same change as the annotation that lowered it.
  * A new canonical scenario can therefore never hide under the allowance — it
  * arrives without a pin and the count goes over.
+ *
+ * Three arrived with the sample installer. "An installed export holds the
+ * chosen set" is the exporter's existing `install_modules` path; task 4.1
+ * measures it on one dated run, and a second assertion would restate the
+ * exporter's own checks. "A set without the admin exports" runs inside the
+ * export shell on the assembled tree; the `Health` run in
+ * `docs/kernel-sample-app.md` is its evidence, and a unit test would have to
+ * rebuild the export to reach the panel-link skip. "The guide states the two
+ * paths" is prose about one dated run; the behaviour it names is pinned by the
+ * installer tests, and repeating the prose as an assertion would bind the
+ * document to its own wording.
  *
  * The one is `media-preview-fetch`: "One folder answers with an
  * error" is the non-200 filter inside `CloudinaryApi::getMany()`, and no CI
@@ -269,7 +280,7 @@ final class ScenarioTestBindingContractTest extends TestCase
      */
     private static function exemptionAllowance(): int
     {
-        return 1;
+        return 4;
     }
 
     /**

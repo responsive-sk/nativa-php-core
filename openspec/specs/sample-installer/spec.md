@@ -1,0 +1,231 @@
+# sample-installer Specification
+
+## Purpose
+
+An export of the kernel sample can start from a chosen module set and a chosen
+site identity. The choice is made before the export, resolved against the
+catalogue the commit carries, and handed to the exporter as one explicit
+overlay. The kernel-only export keeps the whole catalogue and the round trip;
+an installed export carries only the chosen closure.
+
+## Requirements
+
+### Requirement: The installer chooses before it exports
+
+The installer SHALL collect the module set and the identity before it invokes
+the exporter, expand every named module to the closure `modules/catalogue.json`
+declares, and refuse a name the catalogue does not carry.
+
+#### Scenario: A chosen module brings its closure
+
+- GIVEN the catalogue and a request that names `Blog`
+- WHEN the installer builds the overlay
+- THEN the overlay names `Blog` and every module in its closure, once each
+- AND a module outside the closure is absent
+
+- PINS: tests/Export/SampleProfileContractTest.php::theClosureIsExpanded
+
+#### Scenario: An unknown name is refused
+
+- GIVEN a request for a module the catalogue does not carry
+- WHEN the installer builds the overlay
+- THEN it exits non-zero, names the module and exports nothing
+
+- PINS: tests/Export/SampleProfileContractTest.php::anUnknownModuleIsRefused
+
+#### Scenario: The lifecycle fixture is not a choice
+
+- GIVEN the catalogue, which carries `Scratch` as the lifecycle fixture
+- WHEN the installer prints its menu
+- THEN `Scratch` is not offered and a request for it is refused
+
+- PINS: tests/Export/SampleProfileContractTest.php::theFixtureIsNotOffered
+
+### Requirement: The export carries only the chosen closure
+
+An overlay that names a module set SHALL make the export carry that closure and
+no other catalogue entry: the catalogue index, the installed slices and the
+pruned `modules/` SHALL name the same set, plus the four kernel slices.
+
+#### Scenario: An installed export holds the chosen set
+
+- GIVEN an overlay naming one closure
+- WHEN the exporter assembles the tree
+- THEN `modules/` holds that closure only, and `module:list` reports the same
+  installed set plus `KernelTheme`
+- AND the whole catalogue is absent
+
+- PINS: none — the prune and the install are the exporter's existing
+  `install_modules` path; task 4.1 measures them on one dated run, and a second
+  assertion would restate the exporter's own checks.
+
+### Requirement: The installed state keeps what its suite reads
+
+When an overlay installs modules, the export SHALL use `prune.installed.txt`
+and `.gitignore.installed`: it SHALL keep `docs`, `Frontend`, `themes` and the
+three `storage/` content trees, and SHALL NOT ignore `src/Modules/*`.
+
+#### Scenario: The installed export keeps the test material
+
+- GIVEN an overlay with `install_modules: true`
+- WHEN the exporter assembles the tree
+- THEN `docs/`, `Frontend/`, `themes/` and the three content trees are present
+
+- PINS: tests/Export/KernelProfileContractTest.php::theInstalledStateKeepsWhatItsSuiteReads
+
+#### Scenario: The installed export tracks its slices
+
+- GIVEN an overlay with `install_modules: true`
+- WHEN the exported `.gitignore` is read
+- THEN it carries no `src/Modules/*` ignore rule
+- AND the kernel-only export still carries one
+
+- PINS: tests/Export/KernelProfileContractTest.php::theInstalledStateTracksItsSlices
+
+#### Scenario: A set without the admin exports
+
+- GIVEN a module set whose closure has no `Cardboard`
+- WHEN the exporter runs the install step
+- THEN the panel-link check prints that it skipped and the export continues
+
+- PINS: none — the skip runs inside a shell step on the assembled tree; the
+  `Health` run in task 4.1 is the evidence, and a unit test would have to
+  rebuild the export to reach it.
+
+### Requirement: The overlay is explicit and limited
+
+The exporter SHALL accept `--profile-overlay <file>` and merge only
+`install_modules`, `modules`, `deploy` and `migrate_before_tests` over the
+profile read from the commit. It SHALL refuse any other key, any credential,
+and `install_modules: true` without a module list.
+
+#### Scenario: Four keys merge onto the committed profile
+
+- GIVEN a base profile and an overlay naming a module set and a deploy key
+- WHEN the merge runs
+- THEN the merged document carries the base facts and both overlay values
+
+- PINS: tests/Export/ExportOverlayContractTest.php::theOverlayMergesOntoTheBaseProfile
+
+#### Scenario: An unknown key is refused
+
+- GIVEN an overlay with a key outside the allow-list
+- WHEN the merge runs
+- THEN it exits non-zero and names the key
+
+- PINS: tests/Export/ExportOverlayContractTest.php::anUnknownKeyIsRefused
+
+#### Scenario: A credential is refused
+
+- GIVEN an overlay whose deploy object carries `mail_api_key`
+- WHEN the merge runs
+- THEN it exits non-zero and names the key
+
+- PINS: tests/Export/ExportOverlayContractTest.php::aCredentialIsRefused
+
+#### Scenario: An install without a module list is refused
+
+- GIVEN an overlay with `install_modules: true` and no modules
+- WHEN the merge runs
+- THEN it exits non-zero and names the missing list
+
+- PINS: tests/Export/ExportOverlayContractTest.php::installModulesRequiresAModuleList
+
+### Requirement: The identity is recorded and applied
+
+The installer SHALL record the chosen identity in the profile's `deploy`
+object, `locale` included as an `ll_CC` value. It SHALL add the chosen theme
+module and its closure, and SHALL add `Settings` and its closure when an
+identity key or a non-kernel theme is chosen. `migrate_before_tests` SHALL
+follow the presence of `Settings`.
+
+#### Scenario: Identity adds the module that can store it
+
+- GIVEN a chosen site name and no `Settings` in the requested set
+- WHEN the installer builds the overlay
+- THEN `Settings` and its closure are added
+- AND the summary names what was added and why
+
+- PINS: tests/Export/SampleProfileContractTest.php::identityAddsSettingsAndItsClosure
+
+#### Scenario: A theme choice installs the theme
+
+- GIVEN `--theme=boson` and no `Boson` in the requested set
+- WHEN the installer builds the overlay
+- THEN `Boson` and its closure join the set
+- AND `deploy.theme` is `boson`
+
+- PINS: tests/Export/SampleProfileContractTest.php::aThemeChoiceAddsTheThemeModule
+
+#### Scenario: A malformed locale is refused
+
+- GIVEN a locale that is not `ll_CC`
+- WHEN the installer validates the identity
+- THEN it exits non-zero and names the expected shape
+
+- PINS: tests/Export/SampleProfileContractTest.php::aMalformedLocaleIsRefused
+
+#### Scenario: Migration follows Settings
+
+- GIVEN an overlay whose closure contains `Settings`
+- WHEN the overlay is built
+- THEN `migrate_before_tests` is true
+- AND it is false when `Settings` is absent
+
+- PINS: tests/Export/SampleProfileContractTest.php::settingsPresenceDecidesMigration
+
+### Requirement: The shell installer refuses rather than guesses
+
+The installer SHALL prompt on a TTY and SHALL require explicit flags otherwise.
+A non-interactive run without a module choice SHALL exit non-zero and name the
+flags, and `--print-profile` SHALL stop before the export.
+
+#### Scenario: A silent pipe is not an answer
+
+- GIVEN no TTY and no module choice
+- WHEN the installer runs
+- THEN it exits non-zero, names `--modules`, `--all` and `--none`, and writes
+  no tree
+
+- PINS: tests/Export/SampleInstallerTest.php::aNonInteractiveRunRefusesWithoutAChoice
+
+#### Scenario: Conflicting export flags are refused
+
+- GIVEN `--check` and `--to` together
+- WHEN the installer parses its flags
+- THEN it exits non-zero and names the conflict
+
+- PINS: tests/Export/SampleInstallerTest.php::checkAndToAreRefused
+
+#### Scenario: Printing the profile exports nothing
+
+- GIVEN a complete non-interactive request
+- WHEN the installer runs with `--print-profile`
+- THEN it prints the overlay JSON and no export target is created
+
+- PINS: tests/Export/SampleInstallerTest.php::printProfileStopsBeforeTheExport
+
+#### Scenario: The exporter receives the overlay
+
+- GIVEN a complete non-interactive request
+- WHEN the installer reaches the exporter
+- THEN the call carries `--profile-overlay` and the chosen profile
+
+- PINS: tests/Export/SampleInstallerTest.php::theExporterReceivesTheOverlay
+
+### Requirement: The guide documents both paths
+
+The sample guide SHALL document the kernel-only path and the installed path,
+with the module set each carries and the measured counts, and SHALL say that
+the round-trip fixture exists only on the kernel-only path.
+
+#### Scenario: The guide states the two paths
+
+- GIVEN the published guide
+- WHEN it is read
+- THEN it names both commands and the counts of one measured run
+- AND it says which path keeps `Scratch`
+
+- PINS: none — the guide is a dated prose record of one run; the behaviour it
+  describes is owned by the tests above and by the exporter, and a second
+  assertion here would repeat them.
