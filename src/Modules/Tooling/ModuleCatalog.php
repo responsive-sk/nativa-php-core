@@ -222,19 +222,35 @@ final readonly class ModuleCatalog
      */
     public function existingInstalledPath(string $name): ?string
     {
+        return $this->installedCopies($name)[0] ?? null;
+    }
+
+    /**
+     * Every copy of a slice that exists, canonical shape first.
+     *
+     * Both shapes can be present after the catalogue refiled a module into a
+     * group and something copied the module again. The flat copy is not dead
+     * weight: it still answers the `Modules\<Name>` namespace, so a removal
+     * that deleted only the canonical path would leave the module loadable,
+     * and a reinstall would leave the operator with a stale second copy.
+     *
+     * @return list<string>
+     */
+    public function installedCopies(string $name): array
+    {
         if (in_array($name, self::catalogueGroups(), true)) {
-            return null;
+            return [];
         }
 
-        $canonical = $this->installedPath($name);
+        $copies = [];
 
-        if (is_dir($canonical)) {
-            return $canonical;
+        foreach ([$this->installedPath($name), $this->modulesDir . DIRECTORY_SEPARATOR . $name] as $path) {
+            if (is_dir($path) && !in_array($path, $copies, true)) {
+                $copies[] = $path;
+            }
         }
 
-        $flat = $this->modulesDir . DIRECTORY_SEPARATOR . $name;
-
-        return is_dir($flat) ? $flat : null;
+        return $copies;
     }
 
     /**

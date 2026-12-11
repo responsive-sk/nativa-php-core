@@ -313,6 +313,64 @@ final class ModuleReinstallTest extends TestCase
     }
 
     /**
+     * Both shapes can be present when something copied the module again after
+     * the catalogue refiled it into a group. The flat copy still answers
+     * `Modules\<Name>`, so a refresh must not leave it behind as a stale
+     * second copy.
+     */
+    #[Test]
+    public function reinstallRemovesAStrayCopyInTheOtherShape(): void
+    {
+        $module = 'TempTheme';
+
+        self::writeThemeModule($module);
+
+        $installer = ModuleInstaller::fromAppPaths();
+        $installer->add($module);
+
+        $grouped = APP_BASE_PATH . '/src/Modules/Themes/' . $module;
+        $flat = APP_BASE_PATH . '/src/Modules/' . $module;
+
+        self::writeFlatCopy($flat, $module);
+
+        $catalog = ModuleCatalog::fromAppPaths();
+
+        $this->assertSame([$grouped, $flat], $catalog->installedCopies($module));
+
+        $result = $installer->reinstall($module);
+
+        $this->assertGreaterThan(0, $result['copied']);
+        $this->assertDirectoryExists($grouped);
+        $this->assertDirectoryDoesNotExist($flat);
+        $this->assertSame([$grouped], $catalog->installedCopies($module));
+    }
+
+    /**
+     * A removal that stopped at the canonical path would leave the flat copy
+     * loadable and report a removal the tree does not have.
+     */
+    #[Test]
+    public function removeDeletesCopiesInBothShapes(): void
+    {
+        $module = 'TempTheme';
+
+        self::writeThemeModule($module);
+
+        $installer = ModuleInstaller::fromAppPaths();
+        $installer->add($module);
+
+        $grouped = APP_BASE_PATH . '/src/Modules/Themes/' . $module;
+        $flat = APP_BASE_PATH . '/src/Modules/' . $module;
+
+        self::writeFlatCopy($flat, $module);
+
+        $installer->remove($module, true);
+
+        $this->assertDirectoryDoesNotExist($grouped);
+        $this->assertDirectoryDoesNotExist($flat);
+    }
+
+    /**
      * A registry swap stages and trashes in the catalogue root. A crash there
      * leaves `.install-`/`.trash-` siblings the installed-tree sweep never
      * saw; the next lifecycle operation must clear them before it stages its
@@ -461,6 +519,22 @@ final class ModuleReinstallTest extends TestCase
      * A catalogue fixture filed under the `Themes` group. The installed tree
      * must carry the same shape, and reinstall must stage inside that group.
      */
+    /**
+     * A leftover copy in the shape the catalogue abandoned: a directory with
+     * one class, enough for `installedCopies()` to see it as a slice.
+     */
+    private static function writeFlatCopy(string $path, string $name): void
+    {
+        if (!mkdir($path . '/src', 0o775, true) && !is_dir($path . '/src')) {
+            throw new RuntimeException('Cannot create the flat fixture: ' . $path);
+        }
+
+        file_put_contents(
+            $path . '/src/' . $name . '.php',
+            "<?php\n\ndeclare(strict_types = 1);\n\nnamespace Modules\\" . $name . ";\n\nfinal class " . $name . "\n{\n}\n",
+        );
+    }
+
     private static function writeThemeModule(string $name): void
     {
         $root = APP_BASE_PATH . '/modules/Themes/' . $name;

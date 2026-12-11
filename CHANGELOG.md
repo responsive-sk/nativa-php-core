@@ -55,19 +55,23 @@ directory where a link was, or link the installed copy back at the catalogue.
 A slice installed flat before its catalogue entry moved into a group is still
 the installed slice: `module:remove` resolves it, `module:add` refuses it
 instead of copying a second one beside it, and `module:reinstall` relocates it
-to the grouped path the source's namespace now requires. The sweep also covers
-the catalogue root, so a crashed registry swap no longer leaves its
-`.install-`/`.trash-` siblings in `modules/` for the next swap to stage beside.
+to the grouped path the source's namespace now requires. Both shapes can be
+present at once, and the flat copy still answers `Modules\<Name>`, so removal
+deletes every copy and reinstall deletes the stray after the swap instead of
+leaving a stale second slice loadable. The sweep also covers the catalogue
+root, so a crashed registry swap no longer leaves its `.install-`/`.trash-`
+siblings in `modules/` for the next swap to stage beside.
 
 A reinstall is still two renames: a request that reads the module tree exactly
 between them can miss the slice for the duration of one rename. Writers are
 serialised; readers are not. Closing that window needs an atomic directory
 exchange PHP does not expose.
 
-Measured: `composer test` 2 299 tests and 15 709 assertions, 19 skipped. The
+Measured: `composer test` 2 301 tests and 15 716 assertions, 19 skipped. The
 new coverage pins a stranded reinstall backup, a backup beside a completed
 swap, a backup whose delete fails after the swap, a grouped reinstall, a slice
-relocated out of the flat shape, catalogue leftovers swept, the lifecycle lock
+relocated out of the flat shape, a stray copy in the other shape removed by a
+reinstall and by a removal, catalogue leftovers swept, the lifecycle lock
 free during an install and an update download, forced removal naming its
 holders, the page-cache flush on rollback, file modes, and every symlink
 outcome.

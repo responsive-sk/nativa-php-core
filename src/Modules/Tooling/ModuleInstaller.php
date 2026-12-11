@@ -371,6 +371,21 @@ final class ModuleInstaller
             $leftovers[] = $settled . ' (trash — could not be deleted)';
         }
 
+        // A copy in the other shape would survive a refresh of the canonical
+        // slice and keep answering its old namespace. The swap is complete, so
+        // the stray is an ordinary leftover.
+        foreach ($this->catalog->installedCopies($name) as $stray) {
+            if ($stray === $destination) {
+                continue;
+            }
+
+            $strayTrash = self::removeTree($stray);
+
+            if (null !== $strayTrash) {
+                $leftovers[] = $strayTrash . ' (trash — could not be deleted)';
+            }
+        }
+
         Bootstrapper::invalidateMigrations();
         DiscoveryCache::clearCache();
 
@@ -510,9 +525,9 @@ final class ModuleInstaller
             throw new RuntimeException(sprintf("Module '%s' is the kernel itself — it cannot be removed.", $name));
         }
 
-        $path = $this->catalog->existingInstalledPath($name);
+        $copies = $this->catalog->installedCopies($name);
 
-        if (null === $path) {
+        if ([] === $copies) {
             throw new RuntimeException(sprintf("Module '%s' is not installed.", $name));
         }
 
@@ -529,7 +544,21 @@ final class ModuleInstaller
 
         $this->sweep();
 
-        $trash = self::removeTree($path);
+        // The sweep can restore a crashed reinstall backup, so the copies are
+        // read again rather than reused. Both shapes can be present at once,
+        // and the non-canonical one still answers a namespace the autoloader
+        // resolves; deleting only the canonical path would report a removal
+        // the tree does not have.
+        $copies = $this->catalog->installedCopies($name);
+        $trashes = [];
+
+        foreach ($copies as $copy) {
+            $trash = self::removeTree($copy);
+
+            if (null !== $trash) {
+                $trashes[] = $trash;
+            }
+        }
 
         // The remaining module set may differ from the one the marker was
         // written for — let the next request re-derive it. Same for the
@@ -541,7 +570,7 @@ final class ModuleInstaller
 
         $leftovers = [];
 
-        if (null !== $trash) {
+        foreach ($trashes as $trash) {
             $leftovers[] = $trash . ' (trash — could not be deleted)';
         }
 
