@@ -628,10 +628,17 @@ else
     # BODY is, because an empty registry and a degraded tree both answer 200 by
     # design (nothing registered is not "broken", and an unfinished tree is not
     # an outage), so 200 alone cannot tell "every probe passed" from "every
-    # probe silently disappeared". The body must therefore say `healthy` at the
-    # TOP level, list at least one check, and carry a healthy entry for every
-    # probe the module owns — a substring match would also accept the nested
-    # `"status":"healthy"` of one passing probe under a degraded top level.
+    # probe silently disappeared". The body must therefore list every probe the
+    # module owns and carry a healthy entry for each one — a substring match
+    # would also accept the nested `"status":"healthy"` of one passing probe
+    # under a degraded top level.
+    #
+    # The one accepted exception is the database probe's documented
+    # `degraded` answer when the artifact carries no module database to probe:
+    # a Health-only export has no migrator, and Health's own contract calls
+    # that an unfinished tree rather than an outage. The message must match
+    # exactly, and the top level must agree, so a failed migration or a
+    # missing bundle still fails here.
     #
     # This is also the only place the three probes meet the ARTIFACT's own
     # storage: they open its migrated databases, write into its storage/cache
@@ -657,11 +664,6 @@ else
                 exit(1);
             }
 
-            if (($payload["status"] ?? null) !== "healthy") {
-                fwrite(STDERR, "top-level status is " . ($payload["status"] ?? "(missing)") . "\n");
-                exit(1);
-            }
-
             $checks = $payload["checks"] ?? [];
 
             if (!is_array($checks) || [] === $checks) {
@@ -670,14 +672,35 @@ else
             }
 
             $names = [];
+            $databaseDegraded = false;
 
             foreach ($checks as $check) {
-                if (($check["status"] ?? null) !== "healthy") {
-                    fwrite(STDERR, ($check["name"] ?? "?") . " is " . ($check["status"] ?? "(missing)") . "\n");
-                    exit(1);
+                $name = $check["name"] ?? "";
+                $checkStatus = $check["status"] ?? null;
+
+                if ("healthy" === $checkStatus) {
+                    $names[] = $name;
+
+                    continue;
                 }
 
-                $names[] = $check["name"] ?? "";
+                if ("database" === $name && "degraded" === $checkStatus
+                    && "no module database found to probe" === ($check["message"] ?? null)) {
+                    $databaseDegraded = true;
+                    $names[] = $name;
+
+                    continue;
+                }
+
+                fwrite(STDERR, $name . " is " . ($checkStatus ?? "(missing)") . "\n");
+                exit(1);
+            }
+
+            $expected = $databaseDegraded ? "degraded" : "healthy";
+
+            if (($payload["status"] ?? null) !== $expected) {
+                fwrite(STDERR, "top-level status is " . ($payload["status"] ?? "(missing)") . ", expected " . $expected . "\n");
+                exit(1);
             }
 
             $missing = array_diff(["database", "filesystem", "dist"], $names);
