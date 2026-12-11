@@ -54,7 +54,7 @@ php bin/nativa module:remove Scratch
 curl -s -o /dev/null -w '%{http_code}' localhost:8000/scratch
 ```
 
-To isté meria test (tests/Modules/ModuleLifecycleTest.php:103):
+To isté meria test (tests/Modules/ModuleLifecycleTest.php:109):
 spočíta md5 každého súboru stromu pred a po cykle add, request, remove
 a vyžaduje rovnaký hash („Round trip must leave a byte-identical tree.“).
 Odmietnutia sú súčasťou kontraktu:

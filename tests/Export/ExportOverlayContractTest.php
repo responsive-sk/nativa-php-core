@@ -81,6 +81,8 @@ final class ExportOverlayContractTest extends TestCase
     #[Test]
     public function aCredentialIsRefused(): void
     {
+        // The fixture is a credential-shaped value testing the refusal.
+        // @mago-expect lint:no-literal-password
         $result = $this->refused(['deploy' => ['mail_api_key' => 'secret']]);
 
         self::assertStringContainsString('mail_api_key', $result['stderr']);
