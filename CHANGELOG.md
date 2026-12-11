@@ -40,6 +40,13 @@ copies anything, and the lock is re-entrant for the registry, which replaces
 the catalogue and reinstalls the slice under the same lock. A failed registry
 update restores the previous catalogue and leaves the installed slice present.
 
+Registry downloads sit outside that lock now. `module:install`, `module:update`
+and `module:update --all` download and verify every archive before taking it,
+so a slow network no longer refuses a second writer for a transaction that has
+not started; the tree checks run again under the lock. `update all` stages the
+whole batch first, which means a download failure leaves the tree untouched
+instead of updating the modules before it.
+
 `ModuleInstaller::copyTree()` now keeps a file's mode and copies a symlink as a
 link. An absolute link, a link that leaves the slice and a dangling link are
 refused with the path and the target, so a slice cannot install an empty
@@ -57,12 +64,13 @@ between them can miss the slice for the duration of one rename. Writers are
 serialised; readers are not. Closing that window needs an atomic directory
 exchange PHP does not expose.
 
-Measured: `composer test` 2 298 tests and 15 705 assertions, 19 skipped. The
+Measured: `composer test` 2 299 tests and 15 709 assertions, 19 skipped. The
 new coverage pins a stranded reinstall backup, a backup beside a completed
 swap, a backup whose delete fails after the swap, a grouped reinstall, a slice
-relocated out of the flat shape, catalogue leftovers swept, forced removal
-naming its holders, the page-cache flush on rollback, file modes, and every
-symlink outcome.
+relocated out of the flat shape, catalogue leftovers swept, the lifecycle lock
+free during an install and an update download, forced removal naming its
+holders, the page-cache flush on rollback, file modes, and every symlink
+outcome.
 
 ### A literal route segment wins over a placeholder
 

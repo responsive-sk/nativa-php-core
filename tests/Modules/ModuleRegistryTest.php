@@ -79,6 +79,47 @@ final class ModuleRegistryTest extends TestCase
         self::assertSame('1.2.3', $lock['modules']['Alpha']['version']);
     }
 
+    /**
+     * The lifecycle lock protects the tree, not the network. A download used
+     * to hold it for its whole duration, refusing every other writer for an
+     * operation that had not started yet. The transport probes the lock from
+     * a second descriptor, which `flock()` treats as a separate owner, and
+     * must find it free for both install and update.
+     */
+    #[Test]
+    public function archivesAreDownloadedOutsideTheLifecycleLock(): void
+    {
+        $this->writeModule('Alpha', 'final class Alpha {}');
+        $this->writeModule('Beta', 'final class Beta {}');
+
+        $first = $this->buildRegistry();
+        $installProbe = $this->lockProbe($this->transport($first));
+
+        $this->registry($first, $installProbe)->install('Beta');
+
+        self::assertFalse($installProbe->lockWasHeld, 'An install download must not hold the lifecycle lock.');
+
+        $this->writeModule('Beta', 'final class Beta { public function version(): string { return "2.0.0"; } }');
+        $second = $this->buildRegistry('2.0.0', true);
+        $updateProbe = $this->lockProbe($this->transport($second));
+
+        $this->registry($second, $updateProbe)->update('Beta');
+
+        self::assertFalse($updateProbe->lockWasHeld, 'An update download must not hold the lifecycle lock.');
+    }
+
+    private function lockProbe(RegistryTransport $inner): LockProbeTransport
+    {
+        $path = APP_BASE_PATH . '/storage/cache/module-lifecycle.lock';
+        $directory = dirname($path);
+
+        if (!is_dir($directory) && !mkdir($directory, 0o775, true) && !is_dir($directory)) {
+            throw new RuntimeException('Cannot create the lifecycle lock directory: ' . $directory);
+        }
+
+        return new LockProbeTransport($inner, $path);
+    }
+
     #[Test]
     public function refusesAnUpdateChecksumBeforeTouchingTheInstalledModule(): void
     {
@@ -825,5 +866,42 @@ final class ModuleRegistryTest extends TestCase
         }
 
         @rmdir($path);
+    }
+}
+
+/**
+ * A transport wrapper that records whether the lifecycle lock is held while a
+ * download is in flight.
+ *
+ * `flock()` treats a second `fopen()` of the same file as a separate owner, so
+ * the probe fails exactly when the registry holds the lock itself.
+ */
+final class LockProbeTransport implements RegistryTransport
+{
+    public bool $lockWasHeld = false;
+
+    public function __construct(
+        private readonly RegistryTransport $inner,
+        private readonly string $path,
+    ) {
+    }
+
+    public function get(string $url, int $limit): string
+    {
+        $handle = @fopen($this->path, 'c');
+
+        if (false === $handle) {
+            throw new RuntimeException('Cannot open the lifecycle lock: ' . $this->path);
+        }
+
+        if (!flock($handle, LOCK_EX | LOCK_NB)) {
+            $this->lockWasHeld = true;
+        } else {
+            flock($handle, LOCK_UN);
+        }
+
+        fclose($handle);
+
+        return $this->inner->get($url, $limit);
     }
 }
