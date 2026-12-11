@@ -129,6 +129,16 @@ Ak v ňom chýba modul, ktorý nie je nainštalovaný ani v katalógu,
 príkaz skončí s exit 1 a neskopíruje nič.
 To isté pravidlo platí v paneli na `/mark/settings/modules`,
 kde neúplný zoznam ponúkne **Install with dependencies**.
+Na CLI ten istý plán vystaví prepínač:
+
+```sh
+php bin/nativa module:add Blog --with-dependencies
+```
+
+Závislosti sa skopírujú pred modulom, ktorý ich importuje.
+Ak neskoršia kópia zlyhá,
+odstránia sa slices, ktoré vytvoril tento príkaz,
+a chyba ostane tá pôvodná.
 
 Odobrať modul je rovnako explicitné:
 
@@ -143,13 +153,21 @@ a príkaz vypíše, čo ponechal.
 
 Úprava modulu sa testuje z katalógu, nie z nainštalovanej kópie.
 `module:add` totiž neprepíše existujúci slice,
-takže bez odobratia by test bežal nad starou kópiou.
-Preto sa obe cesty robia spolu:
+takže bez obnovenia by test bežal nad starou kópiou.
+Na to slúži jeden príkaz:
 
 ```sh
-php bin/nativa module:remove Blog --force
-php bin/nativa module:add Blog
+php bin/nativa module:reinstall Blog
 ```
+
+Nová kópia sa najprv pripraví vedľa slices
+a až potom sa nainštalovaná kópia premenuje bokom.
+Keď sa výmena nepodarí,
+predchádzajúci slice ostane alebo sa vráti späť.
+Importujúci modul reinstal neblokuje,
+pretože sa nahrádza ten istý namespace.
+Odstránenie naďalej blokuje,
+lebo po ňom jeho cieľ naozaj zmizne.
 
 ## Nulová závislosť runtime > a ako sme ju vyvrátili
 

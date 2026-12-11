@@ -30,8 +30,8 @@ the measured state of the boot. Read this file before changing anything.
   FQCNs included.
 - **Themes are authored here.** `modules/Themes/` is the source; the theme
   gallery is a consumer and lives under `themes/gallery/`. Edit a theme in
-  place, then re-install the slice:
-  `php bin/nativa module:remove <Name> --force && php bin/nativa module:add <Name>`.
+  place, then re-install the slice with `php bin/nativa module:reinstall <Name>`, which
+  replaces the slice in one operation and restores it when the swap fails.
 - **The generated trees are exports.** `responsive-sk/nativa-core` (public)
   and `responsive-sk/nativa-resp` (private client port) are exported from a
   commit of this one by `bin/build/export-core.sh`; the profiles are
@@ -133,10 +133,10 @@ deciding which number fails; do not wire it into CI and leave that implied.
 ## Rules you will break by reflex
 
 1. **Edited a module? Re-install it before you test.** `module:add` refuses to
-   overwrite an installed slice, so the round trip is the way:
-   `php bin/nativa module:remove <Name> --force && php bin/nativa module:add <Name>`.
-   Testing the installed copy instead of your edit is how a green suite says
-   nothing.
+   overwrite an installed slice, so use `php bin/nativa module:reinstall <Name>`:
+   it stages a fresh copy, swaps the slice in one step and restores the
+   previous slice when the swap fails. Testing the installed copy instead of
+   your edit is how a green suite says nothing.
 2. **A kernel file may not name a module.** Dependencies of a module come from
    its `use` lines — `php bin/nativa module:show <Name>` prints the closure, and it
    must stay acyclic. A real exception is written FQ-inline with a docblock

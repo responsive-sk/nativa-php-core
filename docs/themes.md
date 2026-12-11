@@ -194,9 +194,9 @@ and re-checked by `pages-check.yml`. The copy here, `themes/gallery/`, no longer
 deploys — its two workflows are disabled — so the two cannot drift apart.
 
 What this changes for an author: edit `modules/Themes/<Name>/` here, reinstall
-the slice (`php bin/nativa module:remove <Name> --force` then
-`php bin/nativa module:add <Name>`) and let the theme tests run. There is no sync
-step and no gate comparing two checkouts, because there is one checkout.
+the slice (`php bin/nativa module:reinstall <Name>`) and let the theme tests
+run. There is no sync step and no gate comparing two checkouts, because there
+is one checkout.
 
 ## Publishing the gallery
 

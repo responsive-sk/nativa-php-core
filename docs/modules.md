@@ -26,7 +26,8 @@ that changed.
 | `php bin/nativa module:list` | installed + catalogued modules |
 | `php bin/nativa module:show` | the catalogue → slice drift for every module, with file counts |
 | `php bin/nativa module:show <Name>` | that module's manifest plus the same drift answer |
-| `php bin/nativa module:add <Name>` | copy the slice in; flush the page cache |
+| `php bin/nativa module:add <Name> [--with-dependencies]` | copy the slice in (and its missing catalogued closure); flush the page cache |
+| `php bin/nativa module:reinstall <Name>` | replace a drifted slice from its catalogue entry in one step |
 | `php bin/nativa module:remove <Name> [--force]` | delete the slice; flush the page cache; report (never delete) the data |
 | `php bin/nativa migrate` | run every module migrator (the first-request run, forced) |
 | `php bin/nativa schedule:run` | run the due timetable entries (the outbox drain, and the queue worker — see below) |
@@ -133,9 +134,11 @@ SHA-256: a different archive is an update, a different label alone is not code.
 Update is deliberately one module at a time. Before touching the tree it stages
 and verifies the new archive, requires every direct dependency to be installed,
 and copies the old catalogue into `storage/data/module-registry-backups/`. It
-then removes the installed slice, replaces the catalogue and reinstalls through
-`ModuleInstaller`. Any failure after that point restores the backed-up catalogue
-and reinstalls it; the lock is written only after the new slice is in place.
+then swaps the catalogue with the same staging rename the installer uses and
+replaces the slice through `ModuleInstaller::reinstall()`, so the installed
+module is never absent between a remove and an add. Any failure after that
+point restores the backed-up catalogue and reinstalls it; the lock is written
+only after the new slice is in place.
 The update does not upgrade dependencies implicitly. "Update all" runs that same
 verified transaction in dependency order, with independent modules in name
 order, and stops at the first failure: modules
@@ -143,8 +146,8 @@ already updated in the run keep their new version, the failing module is
 restored by its own update, and the panel reports the partial result. It is not
 an atomic multi-module update.
 
-Rollback restores that catalogue backup and re-adds the slice, then consumes the
-backup. It is one step, not a version history: updating twice replaces the
+Rollback restores that catalogue backup and reinstalls the slice, then consumes
+the backup. It is one step, not a version history: updating twice replaces the
 previous backup, and there is no remote archive cache. An update discards edits
 made directly inside `src/Modules/<Name>/`; the catalogue remains the source of
 truth.
@@ -357,6 +360,43 @@ remaining installed module imports the name, names the importing file, and
 leaves the slice untouched. `--force` is the only way past a refusal.
 
 `Core` and `Database` can never be removed — they are the kernel itself.
+
+## One visible state per operation
+
+Every lifecycle write is a transaction on the module set, and the set never
+shows a half state.
+
+A slice is copied into a sibling staging directory whose name starts with a
+dot, so `ModuleCatalog::isValidName()` rejects it and no listing reports a copy
+that is still in progress. One `rename()` moves the staged tree into place. A
+copy that fails leaves no target and no staging directory, so `module:add`
+refuses a retry as a first install rather than as a repair.
+
+Removal is the same move in reverse: the slice is renamed out of `src/Modules`
+first and deleted afterwards. A delete that fails leaves the module removed and
+names the trash path as a leftover; the next locked operation sweeps it. The
+module data report is unchanged, and a leftover there still means "kept".
+
+`module:add <Name> --with-dependencies` and `ModuleInstaller::addWithDependencies()`
+are all or nothing for the modules that one call installed. A later copy that
+fails removes the slices this call created in reverse order and rethrows the
+original error. Without the flag `module:add` keeps refusing an incomplete
+closure, exactly as before.
+
+`module:reinstall <Name>` and the panel's Reinstall button are one operation:
+a fresh copy is staged beside the installed slice, the installed slice is
+renamed aside, and the staged copy is renamed into place. A failure before the
+swap leaves the previous slice untouched, and a failure during the swap puts it
+back. Importers do not block a reinstall, because the same namespace is being
+replaced; they still block a removal. This is why the two-command round trip is
+no longer the documented way to close drift.
+
+Add, remove, reinstall and every registry operation that changes the tree hold
+one non-blocking exclusive lock on `storage/cache/module-lifecycle.lock`. A
+second writer is refused before it copies anything, with the lock path in the
+message. The lock is re-entrant inside one process, so the registry can call the
+installer while it holds the same lock. The kernel releases the `flock` when the
+process exits, so a crashed writer leaves an empty file and no stale lock.
 
 ## A module's compiled assets (measured 2026-12-09)
 
