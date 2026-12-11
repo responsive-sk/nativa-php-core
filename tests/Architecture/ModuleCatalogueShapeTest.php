@@ -8,6 +8,7 @@ use Modules\Tooling\ModuleCatalog;
 use Modules\Tooling\ModuleInstaller;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\PreservesCache;
 
 /**
  * ModuleCatalogueShapeTest — `modules/` has two shapes, and the catalogue knows
@@ -35,6 +36,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class ModuleCatalogueShapeTest extends TestCase
 {
+    use PreservesCache;
+
     /** Directory under `modules/` that groups modules instead of being one. */
     private const string GROUP = 'Themes';
 
@@ -58,6 +61,23 @@ final class ModuleCatalogueShapeTest extends TestCase
      * @var list<string>
      */
     private const array KERNEL_ONLY = ['KernelTheme'];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // `theGroupNameCannotBeInstalled` calls the installer, which creates
+        // the lifecycle lock before it refuses the group. The lock is runtime
+        // state the operator keeps, so the run must put the cache back.
+        $this->captureCache();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreCache();
+
+        parent::tearDown();
+    }
 
     private static function base(): string
     {
