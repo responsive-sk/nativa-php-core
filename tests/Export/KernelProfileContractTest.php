@@ -171,6 +171,51 @@ final class KernelProfileContractTest extends TestCase
     }
 
     #[Test]
+    public function theInstalledStateKeepsWhatItsSuiteReads(): void
+    {
+        $installed = self::lines(self::profileDir() . '/prune.installed.txt');
+        $kernelOnly = self::pruneEntries();
+
+        foreach (['docs', 'Frontend', 'themes', 'storage/blog', 'storage/blog-images', 'storage/pages'] as $path) {
+            self::assertContains(
+                $path,
+                $kernelOnly,
+                sprintf('The kernel-only profile prunes %s.', $path),
+            );
+            self::assertNotContains(
+                $path,
+                $installed,
+                sprintf('An installed export keeps %s, because a module test reads it.', $path),
+            );
+        }
+
+        self::assertFileExists(
+            self::root() . '/' . self::profileDir() . '/prune.installed.txt',
+            'The installed state owns a prune list; without it the exporter would drop material the suite reads.',
+        );
+    }
+
+    #[Test]
+    public function theInstalledStateTracksItsSlices(): void
+    {
+        $installed = file_get_contents(self::root() . '/' . self::profileDir() . '/.gitignore.installed');
+        $kernelOnly = file_get_contents(self::root() . '/' . self::profileDir() . '/.gitignore');
+
+        self::assertIsString($installed);
+        self::assertIsString($kernelOnly);
+        self::assertStringNotContainsString(
+            'src/Modules/*',
+            $installed,
+            'An installed export tracks its slices; ignoring them would make the verifier refuse the tree.',
+        );
+        self::assertStringContainsString(
+            'src/Modules/*',
+            $kernelOnly,
+            'The kernel-only export keeps installed slices as operator state.',
+        );
+    }
+
+    #[Test]
     public function theComposerIdentityCarriesNoRequire(): void
     {
         $identity = self::json(self::profileDir() . '/composer.identity.json');

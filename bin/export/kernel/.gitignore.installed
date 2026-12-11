@@ -1,0 +1,44 @@
+# Dependencies (dev-only; the runtime itself has none). The lockfile is committed.
+/vendor/
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# Runtime data: the kernel's SQLite files and what a running site writes.
+# Ignore the CONTENTS, never the directory, so the .gitkeep skeleton survives.
+/storage/data/*.db
+/storage/data/*.db-journal
+/storage/data/*.db-wal
+/storage/data/*.db-shm
+/storage/logs/*.log
+/storage/cache/*
+/storage/sessions/*
+/storage/uploads/*
+!/storage/data/.gitkeep
+!/storage/logs/.gitkeep
+!/storage/cache/.gitkeep
+!/storage/sessions/.gitkeep
+!/storage/uploads/.gitkeep
+
+# Installed module slices are TRACKED here. This tree is the result of one
+# export with a chosen module set; a clone boots that set without an install
+# step, and the exporter proves catalogue and slice identical before it
+# publishes. The kernel-only export keeps the operator-state rule instead.
+
+# Built bundles are artifacts, except the frozen Moonshine bundle: the panel
+# reads its stylesheets without Node.
+/public/dist/*
+!/public/dist/moonshine/
+
+# Test and tool caches
+.phpunit.result.cache
+.php-cs-fixer.cache
+.rector.cache/
+
+# Editor and OS noise
+.idea/
+.vscode/
+.DS_Store
+*.swp

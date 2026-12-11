@@ -48,6 +48,12 @@
 #   bin/build/export-core.sh --ref <commit>           # export a commit (default HEAD)
 #   bin/build/export-core.sh --force                  # replace a non-empty --to dir
 #                                                     # (a checkout keeps its .git)
+#
+# `--profile-overlay <file>` merges the four keys the installer owns
+# (install_modules, modules, deploy, migrate_before_tests) over the profile
+# read from the commit. It is the only way a choice made outside the commit
+# reaches an export; the base profile and every other staged file still come
+# from the archive.
 # =============================================================================
 
 set -euo pipefail
@@ -58,6 +64,8 @@ TARGET=""
 REF="HEAD"
 CHECK=false
 FORCE=false
+OVERLAY=""
+OVERLAY_BASE=""
 CLEANUP=""
 GIT_DIR_BACKUP=""
 STAGE=""
@@ -143,6 +151,9 @@ cleanup() {
     if [ -n "$STAGE" ]; then
         rm -rf "$STAGE"
     fi
+    if [ -n "$OVERLAY_BASE" ]; then
+        rm -f "$OVERLAY_BASE"
+    fi
 }
 trap cleanup EXIT
 
@@ -152,6 +163,8 @@ while [ $# -gt 0 ]; do
         --profile=*) PROFILE="${1#*=}" ;;
         --to) TARGET="${2:-}"; [ -n "$TARGET" ] || fail "--to needs a directory"; shift ;;
         --ref) REF="${2:-}"; [ -n "$REF" ] || fail "--ref needs a commit"; shift ;;
+        --profile-overlay) OVERLAY="${2:-}"; [ -n "$OVERLAY" ] || fail "--profile-overlay needs a file"; shift ;;
+        --profile-overlay=*) OVERLAY="${1#*=}" ;;
         --check) CHECK=true ;;
         --force) FORCE=true ;;
         --help|-h) usage; exit 0 ;;
@@ -174,6 +187,21 @@ COMMIT_DATE="$(git -C "$ROOT" show -s --format=%cI "$COMMIT")"
 
 PROFILE_JSON="$(git -C "$ROOT" show "$COMMIT:$PROFILE/profile.json" 2>/dev/null)" \
     || fail "the commit does not carry $PROFILE/profile.json" 1
+
+if [ -n "$OVERLAY" ]; then
+    [ -f "$OVERLAY" ] || fail "--profile-overlay names no file: $OVERLAY" 2
+
+    OVERLAY_BASE="$(mktemp "${TMPDIR:-/tmp}/nativa-overlay-base.XXXXXX")"
+    printf '%s' "$PROFILE_JSON" > "$OVERLAY_BASE"
+
+    PROFILE_JSON="$(php "$ROOT/bin/ops/export-profile-overlay.php" \
+        --base="$OVERLAY_BASE" \
+        --overlay="$OVERLAY")" \
+        || fail "the profile overlay was refused (problems above)" 1
+
+    rm -f "$OVERLAY_BASE"
+    OVERLAY_BASE=""
+fi
 
 profile_field() {
     printf '%s' "$PROFILE_JSON" | php -r '
@@ -286,6 +314,7 @@ restore_runtime
 # uncommitted edit to it must be invisible here, like every other source file.
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/nativa-$SLUG-profile.XXXXXX")"
 cp -a "$TARGET/$PROFILE/." "$STAGE/"
+printf '%s\n' "$PROFILE_JSON" > "$STAGE/profile.json"
 cp "$TARGET/toolchain.json" "$STAGE/toolchain.source.json"
 cp "$TARGET/composer.json" "$STAGE/composer.source.json"
 cp "$TARGET/phpunit.xml" "$STAGE/phpunit.source.xml"
@@ -336,6 +365,12 @@ if [ -n "$DATABASE_SEED" ]; then
 fi
 
 step "Pruning what belongs to the source tree"
+PRUNE_FILE="$STAGE/prune.txt"
+
+if [ "$INSTALL_MODULES" = true ] && [ -f "$STAGE/prune.installed.txt" ]; then
+    PRUNE_FILE="$STAGE/prune.installed.txt"
+fi
+
 pruned=0
 unmatched=()
 while IFS= read -r line || [ -n "$line" ]; do
@@ -349,7 +384,7 @@ while IFS= read -r line || [ -n "$line" ]; do
     else
         unmatched+=("$path")
     fi
-done < "$STAGE/prune.txt"
+done < "$PRUNE_FILE"
 
 if [ "${#unmatched[@]}" -gt 0 ]; then
     echo "--- prune entries that matched nothing ---" >&2
@@ -478,9 +513,17 @@ fi
 
 step "Installing the export profile"
 mkdir -p "$TARGET/.github/workflows" "$TARGET/config"
-for file in Makefile .gitignore README.md AGENTS.md; do
+
+GITIGNORE_FILE="$STAGE/.gitignore"
+
+if [ "$INSTALL_MODULES" = true ] && [ -f "$STAGE/.gitignore.installed" ]; then
+    GITIGNORE_FILE="$STAGE/.gitignore.installed"
+fi
+
+for file in Makefile README.md AGENTS.md; do
     cp "$STAGE/$file" "$TARGET/$file"
 done
+cp "$GITIGNORE_FILE" "$TARGET/.gitignore"
 cp "$STAGE/.github/workflows/ci.yml" "$TARGET/.github/workflows/ci.yml"
 
 step "Generating config/deploy.php from the profile"
@@ -686,11 +729,15 @@ php -r '
         "profile" => $argv[6],
     ];
 
+    if ("1" === $argv[7]) {
+        $marker["overlay"] = true;
+    }
+
     file_put_contents(
         $argv[1],
         json_encode($marker, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n",
     );
-' "$TARGET/$MARKER" "$SOURCE" "$COMMIT" "$COMMIT_DATE" "$EXPORTED_AT" "$SLUG"
+' "$TARGET/$MARKER" "$SOURCE" "$COMMIT" "$COMMIT_DATE" "$EXPORTED_AT" "$SLUG" "$([ -n "$OVERLAY" ] && echo 1 || echo 0)"
 
 step "Verifying the exported shape"
 php "$ROOT/bin/ops/export-core-verify.php" \

@@ -1,0 +1,396 @@
+#!/usr/bin/env bash
+# =============================================================================
+# install-sample.sh: choose a module set and an identity, then export the tree.
+# =============================================================================
+# The kernel sample profile installs nothing by default. This script asks for
+# the module set, the theme and the identity, resolves the closure through
+# `bin/ops/sample-profile.php`, and hands the answer to the exporter as one
+# explicit `--profile-overlay` file. The exporter still reads its base profile
+# from the commit; the overlay only changes the four keys it owns.
+#
+# The answers are never committed and never written into the source tree. The
+# overlay lives in a temporary file for the length of the run.
+#
+# On a TTY the script prompts. Without a TTY it refuses rather than guessing:
+# pass `--modules` (or `--all` / `--none`) and any identity keys explicitly.
+#
+# Usage:
+#   bin/build/install-sample.sh                              # prompts
+#   bin/build/install-sample.sh --modules=Blog --theme=boson \
+#       --site-name="My Site" --locale=sk_SK --to=../my-site
+#   bin/build/install-sample.sh --all --theme=kernel --check
+#   bin/build/install-sample.sh --modules=Health --print-profile
+#   bin/build/install-sample.sh --modules=Health --print-command
+#
+# Flags:
+#   --modules=<Name,Name>   the modules to request (closure is added)
+#   --all                   every catalogue entry except the Scratch fixture
+#   --none                  no requested module (identity may add Settings)
+#   --theme=<name>          kernel or a theme module; a theme adds itself
+#   --site-name=, --site-description=, --timezone=, --admin-email=,
+#   --mail-from=, --locale= the identity; locale is ll_CC
+#   --to=<dir>              export target (the exporter default when absent)
+#   --ref=<commit>          commit to export (default HEAD)
+#   --profile=<dir>         profile to read (default bin/export/kernel)
+#   --check                 export into a temporary tree and run its suite
+#   --print-profile         print the overlay JSON and stop
+#   --print-command         print the exporter command and stop
+#   --help                  this text
+# =============================================================================
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+PROFILE="bin/export/kernel"
+TARGET=""
+REF="HEAD"
+CHECK=false
+PRINT_PROFILE=false
+PRINT_COMMAND=false
+ALL=false
+NONE=false
+MODULES=""
+THEME=""
+SITE_NAME=""
+SITE_DESCRIPTION=""
+TIMEZONE=""
+ADMIN_EMAIL=""
+MAIL_FROM=""
+LOCALE=""
+
+usage() {
+    awk 'NR>1 && /^set -euo pipefail$/{exit} NR>1{print}' "$0" | sed 's/^# \?//'
+}
+
+fail() {
+    echo "install-sample: $1" >&2
+    exit "${2:-1}"
+}
+
+step() {
+    echo "==> $*" >&2
+}
+
+need_value() {
+    if [ -z "${2:-}" ]; then
+        fail "$1 needs a value (see --help)" 2
+    fi
+}
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --modules) need_value "$1" "${2:-}"; MODULES="$2"; shift ;;
+        --modules=*) MODULES="${1#*=}" ;;
+        --all) ALL=true ;;
+        --none) NONE=true ;;
+        --theme) need_value "$1" "${2:-}"; THEME="$2"; shift ;;
+        --theme=*) THEME="${1#*=}" ;;
+        --site-name) need_value "$1" "${2:-}"; SITE_NAME="$2"; shift ;;
+        --site-name=*) SITE_NAME="${1#*=}" ;;
+        --site-description) need_value "$1" "${2:-}"; SITE_DESCRIPTION="$2"; shift ;;
+        --site-description=*) SITE_DESCRIPTION="${1#*=}" ;;
+        --timezone) need_value "$1" "${2:-}"; TIMEZONE="$2"; shift ;;
+        --timezone=*) TIMEZONE="${1#*=}" ;;
+        --admin-email) need_value "$1" "${2:-}"; ADMIN_EMAIL="$2"; shift ;;
+        --admin-email=*) ADMIN_EMAIL="${1#*=}" ;;
+        --mail-from) need_value "$1" "${2:-}"; MAIL_FROM="$2"; shift ;;
+        --mail-from=*) MAIL_FROM="${1#*=}" ;;
+        --locale) need_value "$1" "${2:-}"; LOCALE="$2"; shift ;;
+        --locale=*) LOCALE="${1#*=}" ;;
+        --to) need_value "$1" "${2:-}"; TARGET="$2"; shift ;;
+        --to=*) TARGET="${1#*=}" ;;
+        --ref) need_value "$1" "${2:-}"; REF="$2"; shift ;;
+        --ref=*) REF="${1#*=}" ;;
+        --profile) need_value "$1" "${2:-}"; PROFILE="$2"; shift ;;
+        --profile=*) PROFILE="${1#*=}" ;;
+        --check) CHECK=true ;;
+        --print-profile) PRINT_PROFILE=true ;;
+        --print-command) PRINT_COMMAND=true ;;
+        --help|-h) usage; exit 0 ;;
+        *) fail "unknown argument: $1 (see --help)" 2 ;;
+    esac
+
+    shift
+done
+
+if [ "$CHECK" = true ] && [ -n "$TARGET" ]; then
+    fail "--check exports into a temporary tree; drop --to" 2
+fi
+
+if [ "$PRINT_PROFILE" = true ] && [ "$PRINT_COMMAND" = true ]; then
+    fail "choose --print-profile or --print-command, not both" 2
+fi
+
+if [ "$ALL" = true ] && [ -n "$MODULES" ]; then
+    fail "choose --all or --modules, not both" 2
+fi
+
+if [ "$NONE" = true ] && { [ "$ALL" = true ] || [ -n "$MODULES" ]; }; then
+    fail "choose --none or a module set, not both" 2
+fi
+
+if [ "$PRINT_PROFILE" = false ] && [ "$PRINT_COMMAND" = false ]; then
+    if [ -z "$MODULES" ] && [ "$ALL" = false ] && [ "$NONE" = false ]; then
+        if [ ! -t 0 ]; then
+            fail "no module choice: pass --modules=<Name,...>, --all or --none (or run on a TTY to be prompted)" 2
+        fi
+    fi
+fi
+
+MENU=()
+MODULE_NAMES=()
+THEME_NAMES=()
+
+menu() {
+    mapfile -t MENU < <(php "$ROOT/bin/ops/sample-profile.php" --list --root="$ROOT")
+
+    MODULE_NAMES=()
+    THEME_NAMES=()
+    local line name kind requires
+
+    for line in "${MENU[@]}"; do
+        IFS=$'\t' read -r name kind requires <<< "$line"
+
+        if [ "$kind" = "theme" ]; then
+            THEME_NAMES+=("$name")
+        else
+            MODULE_NAMES+=("$name")
+        fi
+    done
+}
+
+prompt() {
+    local label="$1" default="$2" answer
+
+    if [ -n "$default" ]; then
+        read -r -p "$label [$default]: " answer || true
+        printf '%s' "${answer:-$default}"
+    else
+        read -r -p "$label: " answer || true
+        printf '%s' "$answer"
+    fi
+}
+
+resolve_module_choice() {
+    local answer="$1" token index
+    local -a tokens
+    local chosen=()
+
+    read -r -a tokens <<< "${answer//,/ }"
+
+    for token in "${tokens[@]}"; do
+        if [[ "$token" =~ ^[0-9]+$ ]]; then
+            index=$((token - 1))
+
+            if [ "$index" -lt 0 ] || [ "$index" -ge "${#MODULE_NAMES[@]}" ]; then
+                fail "module number out of range: $token" 2
+            fi
+
+            chosen+=("${MODULE_NAMES[$index]}")
+        else
+            chosen+=("$token")
+        fi
+    done
+
+    local IFS=,
+    printf '%s' "${chosen[*]}"
+}
+
+resolve_theme_choice() {
+    local answer="$1" index
+
+    if [ -z "$answer" ] || [ "$answer" = "kernel" ]; then
+        printf '%s' kernel
+
+        return
+    fi
+
+    if [[ "$answer" =~ ^[0-9]+$ ]]; then
+        index=$((answer - 1))
+
+        if [ "$index" -lt 0 ] || [ "$index" -ge "${#THEME_NAMES[@]}" ]; then
+            fail "theme number out of range: $answer" 2
+        fi
+
+        printf '%s' "$(printf '%s' "${THEME_NAMES[$index]}" | tr '[:upper:]' '[:lower:]')"
+
+        return
+    fi
+
+    printf '%s' "$answer"
+}
+
+if [ -t 0 ] && [ -z "$MODULES" ] && [ "$ALL" = false ] && [ "$NONE" = false ]; then
+    menu
+
+    echo
+    echo "Modules (the closure is added automatically):"
+
+    index=1
+    for name in "${MODULE_NAMES[@]}"; do
+        printf '  %2d) %s\n' "$index" "$name"
+        index=$((index + 1))
+    done
+
+    echo "Themes:"
+    index=1
+    for name in "${THEME_NAMES[@]}"; do
+        printf '  %2d) %s\n' "$index" "$name"
+        index=$((index + 1))
+    done
+
+    answer="$(prompt "Modules (numbers or names, comma separated; empty = none)" "")"
+
+    if [ -z "$answer" ]; then
+        NONE=true
+    else
+        MODULES="$(resolve_module_choice "$answer")"
+    fi
+fi
+
+if [ -t 0 ] && [ -z "$THEME" ]; then
+    if [ "${#THEME_NAMES[@]}" -eq 0 ]; then
+        THEME="$(prompt "Theme (kernel)" kernel)"
+    else
+        echo
+        echo "Themes: kernel, $(printf '%s, ' "${THEME_NAMES[@]}" | sed 's/, $//')"
+        THEME="$(resolve_theme_choice "$(prompt "Theme (kernel or a name)" kernel)")"
+    fi
+fi
+
+if [ -z "$THEME" ]; then
+    THEME="kernel"
+fi
+
+if [ -t 0 ]; then
+    SITE_NAME="$(prompt "Site name" "${SITE_NAME:-Nativa Kernel Sample}")"
+    SITE_DESCRIPTION="$(prompt "Site description" "$SITE_DESCRIPTION")"
+    TIMEZONE="$(prompt "Timezone" "${TIMEZONE:-Europe/Bratislava}")"
+    ADMIN_EMAIL="$(prompt "Admin e-mail (empty to keep the seed)" "$ADMIN_EMAIL")"
+    MAIL_FROM="$(prompt "Mail sender (empty to keep the seed)" "$MAIL_FROM")"
+    LOCALE="$(prompt "Default locale" "${LOCALE:-sk_SK}")"
+fi
+
+needs_installed_state() {
+    if [ "$ALL" = true ] || [ -n "$MODULES" ]; then
+        return 0
+    fi
+
+    if [ -n "$THEME" ] && [ "$THEME" != "kernel" ]; then
+        return 0
+    fi
+
+    if [ -n "$SITE_NAME" ] || [ -n "$SITE_DESCRIPTION" ] || [ -n "$TIMEZONE" ]; then
+        return 0
+    fi
+
+    if [ -n "$ADMIN_EMAIL" ] || [ -n "$MAIL_FROM" ] || [ -n "$LOCALE" ]; then
+        return 0
+    fi
+
+    return 1
+}
+
+step "Checking the catalogue index"
+php "$ROOT/bin/build/module-catalogue.php" --check --root="$ROOT" >&2
+
+REF_SHA="$(git -C "$ROOT" rev-parse --verify "$REF^{commit}")" || fail "cannot resolve --ref=$REF to a commit" 2
+
+if ! cmp -s <(git -C "$ROOT" show "$REF_SHA:modules/catalogue.json") "$ROOT/modules/catalogue.json"; then
+    fail "modules/catalogue.json at $REF differs from the working tree; commit the index or export the same state" 2
+fi
+
+if needs_installed_state; then
+    for file in prune.installed.txt .gitignore.installed; do
+        if ! git -C "$ROOT" cat-file -e "$REF_SHA:$PROFILE/$file" 2>/dev/null; then
+            fail "the profile at $REF carries no $file; the installed state needs both files" 2
+        fi
+    done
+fi
+
+OVERLAY="$(mktemp "${TMPDIR:-/tmp}/nativa-install-overlay.XXXXXX")"
+
+cleanup() {
+    if [ "$PRINT_COMMAND" != true ]; then
+        rm -f "$OVERLAY"
+    fi
+}
+trap cleanup EXIT
+
+ARGS=(--root="$ROOT" --explain)
+
+if [ "$ALL" = true ]; then
+    ARGS+=(--all)
+fi
+
+if [ "$NONE" = true ]; then
+    ARGS+=(--none)
+fi
+
+if [ -n "$MODULES" ]; then
+    ARGS+=(--modules="$MODULES")
+fi
+
+ARGS+=(--theme="$THEME")
+
+for pair in \
+    "site-name:$SITE_NAME" \
+    "site-description:$SITE_DESCRIPTION" \
+    "timezone:$TIMEZONE" \
+    "admin-email:$ADMIN_EMAIL" \
+    "mail-from:$MAIL_FROM" \
+    "locale:$LOCALE"; do
+    key="${pair%%:*}"
+    value="${pair#*:}"
+
+    if [ -n "$value" ]; then
+        ARGS+=("--$key=$value")
+    fi
+done
+
+step "Resolving the module set"
+php "$ROOT/bin/ops/sample-profile.php" "${ARGS[@]}" > "$OVERLAY"
+
+MODULE_COUNT="$(php -r '
+    $profile = json_decode((string) file_get_contents($argv[1]), true);
+    echo is_array($profile["modules"] ?? null) ? count($profile["modules"]) : 0;
+' "$OVERLAY")"
+
+if [ "$PRINT_PROFILE" = true ]; then
+    cat "$OVERLAY"
+    exit 0
+fi
+
+EXPORTER=("$ROOT/bin/build/export-core.sh" --profile "$PROFILE" --profile-overlay "$OVERLAY" --ref "$REF_SHA")
+
+if [ -n "$TARGET" ]; then
+    EXPORTER+=(--to="$TARGET")
+fi
+
+if [ "$CHECK" = true ]; then
+    EXPORTER+=(--check)
+fi
+
+if [ "$PRINT_COMMAND" = true ]; then
+    printf '%q ' "${EXPORTER[@]}"
+    printf '\n'
+    echo "overlay: $OVERLAY"
+    exit 0
+fi
+
+if [ "$MODULE_COUNT" -eq 0 ]; then
+    echo "    no module requested: the kernel-only tree is exported" >&2
+else
+    echo "    $MODULE_COUNT module(s) will be installed (closure included)" >&2
+fi
+
+if [ -t 0 ]; then
+    answer="$(prompt "Export with this choice? (Y/n)" "Y")"
+
+    case "$answer" in
+        n|N|no|NO) echo "Nothing exported."; exit 0 ;;
+    esac
+fi
+
+step "Running the exporter"
+"${EXPORTER[@]}"

@@ -1,0 +1,76 @@
+# The kernel sample with the module set the installer chose.
+#
+# Format: <repo-relative path> [# reason]
+#
+# The exporter selects this list only when the merged profile sets
+# `install_modules: true`. It is the kernel-only list MINUS the material the
+# chosen module tests read:
+#
+#   docs, Frontend, themes, storage/blog, storage/blog-images, storage/pages
+#
+# A module test opens those paths by name, and the exclusion list is static:
+# one module may be absent from another export, so a test cannot be excluded
+# per choice. Keeping the material is the smaller rule, and the guide records
+# the larger tree it produces.
+#
+# Everything below is what an installed export still does not carry. The
+# exporter FAILS when an entry matches nothing, so a path that moved is a red
+# run instead of a rule that quietly stopped pruning.
+
+# The boot log and the measurement records.
+archive
+
+# The gallery and its committed demo art are kept: `modules/Themes/Mono/tests`
+# names `public/demo`. The root `fixtures/` tree is not read by a module test.
+fixtures
+
+# The architectural model and the plans.
+lekalo
+lekalo.lock
+openspec
+.ai-factory
+.codex
+
+# Writing rules and the contribution loop belong to the source repository.
+CONTRIBUTING.md
+AGENTS.md
+
+# Instruments whose subject the installed export does not carry.
+bin/build/kernel-size.sh
+bin/build/render-theme-pages.php
+bin/build/publish-themes.sh
+bin/build/lekalo-modules.sh
+bin/build/mago-modules-report.sh
+bin/ops/lekalo-reports.php
+bin/build/build-prod.sh
+bin/build/clickhouse-smoke.sh
+bin/build/mark-smoke.sh
+bin/build/migrate-sqlite-defaults.sh
+bin/generate
+bin/lab
+bin/build/export-core.sh
+bin/build/lekalo-cli.sh
+bin/build/publish-core.sh
+bin/ops/export-core-registry.php
+bin/ops/export-core-verify.php
+bin/export
+
+# The installer and its helpers need bin/export, a commit and a TTY; the
+# published tree is the result of a choice, not a second place to make one.
+bin/build/install-sample.sh
+bin/ops/sample-profile.php
+bin/ops/export-profile-overlay.php
+
+# The gallery's workflows publish a site this tree does not carry.
+.github/workflows/gallery-pages.yml
+.github/workflows/gallery-pages-check.yml
+.github/workflows/themes-publish.yml
+
+# Replaced by bin/export/kernel/<same name>: the installed state has its own
+# .gitignore, and the rest name a surface the export does not have.
+Makefile
+toolchain.json
+phpunit.xml
+.github/workflows/ci.yml
+.gitignore
+README.md

@@ -7,15 +7,24 @@ is overwritten by the next export. Change the source repository instead.
 
 ## What it is
 
-The kernel with no module installed: `src/Modules/Core` and
-`src/Modules/Database` for routing, the request and response pair, the
-middleware pipeline and the migrator runner, plus `src/Modules/Tooling` for
-`bin/nativa` and `src/Modules/KernelTheme` for the default presentation.
+The kernel, exported from one commit. Two states are possible, and the marker
+says which one this tree is:
 
-`modules/` is a catalogue, not an installation. Nothing from it is installed
-in this tree, so `src/Modules` carries only the four kernel slices, `/` renders
-the kernel theme, `/docs` answers 404 and `/mark` answers 404 because the admin
-is a module.
+- with no `overlay` key, nothing from the catalogue is installed:
+  `src/Modules` carries `Core`, `Database`, `Tooling` and `KernelTheme`, and
+  `/docs` and `/mark` answer 404 because both are modules;
+- with `"overlay": true`, the installer chose a module set, the catalogue was
+  pruned to that closure, and those slices are installed and tracked.
+
+The four kernel slices are the same in both states: `Core` and `Database` for
+routing, the request and response pair, the middleware pipeline and the
+migrator runner, plus `Tooling` for `bin/nativa` and `KernelTheme` for the
+default presentation.
+
+`modules/` is the catalogue. In a kernel-only export it is the whole catalogue
+and nothing from it is installed; in an installed export it is the chosen
+closure and every entry has a slice. `bin/build/install-sample.sh` in the
+source repository is what makes the choice; it does not exist here.
 
 The boundary rule is one sentence: a kernel file may not import a module, and a
 module may import the kernel. `make mago-guard` fails on the other direction.
@@ -30,7 +39,7 @@ php -S 127.0.0.1:8000 -t public bin/dev/dev-server-router.php
 installs a PSR-4 fallback loader, and `composer install` is development
 tooling only.
 
-What the app answers with nothing installed:
+With nothing installed, the app answers:
 
 | Path | Status |
 |---|---|
@@ -41,9 +50,13 @@ What the app answers with nothing installed:
 | `/mark` | 404, the admin is a module |
 | `/nope` | 404 |
 
+An installed export answers the routes its chosen modules serve. The guide in
+the source repository records one measured set.
+
 ## Install and remove a module
 
-The catalogue carries the modules; this tree installs none of them.
+In a kernel-only export the catalogue carries the modules and nothing is
+installed. `Scratch` is the lifecycle fixture:
 
 ```sh
 php bin/nativa module:list
@@ -51,18 +64,18 @@ php bin/nativa module:add Scratch
 php bin/nativa module:remove Scratch --force
 ```
 
-`module:add` copies the closure into `src/Modules/<Name>`, and `module:remove`
-deletes the slice while reporting the data it keeps: the module database under
-`storage/data/` and the uploads it wrote. The proof of the round trip is the
-tree hash before and after, with `storage/{data,logs,cache,sessions,uploads}`
-excluded.
+An installed export already carries its closure, so `Scratch` is not shipped
+there. `module:remove` still deletes a slice while reporting the data it keeps:
+the module database under `storage/data/` and the uploads it wrote. The proof
+of the round trip is the tree hash before and after, with
+`storage/{data,logs,cache,sessions,uploads}` excluded.
 
 ## Gates
 
 ```sh
 make gates            # every pin, gate and CI job, from toolchain.json
 make lint             # every PHP file parses
-make test             # PHPUnit: tests/ plus modules/*/tests/
+make test             # migrate, then PHPUnit: tests/ plus modules/*/tests/
 make mago-guard       # the kernel-to-module dependency rule
 make mago-lint        # curated lint rules, ceiling zero
 make security-audit   # no tracked secret-shaped literal

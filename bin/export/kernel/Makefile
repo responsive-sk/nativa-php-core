@@ -29,7 +29,8 @@ gates: ## Print the toolchain registry: every pin, every gate and the question i
 lint: ## Lint all PHP files (php -l), non-zero on a real syntax error
 	@find src modules public tests bin -name '*.php' -not -path '*/vendor/*' -print0 | xargs -0 -n1 $(PHP) -l >/dev/null
 
-test: ## Run PHPUnit (tests/ plus modules/*/tests/)
+test: ## Run PHPUnit after migrating the installed site
+	$(PHP) bin/nativa migrate
 	$(COMPOSER) test
 
 security-audit: ## Gate: no tracked .env, no secret-shaped literal in tracked code

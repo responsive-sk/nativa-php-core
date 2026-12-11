@@ -30,5 +30,10 @@ tests/Content/ProseRhythmContractTest.php # its wrapped list is docs/ files
 tests/Content/CitationPinContractTest.php # it reads docs/press and storage/blog
 tests/Export/ExportGitTargetTest.php # it needs bin/export and a .git, both pruned here
 tests/Export/ExportProfileContractTest.php # it needs bin/export and a .git, both pruned here
+tests/Export/SampleProfileContractTest.php # it runs bin/ops/sample-profile.php, a source-only helper
+tests/Export/ExportOverlayContractTest.php # it runs bin/ops/export-profile-overlay.php, a source-only helper
+tests/Export/SampleInstallerTest.php # its subject is the installer, which needs bin/export and a commit
 tests/Architecture/StatementHelperContractTest.php # its helper set spans modules this export does not install
 tests/Architecture/ModuleCatalogueShapeTest.php # it asserts theme groups the catalogue carries but this app does not install
+tests/Architecture/MarkClassContractTest.php # it reads the admin stylesheet sources under Frontend, which this profile prunes
+tests/Theme/FrameworkThemeWiringTest.php # it reads the pnpm packages under Frontend, which this profile prunes
