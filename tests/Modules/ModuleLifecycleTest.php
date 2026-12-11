@@ -45,12 +45,18 @@ final class ModuleLifecycleTest extends TestCase
     {
         parent::setUp();
 
+        if (!is_dir(APP_BASE_PATH . '/modules/' . self::LEAF)) {
+            self::markTestSkipped('The catalogue is pruned to the export closure and does not carry the fixture.');
+        }
+
         $this->captureCache();
     }
 
     protected function tearDown(): void
     {
-        $this->restoreCache();
+        if (is_dir(APP_BASE_PATH . '/modules/' . self::LEAF)) {
+            $this->restoreCache();
+        }
 
         parent::tearDown();
     }

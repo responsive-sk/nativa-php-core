@@ -287,6 +287,10 @@ final class DiscoveryCacheTest extends TestCase
     {
         $cacheFile = APP_BASE_PATH . '/storage/cache/' . DiscoveryCache::FILE;
 
+        if (!is_dir(APP_BASE_PATH . '/modules/Scratch')) {
+            self::markTestSkipped('The catalogue is pruned to the export closure and does not carry Scratch.');
+        }
+
         // Warm the real cache first (direct scans as the source).
         $warmed = DiscoveryCache::fromAppPaths()->routes(
             static fn (): array => (new Router([APP_BASE_PATH . '/src/Modules']))->toEntries(),
