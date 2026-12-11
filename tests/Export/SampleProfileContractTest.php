@@ -31,6 +31,15 @@ final class SampleProfileContractTest extends TestCase
         if (!is_file(self::root() . '/bin/ops/sample-profile.php')) {
             self::markTestSkipped('The installer helper is source-only: this tree does not carry it.');
         }
+
+        $catalogue = json_decode((string) @file_get_contents(self::root() . '/modules/catalogue.json'), true);
+        $modules = is_array($catalogue) && isset($catalogue['modules']) && is_array($catalogue['modules'])
+            ? $catalogue['modules']
+            : null;
+
+        if (null === $modules || !array_key_exists('Health', $modules)) {
+            self::markTestSkipped('The catalogue is pruned to another profile and does not carry the measured modules.');
+        }
     }
 
     #[Test]
