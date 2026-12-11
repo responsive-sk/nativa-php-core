@@ -449,6 +449,80 @@ final class ModuleRegistryTest extends TestCase
         self::assertArrayNotHasKey('Ghost', $index['modules']);
     }
 
+    /**
+     * The update replaces the catalogue and then the slice in one transaction.
+     * A reinstall that fails must put the catalogue back and leave the
+     * installed slice present, not absent between a remove and an add.
+     */
+    #[Test]
+    public function anUpdateFailureLeavesTheInstalledSlicePresent(): void
+    {
+        $this->writeModule('Alpha', 'final class Alpha {}');
+        $this->writeModule('Beta', 'final class Beta {}');
+
+        $first = $this->buildRegistry();
+        $this->registry($first)->install('Beta');
+
+        $installed = $this->root . '/src/Modules/Beta/src/Beta.php';
+        $before = (string) file_get_contents($installed);
+
+        $this->writeModule('Beta', 'final class Beta { public function version(): string { return "2.0.0"; } }');
+        $second = $this->buildRegistry('2.0.0', true);
+        $this->addUnknownDependency($second, 'Beta');
+
+        try {
+            $this->registry($second)->update('Beta');
+            $this->fail('An update whose reinstall fails must be refused.');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString('previous version restored', $e->getMessage());
+            self::assertStringContainsString('Ghost', $e->getMessage());
+        }
+
+        self::assertFileExists($installed, 'The installed slice must never be absent during an update.');
+        self::assertSame($before, (string) file_get_contents($installed));
+        self::assertDirectoryExists($this->root . '/src/Modules/Beta');
+        self::assertSame([], glob($this->root . '/src/Modules/.install-Beta-*') ?: []);
+        self::assertSame([], glob($this->root . '/src/Modules/.trash-Beta-*') ?: []);
+        self::assertSame([], glob($this->root . '/modules/.install-Beta-*') ?: []);
+        self::assertSame([], glob($this->root . '/modules/.trash-Beta-*') ?: []);
+
+        /** @var array{schema_version: int, version: string, modules: array<string, array{requires: list<string>, archive: string, sha256: string}>} $index */
+        $index = json_decode((string) file_get_contents($this->root . '/modules/catalogue.json'), true, 512, JSON_THROW_ON_ERROR);
+        self::assertArrayNotHasKey('Ghost', $index['modules']);
+    }
+
+    /**
+     * The catalogue copy is atomic too: a target that cannot be installed
+     * leaves no partially copied entry behind as installable code.
+     */
+    #[Test]
+    public function aFailedCatalogueCopyLeavesNoEntry(): void
+    {
+        $this->writeModule('Alpha', 'final class Alpha {}');
+        $this->writeModule(
+            'Beta',
+            "use Modules\\Alpha\\Alpha;\n\nfinal class Beta\n{\n    public function dependency(): string\n    {\n        return Alpha::class;\n    }\n}",
+        );
+
+        $registryDir = $this->buildRegistry();
+
+        // A file where the catalogue entry belongs makes installTree refuse.
+        file_put_contents($this->root . '/modules/Alpha', 'blocked');
+
+        try {
+            $this->registry($registryDir)->install('Beta');
+            $this->fail('An occupied catalogue target must refuse the install.');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString("Cannot install 'Alpha'", $e->getMessage());
+        }
+
+        self::assertFileExists($this->root . '/modules/Alpha');
+        self::assertDirectoryDoesNotExist($this->root . '/modules/Beta');
+        self::assertDirectoryDoesNotExist($this->root . '/src/Modules/Beta');
+        self::assertSame([], glob($this->root . '/modules/.install-*') ?: []);
+        self::assertFileDoesNotExist($this->root . '/storage/module-registry.json');
+    }
+
     #[Test]
     public function removesCopiedCataloguesWhenTheInstallerRefuses(): void
     {
@@ -457,8 +531,8 @@ final class ModuleRegistryTest extends TestCase
 
         $registryDir = $this->buildRegistry();
 
-        // A file where the slice directory belongs makes ModuleInstaller::add()
-        // fail after the registry has already copied modules/Beta. The failed
+        // A file where the slice directory belongs makes the atomic install
+        // refuse after the registry has already copied modules/Beta. The failed
         // install must not leave that catalogue entry behind as installable code.
         file_put_contents($this->root . '/src/Modules/Beta', 'blocked');
 
@@ -466,7 +540,8 @@ final class ModuleRegistryTest extends TestCase
             $this->registry($registryDir)->install('Beta');
             $this->fail('The installer should refuse a slice path occupied by a file.');
         } catch (RuntimeException $e) {
-            self::assertStringContainsString('Cannot create directory', $e->getMessage());
+            self::assertStringContainsString("Cannot install 'Beta'", $e->getMessage());
+            self::assertStringContainsString('already exists', $e->getMessage());
         }
 
         self::assertDirectoryDoesNotExist($this->root . '/modules/Beta');

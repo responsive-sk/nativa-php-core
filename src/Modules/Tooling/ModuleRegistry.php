@@ -277,6 +277,16 @@ final readonly class ModuleRegistry
      */
     public function update(string $name): array
     {
+        return ModuleInstaller::withLock(fn (): array => $this->updateLocked($name));
+    }
+
+    /**
+     * @return array{from: ?string, to: ?string, copied: int, flushed: int}
+     *
+     * @throws RuntimeException
+     */
+    private function updateLocked(string $name): array
+    {
         if (!ModuleCatalog::isValidName($name)) {
             throw new RuntimeException(sprintf("Invalid module name '%s'.", $name));
         }
@@ -334,7 +344,7 @@ final readonly class ModuleRegistry
 
         try {
             $this->replaceCatalogue($name, $catalogue, $directory);
-            $result = $this->installer->addWithDependencies($name);
+            $result = $this->installer->reinstall($name);
             (new ModuleCatalogueIndex($this->catalog))->write();
 
             $lock['modules'][$name] = [
@@ -395,6 +405,17 @@ final readonly class ModuleRegistry
      * }
      */
     public function updateAll(): array
+    {
+        return ModuleInstaller::withLock(fn (): array => $this->updateAllLocked());
+    }
+
+    /**
+     * @return array{
+     *     updated: list<array{name: string, from: ?string, to: ?string, copied: int, flushed: int}>,
+     *     failed: ?array{name: string, error: string}
+     * }
+     */
+    private function updateAllLocked(): array
     {
         $updates = $this->state()['updates'];
         $updated = [];
@@ -486,6 +507,16 @@ final readonly class ModuleRegistry
      */
     public function rollback(string $name): array
     {
+        return ModuleInstaller::withLock(fn (): array => $this->rollbackLocked($name));
+    }
+
+    /**
+     * @return array{version: ?string, copied: int, flushed: int}
+     *
+     * @throws RuntimeException
+     */
+    private function rollbackLocked(string $name): array
+    {
         if (!ModuleCatalog::isValidName($name)) {
             throw new RuntimeException(sprintf("Invalid module name '%s'.", $name));
         }
@@ -524,7 +555,7 @@ final readonly class ModuleRegistry
 
         try {
             $this->replaceCatalogue($name, $catalogue, $backup);
-            $result = $this->installer->add($name);
+            $result = $this->installer->reinstall($name);
             (new ModuleCatalogueIndex($this->catalog))->write();
 
             $lock['modules'][$name] = [
@@ -613,6 +644,16 @@ final readonly class ModuleRegistry
      */
     public function install(string $name): array
     {
+        return ModuleInstaller::withLock(fn (): array => $this->installLocked($name));
+    }
+
+    /**
+     * @return array{copied: int, flushed: int, installed: list<string>}
+     *
+     * @throws RuntimeException
+     */
+    private function installLocked(string $name): array
+    {
         if (!ModuleCatalog::isValidName($name)) {
             throw new RuntimeException(sprintf("Invalid module name '%s'.", $name));
         }
@@ -655,7 +696,7 @@ final readonly class ModuleRegistry
                         throw new RuntimeException(sprintf("Module '%s' already exists in the catalogue.", $module));
                     }
 
-                    ModuleInstaller::copyTree($directory, $target);
+                    ModuleInstaller::installTree($directory, $target);
                     $copied[$module] = $target;
                 }
             } catch (\Throwable $e) {
@@ -1200,20 +1241,46 @@ final readonly class ModuleRegistry
     }
 
     /**
-     * Swap the catalogue in one sequence after the archive has been verified.
-     * The caller has already captured a backup of the old catalogue.
+     * Swap the catalogue in one visible step after the archive has been
+     * verified. The caller has already captured a backup of the old catalogue.
+     *
+     * The installed slice is NOT removed here. It stays in place while the
+     * catalogue changes and is replaced by `ModuleInstaller::reinstall()` in
+     * the same transaction; removing it here was the window in which a failed
+     * update left the site without a module the lock still described.
      */
     private function replaceCatalogue(string $name, string $catalogue, string $source): void
     {
-        if ($this->catalog->isInstalled($name)) {
-            $this->installer->remove($name, true);
+        $parent = dirname($catalogue);
+        $staging = $parent . DIRECTORY_SEPARATOR . '.install-' . basename($catalogue) . '-' . bin2hex(random_bytes(6));
+
+        try {
+            ModuleInstaller::copyTree($source, $staging);
+        } catch (\Throwable $e) {
+            self::remove($staging);
+
+            throw new RuntimeException(sprintf('Cannot stage the new catalogue for %s: %s', $name, $e->getMessage()), 0, $e);
         }
 
-        if (is_dir($catalogue)) {
-            ModuleInstaller::deleteTree($catalogue);
+        $trash = $parent . DIRECTORY_SEPARATOR . '.trash-' . basename($catalogue) . '-' . bin2hex(random_bytes(6));
+
+        if (is_dir($catalogue) && !@rename($catalogue, $trash)) {
+            self::remove($staging);
+
+            throw new RuntimeException(sprintf('Cannot move the previous catalogue of %s aside.', $name));
         }
 
-        ModuleInstaller::copyTree($source, $catalogue);
+        if (!@rename($staging, $catalogue)) {
+            if (is_dir($trash)) {
+                @rename($trash, $catalogue);
+            }
+
+            self::remove($staging);
+
+            throw new RuntimeException(sprintf('Cannot move the new catalogue of %s into place.', $name));
+        }
+
+        self::remove($trash);
     }
 
     /**
@@ -1223,16 +1290,8 @@ final readonly class ModuleRegistry
      */
     private function restoreCatalogue(string $name, string $catalogue, string $backup): void
     {
-        if ($this->catalog->isInstalled($name)) {
-            $this->installer->remove($name, true);
-        }
-
-        if (is_dir($catalogue)) {
-            ModuleInstaller::deleteTree($catalogue);
-        }
-
-        ModuleInstaller::copyTree($backup, $catalogue);
-        $this->installer->add($name);
+        $this->replaceCatalogue($name, $catalogue, $backup);
+        $this->installer->reinstall($name);
         (new ModuleCatalogueIndex($this->catalog))->write();
     }
 
