@@ -38,6 +38,7 @@ final class ProseRhythmContractTest extends TestCase
         return [
             'docs/core-philosophy.md',
             'docs/kernel-edges.md',
+            'docs/kernel-sample-app.md',
             'docs/press.md',
             'docs/prose-rhythm.md',
             'docs/quickstart.md',
@@ -282,6 +283,7 @@ final class ProseRhythmContractTest extends TestCase
         return [
             'docs/core-philosophy.md' => ['long' => 3, 'metronome' => 0, 'noShort' => 0],
             'docs/kernel-edges.md' => ['long' => 0, 'metronome' => 0, 'noShort' => 0],
+            'docs/kernel-sample-app.md' => ['long' => 0, 'metronome' => 0, 'noShort' => 0],
             'docs/press.md' => ['long' => 0, 'metronome' => 0, 'noShort' => 1],
             'docs/prose-rhythm.md' => ['long' => 0, 'metronome' => 0, 'noShort' => 0],
             'docs/quickstart.md' => ['long' => 0, 'metronome' => 0, 'noShort' => 0],
@@ -544,6 +546,7 @@ final class ProseRhythmContractTest extends TestCase
         return [
             'docs/core-philosophy.md' => 0,
             'docs/kernel-edges.md' => 0,
+            'docs/kernel-sample-app.md' => 0,
             'docs/press.md' => 0,
             'docs/prose-rhythm.md' => 0,
             'docs/quickstart.md' => 0,

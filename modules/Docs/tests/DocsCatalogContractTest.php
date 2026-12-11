@@ -195,6 +195,25 @@ final class DocsCatalogContractTest extends TestCase
     }
 
     /**
+     * The sample app guide is the page the articles point at for the kernel-only
+     * run. It is not one of the three anchors above, and appending it to their
+     * list would make their message describe the wrong set. The key still has to
+     * resolve, because a guide a claim links is a 404 when it is missing.
+     */
+    #[Test]
+    public function theSampleAppGuideIsPublished(): void
+    {
+        $keys = array_column((new DocsCatalog())->entries(), 'key');
+
+        self::assertContains(
+            'kernel-sample-app',
+            $keys,
+            'The sample app guide is published: the kernel-only claims link it,'
+            . ' so a missing key turns that link into a 404.',
+        );
+    }
+
+    /**
      * A published guide must carry an H1 — `DocsCatalog::split()` cuts the title
      * out of the file and the layout renders it, so a guide without one reaches
      * the page with a label invented from its key and its own first heading

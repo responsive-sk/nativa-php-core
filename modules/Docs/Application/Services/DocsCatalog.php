@@ -102,6 +102,7 @@ final readonly class DocsCatalog
         'themes' => 'themes.md',
         'runtime' => 'runtime.md',
         'kernel-edges' => 'kernel-edges.md',
+        'kernel-sample-app' => 'kernel-sample-app.md',
         'kernel-status' => 'kernel-status.md',
         'kernel-status/01-import-and-edge-cuts' => 'kernel-status/01-import-and-edge-cuts.md',
         'kernel-status/02-panel-flow-and-self-hosting' => 'kernel-status/02-panel-flow-and-self-hosting.md',
