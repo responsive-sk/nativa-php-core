@@ -262,9 +262,10 @@ final class SampleInstallerTest extends TestCase
     {
         // The whole form, answered the way an operator answers it: nothing in
         // the module checklist, two themes, the second one active, PostgreSQL
-        // and its DSN box left alone, then the six identity defaults. The run
-        // stops at the confirmation, so no tree is written and the summary is
-        // the evidence.
+        // and its DSN box left alone, then the six identity defaults, the
+        // operator's default address and a blank password, which is the one
+        // the run generates. The run stops at the confirmation, so no tree is
+        // written and the summary is the evidence.
         $output = self::driveForm([
             "\r",
             ' ', "\x1b[B", ' ', "\r",
@@ -272,6 +273,7 @@ final class SampleInstallerTest extends TestCase
             "\x1b[B", "\r",
             "\r",
             "\r", "\r", "\r", "\r", "\r", "\r",
+            "\r", "\r",
             'n', "\r",
         ]);
 
@@ -282,6 +284,7 @@ final class SampleInstallerTest extends TestCase
         self::assertStringContainsString('Database DSN', $output, 'The server engine asked for its DSN.');
         self::assertStringContainsString('themes: boson,erik (active: erik)', $output);
         self::assertStringContainsString('database: pgsql', $output);
+        self::assertStringContainsString('operator: admin@example.test', $output);
         self::assertStringContainsString('Nothing exported.', $output);
     }
 
