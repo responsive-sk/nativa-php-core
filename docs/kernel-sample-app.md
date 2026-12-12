@@ -193,6 +193,9 @@ and skips 54.
 `config/deploy.php` carries three keys.
 They are `theme => boson`, `site_name => Kernel Sample` and `locale => sk_SK`.
 `php bin/nativa migrate` creates the module databases first.
+`php bin/nativa settings:profile` then applies `config/deploy.php`, and that is
+where the theme and the identity land: until it runs, the tree serves the
+kernel theme under the default name, however many themes it carries.
 
 | Request | Status |
 |---|---|
