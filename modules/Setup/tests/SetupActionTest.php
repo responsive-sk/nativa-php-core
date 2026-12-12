@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace Modules\Setup\Tests;
+
+// The fixture is a trait beside these cases, and a module's tests are loaded
+// file by file rather than through the autoloader, so it is required here.
+require_once __DIR__ . '/SetupTestTree.php';
+
+use Modules\Core\Infrastructure\Http\Request;
+use Modules\Core\Interfaces\HTTP\Attributes\Route;
+use Modules\Core\Interfaces\HTTP\Router;
+use Modules\Setup\Interfaces\HTTP\Actions\SetupAction;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * SetupActionTest — the three routes, their guard and the session-carried step.
+ *
+ * The step is the case worth reading twice: SQLite writes no `database.json`,
+ * so a wizard that asked the file which step to render would send an operator
+ * who chose SQLite back to the engine form forever. The session carries the
+ * choice, and the test deletes it to prove the fallback is the engine step.
+ *
+ * The token case calls the action directly, without the middleware, because
+ * that is the caller the action's own `verify()` exists for.
+ */
+final class SetupActionTest extends TestCase
+{
+    use SetupTestTree;
+
+    protected function setUp(): void
+    {
+        $this->setUpTree();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->tearDownTree();
+    }
+
+    #[Test]
+    public function theSqliteChoiceSurvivesTheRedirect(): void
+    {
+        $engine = $this->action();
+
+        $response = $engine->engine($this->request('POST', '/setup/engine', $this->engineBody()));
+
+        self::assertSame(303, $response->getStatusCode());
+        self::assertSame('/setup?step=account', $response->getHeader('Location'));
+        self::assertFileDoesNotExist($this->configPath(), 'SQLite keeps the kernel default.');
+
+        $account = $this->action()->handle($this->request('GET', '/setup'));
+
+        self::assertSame(200, $account->getStatusCode());
+        self::assertStringContainsString('Claim this site', $account->getContent());
+        self::assertSame('no-store', $account->getHeader('Cache-Control'));
+
+        $_SESSION = [];
+
+        $back = $this->action()->handle($this->request('GET', '/setup'));
+
+        self::assertStringContainsString(
+            'Set up this site',
+            $back->getContent(),
+            'a request without the session choice renders the engine step.',
+        );
+    }
+
+    #[Test]
+    public function aPostWithoutATokenWritesNothing(): void
+    {
+        $action = $this->action();
+
+        $engine = $action->engine($this->request('POST', '/setup/engine', ['engine' => 'sqlite']));
+        $account = $action->account($this->request('POST', '/setup/account', $this->accountBody(['_token' => ''])));
+
+        self::assertSame(403, $engine->getStatusCode());
+        self::assertSame(403, $account->getStatusCode());
+        self::assertFileDoesNotExist($this->configPath());
+        self::assertFileDoesNotExist($this->lockPath());
+        self::assertSame(0, $this->userCount());
+    }
+
+    #[Test]
+    public function pagesDoesNotSwallowTheWizard(): void
+    {
+        $router = Router::fromEntries([], []);
+
+        // Both routes registered by hand, so this is about the passes and not
+        // about discovery: the wizard's static path first, then the Pages
+        // catch-all exactly as its class attribute carries it.
+        $router->register(new Route(path: '/setup', method: 'GET', name: 'setup.index'), SetupAction::class);
+        // FQ inline on purpose: naming Pages through a `use` line would put it
+        // in the module's dependency closure, and the wizard does not need it.
+        $router->register(
+            new Route(path: '/{slug}', method: 'GET'),
+            \Modules\Pages\Interfaces\HTTP\Actions\PageViewAction::class,
+        );
+
+        $match = $router->match(Request::create('GET', '/setup'));
+
+        self::assertNotNull($match, 'the wizard has to be reachable on a tree with Pages installed.');
+        self::assertSame(SetupAction::class, $match['action']);
+        self::assertSame('/setup', $match['route']->path);
+    }
+}

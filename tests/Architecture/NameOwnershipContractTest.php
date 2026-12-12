@@ -432,7 +432,12 @@ final class NameOwnershipContractTest extends TestCase
     // gate's whole job is to answer when the module is absent, which is the
     // case its skip branch covers, and importing it would make the guard the
     // thing it guards.
-    private const int MAX_LITERAL_PLACES = 683;
+    // 698 with the first-run wizard (2026-12-12): one new public surface whose
+    // two forms name the six setting keys, its three route paths, the three
+    // engines and the session word that carries the step. The keys have no
+    // owner to import (the panel's Settings tab and the seed rows spell them
+    // too), so the surface is measured rather than exempted.
+    private const int MAX_LITERAL_PLACES = 698;
 
     /**
      * Rule 3 — measured 2026-10-17 on the tracked scope.
@@ -637,7 +642,11 @@ final class NameOwnershipContractTest extends TestCase
     // twice.
     // 394 with the glossary surface (2026-12-10), the same five names the
     // neighbouring ratchet records plus the moved diacritics table.
-    private const int MAX_DECLARATIONS = 394;
+    // 396 with the first-run wizard (2026-12-12): `SetupIdentity::KEYS` owns the
+    // six-key shape its form and its writer share, and `SetupAction` owns the
+    // session key that carries the chosen engine across the redirect. Both are
+    // values two files read, which is what a declaration is for.
+    private const int MAX_DECLARATIONS = 396;
     // 352 with media galleries (2026-11-29): six declarations for the new
     // surface. `MediaGalleryService` owns the title and alt caps, the position
     // step and the slug pattern; `MediaGalleryRepository` owns the gallery
@@ -759,7 +768,9 @@ final class NameOwnershipContractTest extends TestCase
     // the kernel instead of being copied: themes and the site homepage build
     // the same tag URL and may not import a module, and two copies of the
     // fold is exactly how the encoding drifted apart.
-    private const int MAX_NAMES = 300;
+    // 302 with the first-run wizard (2026-12-12): `SetupIdentity::KEYS` and the
+    // `SetupAction` session key, the same two declarations rule 3 records.
+    private const int MAX_NAMES = 302;
     // 264 with media galleries (2026-11-29): five distinct new names for the
     // six declarations above. `MAX_TITLE_LENGTH`, `MAX_ALT_LENGTH`,
     // `POSITION_STEP`, `SLUG_PATTERN` and `SELECT_GALLERY` did not exist

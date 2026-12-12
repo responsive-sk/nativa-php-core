@@ -18,6 +18,12 @@
 docs
 archive
 
+# The first-run wizard belongs to a deployment, not to the kernel sample: the
+# sample's six surfaces are what the export proves, and a wizard would be a
+# seventh path whose whole purpose is a panel the sample's catalogue already
+# installs on demand.
+modules/Setup
+
 # The article corpus and the pages a site ships. The sample app boots empty.
 storage/blog
 storage/blog-images

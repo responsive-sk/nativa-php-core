@@ -105,11 +105,20 @@ tree already had the idiom in `Cardboard\Domain\Model\Period` and
 rule 1 does not see enum cases, so two cases with one backing value is a review
 question and not a gate failure.
 
-## Rule 2 > a value spelled as a literal outside its owner · ratchet at 681
+## Rule 2 > a value spelled as a literal outside its owner · ratchet at 698
 
 A **ceiling, not a list.** 65 owned string values appear as raw literals on
-**681 places** across the tree (measured 2026-12-01). An absolute rule here
+**698 places** across the tree (measured 2026-12-12). An absolute rule here
 would need 645 exemptions, and a gate with 645 exemptions is not a gate:
+
+The ceiling moved 683 → 698 with the first-run wizard, a new public surface
+whose two forms name the six setting keys, its three route paths, the three
+engines and the session word that carries the step from one form to the next.
+The keys have no owner to import, because the panel's Settings tab and the
+seed rows spell them as well, so the surface was measured rather than
+exempted. Two declarations came with it, `SetupIdentity::KEYS` and the
+`SetupAction` session key, and both the declaration and the distinct-name
+ceilings moved by the same two.
 
 | filter | values | places | files |
 |---|---|---|---|

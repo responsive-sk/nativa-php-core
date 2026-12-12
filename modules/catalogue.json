@@ -309,6 +309,14 @@
                 "Navigation"
             ]
         },
+        "Setup": {
+            "source": "modules/Setup",
+            "requires": [
+                "Security",
+                "Settings",
+                "Users"
+            ]
+        },
         "Site": {
             "source": "modules/Site",
             "requires": [
