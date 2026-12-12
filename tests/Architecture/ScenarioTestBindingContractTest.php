@@ -55,11 +55,17 @@ use PHPUnit\Framework\TestCase;
  *
  * ## The ratchet
  *
- * 4 scenarios are unpinned today and that number is held EXACTLY: more
+ * 5 scenarios are unpinned today and that number is held EXACTLY: more
  * unpinned scenarios than the allowance fail, and fewer fail too, because
  * lowering it is part of the same change as the annotation that lowered it.
  * A new canonical scenario can therefore never hide under the allowance — it
  * arrives without a pin and the count goes over.
+ *
+ * One arrived with the `kernel-sample-app` capability. "The measurement is
+ * recorded, not promised" is a dated prose record of one export run; the
+ * behaviour it measures is owned by `KernelOnlyBootTest` and
+ * `ModuleLifecycleTest`, and asserting the guide's wording would bind the
+ * document to itself.
  *
  * Three arrived with the sample installer. "An installed export holds the
  * chosen set" is the exporter's existing `install_modules` path; task 4.1
@@ -280,7 +286,7 @@ final class ScenarioTestBindingContractTest extends TestCase
      */
     private static function exemptionAllowance(): int
     {
-        return 4;
+        return 5;
     }
 
     /**
