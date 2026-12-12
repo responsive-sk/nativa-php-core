@@ -174,6 +174,99 @@ follow the presence of `Settings`.
 
 - PINS: tests/Export/SampleProfileContractTest.php::settingsPresenceDecidesMigration
 
+### Requirement: The new tree boots with the chosen engine
+
+The installer SHALL offer the three engines the Database module speaks
+(`sqlite`, `pgsql`, `mariadb`) and SHALL write the choice into the NEW tree's
+`storage/config/database.json` through `DatabaseConfigFile`, never into the
+source checkout. A server engine SHALL require a DSN, `sqlite` SHALL refuse one,
+and `--check` SHALL refuse a server engine because its temporary tree cannot
+reach a server. The rules SHALL hold for the form's answers as well as for the
+flags: a server engine picked in the menu whose DSN box is emptied SHALL be
+refused before the export.
+
+#### Scenario: The chosen engine is written into the new tree
+
+- GIVEN `--db=pgsql`, a DSN and a prefix
+- WHEN the installer records the engine
+- THEN the new tree carries `storage/config/database.json` with that driver,
+  DSN and prefix, readable only by its owner
+
+- PINS: tests/Export/SampleInstallerTest.php::theChosenEngineIsWrittenIntoTheNewTree
+
+#### Scenario: SQLite is written without a DSN
+
+- GIVEN `--db=sqlite` and no `--db-dsn`
+- WHEN the installer records the engine
+- THEN the file names `sqlite` and carries no `dsn` key
+
+- PINS: tests/Export/SampleInstallerTest.php::sqliteIsWrittenWithoutADsn
+
+#### Scenario: A server engine without a DSN is refused
+
+- GIVEN `--db=pgsql` and no `--db-dsn`
+- WHEN the installer parses its flags
+- THEN it exits non-zero and names `--db-dsn`
+
+- PINS: tests/Export/SampleInstallerTest.php::aServerEngineWithoutADsnIsRefused
+
+#### Scenario: An unknown engine is refused
+
+- GIVEN `--db=postgres`
+- WHEN the installer parses its flags
+- THEN it exits non-zero and names the three supported engines
+
+- PINS: tests/Export/SampleInstallerTest.php::anUnknownEngineIsRefused
+
+#### Scenario: SQLite refuses a DSN
+
+- GIVEN `--db=sqlite` together with `--db-dsn`
+- WHEN the installer parses its flags
+- THEN it exits non-zero and says where SQLite keeps its files
+
+- PINS: tests/Export/SampleInstallerTest.php::sqliteRefusesADsn
+
+#### Scenario: The mysql alias names MariaDB
+
+- GIVEN `--db=mysql`, the spelling PDO reports for MariaDB
+- WHEN the installer parses its flags
+- THEN it is MariaDB: a missing DSN is refused, and a DSN is accepted
+
+- PINS: tests/Export/SampleInstallerTest.php::theMysqlAliasNamesMariaDb
+
+#### Scenario: A malformed prefix is refused
+
+- GIVEN `--db-prefix=Nativa`, which MariaDB cannot spell as a database name
+- WHEN the installer parses its flags
+- THEN it exits non-zero and states the lowercase rule
+
+- PINS: tests/Export/SampleInstallerTest.php::anInvalidPrefixIsRefused
+
+#### Scenario: The temporary check refuses a server engine
+
+- GIVEN `--check` with `--db=pgsql`
+- WHEN the installer runs
+- THEN it exits non-zero and names the temporary tree as the reason
+
+- PINS: tests/Export/SampleInstallerTest.php::checkRefusesAServerEngine
+
+### Requirement: The installer shows a form when it can
+
+On a terminal with `dialog` or `whiptail`, the installer SHALL offer the module
+set as a checklist and the theme and the engine as menus, and SHALL keep its
+plain prompts when neither tool is present or `--no-form` is given.
+
+#### Scenario: A terminal with a dialog tool gets the form
+
+- GIVEN a TTY and `whiptail` or `dialog` on `PATH`
+- WHEN the installer collects the choice
+- THEN the module set is a checklist and the engine is a menu
+- AND a cancelled module checklist exports nothing
+
+- PINS: none — the form is drawn by the tool against a real terminal, which the
+  suite does not have; the choice it returns is covered by the
+  non-interactive tests and by `SampleProfileContractTest`.
+
 ### Requirement: The shell installer refuses rather than guesses
 
 The installer SHALL prompt on a TTY and SHALL require explicit flags otherwise.

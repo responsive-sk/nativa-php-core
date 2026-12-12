@@ -55,7 +55,7 @@ use PHPUnit\Framework\TestCase;
  *
  * ## The ratchet
  *
- * 5 scenarios are unpinned today and that number is held EXACTLY: more
+ * 12 scenarios are unpinned today and that number is held EXACTLY: more
  * unpinned scenarios than the allowance fail, and fewer fail too, because
  * lowering it is part of the same change as the annotation that lowered it.
  * A new canonical scenario can therefore never hide under the allowance — it
@@ -66,6 +66,18 @@ use PHPUnit\Framework\TestCase;
  * behaviour it measures is owned by `KernelOnlyBootTest` and
  * `ModuleLifecycleTest`, and asserting the guide's wording would bind the
  * document to itself.
+ *
+ * One arrived with the installer's form: the dialog is drawn by `whiptail` or
+ * `dialog` against a real terminal, which the suite does not have, so the
+ * drawing itself is not asserted; the choice it returns is covered by the
+ * non-interactive installer tests.
+ *
+ * Six arrived when `settings`, `seo-settings` and `seo` landed their deltas in
+ * `specs/`: the two cache flushes, the robots default and its explicit
+ * override, a database failure inside the setting block, and an unlisted key
+ * inside SEO meta. Each runs on the panel's save or render path, which no unit
+ * test drives end to end, so the decision is written on the scenario rather
+ * than faked with an assertion about a branch.
  *
  * Three arrived with the sample installer. "An installed export holds the
  * chosen set" is the exporter's existing `install_modules` path; task 4.1
@@ -286,7 +298,7 @@ final class ScenarioTestBindingContractTest extends TestCase
      */
     private static function exemptionAllowance(): int
     {
-        return 5;
+        return 12;
     }
 
     /**

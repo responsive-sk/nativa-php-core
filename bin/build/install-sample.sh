@@ -11,6 +11,12 @@
 # The answers are never committed and never written into the source tree. The
 # overlay lives in a temporary file for the length of the run.
 #
+# On a terminal with `dialog` or `whiptail` the module set is a checklist and
+# the theme and the engine are menus; `--no-form` keeps the plain prompts. The
+# engine is written into the NEW tree's `storage/config/database.json` through
+# `bin/ops/sample-database.php`, never into this checkout: an export is a
+# different site, and its storage layer is the operator's choice.
+#
 # On a TTY the script prompts. Without a TTY it refuses rather than guessing:
 # pass `--modules` (or `--all` / `--none`) and any identity keys explicitly.
 #
@@ -29,6 +35,11 @@
 #   --theme=<name>          kernel or a theme module; a theme adds itself
 #   --site-name=, --site-description=, --timezone=, --admin-email=,
 #   --mail-from=, --locale= the identity; locale is ll_CC
+#   --db=<sqlite|pgsql|mariadb>  the engine the new tree boots with; mysql
+#                           is accepted as the alias PDO reports for MariaDB
+#   --db-dsn=<dsn>          the server DSN (pgsql, mariadb); refused for sqlite
+#   --db-prefix=<prefix>    the MariaDB database prefix (default nativa)
+#   --no-form               plain prompts even when a dialog tool is present
 #   --to=<dir>              export target (the exporter default when absent)
 #   --ref=<commit>          commit to export (default HEAD)
 #   --profile=<dir>         profile to read (default bin/export/kernel)
@@ -57,6 +68,10 @@ TIMEZONE=""
 ADMIN_EMAIL=""
 MAIL_FROM=""
 LOCALE=""
+DB=""
+DB_DSN=""
+DB_PREFIX="nativa"
+FORM=true
 
 usage() {
     awk 'NR>1 && /^set -euo pipefail$/{exit} NR>1{print}' "$0" | sed 's/^# \?//'
@@ -97,6 +112,13 @@ while [ $# -gt 0 ]; do
         --mail-from=*) MAIL_FROM="${1#*=}" ;;
         --locale) need_value "$1" "${2:-}"; LOCALE="$2"; shift ;;
         --locale=*) LOCALE="${1#*=}" ;;
+        --db) need_value "$1" "${2:-}"; DB="$2"; shift ;;
+        --db=*) DB="${1#*=}" ;;
+        --db-dsn) need_value "$1" "${2:-}"; DB_DSN="$2"; shift ;;
+        --db-dsn=*) DB_DSN="${1#*=}" ;;
+        --db-prefix) need_value "$1" "${2:-}"; DB_PREFIX="$2"; shift ;;
+        --db-prefix=*) DB_PREFIX="${1#*=}" ;;
+        --no-form) FORM=false ;;
         --to) need_value "$1" "${2:-}"; TARGET="$2"; shift ;;
         --to=*) TARGET="${1#*=}" ;;
         --ref) need_value "$1" "${2:-}"; REF="$2"; shift ;;
@@ -116,6 +138,39 @@ done
 if [ "$CHECK" = true ] && [ -n "$TARGET" ]; then
     fail "--check exports into a temporary tree; drop --to" 2
 fi
+
+# The engine rules, in one place. Called twice: once for the flags, and again
+# after the form, which can answer `pgsql` with an emptied DSN box. Without the
+# second pass that tree boots with a driver and no server, which is the
+# half-configured file `DatabaseConfigFile` refuses to read.
+validate_database() {
+    case "$DB" in
+        '') return 0 ;;
+        # PDO reports MariaDB as `mysql`; `Driver::fromName` accepts that
+        # spelling, so the installer stores the canonical one.
+        mysql) DB=mariadb ;;
+        sqlite|pgsql|mariadb) ;;
+        *) fail "unknown --db=$DB; supported: sqlite, pgsql, mariadb" 2 ;;
+    esac
+
+    if [ "$DB" = sqlite ] && [ -n "$DB_DSN" ]; then
+        fail "--db=sqlite takes no --db-dsn: SQLite reads one file per module from storage/data/" 2
+    fi
+
+    if [ "$DB" != sqlite ] && [ -z "$DB_DSN" ]; then
+        fail "--db=$DB needs --db-dsn (pgsql and mariadb read a server DSN; the form's DSN box answers the same value)" 2
+    fi
+
+    if [[ ! "$DB_PREFIX" =~ ^[a-z][a-z0-9_]*$ ]]; then
+        fail "--db-prefix must start with a lowercase letter and contain only a-z, 0-9 and _" 2
+    fi
+
+    if [ "$CHECK" = true ] && [ "$DB" != sqlite ]; then
+        fail "--check builds a temporary tree and cannot reach a $DB server; export to --to and run the suite there" 2
+    fi
+}
+
+validate_database
 
 if [ "$PRINT_PROFILE" = true ] && [ "$PRINT_COMMAND" = true ]; then
     fail "choose --print-profile or --print-command, not both" 2
@@ -140,16 +195,19 @@ fi
 MENU=()
 MODULE_NAMES=()
 THEME_NAMES=()
+declare -A REQUIRES=()
 
 menu() {
     mapfile -t MENU < <(php "$ROOT/bin/ops/sample-profile.php" --list --root="$ROOT")
 
     MODULE_NAMES=()
     THEME_NAMES=()
+    REQUIRES=()
     local line name kind requires
 
     for line in "${MENU[@]}"; do
         IFS=$'\t' read -r name kind requires <<< "$line"
+        REQUIRES["$name"]="${requires:-none}"
 
         if [ "$kind" = "theme" ]; then
             THEME_NAMES+=("$name")
@@ -220,7 +278,156 @@ resolve_theme_choice() {
     printf '%s' "$answer"
 }
 
-if [ -t 0 ] && [ -z "$MODULES" ] && [ "$ALL" = false ] && [ "$NONE" = false ]; then
+# The dialog tool this terminal can show. `dialog` is preferred because it
+# keeps its output on the descriptor the caller asks for; `whiptail` is the
+# newt front end most distributions install by default, and it speaks the same
+# --checklist/--menu/--inputbox vocabulary for the forms below.
+dialog_tool() {
+    if command -v dialog >/dev/null 2>&1; then
+        TOOL=dialog
+
+        return 0
+    fi
+
+    if command -v whiptail >/dev/null 2>&1; then
+        TOOL=whiptail
+
+        return 0
+    fi
+
+    return 1
+}
+
+form_run() {
+    "$TOOL" --backtitle "Nativa installer" "$@" 3>&1 1>&2 2>&3
+}
+
+# One line of free text. A cancelled box keeps the default rather than leaving
+# the variable unset: the caller's validation still sees a complete value, and
+# the operator can change it on the next run.
+form_input() {
+    local title="$1" text="$2" default="$3" value
+
+    if ! value="$(form_run --title "$title" --inputbox "$text" 10 78 "$default")"; then
+        printf '%s' "$default"
+
+        return 0
+    fi
+
+    printf '%s' "$value"
+}
+
+form_modules() {
+    local name requires
+    local -a items=()
+
+    for name in "${MODULE_NAMES[@]}"; do
+        requires="${REQUIRES[$name]:-none}"
+        items+=("$name" "requires: $requires" "off")
+    done
+
+    local choice
+
+    if ! choice="$(form_run --title "Modules" --checklist \
+        "Space toggles a module; the closure is added automatically." \
+        20 78 12 "${items[@]}")"; then
+        echo "Nothing exported." >&2
+        exit 0
+    fi
+
+    local -a chosen=()
+
+    # Both tools answer with quoted tags when --separate-output is absent, so
+    # the quotes go and one tag per line comes out either way. Module names
+    # are PascalCase, which is what makes splitting on whitespace safe.
+    while IFS= read -r name; do
+        [ -n "$name" ] || continue
+        chosen+=("$name")
+    done < <(printf '%s\n' "$choice" | tr -d '"' | tr ' ' '\n' | sed '/^$/d')
+
+    if [ "${#chosen[@]}" -eq 0 ]; then
+        NONE=true
+    else
+        local IFS=,
+        MODULES="${chosen[*]}"
+    fi
+}
+
+form_theme() {
+    local name
+    local -a items=(kernel "the kernel's own presentation")
+
+    for name in "${THEME_NAMES[@]}"; do
+        items+=("$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')" "$name (theme module)")
+    done
+
+    local choice
+
+    if ! choice="$(form_run --title "Theme" --menu \
+        "The theme the new tree boots with." 18 78 8 "${items[@]}")"; then
+        return 0
+    fi
+
+    THEME="$choice"
+}
+
+form_database() {
+    if [ -n "$DB" ]; then
+        return 0
+    fi
+
+    local choice
+
+    if ! choice="$(form_run --title "Database" --menu \
+        "The engine the new tree stores its data in." 18 78 4 \
+        sqlite "one SQLite file per module, under storage/data/" \
+        pgsql "PostgreSQL, one schema per module (needs a DSN)" \
+        mariadb "MariaDB, one database per module (needs a DSN and a prefix)")"; then
+        return 0
+    fi
+
+    DB="$choice"
+
+    if [ "$DB" != sqlite ]; then
+        # The box opens on a full DSN rather than an empty one: an operator who
+        # presses OK accepts a value instead of a blank that the validation
+        # below would refuse after six more questions.
+        local example="host=127.0.0.1;port=5432;dbname=nativa"
+
+        if [ "$DB" = mariadb ]; then
+            example="host=127.0.0.1;port=3306;dbname=nativa"
+        fi
+
+        DB_DSN="$(form_input "Database DSN" "$DB DSN, written into the new tree's storage/config/database.json" "${DB_DSN:-$example}")"
+    fi
+
+    if [ "$DB" = mariadb ]; then
+        DB_PREFIX="$(form_input "Database prefix" "nativa" "$DB_PREFIX")"
+    fi
+}
+
+FORM_ACTIVE=false
+
+if [ -t 0 ] && [ "$FORM" = true ] && dialog_tool; then
+    FORM_ACTIVE=true
+fi
+
+if [ "$FORM_ACTIVE" = true ]; then
+    menu
+
+    if [ -z "$MODULES" ] && [ "$ALL" = false ] && [ "$NONE" = false ]; then
+        form_modules
+    fi
+
+    if [ -z "$THEME" ]; then
+        form_theme
+    fi
+
+    # The two print modes export nothing, so the engine has no tree to land in.
+    if [ "$PRINT_PROFILE" = false ] && [ "$PRINT_COMMAND" = false ]; then
+        form_database
+    fi
+elif [ -t 0 ] && [ -z "$MODULES" ] && [ "$ALL" = false ] && [ "$NONE" = false ]; then
     menu
 
     echo
@@ -248,7 +455,7 @@ if [ -t 0 ] && [ -z "$MODULES" ] && [ "$ALL" = false ] && [ "$NONE" = false ]; t
     fi
 fi
 
-if [ -t 0 ] && [ -z "$THEME" ]; then
+if [ "$FORM_ACTIVE" = false ] && [ -t 0 ] && [ -z "$THEME" ]; then
     if [ "${#THEME_NAMES[@]}" -eq 0 ]; then
         THEME="$(prompt "Theme (kernel)" kernel)"
     else
@@ -261,6 +468,9 @@ fi
 if [ -z "$THEME" ]; then
     THEME="kernel"
 fi
+
+# The form has answered by now; the flags were only the first chance to fail.
+validate_database
 
 if [ -t 0 ]; then
     SITE_NAME="$(prompt "Site name" "${SITE_NAME:-Nativa Kernel Sample}")"
@@ -361,6 +571,22 @@ if [ "$PRINT_PROFILE" = true ]; then
     exit 0
 fi
 
+if [ -z "$TARGET" ] && [ -n "$DB" ] && [ "$CHECK" != true ]; then
+    DEFAULT_TARGET="$(git -C "$ROOT" show "$REF_SHA:$PROFILE/profile.json" | php -r '
+        $profile = json_decode((string) stream_get_contents(STDIN), true);
+        echo (string) ($profile["default_target"] ?? "");
+    ')"
+
+    if [ -z "$DEFAULT_TARGET" ]; then
+        fail "the profile names no default_target; pass --to so the engine has a tree" 2
+    fi
+
+    case "$DEFAULT_TARGET" in
+        /*) TARGET="$DEFAULT_TARGET" ;;
+        *) TARGET="$ROOT/$DEFAULT_TARGET" ;;
+    esac
+fi
+
 EXPORTER=("$ROOT/bin/build/export-core.sh" --profile "$PROFILE" --profile-overlay "$OVERLAY" --ref "$REF_SHA")
 
 if [ -n "$TARGET" ]; then
@@ -384,6 +610,14 @@ else
     echo "    $MODULE_COUNT module(s) will be installed (closure included)" >&2
 fi
 
+if [ -n "$DB" ]; then
+    if [ "$DB" = sqlite ]; then
+        echo "    database: sqlite (one file per module, under storage/data/)" >&2
+    else
+        echo "    database: $DB (written into the new tree's storage/config/database.json)" >&2
+    fi
+fi
+
 if [ -t 0 ]; then
     answer="$(prompt "Export with this choice? (Y/n)" "Y")"
 
@@ -394,3 +628,13 @@ fi
 
 step "Running the exporter"
 "${EXPORTER[@]}"
+
+if [ -n "$DB" ] && [ "$CHECK" != true ]; then
+    step "Recording the database engine in the new tree"
+    php "$ROOT/bin/ops/sample-database.php" \
+        --root="$TARGET" \
+        --driver="$DB" \
+        --dsn="$DB_DSN" \
+        --prefix="$DB_PREFIX" \
+        || fail "the new tree's database configuration was refused" 1
+fi

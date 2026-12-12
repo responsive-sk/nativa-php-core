@@ -59,6 +59,7 @@ bin/export
 # published tree is the result of a choice, not a second place to make one.
 bin/build/install-sample.sh
 bin/ops/sample-profile.php
+bin/ops/sample-database.php
 bin/ops/export-profile-overlay.php
 
 # The gallery's workflows publish a site this tree does not carry.

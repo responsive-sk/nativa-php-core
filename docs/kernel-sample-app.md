@@ -116,6 +116,20 @@ except `Scratch`, and `--none` keeps the kernel only.
 `--check` exports into a temporary tree and runs its suite.
 `--print-profile` prints the resolved overlay and exports nothing.
 
+On a terminal with `dialog` or `whiptail`, the choice is a set of forms:
+a checklist for the modules and menus for the theme and the engine.
+`--no-form` keeps the plain prompts, and a pipe must still name its choice.
+
+`--db` names the engine the new tree boots with: `sqlite`, `pgsql` or
+`mariadb`. `mysql`, the spelling PDO reports for MariaDB, is accepted and
+stored as `mariadb`. A server engine needs `--db-dsn`, and MariaDB also reads
+`--db-prefix`, which defaults to `nativa`. The installer writes
+`storage/config/database.json` into the new tree and never into this checkout.
+`sqlite` is the kernel default, and naming it writes the same file explicitly.
+A run without `--db` writes no file and keeps SQLite.
+The same rules apply to the engine menu: its DSN box opens on a full DSN, and
+an emptied box is refused before the export.
+
 A non-kernel theme adds its own module, and its closure, because a theme
 is a module.
 Any identity key, or a non-kernel theme, adds `Settings` and its closure,

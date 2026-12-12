@@ -96,6 +96,171 @@ final class SampleInstallerTest extends TestCase
         self::assertStringContainsString('--profile-overlay', $result['stdout']);
     }
 
+    #[Test]
+    public function aServerEngineWithoutADsnIsRefused(): void
+    {
+        $result = self::execute(['--modules=Health', '--db=pgsql', '--print-command']);
+
+        self::assertSame(2, $result['status']);
+        self::assertStringContainsString('--db-dsn', $result['stderr']);
+    }
+
+    #[Test]
+    public function anUnknownEngineIsRefused(): void
+    {
+        $result = self::execute(['--modules=Health', '--db=postgres', '--print-command']);
+
+        self::assertSame(2, $result['status']);
+        self::assertStringContainsString('sqlite', $result['stderr']);
+        self::assertStringContainsString('mariadb', $result['stderr']);
+    }
+
+    #[Test]
+    public function sqliteRefusesADsn(): void
+    {
+        $result = self::execute([
+            '--modules=Health',
+            '--db=sqlite',
+            '--db-dsn=host=127.0.0.1;port=5432;dbname=nativa',
+            '--print-command',
+        ]);
+
+        self::assertSame(2, $result['status']);
+        self::assertStringContainsString('sqlite', $result['stderr']);
+        self::assertStringContainsString('storage/data', $result['stderr']);
+    }
+
+    #[Test]
+    public function theMysqlAliasNamesMariaDb(): void
+    {
+        // PDO reports MariaDB as `mysql`, and `Driver::fromName` accepts that
+        // spelling. The installer must land on the canonical one, so the alias
+        // inherits MariaDB's rules instead of being refused as unknown.
+        $result = self::execute(['--modules=Health', '--db=mysql', '--print-command']);
+
+        self::assertSame(2, $result['status'], 'The alias is MariaDB, so it needs a DSN like MariaDB.');
+        self::assertStringContainsString('--db-dsn', $result['stderr']);
+        self::assertStringNotContainsString('unknown --db', $result['stderr']);
+
+        $accepted = self::execute([
+            '--modules=Health',
+            '--db=mysql',
+            '--db-dsn=host=127.0.0.1;port=3306;dbname=nativa',
+            '--print-command',
+        ]);
+
+        self::assertSame(0, $accepted['status'], $accepted['stderr']);
+    }
+
+    #[Test]
+    public function anInvalidPrefixIsRefused(): void
+    {
+        // The same rule `DatabaseConfigFile` applies at boot: MariaDB names one
+        // database per module from this prefix, so a value it cannot spell must
+        // fail here rather than in the new tree's first connection.
+        foreach (['Nativa', 'nativa-db', '1nativa', 'nativa db'] as $prefix) {
+            $result = self::execute([
+                '--modules=Health',
+                '--db=mariadb',
+                '--db-dsn=host=127.0.0.1;port=3306;dbname=nativa',
+                '--db-prefix=' . $prefix,
+                '--print-command',
+            ]);
+
+            self::assertSame(2, $result['status'], sprintf('A prefix of "%s" must be refused.', $prefix));
+            self::assertStringContainsString('--db-prefix', $result['stderr']);
+            self::assertStringContainsString('lowercase', $result['stderr']);
+        }
+
+        $accepted = self::execute([
+            '--modules=Health',
+            '--db=mariadb',
+            '--db-dsn=host=127.0.0.1;port=3306;dbname=nativa',
+            '--db-prefix=nativa_2',
+            '--print-command',
+        ]);
+
+        self::assertSame(0, $accepted['status'], $accepted['stderr']);
+    }
+
+    #[Test]
+    public function checkRefusesAServerEngine(): void
+    {
+        $result = self::execute([
+            '--modules=Health',
+            '--db=pgsql',
+            '--db-dsn=host=127.0.0.1;port=5432;dbname=nativa',
+            '--check',
+        ]);
+
+        self::assertSame(2, $result['status']);
+        self::assertStringContainsString('--check', $result['stderr']);
+    }
+
+    #[Test]
+    public function theChosenEngineIsWrittenIntoTheNewTree(): void
+    {
+        $tree = sys_get_temp_dir() . '/nativa-install-engine-' . bin2hex(random_bytes(4));
+        mkdir($tree, 0o750, true);
+
+        try {
+            $written = self::php([
+                self::root() . '/bin/ops/sample-database.php',
+                '--root=' . $tree,
+                '--driver=pgsql',
+                '--dsn=host=127.0.0.1;port=5432;dbname=nativa',
+                '--prefix=nativa_test',
+            ]);
+
+            self::assertSame(0, $written['status'], $written['stderr']);
+            self::assertSame('storage/config/database.json', trim($written['stdout']));
+
+            $path = $tree . '/storage/config/database.json';
+
+            self::assertFileExists($path);
+
+            $config = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+
+            self::assertSame('pgsql', $config['driver'] ?? null);
+            self::assertSame('host=127.0.0.1;port=5432;dbname=nativa', $config['dsn'] ?? null);
+            self::assertSame('nativa_test', $config['prefix'] ?? null);
+            self::assertSame(0o600, ((int) fileperms($path)) & 0o777);
+        } finally {
+            self::removeTree($tree);
+        }
+    }
+
+    #[Test]
+    public function sqliteIsWrittenWithoutADsn(): void
+    {
+        $tree = sys_get_temp_dir() . '/nativa-install-engine-' . bin2hex(random_bytes(4));
+        mkdir($tree, 0o750, true);
+
+        try {
+            $written = self::php([
+                self::root() . '/bin/ops/sample-database.php',
+                '--root=' . $tree,
+                '--driver=sqlite',
+                '--dsn=',
+                '--prefix=nativa',
+            ]);
+
+            self::assertSame(0, $written['status'], $written['stderr']);
+
+            $config = json_decode(
+                (string) file_get_contents($tree . '/storage/config/database.json'),
+                true,
+                512,
+                JSON_THROW_ON_ERROR,
+            );
+
+            self::assertSame('sqlite', $config['driver'] ?? null);
+            self::assertArrayNotHasKey('dsn', $config);
+        } finally {
+            self::removeTree($tree);
+        }
+    }
+
     /**
      * @param list<string> $arguments
      *
@@ -103,11 +268,29 @@ final class SampleInstallerTest extends TestCase
      */
     private static function execute(array $arguments): array
     {
-        $command = array_merge(
+        return self::runCommand(array_merge(
             ['bash', self::root() . '/bin/build/install-sample.sh'],
             $arguments,
-        );
+        ));
+    }
 
+    /**
+     * @param list<string> $arguments
+     *
+     * @return array{status: int, stdout: string, stderr: string}
+     */
+    private static function php(array $arguments): array
+    {
+        return self::runCommand(array_merge(['php'], $arguments));
+    }
+
+    /**
+     * @param list<string> $command
+     *
+     * @return array{status: int, stdout: string, stderr: string}
+     */
+    private static function runCommand(array $command): array
+    {
         $descriptors = [
             0 => ['pipe', 'r'],
             1 => ['pipe', 'w'],
@@ -131,6 +314,28 @@ final class SampleInstallerTest extends TestCase
             'stdout' => $stdout,
             'stderr' => $stderr,
         ];
+    }
+
+    private static function removeTree(string $directory): void
+    {
+        if (!is_dir($directory)) {
+            return;
+        }
+
+        $items = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST,
+        );
+
+        foreach ($items as $item) {
+            if ($item->isDir()) {
+                rmdir($item->getPathname());
+            } else {
+                unlink($item->getPathname());
+            }
+        }
+
+        rmdir($directory);
     }
 
     private static function root(): string
