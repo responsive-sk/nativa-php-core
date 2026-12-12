@@ -111,6 +111,30 @@ final class SetupActionTest extends TestCase
     }
 
     #[Test]
+    public function aTreeWithoutTheUsersSliceAnswers404(): void
+    {
+        // The guard asks `class_exists()`, and no test can unload a slice from
+        // its own process, so the answer comes from a child with its own
+        // autoloader. Both runs use the same script and the same empty tree;
+        // the only difference is whether `Modules\Users` may load.
+        $fixture = __DIR__ . '/fixtures/absent-users.php';
+
+        $withSlice = $this->runFixture($fixture, true);
+        $withoutSlice = $this->runFixture($fixture, false);
+
+        self::assertTrue($withSlice['slice'], 'Users is installed here; the child only refuses to load it.');
+        self::assertTrue($withSlice['provisioner']);
+        self::assertSame(200, $withSlice['status'], 'the control: the same script serves the form when the slice loads.');
+
+        self::assertFalse($withoutSlice['provisioner'], 'the child refused the one class the guard asks for.');
+        self::assertSame(
+            404,
+            $withoutSlice['status'],
+            'a wizard that cannot create an account answers 404, not 500.',
+        );
+    }
+
+    #[Test]
     public function pagesDoesNotSwallowTheWizard(): void
     {
         $router = Router::fromEntries([], []);
@@ -131,5 +155,41 @@ final class SetupActionTest extends TestCase
         self::assertNotNull($match, 'the wizard has to be reachable on a tree with Pages installed.');
         self::assertSame(SetupAction::class, $match['action']);
         self::assertSame('/setup', $match['route']->path);
+    }
+
+    /**
+     * @return array{status: int, provisioner: bool, slice: bool}
+     */
+    private function runFixture(string $fixture, bool $allowUsers): array
+    {
+        $command = sprintf(
+            'SETUP_ALLOW_USERS=%s %s %s 2>&1',
+            $allowUsers ? '1' : '0',
+            escapeshellarg(PHP_BINARY),
+            escapeshellarg($fixture),
+        );
+
+        $output = [];
+        $exit = 0;
+        exec($command, $output, $exit);
+
+        $text = implode("\n", $output);
+
+        self::assertSame(0, $exit, 'the child exits cleanly: ' . $text);
+
+        $lines = array_values(array_filter(
+            array_map(trim(...), $output),
+            static fn (string $line): bool => '' !== $line,
+        ));
+
+        $decoded = json_decode((string) end($lines), true);
+
+        self::assertIsArray($decoded, 'the child prints one JSON object last: ' . $text);
+
+        return [
+            'status'      => (int) $decoded['status'],
+            'provisioner' => (bool) $decoded['provisioner'],
+            'slice'       => (bool) $decoded['slice'],
+        ];
     }
 }
