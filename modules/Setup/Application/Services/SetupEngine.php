@@ -110,12 +110,20 @@ final class SetupEngine
      * Probe, then write. SQLite writes nothing, because absence is the kernel
      * default and a stored file would be a decision nobody made.
      *
+     * "Writes nothing" is not enough on its own: an operator who tried a server
+     * engine first and then came back to SQLite would leave that server's file
+     * behind, and the next request would boot the engine they just abandoned.
+     * So the SQLite answer clears the file instead of ignoring it, and the
+     * absence the kernel already reads becomes the answer the operator gave.
+     *
      * @throws InvalidArgumentException when the target already holds tables
      * @throws \RuntimeException        when the file cannot be written
      */
     public function apply(SetupEngineChoice $choice): void
     {
         if (!$choice->isServer()) {
+            DatabaseConfigFile::remove($this->basePath);
+
             return;
         }
 

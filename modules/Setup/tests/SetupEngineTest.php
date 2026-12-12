@@ -186,6 +186,25 @@ final class SetupEngineTest extends TestCase
         );
     }
 
+    #[Test]
+    public function sqliteClearsAnEngineAnEarlierAttemptWrote(): void
+    {
+        // An operator who tries PostgreSQL, notices the wrong server, and comes
+        // back to SQLite must not keep the file the first attempt wrote: the
+        // next request would boot PostgreSQL while the form says sqlite.
+        $engine = $this->engine(0);
+        $engine->apply($engine->choose(Driver::Pgsql->value, 'host=127.0.0.1;port=5432;dbname=nativa', 'sample'));
+
+        self::assertNotNull(DatabaseConfigFile::read($this->tmpDir), 'the server engine landed first.');
+
+        $engine->apply($engine->choose(Driver::Sqlite->value, '', 'sample'));
+
+        self::assertNull(
+            DatabaseConfigFile::read($this->tmpDir),
+            'choosing SQLite has to remove the file the earlier attempt wrote.',
+        );
+    }
+
     /**
      * @param int $tables how many tables the injected probe reports
      */

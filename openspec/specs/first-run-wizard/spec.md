@@ -45,8 +45,8 @@ The form SHALL accept `sqlite`, `pgsql` and `mariadb`, and SHALL store the
 `mysql` alias as `mariadb`. A server engine SHALL require a DSN and SHALL be
 probed before the file is written, and a target that already holds tables
 under the prefix SHALL be refused. MariaDB SHALL take a prefix matching
-`^[a-z][a-z0-9_]*$`. The write SHALL go through `DatabaseConfigFile::write()`,
-and the answer SHALL be a 303 to the account step. SQLite SHALL write no file.
+`^[a-z][a-z0-9_]*$`. The write SHALL go through `DatabaseConfigFile::write()`, and the answer SHALL be a 303 to the account step.
+SQLite SHALL write no file, and SHALL clear an earlier attempt's.
 
 #### Scenario: A server engine lands and the next request boots it
 
@@ -72,6 +72,14 @@ and the answer SHALL be a 303 to the account step. SQLite SHALL write no file.
 - THEN the account step is rendered
 - AND no `storage/config/database.json` exists
 - PINS: modules/Setup/tests/SetupEngineTest.php::sqliteWritesNoFile
+
+#### Scenario: SQLite clears an engine an earlier attempt wrote
+
+- GIVEN a tree whose `storage/config/database.json` names `pgsql`
+- WHEN `engine=sqlite` is submitted
+- THEN the file is gone
+- AND the next request boots the kernel default
+- PINS: modules/Setup/tests/SetupEngineTest.php::sqliteClearsAnEngineAnEarlierAttemptWrote
 
 #### Scenario: The SQLite choice survives the redirect
 

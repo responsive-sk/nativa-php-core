@@ -53,6 +53,13 @@ refused, because the wizard is not a migration.
 A parity test runs the bash copy with each refused value, so the two cannot
 drift without a red suite.
 
+SQLite is the kernel default, and that default is the file's absence, so the
+SQLite answer clears a file an earlier server attempt wrote:
+`SetupEngine::apply()` removes it instead of ignoring it.
+Ignoring it would leave the next request booting the engine the operator had
+just left, while the form said sqlite.
+
+
 The account step writes six settings keys through `SettingsRepository::set()`
 in one transaction, validates `ll_CC`, `DateTimeZone` and
 `FILTER_VALIDATE_EMAIL` before that transaction, and delegates the account
