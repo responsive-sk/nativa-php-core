@@ -54,30 +54,18 @@ bin/build/lekalo-modules.sh
 bin/build/mago-modules-report.sh
 bin/ops/lekalo-reports.php
 
-# The three frozen bundles the site does not render. The admin bundle stays:
-# /mark resolves its stylesheets from public/dist/moonshine.
-public/dist/griffe
-public/dist/mono
-public/dist/nativa
-
-# Theme sources the site does not build. The workspace keeps boson, build and
-# starter; starter is not a shipped theme, but Forms' block test reads
-# starter/src/form.css as its fixture. ohniva is here for the same reason as
-# the rest: the profile names only Boson, so the catalogue prune removes
-# modules/Themes/Ohniva, and the package that imports its critical CSS builds
-# nothing in this tree. iskra joins them for that second reason exactly: its
-# package imports the four sheets under modules/Themes/Iskra, and this
-# catalogue has no Iskra to import them from.
+# The theme bundles, the theme packages and the theme slices follow `themes`
+# in profile.json: the profile ships Boson, and the selection prunes every
+# other theme's slice, its public/dist bundle and its Frontend package. Naming
+# them here as well is how the two lists drifted apart before.
+#
+# What stays is what is not a theme: the admin bundle (/mark resolves its
+# stylesheets from public/dist/moonshine) and the packages the workspace
+# builds for other reasons. `starter` is not a shipped theme either, but
+# Forms' block test reads starter/src/form.css as its fixture.
 Frontend/packages/basic
-Frontend/packages/erik
-Frontend/packages/griffe
-Frontend/packages/iskra
-Frontend/packages/jednotka
 Frontend/packages/magazine
 Frontend/packages/minimal
-Frontend/packages/mono
-Frontend/packages/nativa
-Frontend/packages/ohniva
 
 # Replaced by bin/export/resp/<same name>. Each one names something the client
 # tree does not have, or asserts a floor only this tree meets.
@@ -101,6 +89,7 @@ bin/build/publish-core.sh
 bin/build/publish-themes.sh
 bin/ops/export-core-registry.php
 bin/ops/export-core-verify.php
+bin/ops/export-themes.php
 
 # The profile itself, after it has been moved into place.
 bin/export

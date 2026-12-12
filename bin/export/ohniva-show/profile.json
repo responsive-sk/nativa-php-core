@@ -98,6 +98,7 @@
         "bin/build/publish-core.sh",
         "bin/ops/export-core-registry.php",
         "bin/ops/export-core-verify.php",
+        "bin/ops/export-themes.php",
         "bin/export",
         "modules/Clickhouse",
         "modules/Scheduler",

@@ -245,6 +245,28 @@ fi
 
 DEPLOY_THEME="$(profile_field deploy.theme)"
 
+# The themes the profile ships. Absent means every theme the catalogue carries,
+# which is the kernel sample's shape; a profile that ships a subset names it,
+# and the prune below removes the rest with their bundles and packages.
+THEMES="$(printf '%s' "$PROFILE_JSON" | php -r '
+    $profile = json_decode((string) stream_get_contents(STDIN), true);
+    $themes = $profile["themes"] ?? [];
+
+    if (!is_array($themes) || !array_is_list($themes)) {
+        fwrite(STDERR, "export-core: themes must be a list of theme names\n");
+        exit(1);
+    }
+
+    foreach ($themes as $theme) {
+        if (!is_string($theme) || 1 !== preg_match("/^[a-z][a-z0-9]*$/", $theme)) {
+            fwrite(STDERR, "export-core: a themes entry must be a lowercase theme name\n");
+            exit(1);
+        }
+    }
+
+    echo implode(",", $themes);
+')"
+
 LABEL="export-$SLUG"
 
 case "$SLUG" in
@@ -532,6 +554,19 @@ if [ "$INSTALL_MODULES" = true ]; then
 
         printf("    %d module(s) kept\n", count($found));
     ' "$TARGET" "$STAGE/profile.json"
+fi
+
+# The profile names the themes it ships; every other theme goes with its
+# bundle and its Frontend package, so the three lists cannot drift apart. The
+# index is rebuilt right after this, which is what drops the pruned themes
+# from the catalogue the export carries.
+if [ -n "$THEMES" ]; then
+    step "Pruning the themes the profile does not ship"
+    php "$ROOT/bin/ops/export-themes.php" \
+        --root="$TARGET" \
+        --themes="$THEMES" \
+        --active="$DEPLOY_THEME" \
+        || fail "the profile's theme selection was refused" 1
 fi
 
 # The source index names every module in the source catalogue; the export has a

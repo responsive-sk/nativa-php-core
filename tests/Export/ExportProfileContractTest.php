@@ -107,6 +107,29 @@ final class ExportProfileContractTest extends TestCase
             self::assertIsArray($data['deploy'], sprintf('%s deploy must be an object.', $where));
             self::assertNonEmptyString($data['deploy'], 'theme', $where . ' deploy');
 
+            if (array_key_exists('themes', $data)) {
+                $themes = self::listOfStrings($data['themes'], $where . ' themes');
+
+                foreach ($themes as $theme) {
+                    self::assertMatchesRegularExpression(
+                        '/^[a-z][a-z0-9]*$/',
+                        $theme,
+                        sprintf('%s themes must hold lowercase theme names.', $where),
+                    );
+                }
+
+                self::assertSame(
+                    array_values(array_unique($themes)),
+                    $themes,
+                    sprintf('%s names a theme twice.', $where),
+                );
+                self::assertContains(
+                    $data['deploy']['theme'],
+                    $themes,
+                    sprintf('%s deploys a theme it does not ship.', $where),
+                );
+            }
+
             $requiredPaths = self::listOfStrings($data['required_paths'], $where . ' required_paths');
             self::listOfStrings($data['pruned_paths'], $where . ' pruned_paths');
 
@@ -163,6 +186,61 @@ final class ExportProfileContractTest extends TestCase
                 }
             }
         }
+    }
+
+    #[Test]
+    public function aThemeSelectionNamesCatalogueThemes(): void
+    {
+        $catalogue = self::catalogue();
+
+        foreach (self::profiles() as $slug => $profile) {
+            $themes = $profile['data']['themes'] ?? [];
+
+            foreach ($themes as $theme) {
+                $module = ucfirst((string) $theme);
+
+                self::assertArrayHasKey(
+                    $module,
+                    $catalogue,
+                    sprintf('%s ships %s, which the catalogue does not carry.', $slug, (string) $theme),
+                );
+                self::assertStringStartsWith(
+                    'modules/Themes/',
+                    (string) ($catalogue[$module]['source'] ?? ''),
+                    sprintf('%s ships %s, which is a module and not a theme.', $slug, $module),
+                );
+            }
+        }
+    }
+
+    #[Test]
+    public function theCoreProfileShipsEveryCatalogueTheme(): void
+    {
+        $catalogue = self::catalogue();
+        $themes = [];
+
+        foreach ($catalogue as $name => $entry) {
+            if (str_starts_with((string) $entry['source'], 'modules/Themes/')) {
+                $themes[] = strtolower($name);
+            }
+        }
+
+        sort($themes);
+
+        $profile = json_decode(
+            (string) file_get_contents(self::root() . '/bin/export/core/profile.json'),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+
+        self::assertIsArray($profile);
+        self::assertSame(
+            $themes,
+            $profile['themes'] ?? null,
+            'nativa-core is the palette a site is built from: it ships every theme the catalogue carries,'
+            . ' and a new theme has to join the list in the same change that catalogues it.',
+        );
     }
 
     #[Test]

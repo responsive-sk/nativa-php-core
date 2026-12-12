@@ -9,6 +9,9 @@
     "marker": ".nativa-resp-export.json",
     "default_target": "../nativa-resp",
     "install_modules": true,
+    "themes": [
+        "boson"
+    ],
     "migrate_before_tests": true,
     "minimum_tests": 1100,
     "database_seed": "bin/export/resp/database-seed",

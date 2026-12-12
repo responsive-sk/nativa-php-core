@@ -9,6 +9,16 @@
     "marker": ".nativa-core-export.json",
     "default_target": "../nativa-core",
     "install_modules": false,
+    "themes": [
+        "boson",
+        "erik",
+        "griffe",
+        "iskra",
+        "jednotka",
+        "mono",
+        "nativa",
+        "ohniva"
+    ],
     "migrate_before_tests": false,
     "minimum_tests": 150,
     "deploy": {
