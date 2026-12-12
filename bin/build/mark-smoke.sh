@@ -62,6 +62,10 @@ done
 
 ok() { printf 'ok    %s\n' "$1"; }
 bad() { printf '::error::%s\n' "$1"; FAILED=1; }
+# A check the tree cannot make is printed as `skip`, never as a pass: the
+# exported tree prunes its catalogue to the set it installs, so a section that
+# needs an absent entry has nothing to press there and says so.
+skip() { printf 'skip  %s\n' "$1"; }
 
 status() { curl -s -o "$TMP/last.out" -w '%{http_code}' --max-time 15 "$@"; }
 # One pass, and it quits on its own: `sed ... | head -1` dies with SIGPIPE (141)
@@ -196,6 +200,20 @@ for module in Audit Cardboard Comments Forms Outbox Presentations Queue Schedule
             echo "::error::$module is not installed — run bin/build/install-catalogue.sh first"
             exit 1
             ;;
+    esac
+done
+
+# The one module the panel-install section presses: catalogued, not installed.
+# `install-catalogue.sh` leaves `Scratch` out for exactly this, so a slice that
+# exists after the request was copied by it. The name is discovered rather than
+# hard-coded, and an exported tree has none — its catalogue IS the installed
+# set — which is a fact about that tree and not a defect of the panel.
+catalogued_names=" $(php bin/nativa module:list | sed -n 's/^Catalogued ([0-9]*): //p' | tr ',' ' ') "
+ABSENT_MODULE=""
+for module in $catalogued_names; do
+    case "$installed_names" in
+        *" $module "*) ;;
+        *) [ -n "$ABSENT_MODULE" ] || ABSENT_MODULE="$module" ;;
     esac
 done
 
@@ -433,60 +451,65 @@ check 'admin GET /mark/settings/modules' '/mark/settings/modules' 200 -b "$ADMIN
 body_has 'the module list names an installed module' 'Cardboard'
 body_has 'the module list has a drifted-files column' 'Drifted files'
 body_has 'an installed row offers uninstall' 'Uninstall'
-body_has 'an absent row offers install' '/mark/settings/modules/Scratch/install'
 
 ADMIN_TOKEN="$(token)"
 
-# Install and uninstall through the panel, on the lifecycle fixture: `Scratch`
-# is catalogued and `install-catalogue.sh` deliberately leaves it out, so a
-# slice that exists afterwards was copied by THIS request. The directory is the
-# assertion, not the status — 302 is also the answer for a refused step.
-if [ -d src/Modules/Scratch ]; then
-    bad 'Scratch was already installed before the panel install (a leaked fixture)'
-fi
+if [ -z "$ABSENT_MODULE" ]; then
+    skip 'the panel-install section: this tree catalogues every module it installs'
+else
+    body_has 'an absent row offers install' "/mark/settings/modules/$ABSENT_MODULE/install"
 
-got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/settings/modules/Scratch/install" \
-    --data-urlencode "_token=$ADMIN_TOKEN" -H "Origin: $BASE")"
-want 'admin POST /mark/settings/modules/{name}/install' 302 "$got"
-if [ -d src/Modules/Scratch ]; then
-    ok 'the panel install copied the slice'
-else
-    bad 'the panel install left no slice behind'
-fi
+    # Install and uninstall through the panel, on the one catalogued module the
+    # tree does not install, so a slice that exists afterwards was copied by
+    # THIS request. The directory is the assertion, not the status: 302 is also
+    # the answer for a refused step.
+    if [ -d "src/Modules/$ABSENT_MODULE" ]; then
+        bad "$ABSENT_MODULE was already installed before the panel install (a leaked slice)"
+    fi
 
-# The same step as an htmx request: no redirect, the panel fragment back — the
-# button swaps `#modules-panel` in place, and the fragment must therefore be the
-# panel and not a whole document.
-got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/settings/modules/Scratch/uninstall" \
-    --data-urlencode "_token=$ADMIN_TOKEN" -H "Origin: $BASE" -H 'HX-Request: true')"
-want 'htmx POST /mark/settings/modules/{name}/uninstall' 200 "$got"
-if grep -q 'id="modules-panel"' "$TMP/last.out" && ! grep -q '<html' "$TMP/last.out"; then
-    ok 'the htmx response is the panel fragment, not a page'
-else
-    bad 'the htmx response is not the panel fragment'
-fi
-if [ -d src/Modules/Scratch ]; then
-    bad 'the panel uninstall left the slice behind'
-else
-    ok 'the panel uninstall removed the slice'
-fi
+    got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/settings/modules/$ABSENT_MODULE/install" \
+        --data-urlencode "_token=$ADMIN_TOKEN" -H "Origin: $BASE")"
+    want 'admin POST /mark/settings/modules/{name}/install' 302 "$got"
+    if [ -d "src/Modules/$ABSENT_MODULE" ]; then
+        ok 'the panel install copied the slice'
+    else
+        bad 'the panel install left no slice behind'
+    fi
 
-got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/settings/modules/Scratch/install" \
-    --data-urlencode "_token=$ADMIN_TOKEN" -H "Origin: $BASE")"
-want 'admin POST /mark/settings/modules/{name}/install (rerun)' 302 "$got"
-if [ -d src/Modules/Scratch ]; then
-    ok 'the non-htmx install still copies the slice'
-else
-    bad 'the non-htmx install left no slice behind'
-fi
+    # The same step as an htmx request: no redirect, the panel fragment back —
+    # the button swaps `#modules-panel` in place, and the fragment must therefore
+    # be the panel and not a whole document.
+    got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/settings/modules/$ABSENT_MODULE/uninstall" \
+        --data-urlencode "_token=$ADMIN_TOKEN" -H "Origin: $BASE" -H 'HX-Request: true')"
+    want 'htmx POST /mark/settings/modules/{name}/uninstall' 200 "$got"
+    if grep -q 'id="modules-panel"' "$TMP/last.out" && ! grep -q '<html' "$TMP/last.out"; then
+        ok 'the htmx response is the panel fragment, not a page'
+    else
+        bad 'the htmx response is not the panel fragment'
+    fi
+    if [ -d "src/Modules/$ABSENT_MODULE" ]; then
+        bad 'the panel uninstall left the slice behind'
+    else
+        ok 'the panel uninstall removed the slice'
+    fi
 
-got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/settings/modules/Scratch/uninstall" \
-    --data-urlencode "_token=$ADMIN_TOKEN" -H "Origin: $BASE")"
-want 'admin POST /mark/settings/modules/{name}/uninstall' 302 "$got"
-if [ -d src/Modules/Scratch ]; then
-    bad 'the panel uninstall left the slice behind'
-else
-    ok 'the panel uninstall removed the slice'
+    got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/settings/modules/$ABSENT_MODULE/install" \
+        --data-urlencode "_token=$ADMIN_TOKEN" -H "Origin: $BASE")"
+    want 'admin POST /mark/settings/modules/{name}/install (rerun)' 302 "$got"
+    if [ -d "src/Modules/$ABSENT_MODULE" ]; then
+        ok 'the non-htmx install still copies the slice'
+    else
+        bad 'the non-htmx install left no slice behind'
+    fi
+
+    got="$(status -b "$ADMIN_JAR" -c "$ADMIN_JAR" -X POST "$BASE/mark/settings/modules/$ABSENT_MODULE/uninstall" \
+        --data-urlencode "_token=$ADMIN_TOKEN" -H "Origin: $BASE")"
+    want 'admin POST /mark/settings/modules/{name}/uninstall' 302 "$got"
+    if [ -d "src/Modules/$ABSENT_MODULE" ]; then
+        bad 'the panel uninstall left the slice behind'
+    else
+        ok 'the panel uninstall removed the slice'
+    fi
 fi
 
 # An unknown name is refused before any path is built from it.
