@@ -168,6 +168,15 @@ final class NameOwnershipContractTest extends TestCase
         'tests/Export/SampleProfileContractTest.php',
         'tests/Export/ExportOverlayContractTest.php',
         'tests/Export/SampleInstallerTest.php',
+        // The two export-selection gates. Each builds a fixture tree out of
+        // theme names, so the names they spell are the LAYOUT they assert, not
+        // a second owner for a production value: the asset gate proves that
+        // only a present theme's package is built and the theme gate proves
+        // that an absent one takes its slice with it. Counting them would let
+        // a theme move raise a ceiling that exists to measure production
+        // spellings. Rule 1 still reads both files.
+        'tests/Export/ExportThemeSelectionTest.php',
+        'tests/Assets/BuildAssetsSelectionTest.php',
         // The sticky-rail gate. It spells the two elements whose overflow it
         // measures (`html`, `body`), the declaration it looks for and the value
         // that breaks it — those spellings ARE the subject of the test, and

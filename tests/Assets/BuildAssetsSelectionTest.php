@@ -193,17 +193,20 @@ final class BuildAssetsSelectionTest extends TestCase
             return;
         }
 
-        $items = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST,
-        );
-
-        foreach ($items as $item) {
-            if ($item->isDir()) {
-                rmdir($item->getPathname());
-            } else {
-                unlink($item->getPathname());
+        foreach (scandir($directory) ?: [] as $entry) {
+            if ('.' === $entry || '..' === $entry) {
+                continue;
             }
+
+            $path = $directory . '/' . $entry;
+
+            if (is_dir($path)) {
+                self::removeTree($path);
+
+                continue;
+            }
+
+            unlink($path);
         }
 
         rmdir($directory);

@@ -194,19 +194,27 @@ final class ExportProfileContractTest extends TestCase
         $catalogue = self::catalogue();
 
         foreach (self::profiles() as $slug => $profile) {
-            $themes = $profile['data']['themes'] ?? [];
+            $themes = $profile['data']['themes'] ?? null;
+
+            if (!is_array($themes)) {
+                continue;
+            }
 
             foreach ($themes as $theme) {
-                $module = ucfirst((string) $theme);
+                if (!is_string($theme)) {
+                    continue;
+                }
+
+                $module = ucfirst($theme);
 
                 self::assertArrayHasKey(
                     $module,
                     $catalogue,
-                    sprintf('%s ships %s, which the catalogue does not carry.', $slug, (string) $theme),
+                    sprintf('%s ships %s, which the catalogue does not carry.', $slug, $theme),
                 );
                 self::assertStringStartsWith(
                     'modules/Themes/',
-                    (string) ($catalogue[$module]['source'] ?? ''),
+                    $catalogue[$module]['source'] ?? '',
                     sprintf('%s ships %s, which is a module and not a theme.', $slug, $module),
                 );
             }
@@ -221,9 +229,9 @@ final class ExportProfileContractTest extends TestCase
         // removed. A profile names its themes once, and a prune line that
         // removes one of them is the drift this test exists to catch.
         foreach (self::profiles() as $slug => $profile) {
-            $themes = $profile['data']['themes'] ?? [];
+            $themes = $profile['data']['themes'] ?? null;
 
-            if ([] === $themes) {
+            if (!is_array($themes) || [] === $themes) {
                 continue;
             }
 
@@ -231,13 +239,17 @@ final class ExportProfileContractTest extends TestCase
             $entries = [...$entries, ...(array) ($profile['data']['pruned_paths'] ?? [])];
 
             foreach ($themes as $theme) {
-                $module = ucfirst((string) $theme);
+                if (!is_string($theme)) {
+                    continue;
+                }
+
+                $module = ucfirst($theme);
 
                 foreach (['modules/Themes/' . $module, 'public/dist/' . $theme, 'Frontend/packages/' . $theme] as $shipped) {
                     self::assertNotContains(
                         $shipped,
                         $entries,
-                        sprintf('%s ships %s and prunes %s; one of the two is wrong.', $slug, (string) $theme, $shipped),
+                        sprintf('%s ships %s and prunes %s; one of the two is wrong.', $slug, $theme, $shipped),
                     );
                 }
             }
@@ -465,7 +477,7 @@ final class ExportProfileContractTest extends TestCase
     }
 
     /**
-     * @return array<string, array{requires: list<string>}>
+     * @return array<string, array{source?: string, requires: list<string>}>
      */
     private static function catalogue(): array
     {
@@ -476,7 +488,7 @@ final class ExportProfileContractTest extends TestCase
         self::assertArrayHasKey('modules', $decoded, 'modules/catalogue.json has no modules map.');
         self::assertIsArray($decoded['modules'], 'modules/catalogue.json modules must be a map.');
 
-        /** @var array<string, array{requires: list<string>}> $modules */
+        /** @var array<string, array{source?: string, requires: list<string>}> $modules */
         $modules = $decoded['modules'];
 
         return $modules;

@@ -16,9 +16,15 @@ it should not be.
 ## What is counted, and what is not
 
 Scope: `src/Modules/{Core,Database,KernelTheme,Tooling}`, `modules`, `tests`,
-`bin`, `public` (minus `public/dist`). 580 non-gate files
-plus the 18 gate files — 598 scanned: rule 1 reads all of them, while the
-two counts exclude the gates for the reason below.
+`bin`, `public` (minus `public/dist`). Measured 2026-12-12: 1 055 non-gate
+files plus the 16 gate files, 1 071 scanned. Rule 1 reads all of them, while
+the two counts exclude the gates for the reason below.
+
+The gates whose subject is a name rather than a duplicate of one are listed
+in `GATE_FILES` with the reason beside each entry: the installer's overlay
+keys, the catalogue's module names, a fixture tree's theme layout. The two
+export-selection gates belong there because they build small trees out of
+theme names to measure what an export keeps and what it builds.
 
 `src/Modules/<Name>` for any other module is **gitignored operator state**. A
 kernel-only checkout carries Core + Database and nothing else, so a gate

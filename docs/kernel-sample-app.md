@@ -120,33 +120,39 @@ On a terminal with `dialog` or `whiptail`, the choice is a set of forms:
 a checklist for the modules and menus for the theme and the engine.
 `--no-form` keeps the plain prompts, and a pipe must still name its choice.
 
-`--db` names the engine the new tree boots with: `sqlite`, `pgsql` or
-`mariadb`. `mysql`, the spelling PDO reports for MariaDB, is accepted and
-stored as `mariadb`. A server engine needs `--db-dsn`, and MariaDB also reads
-`--db-prefix`, which defaults to `nativa`. The installer writes
-`storage/config/database.json` into the new tree and never into this checkout.
-`sqlite` is the kernel default, and naming it writes the same file explicitly.
-A run without `--db` writes no file and keeps SQLite.
-The same rules apply to the engine menu: its DSN box opens on a full DSN, and
-an emptied box is refused before the export.
+`--db` names the engine the new tree boots with.
+It takes `sqlite`, `pgsql` or `mariadb`.
+`mysql`, the spelling PDO reports for MariaDB, is accepted too,
+and it is stored as `mariadb`.
+A server engine needs `--db-dsn`.
+MariaDB also reads `--db-prefix`, which defaults to `nativa`.
+The installer writes `storage/config/database.json` into the new tree
+and never into this checkout.
+`sqlite` is the kernel default, and naming it writes the same file explicitly,
+while a run without `--db` writes no file and keeps SQLite.
+The engine menu asks the same questions.
+Its DSN box opens on a full DSN,
+and an emptied box is refused before the export.
 
-The export then builds the bundles for the set it just wrote.
-`bin/build/build-assets.sh` reads the themes and modules the new tree carries
-and builds only their packages, then checks that every theme has a manifest and
-that every file the manifest names exists.
-A tree with two themes therefore installs and builds two packages, not
-every package the source workspace holds.
-`--no-assets` skips the build, and `--check` never runs it, because the suite
-does not read the bundles.
+The export then builds its bundles.
+`bin/build/build-assets.sh` reads the themes and modules the new tree carries,
+builds only their packages, and then checks every theme's manifest.
+The check also confirms that each file the manifest names exists.
+A tree with two themes therefore builds two packages,
+not every package the source workspace holds.
+`--no-assets` skips the build, and `--check` never runs it,
+because the suite does not read the bundles.
 
 A non-kernel theme adds its own module, and its closure, because a theme
 is a module.
-`--themes=boson,griffe` ships a selection instead of one: each named theme
-installs like any module, the export prunes every theme slice the set does not
-name, and `--theme` picks the one the site boots with. Without `--theme` the
-first of the list is active. The form asks the same two questions, a checklist
-of themes to ship and then the active one, and skips the second when only one
-theme was checked.
+`--themes=boson,griffe` ships a selection instead of one.
+Each named theme installs like any module, and the export prunes every theme
+slice the set does not name.
+`--theme` picks the one the site boots with.
+Without `--theme` the first of the list is active.
+The form asks the same two questions.
+It shows a checklist of themes to ship, and then the active one,
+and it skips the second question when only one theme was checked.
 Any identity key, or a non-kernel theme, adds `Settings` and its closure,
 because that is where the values are stored.
 When `Settings` is in the set, the exporter migrates before the suite runs.
@@ -202,9 +208,10 @@ and skips 54.
 `config/deploy.php` carries three keys.
 They are `theme => boson`, `site_name => Kernel Sample` and `locale => sk_SK`.
 `php bin/nativa migrate` creates the module databases first.
-`php bin/nativa settings:profile` then applies `config/deploy.php`, and that is
-where the theme and the identity land: until it runs, the tree serves the
-kernel theme under the default name, however many themes it carries.
+`php bin/nativa settings:profile` then applies `config/deploy.php`.
+That is where the theme and the identity land, and where the site gets both.
+Until it runs, the tree serves the kernel theme under the default name,
+however many themes it carries.
 
 | Request | Status |
 |---|---|

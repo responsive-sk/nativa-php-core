@@ -90,7 +90,7 @@ final class SampleInstallerTest extends TestCase
     public function theThemeSelectionReachesTheOverlay(): void
     {
         $catalogue = json_decode((string) file_get_contents(self::root() . '/modules/catalogue.json'), true);
-        $modules = is_array($catalogue) ? ($catalogue['modules'] ?? []) : [];
+        $modules = is_array($catalogue) && is_array($catalogue['modules'] ?? null) ? $catalogue['modules'] : [];
 
         if (!array_key_exists('Boson', $modules) || !array_key_exists('Griffe', $modules)) {
             self::markTestSkipped('This catalogue does not carry both measured themes.');
@@ -102,10 +102,15 @@ final class SampleInstallerTest extends TestCase
 
         $decoded = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
 
-        self::assertIsArray($decoded);
+        if (!is_array($decoded) || !is_array($decoded['modules'] ?? null)) {
+            self::fail('The printed overlay carries no modules list.');
+        }
+
+        $deploy = $decoded['deploy'] ?? null;
+
         self::assertContains('Boson', $decoded['modules']);
         self::assertContains('Griffe', $decoded['modules']);
-        self::assertSame('griffe', $decoded['deploy']['theme'] ?? null);
+        self::assertSame('griffe', is_array($deploy) ? ($deploy['theme'] ?? null) : null);
     }
 
     #[Test]
@@ -286,6 +291,10 @@ final class SampleInstallerTest extends TestCase
 
             $config = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
 
+            if (!is_array($config)) {
+                self::fail('storage/config/database.json is not a JSON object.');
+            }
+
             self::assertSame('pgsql', $config['driver'] ?? null);
             self::assertSame('host=127.0.0.1;port=5432;dbname=nativa', $config['dsn'] ?? null);
             self::assertSame('nativa_test', $config['prefix'] ?? null);
@@ -318,6 +327,10 @@ final class SampleInstallerTest extends TestCase
                 512,
                 JSON_THROW_ON_ERROR,
             );
+
+            if (!is_array($config)) {
+                self::fail('storage/config/database.json is not a JSON object.');
+            }
 
             self::assertSame('sqlite', $config['driver'] ?? null);
             self::assertArrayNotHasKey('dsn', $config);
@@ -525,17 +538,20 @@ final class SampleInstallerTest extends TestCase
             return;
         }
 
-        $items = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST,
-        );
-
-        foreach ($items as $item) {
-            if ($item->isDir()) {
-                rmdir($item->getPathname());
-            } else {
-                unlink($item->getPathname());
+        foreach (scandir($directory) ?: [] as $entry) {
+            if ('.' === $entry || '..' === $entry) {
+                continue;
             }
+
+            $path = $directory . '/' . $entry;
+
+            if (is_dir($path)) {
+                self::removeTree($path);
+
+                continue;
+            }
+
+            unlink($path);
         }
 
         rmdir($directory);
