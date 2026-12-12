@@ -55,7 +55,7 @@ use PHPUnit\Framework\TestCase;
  *
  * ## The ratchet
  *
- * 12 scenarios are unpinned today and that number is held EXACTLY: more
+ * 21 scenarios are unpinned today and that number is held EXACTLY: more
  * unpinned scenarios than the allowance fail, and fewer fail too, because
  * lowering it is part of the same change as the annotation that lowered it.
  * A new canonical scenario can therefore never hide under the allowance — it
@@ -71,6 +71,14 @@ use PHPUnit\Framework\TestCase;
  * `dialog` against a real terminal, which the suite does not have, so the
  * drawing itself is not asserted; the choice it returns is covered by the
  * non-interactive installer tests.
+ *
+ * Nine arrived with `nativa-rust-kernel`. Their tests live in
+ * `responsive-sk/nativa-rust`, which this tree checks out beside itself and
+ * ignores as `/nativa-rust/`, so the walk cannot read them here and CI never
+ * has them at all. A pin written into that working copy would fail in CI, and
+ * a pin that skipped when the copy is absent would pass by reading nothing.
+ * Each scenario names its test and the repository instead, and that
+ * repository's CI runs it.
  *
  * Six arrived when `settings`, `seo-settings` and `seo` landed their deltas in
  * `specs/`: the two cache flushes, the robots default and its explicit
@@ -298,7 +306,7 @@ final class ScenarioTestBindingContractTest extends TestCase
      */
     private static function exemptionAllowance(): int
     {
-        return 12;
+        return 21;
     }
 
     /**
