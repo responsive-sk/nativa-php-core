@@ -734,3 +734,16 @@ if [ "$ASSETS" = true ] && [ "$CHECK" != true ]; then
         echo "    no Frontend/packages in this tree: its bundles are committed or not needed" >&2
     fi
 fi
+
+# The panel is behind a login and the export seeds no account, so a fresh tree
+# answers 302 on every `/mark` path: the modules are installed and invisible.
+# `user:operator` is the supported way out and stays a command, because a
+# migration that planted a password would ship one to production. Name it once
+# here rather than in a guide the operator reads after the fact.
+if [ "$CHECK" != true ] && [ -n "$TARGET" ] \
+    && [ -d "$TARGET/src/Modules/Cardboard" ] && [ -d "$TARGET/src/Modules/Users" ]; then
+    step "The panel needs an account"
+    echo "    in $TARGET: php bin/nativa migrate" >&2
+    echo "    then: php bin/nativa user:operator you@example.com 'a long password'" >&2
+    echo "    /mark/settings/modules lists every catalogued module and its state" >&2
+fi

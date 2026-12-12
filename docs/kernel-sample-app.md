@@ -225,6 +225,35 @@ however many themes it carries.
 `module:list` reports `Installed (21)`, `Catalogued (20)` and one theme,
 `Boson`.
 
+## Where the module shows up
+
+An installed module answers on its own route first.
+`Health` is `/health` and `Blog` is `/blog`.
+The panel is the second surface, and it is the one that surprises.
+
+The export seeds no operator account.
+Every `/mark` path answers 302 until one exists.
+Measured on the 21-slice sample above, `users` held no row and `/mark`,
+`/mark/articles` and `/mark/settings/modules` all redirected to `/login`.
+The panel looked like a tree of no modules, and it carried twenty-one.
+
+`php bin/nativa migrate` creates the schema.
+`php bin/nativa user:operator` creates the account and keeps its development
+defaults.
+The warning says the default password is under the registration policy.
+A deployment passes its own.
+After that run, `/mark` answers 200, and its sidebar carries Blog, Media,
+Users, Settings, Audit, Queue, Outbox, Notifications and Locales.
+
+`/mark/settings/modules` answers the request's question directly.
+It lists every catalogued module beside its installed slice and carries
+install, uninstall and reinstall, and it needs `Cardboard` and `Settings`.
+The sidebar is selective.
+A module appears there only when it declares `#[AsCardboardNavItem]`, and only
+for an account holding the named permission.
+`Health`, `Auth` and `Pagination` declare none, so each is a route and one row
+on that list, never a sidebar entry.
+
 ## What an installed export keeps
 
 The kernel-only prune list drops `docs`, `Frontend`, `themes`, the article
