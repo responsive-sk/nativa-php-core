@@ -307,6 +307,33 @@ suite does not read the bundles.
 
 - PINS: tests/Assets/BuildAssetsSelectionTest.php::aTreeWithNoBundleToBuildRefusesRatherThanPasses
 
+### Requirement: The new tree is enterable without a default credential
+
+After an export that carries `Cardboard` and `Users`, the installer SHALL run
+`php bin/nativa migrate` and `php bin/nativa user:operator` inside the NEW tree.
+It SHALL take the address and the password from `--operator-email` and
+`--operator-password` or from the terminal, SHALL generate and print a password
+once when the run carries none, and SHALL NOT fall back to the command's
+development default. `--no-operator` SHALL skip the step, `--check` SHALL not
+run it because its temporary tree is discarded, and a password under eight
+characters SHALL be refused before the export.
+
+#### Scenario: A skip and a password are mutually exclusive
+
+- GIVEN `--no-operator` together with `--operator-password`
+- WHEN the installer parses its flags
+- THEN it exits non-zero and names both flags
+
+- PINS: tests/Export/SampleInstallerTest.php::noOperatorAndAPasswordAreRefused
+
+#### Scenario: A password too short to be useful is refused
+
+- GIVEN `--operator-password=short`
+- WHEN the installer parses its flags
+- THEN it exits non-zero and names the eight-character floor
+
+- PINS: tests/Export/SampleInstallerTest.php::aShortOperatorPasswordIsRefused
+
 ### Requirement: The installer shows a form when it can
 
 On a terminal with `dialog` or `whiptail`, the installer SHALL offer the module

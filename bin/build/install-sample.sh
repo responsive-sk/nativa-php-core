@@ -43,6 +43,11 @@
 #   --db-prefix=<prefix>    the MariaDB database prefix (default nativa)
 #   --no-form               plain prompts even when a dialog tool is present
 #   --no-assets             skip the bundle build the export runs at the end
+#   --operator-email=<email> the account the new panel gets; default
+#                           admin@example.test
+#   --operator-password=<pw> that account's password; a run without one
+#                           generates it and prints it once
+#   --no-operator           export without creating the panel's account
 #   --to=<dir>              export target (the exporter default when absent)
 #   --ref=<commit>          commit to export (default HEAD)
 #   --profile=<dir>         profile to read (default bin/export/kernel)
@@ -77,6 +82,9 @@ DB_DSN=""
 DB_PREFIX="nativa"
 FORM=true
 ASSETS=true
+OPERATOR=true
+OPERATOR_EMAIL=""
+OPERATOR_PASSWORD=""
 
 usage() {
     awk 'NR>1 && /^set -euo pipefail$/{exit} NR>1{print}' "$0" | sed 's/^# \?//'
@@ -127,6 +135,11 @@ while [ $# -gt 0 ]; do
         --db-prefix=*) DB_PREFIX="${1#*=}" ;;
         --no-form) FORM=false ;;
         --no-assets) ASSETS=false ;;
+        --operator-email) need_value "$1" "${2:-}"; OPERATOR_EMAIL="$2"; shift ;;
+        --operator-email=*) OPERATOR_EMAIL="${1#*=}" ;;
+        --operator-password) need_value "$1" "${2:-}"; OPERATOR_PASSWORD="$2"; shift ;;
+        --operator-password=*) OPERATOR_PASSWORD="${1#*=}" ;;
+        --no-operator) OPERATOR=false ;;
         --to) need_value "$1" "${2:-}"; TARGET="$2"; shift ;;
         --to=*) TARGET="${1#*=}" ;;
         --ref) need_value "$1" "${2:-}"; REF="$2"; shift ;;
@@ -145,6 +158,18 @@ done
 
 if [ "$CHECK" = true ] && [ -n "$TARGET" ]; then
     fail "--check exports into a temporary tree; drop --to" 2
+fi
+
+if [ "$OPERATOR" = false ] && [ -n "$OPERATOR_PASSWORD" ]; then
+    fail "--no-operator and --operator-password name opposite things; keep one" 2
+fi
+
+if [ -n "$OPERATOR_EMAIL" ] && ! [[ "$OPERATOR_EMAIL" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]]; then
+    fail "--operator-email must be an e-mail address" 2
+fi
+
+if [ -n "$OPERATOR_PASSWORD" ] && [ "${#OPERATOR_PASSWORD}" -lt 8 ]; then
+    fail "--operator-password must be at least 8 characters (one generated here is 24)" 2
 fi
 
 # The engine rules, in one place. Called twice: once for the flags, and again
@@ -549,6 +574,17 @@ if [ -t 0 ]; then
     ADMIN_EMAIL="$(prompt "Admin e-mail (empty to keep the seed)" "$ADMIN_EMAIL")"
     MAIL_FROM="$(prompt "Mail sender (empty to keep the seed)" "$MAIL_FROM")"
     LOCALE="$(prompt "Default locale" "${LOCALE:-sk_SK}")"
+
+    # The account the panel gets. A blank password is not a credential: the
+    # run generates one and prints it, so nothing default reaches the tree.
+    if [ "$OPERATOR" = true ]; then
+        OPERATOR_EMAIL="$(prompt "Operator e-mail" "${OPERATOR_EMAIL:-admin@example.test}")"
+
+        if [ -z "$OPERATOR_PASSWORD" ]; then
+            read -r -s -p "Operator password (empty = one generated and printed): " OPERATOR_PASSWORD || true
+            echo
+        fi
+    fi
 fi
 
 needs_installed_state() {
@@ -692,6 +728,10 @@ if [ "$ASSETS" = true ] && [ "$CHECK" != true ]; then
     echo "    assets: the bundles for these themes and modules are built after the export" >&2
 fi
 
+if [ "$OPERATOR" = true ] && [ "$CHECK" != true ]; then
+    echo "    operator: ${OPERATOR_EMAIL:-admin@example.test} (password taken or generated)" >&2
+fi
+
 if [ -n "$DB" ]; then
     if [ "$DB" = sqlite ]; then
         echo "    database: sqlite (one file per module, under storage/data/)" >&2
@@ -737,13 +777,33 @@ fi
 
 # The panel is behind a login and the export seeds no account, so a fresh tree
 # answers 302 on every `/mark` path: the modules are installed and invisible.
-# `user:operator` is the supported way out and stays a command, because a
-# migration that planted a password would ship one to production. Name it once
-# here rather than in a guide the operator reads after the fact.
-if [ "$CHECK" != true ] && [ -n "$TARGET" ] \
+# `user:operator` is the supported way to a first account and stays a command,
+# because a migration that planted a password would ship one to production.
+# The installer runs it here instead, with the password this run took or
+# generated, so the new tree is enterable and carries no default credential.
+if [ "$OPERATOR" = true ] && [ "$CHECK" != true ] && [ -n "$TARGET" ] \
     && [ -d "$TARGET/src/Modules/Cardboard" ] && [ -d "$TARGET/src/Modules/Users" ]; then
-    step "The panel needs an account"
-    echo "    in $TARGET: php bin/nativa migrate" >&2
-    echo "    then: php bin/nativa user:operator you@example.com 'a long password'" >&2
+    OPERATOR_EMAIL="${OPERATOR_EMAIL:-admin@example.test}"
+    GENERATED=false
+
+    if [ -z "$OPERATOR_PASSWORD" ]; then
+        OPERATOR_PASSWORD="$(php -r 'echo bin2hex(random_bytes(12));')"
+        GENERATED=true
+    fi
+
+    step "Creating the operator account the panel needs"
+    ( cd "$TARGET" && php bin/nativa migrate ) \
+        || fail "$TARGET was exported but did not migrate; run php bin/nativa migrate there" 1
+    ( cd "$TARGET" && php bin/nativa user:operator \
+        --email="$OPERATOR_EMAIL" --password="$OPERATOR_PASSWORD" ) \
+        || fail "the operator account was refused; run php bin/nativa user:operator in $TARGET" 1
+
+    echo "    sign in at /login as $OPERATOR_EMAIL" >&2
+
+    if [ "$GENERATED" = true ]; then
+        echo "    generated password (shown once): $OPERATOR_PASSWORD" >&2
+        echo "    change it after the first sign-in" >&2
+    fi
+
     echo "    /mark/settings/modules lists every catalogued module and its state" >&2
 fi

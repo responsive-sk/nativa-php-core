@@ -180,6 +180,39 @@ final class SampleInstallerTest extends TestCase
     }
 
     #[Test]
+    public function noOperatorAndAPasswordAreRefused(): void
+    {
+        // The account step is the installer's answer to a panel nobody can
+        // enter. `--no-operator` and `--operator-password` ask for opposite
+        // trees, so the run stops before the export rather than picking one.
+        $result = self::execute([
+            '--modules=Health',
+            '--no-operator',
+            '--operator-password=a-long-enough-one',
+            '--print-command',
+        ]);
+
+        self::assertSame(2, $result['status']);
+        self::assertStringContainsString('--no-operator', $result['stderr']);
+        self::assertStringContainsString('--operator-password', $result['stderr']);
+    }
+
+    #[Test]
+    public function aShortOperatorPasswordIsRefused(): void
+    {
+        // A generated password is 24 characters; a typed one that cannot pass
+        // the cheapest policy is a typo, and the export is minutes long.
+        $result = self::execute([
+            '--modules=Health',
+            '--operator-password=short',
+            '--print-command',
+        ]);
+
+        self::assertSame(2, $result['status']);
+        self::assertStringContainsString('at least 8 characters', $result['stderr']);
+    }
+
+    #[Test]
     public function anInvalidPrefixIsRefused(): void
     {
         // The same rule `DatabaseConfigFile` applies at boot: MariaDB names one

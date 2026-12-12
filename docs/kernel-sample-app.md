@@ -217,7 +217,7 @@ however many themes it carries.
 |---|---|
 | `/` | 200 |
 | `/blog` | 200 |
-| `/mark` | 302, the login redirect |
+| `/mark` | 200, with the account the installer created |
 | `/health` | 404 |
 | `/docs` | 404 |
 | `/nope` | 404 |
@@ -237,13 +237,16 @@ Measured on the 21-slice sample above, `users` held no row and `/mark`,
 `/mark/articles` and `/mark/settings/modules` all redirected to `/login`.
 The panel looked like a tree of no modules, and it carried twenty-one.
 
-`php bin/nativa migrate` creates the schema.
-`php bin/nativa user:operator` creates the account and keeps its development
-defaults.
-The warning says the default password is under the registration policy.
-A deployment passes its own.
-After that run, `/mark` answers 200, and its sidebar carries Blog, Media,
-Users, Settings, Audit, Queue, Outbox, Notifications and Locales.
+The installer closes that gap at the end of the export.
+It runs `php bin/nativa migrate` in the new tree.
+Then it runs `user:operator` with a password from `--operator-password`
+or from its prompt.
+A run without a password generates one and prints it once.
+That is the whole step.
+`--no-operator` leaves the tree without an account, and no development
+default is ever written into it.
+After that account exists, `/mark` answers 200, and its sidebar carries Blog,
+Media, Users, Settings, Audit, Queue, Outbox, Notifications and Locales.
 
 `/mark/settings/modules` answers the request's question directly.
 It lists every catalogued module beside its installed slice and carries
