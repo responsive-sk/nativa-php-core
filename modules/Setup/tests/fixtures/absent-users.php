@@ -15,7 +15,19 @@ declare(strict_types = 1);
  * with no `users` table, so the only fact between the two runs is the slice.
  */
 
-$root = dirname(__DIR__, 4);
+// The root is found, not counted: this file is read both from
+// `modules/Setup/tests/fixtures` and from an installed copy under
+// `src/Modules/Setup/tests/fixtures`, and those are two depths. A fixed
+// `dirname(__DIR__, 4)` is right for one of them and lands in `src/` for the
+// other, where no class resolves.
+$root = dirname(__DIR__, 2);
+
+while (
+    !is_file($root . '/src/Modules/Setup/Interfaces/HTTP/Actions/SetupAction.php')
+    && '/' !== $root
+) {
+    $root = dirname($root);
+}
 
 if (!defined('APP_BASE_PATH')) {
     define('APP_BASE_PATH', $root);
