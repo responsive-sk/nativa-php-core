@@ -10,12 +10,7 @@
     "default_target": "../nativa-core",
     "install_modules": false,
     "themes": [
-        "boson",
-        "erik",
-        "griffe",
         "iskra",
-        "jednotka",
-        "mono",
         "nativa",
         "ohniva"
     ],

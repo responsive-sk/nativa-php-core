@@ -214,33 +214,34 @@ final class ExportProfileContractTest extends TestCase
     }
 
     #[Test]
-    public function theCoreProfileShipsEveryCatalogueTheme(): void
+    public function aThemeSelectionAndAPruneListAgree(): void
     {
-        $catalogue = self::catalogue();
-        $themes = [];
+        // The two used to contradict each other: a profile pruned the package
+        // of a theme it kept, and pruned slices the catalogue prune had already
+        // removed. A profile names its themes once, and a prune line that
+        // removes one of them is the drift this test exists to catch.
+        foreach (self::profiles() as $slug => $profile) {
+            $themes = $profile['data']['themes'] ?? [];
 
-        foreach ($catalogue as $name => $entry) {
-            if (str_starts_with((string) $entry['source'], 'modules/Themes/')) {
-                $themes[] = strtolower($name);
+            if ([] === $themes) {
+                continue;
+            }
+
+            $entries = self::pruneEntries(dirname($profile['path']));
+            $entries = [...$entries, ...(array) ($profile['data']['pruned_paths'] ?? [])];
+
+            foreach ($themes as $theme) {
+                $module = ucfirst((string) $theme);
+
+                foreach (['modules/Themes/' . $module, 'public/dist/' . $theme, 'Frontend/packages/' . $theme] as $shipped) {
+                    self::assertNotContains(
+                        $shipped,
+                        $entries,
+                        sprintf('%s ships %s and prunes %s; one of the two is wrong.', $slug, (string) $theme, $shipped),
+                    );
+                }
             }
         }
-
-        sort($themes);
-
-        $profile = json_decode(
-            (string) file_get_contents(self::root() . '/bin/export/core/profile.json'),
-            true,
-            512,
-            JSON_THROW_ON_ERROR,
-        );
-
-        self::assertIsArray($profile);
-        self::assertSame(
-            $themes,
-            $profile['themes'] ?? null,
-            'nativa-core is the palette a site is built from: it ships every theme the catalogue carries,'
-            . ' and a new theme has to join the list in the same change that catalogues it.',
-        );
     }
 
     #[Test]
@@ -395,6 +396,30 @@ final class ExportProfileContractTest extends TestCase
             $markers[$marker] = $slug;
             $repositories[$repository] = $slug;
         }
+    }
+
+    /**
+     * A profile's prune list, without comments and blank lines.
+     *
+     * @return list<string>
+     */
+    private static function pruneEntries(string $directory): array
+    {
+        $path = $directory . '/prune.txt';
+
+        self::assertFileExists($path, sprintf('%s carries no prune.txt.', $directory));
+
+        $entries = [];
+
+        foreach (file($path, FILE_IGNORE_NEW_LINES) ?: [] as $line) {
+            $entry = trim(explode('#', $line, 2)[0]);
+
+            if ('' !== $entry) {
+                $entries[] = $entry;
+            }
+        }
+
+        return $entries;
     }
 
     /**

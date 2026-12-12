@@ -45,24 +45,18 @@ modules/Questions
 modules/Reservations
 modules/Scheduler
 modules/Scratch
-modules/Themes/Boson
-modules/Themes/Erik
-modules/Themes/Griffe
-modules/Themes/Jednotka
-modules/Themes/Mono
 
-# Theme sources and frozen bundles for every theme the export does not ship.
-# The pnpm workspace keeps `packages/nativa` and `packages/build`.
-public/dist/griffe
-public/dist/mono
+# The theme sources, bundles and packages follow `themes` in profile.json: the
+# export ships Iskra, Nativa and Ohniva, and the selection prunes every other
+# theme's slice, its public/dist bundle and its Frontend package. Naming them
+# here as well is the copy that drifted.
+#
+# What stays is what is not a theme: `packages/nativa` and `packages/build`
+# are the pnpm workspace, and the packages below belong to the workspace
+# rather than to a theme.
 Frontend/packages/basic
-Frontend/packages/boson
-Frontend/packages/erik
-Frontend/packages/griffe
-Frontend/packages/jednotka
 Frontend/packages/magazine
 Frontend/packages/minimal
-Frontend/packages/mono
 Frontend/packages/starter
 
 # Module asset packages. The kernel-only profile ships no modules, so the
