@@ -437,7 +437,10 @@ final class NameOwnershipContractTest extends TestCase
     // engines and the session word that carries the step. The keys have no
     // owner to import (the panel's Settings tab and the seed rows spell them
     // too), so the surface is measured rather than exempted.
-    private const int MAX_LITERAL_PLACES = 698;
+    // 702 with the same surface (2026-12-12): the reflection case that pins
+    // the three routes spells the four path words it asserts, which is the
+    // point of that case.
+    private const int MAX_LITERAL_PLACES = 702;
 
     /**
      * Rule 3 — measured 2026-10-17 on the tracked scope.

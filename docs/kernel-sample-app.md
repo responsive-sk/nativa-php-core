@@ -245,7 +245,34 @@ A run without a password generates one and prints it once.
 That is the whole step.
 `--no-operator` leaves the tree without an account, and no development
 default is ever written into it.
-After that account exists, `/mark` answers 200, and its sidebar carries Blog,
+
+A tree exported that way has a second path to its first account:
+the `Setup` module's first-run wizard.
+`GET /setup` answers while `users` holds no row and `storage/data/setup.lock`
+does not exist.
+Either fact closes it.
+
+The engine step writes `storage/config/database.json` for a server engine
+and nothing for SQLite, which keeps the kernel default.
+It carries the choice in the session, because the SQLite branch writes
+no file to read it back from.
+The account step migrates, writes the six identity keys through the settings
+owner, and hands the account to `OperatorAccountProvisioner`.
+That is the same service `user:operator` calls.
+
+A successful run writes `storage/data/setup.lock`.
+The file holds `created_at` and the engine name, and nothing else.
+The answer is 303 to `/login`, and every `/setup` path answers 404 after that.
+
+This is the path a shared host uses.
+Such a host has no shell for `php bin/nativa user:operator`.
+Measured on an exported sample with `--no-operator` on 2026-12-12:
+`GET /setup` 200, `POST /setup/engine` 303 to `/setup?step=account`,
+`POST /setup/account` 303 to `/login`, `/mark` 200 after signing in, and `GET
+/setup` 404 afterwards.
+
+The account works the same either way.
+After it exists, `/mark` answers 200, and its sidebar carries Blog,
 Media, Users, Settings, Audit, Queue, Outbox, Notifications and Locales.
 
 `/mark/settings/modules` answers the request's question directly.

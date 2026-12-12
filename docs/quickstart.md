@@ -84,6 +84,21 @@ php -S 127.0.0.1:8001 -t public bin/dev/dev-server-router.php
 
 `/health` answers 200.
 `/mark` and `/docs` answer 404, because the admin and Docs are not in this set.
+
+With `Cardboard` and `Users` in the set, `/setup` serves the first-run wizard
+instead of a 404, and `Setup` is the slice that carries it.
+It is the path a shared host uses.
+The installer is pruned from the export, and such a host has no shell
+for `php bin/nativa user:operator`.
+The wizard writes the engine file, the identity and the first account.
+Then it closes itself with `storage/data/setup.lock`, and every `/setup` path
+answers 404 afterwards.
+
+```sh
+bin/build/install-sample.sh --modules=Cardboard,Users,Setup --theme=kernel \
+  --to=../kernel-panel --no-operator
+```
+
 The installer is pruned from the export, so the choice cannot be repeated
 there.
 [the sample guide](kernel-sample-app.md) records the measured counts.
