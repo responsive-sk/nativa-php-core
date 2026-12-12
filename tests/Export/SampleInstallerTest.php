@@ -220,6 +220,49 @@ final class SampleInstallerTest extends TestCase
     }
 
     #[Test]
+    public function theFormCarriesTheChosenThemesAndEngine(): void
+    {
+        // The whole form, answered the way an operator answers it: nothing in
+        // the module checklist, two themes, the second one active, PostgreSQL
+        // and its DSN box left alone, then the six identity defaults. The run
+        // stops at the confirmation, so no tree is written and the summary is
+        // the evidence.
+        $output = self::driveForm([
+            "\r",
+            ' ', "\x1b[B", ' ', "\r",
+            "\x1b[B", "\r",
+            "\x1b[B", "\r",
+            "\r",
+            "\r", "\r", "\r", "\r", "\r", "\r",
+            'n', "\r",
+        ]);
+
+        self::assertStringContainsString('Space toggles a module', $output, 'The module checklist was drawn.');
+        self::assertStringContainsString('Space toggles a theme to ship', $output, 'The theme checklist was drawn.');
+        self::assertStringContainsString('shipped theme', $output, 'The active-theme menu listed the checked themes.');
+        self::assertStringContainsString('The engine the new tree stores its data in.', $output);
+        self::assertStringContainsString('Database DSN', $output, 'The server engine asked for its DSN.');
+        self::assertStringContainsString('themes: boson,erik (active: erik)', $output);
+        self::assertStringContainsString('database: pgsql', $output);
+        self::assertStringContainsString('Nothing exported.', $output);
+    }
+
+    #[Test]
+    public function aCancelledChecklistExportsNothing(): void
+    {
+        $target = sys_get_temp_dir() . '/nativa-install-cancel-' . bin2hex(random_bytes(4));
+
+        // Tab twice reaches <Cancel>; Enter presses it. The dialog answers a
+        // bare ESC only after a pause this test does not have.
+        $output = self::driveForm(["\t", "\t", "\r"], $target);
+
+        self::assertStringContainsString('Space toggles a module', $output, 'The checklist was drawn before the cancel.');
+        self::assertStringContainsString('Nothing exported.', $output);
+        self::assertStringNotContainsString('Space toggles a theme to ship', $output, 'A cancelled choice asks nothing further.');
+        self::assertDirectoryDoesNotExist($target, 'A cancelled checklist exports nothing.');
+    }
+
+    #[Test]
     public function theChosenEngineIsWrittenIntoTheNewTree(): void
     {
         $tree = sys_get_temp_dir() . '/nativa-install-engine-' . bin2hex(random_bytes(4));
@@ -281,6 +324,144 @@ final class SampleInstallerTest extends TestCase
         } finally {
             self::removeTree($tree);
         }
+    }
+
+    /**
+     * Drive the installer's dialog form on a real terminal.
+     *
+     * `script` is what gives the child a pty: the installer asks for a form
+     * only when its stdin is a terminal, and PHPUnit's is a pipe. The keys are
+     * written with a pause each so a box is drawn before the next one opens,
+     * and the run is killed if the form never returns rather than hanging the
+     * suite. The dialog tool and `script` are not everywhere, so the test skips
+     * where they are missing; the pin it carries still resolves to this method.
+     *
+     * @param list<string> $keys
+     */
+    private static function driveForm(array $keys, ?string $target = null): string
+    {
+        if ('' === trim((string) shell_exec('command -v script 2>/dev/null'))) {
+            self::markTestSkipped('No pty helper: `script` is not installed.');
+        }
+
+        if ('' === trim((string) shell_exec('command -v whiptail 2>/dev/null'))
+            && '' === trim((string) shell_exec('command -v dialog 2>/dev/null'))) {
+            self::markTestSkipped('No dialog tool: the form is not drawn in this environment.');
+        }
+
+        $target ??= sys_get_temp_dir() . '/nativa-install-form-' . bin2hex(random_bytes(4));
+
+        $command = 'stty cols 100 rows 40 2>/dev/null; exec bash '
+            . escapeshellarg(self::root() . '/bin/build/install-sample.sh')
+            . ' --to=' . escapeshellarg($target);
+
+        $descriptors = [
+            0 => ['pipe', 'r'],
+            1 => ['pipe', 'w'],
+            2 => ['pipe', 'w'],
+        ];
+
+        /** @var array<string, string> $environment */
+        $environment = array_merge((array) getenv(), [
+            'TERM'  => 'xterm',
+            'LANG'  => 'C.UTF-8',
+            'COLUMNS' => '100',
+            'LINES' => '40',
+        ]);
+
+        /** @var array<int, resource> $pipes */
+        $pipes = [];
+        $process = proc_open(
+            ['script', '-q', '-e', '-c', $command, '/dev/null'],
+            $descriptors,
+            $pipes,
+            self::root(),
+            $environment,
+        );
+
+        self::assertIsResource($process, 'The installer did not start on a pty.');
+
+        stream_set_blocking($pipes[1], false);
+        stream_set_blocking($pipes[2], false);
+
+        $output = '';
+
+        $drain = static function () use ($pipes): string {
+            $chunk = '';
+
+            foreach ([$pipes[1], $pipes[2]] as $stream) {
+                $chunk .= (string) stream_get_contents($stream);
+            }
+
+            return $chunk;
+        };
+
+        // A key sent before its box is drawn is a key nobody reads, so the
+        // first one waits for the checklist to appear rather than for a fixed
+        // sleep: the catalogue check runs before it and takes a moment.
+        $waitFor = static function (string $needle) use (&$output, $pipes, $drain): void {
+            $until = microtime(true) + 20;
+
+            while (microtime(true) < $until && !str_contains($output, $needle)) {
+                $read = [$pipes[1], $pipes[2]];
+                $write = null;
+                $except = null;
+
+                if (false === stream_select($read, $write, $except, 0, 200_000)) {
+                    return;
+                }
+
+                $output .= $drain();
+            }
+        };
+
+        $waitFor('Space toggles a module');
+
+        foreach ($keys as $key) {
+            @fwrite($pipes[0], $key);
+            usleep(600_000);
+        }
+
+        $deadline = microtime(true) + 60;
+
+        while (microtime(true) < $deadline) {
+            $read = [$pipes[1], $pipes[2]];
+            $write = null;
+            $except = null;
+
+            if (false === stream_select($read, $write, $except, 0, 200_000)) {
+                break;
+            }
+
+            $chunk = '';
+
+            foreach ($read as $stream) {
+                $chunk .= (string) stream_get_contents($stream);
+            }
+
+            $output .= $chunk;
+            $status = proc_get_status($process);
+
+            if (false === $status['running']) {
+                $output .= (string) stream_get_contents($pipes[1])
+                    . (string) stream_get_contents($pipes[2]);
+
+                break;
+            }
+        }
+
+        if (proc_get_status($process)['running']) {
+            proc_terminate($process);
+        }
+
+        fclose($pipes[0]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($process);
+
+        $plain = preg_replace('/\x1b\[[0-9;?]*[A-Za-z]/', '', $output);
+
+        return (string) $plain;
     }
 
     /**

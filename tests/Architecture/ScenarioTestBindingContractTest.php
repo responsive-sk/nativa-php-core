@@ -55,7 +55,7 @@ use PHPUnit\Framework\TestCase;
  *
  * ## The ratchet
  *
- * 21 scenarios are unpinned today and that number is held EXACTLY: more
+ * 20 scenarios are unpinned today and that number is held EXACTLY: more
  * unpinned scenarios than the allowance fail, and fewer fail too, because
  * lowering it is part of the same change as the annotation that lowered it.
  * A new canonical scenario can therefore never hide under the allowance — it
@@ -67,10 +67,11 @@ use PHPUnit\Framework\TestCase;
  * `ModuleLifecycleTest`, and asserting the guide's wording would bind the
  * document to itself.
  *
- * One arrived with the installer's form: the dialog is drawn by `whiptail` or
- * `dialog` against a real terminal, which the suite does not have, so the
- * drawing itself is not asserted; the choice it returns is covered by the
- * non-interactive installer tests.
+ * The installer's form was pinned later, when the test learned to run the
+ * dialog on a pty: `script` gives the child a terminal, the test answers the
+ * checklist and both menus, and reads the choice back from the summary. It
+ * skips where `script` or a dialog tool is absent, so CI does not exercise it,
+ * and the pin still resolves to a method that exists.
  *
  * Nine arrived with `nativa-rust-kernel`. Their tests live in
  * `responsive-sk/nativa-rust`, which this tree checks out beside itself and
@@ -306,7 +307,7 @@ final class ScenarioTestBindingContractTest extends TestCase
      */
     private static function exemptionAllowance(): int
     {
-        return 21;
+        return 20;
     }
 
     /**

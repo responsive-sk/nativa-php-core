@@ -295,9 +295,8 @@ plain prompts when neither tool is present or `--no-form` is given.
 - THEN the module set is a checklist and the engine is a menu
 - AND a cancelled module checklist exports nothing
 
-- PINS: none — the form is drawn by the tool against a real terminal, which the
-  suite does not have; the choice it returns is covered by the
-  non-interactive tests and by `SampleProfileContractTest`.
+- PINS: tests/Export/SampleInstallerTest.php::theFormCarriesTheChosenThemesAndEngine
+- PINS: tests/Export/SampleInstallerTest.php::aCancelledChecklistExportsNothing
 
 ### Requirement: The shell installer refuses rather than guesses
 
