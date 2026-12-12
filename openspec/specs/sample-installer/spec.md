@@ -206,16 +206,12 @@ when none is named.
 
 - PINS: tests/Export/SampleProfileContractTest.php::theActiveThemeHasToBeShipped
 
-### Requirement: The new tree boots with the chosen engine
+### Requirement: The chosen engine is written into the new tree
 
 The installer SHALL offer the three engines the Database module speaks
 (`sqlite`, `pgsql`, `mariadb`) and SHALL write the choice into the NEW tree's
 `storage/config/database.json` through `DatabaseConfigFile`, never into the
-source checkout. A server engine SHALL require a DSN, `sqlite` SHALL refuse one,
-and `--check` SHALL refuse a server engine because its temporary tree cannot
-reach a server. The rules SHALL hold for the form's answers as well as for the
-flags: a server engine picked in the menu whose DSN box is emptied SHALL be
-refused before the export.
+source checkout.
 
 #### Scenario: The chosen engine is written into the new tree
 
@@ -233,6 +229,14 @@ refused before the export.
 - THEN the file names `sqlite` and carries no `dsn` key
 
 - PINS: tests/Export/SampleInstallerTest.php::sqliteIsWrittenWithoutADsn
+
+### Requirement: A server engine needs a DSN and SQLite refuses one
+
+A server engine SHALL require a DSN, `sqlite` SHALL refuse one, and `--check`
+SHALL refuse a server engine because its temporary tree cannot reach a server.
+The rules SHALL hold for the form's answers as well as for the flags: a server
+engine picked in the menu whose DSN box is emptied SHALL be refused before the
+export.
 
 #### Scenario: A server engine without a DSN is refused
 
@@ -307,16 +311,13 @@ suite does not read the bundles.
 
 - PINS: tests/Assets/BuildAssetsSelectionTest.php::aTreeWithNoBundleToBuildRefusesRatherThanPasses
 
-### Requirement: The new tree is enterable without a default credential
+### Requirement: An export leaves the new tree with an operator account
 
 After an export that carries `Cardboard` and `Users`, the installer SHALL run
 `php bin/nativa migrate` and `php bin/nativa user:operator` inside the NEW tree.
 It SHALL take the address and the password from `--operator-email` and
-`--operator-password` or from the terminal, SHALL generate and print a password
-once when the run carries none, and SHALL NOT fall back to the command's
-development default. `--no-operator` SHALL skip the step, `--check` SHALL not
-run it because its temporary tree is discarded, and a password under eight
-characters SHALL be refused before the export.
+`--operator-password` or from the terminal. `--no-operator` SHALL skip the
+step, and `--check` SHALL not run it because its temporary tree is discarded.
 
 #### Scenario: A skip and a password are mutually exclusive
 
@@ -325,6 +326,12 @@ characters SHALL be refused before the export.
 - THEN it exits non-zero and names both flags
 
 - PINS: tests/Export/SampleInstallerTest.php::noOperatorAndAPasswordAreRefused
+
+### Requirement: The installer never falls back to a development credential
+
+The installer SHALL generate and print a password once when the run carries
+none, and SHALL NOT fall back to the command's development default. A password
+under eight characters SHALL be refused before the export.
 
 #### Scenario: A password too short to be useful is refused
 

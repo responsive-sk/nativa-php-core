@@ -9,18 +9,14 @@ tools; content and module capabilities stay with the module that owns them.
 
 ## Requirements
 
-### Requirement: The kernel serves one manifest at both well-known paths and a dot-free fallback
+### Requirement: The kernel serves one manifest at both well-known paths
 
 `/.well-known/ard.json` SHALL answer 200 with the ARD manifest, and
 `/.well-known/ai-catalog.json` SHALL answer with the same bytes for readers
-that still use the predecessor name. `/ard.json` SHALL answer the same
-document, because a hosting that refuses every path whose first segment begins
-with a dot answers the canonical names before PHP runs, and a manifest only a
-permissive host serves is not a manifest. The document SHALL carry
-`specVersion` and an `entries` array holding one entry per artifact the
-installed modules advertise. A tree that advertises none SHALL answer with an
-empty `entries` array rather than invent one. Every response SHALL be
-cacheable for one hour.
+that still use the predecessor name. The document SHALL carry `specVersion`
+and an `entries` array holding one entry per artifact the installed modules
+advertise. A tree that advertises none SHALL answer with an empty `entries`
+array rather than invent one. Every response SHALL be cacheable for one hour.
 
 #### Scenario: A reader fetches the ARD manifest
 
@@ -40,6 +36,13 @@ cacheable for one hour.
 - AND the media type is `application/ai-catalog+json`
 
 - PINS: tests/Http/DiscoveryManifestTest.php::theAiCatalogPredecessorServesTheSameDocument
+
+### Requirement: A host that refuses a leading-dot path still serves the manifest
+
+`/ard.json` SHALL answer the same document, because a hosting that refuses
+every path whose first segment begins with a dot answers the canonical names
+before PHP runs, and a manifest only a permissive host serves is not a
+manifest.
 
 #### Scenario: A host that refuses the canonical name still serves the manifest
 
@@ -101,17 +104,14 @@ answers. A contributor that throws SHALL cost only its own entries.
 - PINS: tests/Seo/DiscoveryEntryTest.php::aNameThatIsNotAUrnSegmentIsRefused
 - PINS: tests/Seo/DiscoveryEntryTest.php::aTypeThatIsNotAMediaTypeIsRefused
 
-### Requirement: Crawl and page surfaces point at the manifest
+### Requirement: Both crawl and page surfaces point at the manifest
 
-`robots.txt` SHALL name the absolute manifest URL in a comment line, allow
-that path, and SHALL carry no directive outside the crawl grammar. The public
-shell SHALL carry `<link rel="ard">` with the same path. Both pointers SHALL
-name the fallback path: the canonical name is the one a leading-dot rule
-refuses, and a pointer the host answers with 403 is a pointer to nothing. The
-path SHALL come from the action that owns it, never from a second literal. A
-pointer a parser rejects is worse than a comment: the crawl grammar has no
-extension point, so an unknown directive makes a checker report the whole
-policy as invalid while no crawler reads it.
+`robots.txt` SHALL name the absolute manifest URL in a comment line and allow
+that path. The public shell SHALL carry `<link rel="ard">` with the same path.
+Both pointers SHALL name the fallback path: the canonical name is the one a
+leading-dot rule refuses, and a pointer the host answers with 403 is a pointer
+to nothing. The path SHALL come from the action that owns it, never from a
+second literal.
 
 #### Scenario: Both pointers name the served path
 
@@ -123,6 +123,13 @@ policy as invalid while no crawler reads it.
 
 - PINS: tests/Http/DiscoveryManifestTest.php::thePublicShellPointsAtTheArdManifest
 - PINS: tests/Http/RobotsActionTest.php::itCachesTheCrawlPolicyForOneHour
+
+### Requirement: No robots directive leaves the crawl grammar
+
+`robots.txt` SHALL carry no directive outside the crawl grammar. A pointer a
+parser rejects is worse than a comment: the grammar has no extension point, so
+an unknown directive makes a checker report the whole policy as invalid while
+no crawler reads it.
 
 #### Scenario: The crawl policy keeps to what a parser knows
 
