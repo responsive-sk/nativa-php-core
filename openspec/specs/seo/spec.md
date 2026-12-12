@@ -208,3 +208,27 @@ SHALL NOT change the payload.
 - AND Pages does not import a module for it
 
 - PINS: modules/Pages/tests/PageTitleBrandTest.php::thePageUsesTheKernelStructuredDataBuilder
+
+### Requirement: SEO meta expands setting placeholders
+
+`seo_title` and `seo_description` of a page SHALL expand `{{setting:<key>}}`
+for the allow-listed keys (`site_name`, `admin_email`) before they reach the
+shell. The expansion SHALL be HTML-escaped and SHALL NOT let a page read a
+key outside the allow-list.
+
+#### Scenario: A setting placeholder expands in SEO meta
+
+- GIVEN `site_name` is stored as `responsive.sk`
+- AND a page's `seo_description` carries `{{setting:site_name}}`
+- WHEN the page renders
+- THEN `<meta name="description">` carries `responsive.sk`
+- AND no `{{setting:` remains in the tag
+- PINS: modules/Pages/tests/PageTitleBrandTest.php::seoMetaExpandsSettingPlaceholders
+
+#### Scenario: An unknown key stays literal in SEO meta
+
+- GIVEN a page's `seo_description` carries `{{setting:mail_password}}`
+- WHEN the page renders
+- THEN `{{setting:mail_password}}` is byte-identical in the meta tag
+- AND no setting value is inserted
+- PINS: none — the meta expansion reuses the allow-list the setting block owns; no test renders a page whose SEO description carries an unlisted key, and the block's own refusal is pinned in `SettingBlockTest`.

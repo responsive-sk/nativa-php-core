@@ -821,3 +821,100 @@ permission SHALL be introduced.
 - THEN the longest matching prefix is `/mark/presentations`
 - AND the permission is `Permissions::CONTENT`
 - PINS: tests/Architecture/MarkRoutePolicyTest.php::aDeckUploadPathResolvesToContent
+
+### Requirement: The deck document links its compiled assets
+
+When the Presentations bundle exists, the deck document SHALL link its compiled
+`deck` stylesheet in the head and SHALL tag its compiled `deck` script by URL
+with the hash in the file name. When the bundle is absent it SHALL keep the
+authored CSS and JavaScript inline, byte for byte.
+
+#### Scenario: A built deck is cached by name
+
+- GIVEN `public/dist/presentations/manifest.json` carries the `deck` row
+- WHEN the deck document renders
+- THEN the head links `assets/deck-<hash>.css`
+- AND the body tags `assets/deck-<hash>.js` as a module script
+- AND the document carries no inline deck CSS and no authored comment
+- PINS: modules/Presentations/tests/PresentationAssetsTest.php::theDeckLinksAndScriptsTheHashedFiles
+
+#### Scenario: A build-less deck is unchanged
+
+- GIVEN a tree with no Presentations bundle
+- WHEN the deck document renders
+- THEN the authored `deck.css` and `deck.js` are inline as today
+- AND no `/dist/presentations/` URL appears
+- PINS: modules/Presentations/tests/PresentationAssetsTest.php::withoutTheBuildEverySurfaceCarriesTheAuthoredBytes
+
+### Requirement: The landing band inlines the compiled hero
+
+The landing band SHALL keep its inline `<style>` and `<script>` blocks and
+SHALL fill them with the compiled `hero` bytes when the bundle exists, and with
+the authored bytes otherwise. The inline script SHALL carry no module syntax.
+
+#### Scenario: A built band carries compiled bytes
+
+- GIVEN the Presentations bundle is built
+- WHEN the landing band renders
+- THEN the style body equals the `hero` row's CSS file
+- AND the script body equals the `hero` row's script file, apart from the
+  block's indentation
+- AND the inline script passes `DeferredScriptFormatTest`
+- PINS: modules/Presentations/tests/PresentationAssetsTest.php::theLandingCarriesTheCompiledHeroBytes
+
+### Requirement: The index page links its compiled sheet
+
+When the index page renders inside the public shell and the bundle exists, its
+sheet SHALL travel as a head stylesheet URL and the content SHALL carry no
+inline Presentations sheet. Without the bundle the sheet SHALL stay inline.
+
+#### Scenario: A built index carries no inline sheet
+
+- GIVEN the Presentations bundle is built
+- WHEN `/prezentacie` renders
+- THEN the head links the hashed `index` stylesheet
+- AND the content carries no inline `pr-index` sheet
+- PINS: modules/Presentations/tests/PresentationAssetsTest.php::theIndexHeadLinksTheHashedSheetAndTagsNoScript
+
+### Requirement: The panel reorders a deck's slides in one gesture
+
+The slide list SHALL let an operator drag a row to a new place, and the drop
+SHALL post the deck's slide ids in their new order to one route. The route
+SHALL write that order through the service that already renumbers a whole
+list in one transaction, and SHALL refuse a list that is not exactly the
+deck's own slides. The up and down buttons SHALL stay in every row as the
+keyboard and no JavaScript path.
+
+#### Scenario: The posted order is stored and rendered as posted
+
+- GIVEN a published deck with five slides
+- WHEN the order route receives the id list in reverse
+- THEN it answers 302 back to the slides screen
+- AND the screen lists the slides in the posted order, numbered from 1
+- AND the stored positions read 1 to 5
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theOrderRouteKeepsTheListItWasGiven
+
+#### Scenario: A list that is not the deck is refused
+
+- GIVEN a deck with three slides and another deck's slide id
+- WHEN the order route receives a list naming that foreign id
+- THEN it answers 400 with a message
+- AND every position in the deck is unchanged
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theOrderRouteRefusesAListThatIsNotTheDeck
+
+#### Scenario: A duplicate or a missing id is refused
+
+- GIVEN a deck with three slides and a list of two ids, one of them repeated
+- WHEN the order route receives it
+- THEN it answers 400 and writes nothing
+- AND the stored order still numbers the slides from 1 without a hole
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theOrderRouteRefusesADuplicateOrMissingSlide
+
+#### Scenario: The buttons stay when the script does not run
+
+- GIVEN the slides screen as served
+- WHEN the document is read without the script
+- THEN every row still carries its up and down form and its CSRF field
+- AND the drag handle is added by the script, not by the server
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theSlidesScreenMarksItsRowsAndKeepsItsButtons
+- PINS: modules/Presentations/tests/PresentationMarkTest.php::theOrderScriptPostsTheRowsItWasGiven

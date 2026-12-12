@@ -93,3 +93,67 @@ when the landing inlines more script than its recorded row.
 - THEN the budget test fails and names the theme, the landing and the actual
   bytes
 - PINS: tests/Theme/PageAssetBudgetTest.php::theLandingInlineScriptsStayUnderTheirCeiling
+
+#### Scenario: The compiled chunk is the measured page
+
+- GIVEN the Iskra build carries a `critical` row
+- WHEN the budget test measures an Iskra page
+- THEN it measures the inlined `<style>` block as the page renders it
+- AND the recorded Iskra row equals those bytes, so a stale row fails on growth
+- PINS: tests/Theme/PageAssetBudgetTest.php::noPageExceedsItsInlinedCeiling
+
+### Requirement: The head can carry a module stylesheet
+
+`FrontendLayout::render()` SHALL accept an optional list of stylesheet URLs and
+SHALL emit one `<link rel="stylesheet" href="...">` per URL, after the theme's
+`<style>` block and in the given order. An empty list SHALL leave the document
+byte-identical to a render that never passed the argument.
+
+#### Scenario: A page links its compiled module sheet
+
+- GIVEN a composed page whose module has a built stylesheet URL
+- WHEN the shell renders it with that URL
+- THEN the head carries the link after the theme block
+- AND the link is same-origin with no nonce
+- PINS: tests/Shell/HeadStylesheetsTest.php::oneLinkPerUrlAfterTheThemeBlock
+
+#### Scenario: A page without the argument is unchanged
+
+- GIVEN the same page rendered without the argument
+- WHEN the two documents are compared
+- THEN the only difference is the absence of the link row
+- PINS: tests/Shell/HeadStylesheetsTest.php::anEmptyListRendersTheSameDocument
+
+### Requirement: The critical entry is inlined
+
+When a theme's build carries a `critical` entry, the shell SHALL inline that
+entry's CSS in the page's `<style>` block and that entry's script in the
+pre-paint `<script>` block, the script body matching the file apart from the
+indentation the shell applies. The shell SHALL NOT fall back to the authored
+critical files on that page, and the CSS and the script SHALL come from the
+same manifest row.
+
+#### Scenario: An Iskra page carries the compiled chunk
+
+- GIVEN the Iskra bundle is built and its manifest carries a `critical` row
+- WHEN the shell renders any Iskra page
+- THEN the `<style>` body equals the CSS file the row names
+- AND the pre-paint script body equals the script file the row names
+- AND neither block carries the authored module file's bytes
+- PINS: tests/Theme/CompiledCriticalChunksTest.php::theInlineStyleIsTheBuiltCriticalChunk
+- PINS: tests/Theme/CompiledCriticalChunksTest.php::thePrePaintScriptIsTheBuiltCriticalChunk
+
+### Requirement: A build-less tree keeps the authored bytes
+
+When the manifest is absent or carries no `critical` row, the shell SHALL inline
+the theme's `criticalCss()` files and its pre-paint script exactly as it does
+today. The fallback SHALL be byte-identical to the render before the entry
+existed.
+
+#### Scenario: The kernel-only tree renders unchanged
+
+- GIVEN a tree with no `public/dist/iskra/` directory
+- WHEN the shell renders an Iskra page
+- THEN the `<style>` body is the concatenation of the four module sheets
+- AND the pre-paint script is the authored shared script
+- PINS: tests/Theme/CompiledCriticalChunksTest.php::aTreeWithoutTheBuildInlinesTheAuthoredFiles
