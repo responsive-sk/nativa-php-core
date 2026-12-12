@@ -50,6 +50,9 @@ use Modules\Users\Application\Services\OperatorAccountProvisioner;
  * the middleware (a test, an internal dispatch), and it is `verify()` on the
  * same session token, not a second mechanism.
  */
+#[Route(path: '/setup', method: 'GET', name: 'setup.index')]
+#[Route(path: '/setup/engine', method: 'POST', name: 'setup.engine', handlerMethod: 'engine')]
+#[Route(path: '/setup/account', method: 'POST', name: 'setup.account', handlerMethod: 'account')]
 final class SetupAction
 {
     private const string SESSION_ENGINE = 'setup_engine';
@@ -64,7 +67,6 @@ final class SetupAction
     ) {
     }
 
-    #[Route(path: '/setup', method: 'GET', name: 'setup.index')]
     public function handle(Request $request): Response
     {
         $state = $this->state();
@@ -82,7 +84,6 @@ final class SetupAction
         return $this->page(SetupTemplate::accountStep($chosen));
     }
 
-    #[Route(path: '/setup/engine', method: 'POST', name: 'setup.engine', handlerMethod: 'engine')]
     public function engine(Request $request): Response
     {
         $state = $this->state();
@@ -115,7 +116,6 @@ final class SetupAction
         return $this->redirect('/setup?step=account');
     }
 
-    #[Route(path: '/setup/account', method: 'POST', name: 'setup.account', handlerMethod: 'account')]
     public function account(Request $request): Response
     {
         $state = $this->state();

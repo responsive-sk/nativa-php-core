@@ -84,6 +84,33 @@ final class SetupActionTest extends TestCase
     }
 
     #[Test]
+    public function theThreeRoutesAreClassAttributes(): void
+    {
+        // The router reads the CLASS attributes; a method attribute compiles
+        // and then answers 404 without a failing route. Measured on an exported
+        // sample on 2026-12-12: /setup answered 404 while the methods carried
+        // the attributes and this class carried none.
+        $routes = array_map(
+            static fn (\ReflectionAttribute $attribute): Route => $attribute->newInstance(),
+            (new \ReflectionClass(SetupAction::class))->getAttributes(Route::class),
+        );
+
+        self::assertCount(3, $routes);
+        self::assertSame(['/setup', '/setup/engine', '/setup/account'], array_map(
+            static fn (Route $route): string => $route->path,
+            $routes,
+        ));
+        self::assertSame(['GET', 'POST', 'POST'], array_map(
+            static fn (Route $route): string => $route->method,
+            $routes,
+        ));
+        self::assertSame([null, 'engine', 'account'], array_map(
+            static fn (Route $route): ?string => $route->handlerMethod,
+            $routes,
+        ));
+    }
+
+    #[Test]
     public function pagesDoesNotSwallowTheWizard(): void
     {
         $router = Router::fromEntries([], []);
