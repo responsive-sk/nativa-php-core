@@ -282,6 +282,31 @@ refused before the export.
 
 - PINS: tests/Export/SampleInstallerTest.php::checkRefusesAServerEngine
 
+### Requirement: The export builds the bundles its set renders
+
+An installed export SHALL build the asset bundles inside the NEW tree, for the
+themes and modules that tree carries and for no others, and SHALL leave a
+tree without `Frontend/packages` alone because a kernel-only export prunes it.
+`--no-assets` SHALL skip the build, and `--check` SHALL not run it because the
+suite does not read the bundles.
+
+#### Scenario: Only the chosen themes and modules are built
+
+- GIVEN a tree carrying two themes and one module bundle package
+- WHEN the asset selection runs
+- THEN those packages are the ones it builds
+- AND a package for a theme the tree does not carry is not built
+
+- PINS: tests/Assets/BuildAssetsSelectionTest.php::onlyTheThemesAndModulesInTheTreeAreBuilt
+
+#### Scenario: A tree with nothing to build refuses
+
+- GIVEN a tree with no theme under `modules/Themes/`
+- WHEN the asset selection runs
+- THEN it exits non-zero and names the missing directory
+
+- PINS: tests/Assets/BuildAssetsSelectionTest.php::aTreeWithNoBundleToBuildRefusesRatherThanPasses
+
 ### Requirement: The installer shows a form when it can
 
 On a terminal with `dialog` or `whiptail`, the installer SHALL offer the module

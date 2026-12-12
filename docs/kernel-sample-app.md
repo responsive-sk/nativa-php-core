@@ -130,6 +130,15 @@ A run without `--db` writes no file and keeps SQLite.
 The same rules apply to the engine menu: its DSN box opens on a full DSN, and
 an emptied box is refused before the export.
 
+The export then builds the bundles for the set it just wrote.
+`bin/build/build-assets.sh` reads the themes and modules the new tree carries
+and builds only their packages, then checks that every theme has a manifest and
+that every file the manifest names exists.
+A tree with two themes therefore installs and builds two packages, not
+every package the source workspace holds.
+`--no-assets` skips the build, and `--check` never runs it, because the suite
+does not read the bundles.
+
 A non-kernel theme adds its own module, and its closure, because a theme
 is a module.
 `--themes=boson,griffe` ships a selection instead of one: each named theme

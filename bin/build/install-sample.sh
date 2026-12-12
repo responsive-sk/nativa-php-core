@@ -42,6 +42,7 @@
 #   --db-dsn=<dsn>          the server DSN (pgsql, mariadb); refused for sqlite
 #   --db-prefix=<prefix>    the MariaDB database prefix (default nativa)
 #   --no-form               plain prompts even when a dialog tool is present
+#   --no-assets             skip the bundle build the export runs at the end
 #   --to=<dir>              export target (the exporter default when absent)
 #   --ref=<commit>          commit to export (default HEAD)
 #   --profile=<dir>         profile to read (default bin/export/kernel)
@@ -75,6 +76,7 @@ DB=""
 DB_DSN=""
 DB_PREFIX="nativa"
 FORM=true
+ASSETS=true
 
 usage() {
     awk 'NR>1 && /^set -euo pipefail$/{exit} NR>1{print}' "$0" | sed 's/^# \?//'
@@ -124,6 +126,7 @@ while [ $# -gt 0 ]; do
         --db-prefix) need_value "$1" "${2:-}"; DB_PREFIX="$2"; shift ;;
         --db-prefix=*) DB_PREFIX="${1#*=}" ;;
         --no-form) FORM=false ;;
+        --no-assets) ASSETS=false ;;
         --to) need_value "$1" "${2:-}"; TARGET="$2"; shift ;;
         --to=*) TARGET="${1#*=}" ;;
         --ref) need_value "$1" "${2:-}"; REF="$2"; shift ;;
@@ -685,6 +688,10 @@ if [ -n "$THEMES" ]; then
     echo "    themes: $THEMES (active: $THEME)" >&2
 fi
 
+if [ "$ASSETS" = true ] && [ "$CHECK" != true ]; then
+    echo "    assets: the bundles for these themes and modules are built after the export" >&2
+fi
+
 if [ -n "$DB" ]; then
     if [ "$DB" = sqlite ]; then
         echo "    database: sqlite (one file per module, under storage/data/)" >&2
@@ -712,4 +719,18 @@ if [ -n "$DB" ] && [ "$CHECK" != true ]; then
         --dsn="$DB_DSN" \
         --prefix="$DB_PREFIX" \
         || fail "the new tree's database configuration was refused" 1
+fi
+
+# The bundles are built in the tree that will serve them, for the set that tree
+# carries: `build-assets.sh` reads its themes and modules, so a sample that
+# ships two themes does not install fourteen packages first. A kernel-only
+# export has no Frontend to build, and `--check` runs the suite without them.
+if [ "$ASSETS" = true ] && [ "$CHECK" != true ]; then
+    if [ -d "$TARGET/Frontend/packages" ]; then
+        step "Building the bundles for this tree"
+        bash "$TARGET/bin/build/build-assets.sh" \
+            || fail "$TARGET was exported but its bundles did not build; run bin/build/build-assets.sh there" 1
+    else
+        echo "    no Frontend/packages in this tree: its bundles are committed or not needed" >&2
+    fi
 fi
