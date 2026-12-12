@@ -118,6 +118,61 @@ final class SampleProfileContractTest extends TestCase
     }
 
     #[Test]
+    public function theThemeSelectionShipsEachTheme(): void
+    {
+        if (!self::moduleIsPresent('Boson') || !self::moduleIsPresent('Griffe')) {
+            self::markTestSkipped('This catalogue does not carry both measured themes.');
+        }
+
+        $overlay = self::overlay(['--modules=Health', '--themes=boson,griffe', '--theme=griffe']);
+
+        self::assertIsArray($overlay['modules']);
+        self::assertContains('Boson', $overlay['modules'], 'Every shipped theme is a module in the set.');
+        self::assertContains('Griffe', $overlay['modules']);
+        self::assertContains('ContentLocale', $overlay['modules'], 'A theme brings its closure with it.');
+        self::assertIsArray($overlay['deploy']);
+        self::assertSame('griffe', $overlay['deploy']['theme'] ?? null, 'One shipped theme is the one the site boots with.');
+    }
+
+    #[Test]
+    public function theFirstShippedThemeIsActive(): void
+    {
+        if (!self::moduleIsPresent('Boson') || !self::moduleIsPresent('Griffe')) {
+            self::markTestSkipped('This catalogue does not carry both measured themes.');
+        }
+
+        $overlay = self::overlay(['--modules=Health', '--themes=griffe,boson']);
+
+        self::assertIsArray($overlay['deploy']);
+        self::assertSame('griffe', $overlay['deploy']['theme'] ?? null, 'Without --theme the first shipped theme is active.');
+    }
+
+    #[Test]
+    public function theActiveThemeHasToBeShipped(): void
+    {
+        if (!self::moduleIsPresent('Boson') || !self::moduleIsPresent('Griffe')) {
+            self::markTestSkipped('This catalogue does not carry both measured themes.');
+        }
+
+        $result = self::execute(['--modules=Health', '--themes=boson,griffe', '--theme=mono']);
+
+        self::assertSame(1, $result['status'], 'A theme the export does not carry cannot be the one it boots with.');
+        self::assertStringContainsString('--themes', $result['stderr']);
+        self::assertStringContainsString('boson, griffe', $result['stderr']);
+        self::assertSame('', $result['stdout']);
+    }
+
+    #[Test]
+    public function anUnknownShippedThemeIsRefused(): void
+    {
+        $result = self::execute(['--modules=Health', '--themes=nope']);
+
+        self::assertSame(1, $result['status']);
+        self::assertStringContainsString('nope', $result['stderr']);
+        self::assertSame('', $result['stdout']);
+    }
+
+    #[Test]
     public function identityAddsSettingsAndItsClosure(): void
     {
         $overlay = self::overlay(['--modules=Health', '--site-name=Kernel Sample']);

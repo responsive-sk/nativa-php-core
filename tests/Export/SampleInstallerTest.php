@@ -87,6 +87,28 @@ final class SampleInstallerTest extends TestCase
     }
 
     #[Test]
+    public function theThemeSelectionReachesTheOverlay(): void
+    {
+        $catalogue = json_decode((string) file_get_contents(self::root() . '/modules/catalogue.json'), true);
+        $modules = is_array($catalogue) ? ($catalogue['modules'] ?? []) : [];
+
+        if (!array_key_exists('Boson', $modules) || !array_key_exists('Griffe', $modules)) {
+            self::markTestSkipped('This catalogue does not carry both measured themes.');
+        }
+
+        $result = self::execute(['--modules=Health', '--themes=boson,griffe', '--theme=griffe', '--print-profile']);
+
+        self::assertSame(0, $result['status'], $result['stderr']);
+
+        $decoded = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertIsArray($decoded);
+        self::assertContains('Boson', $decoded['modules']);
+        self::assertContains('Griffe', $decoded['modules']);
+        self::assertSame('griffe', $decoded['deploy']['theme'] ?? null);
+    }
+
+    #[Test]
     public function theExporterReceivesTheOverlay(): void
     {
         $result = self::execute(['--modules=Health', '--print-command']);

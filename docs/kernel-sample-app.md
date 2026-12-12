@@ -132,6 +132,12 @@ an emptied box is refused before the export.
 
 A non-kernel theme adds its own module, and its closure, because a theme
 is a module.
+`--themes=boson,griffe` ships a selection instead of one: each named theme
+installs like any module, the export prunes every theme slice the set does not
+name, and `--theme` picks the one the site boots with. Without `--theme` the
+first of the list is active. The form asks the same two questions, a checklist
+of themes to ship and then the active one, and skips the second when only one
+theme was checked.
 Any identity key, or a non-kernel theme, adds `Settings` and its closure,
 because that is where the values are stored.
 When `Settings` is in the set, the exporter migrates before the suite runs.

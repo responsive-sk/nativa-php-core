@@ -20,7 +20,8 @@ require_once __DIR__ . '/../../modules/Settings/Application/Mail/MailConfigurati
  *
  * Three rules the installer relies on:
  *
- *   - a theme is a module, so `--theme=boson` adds `Boson` and its closure;
+ *   - a theme is a module, so `--theme=boson` adds `Boson` and its closure,
+ *     and `--themes=boson,griffe` ships both with one of them active;
  *   - an identity needs a place to live, so `Settings` (and its closure) is
  *     added when a deploy key or a non-kernel theme is chosen;
  *   - `Scratch` is the lifecycle fixture, not a choice.
@@ -29,6 +30,7 @@ require_once __DIR__ . '/../../modules/Settings/Application/Mail/MailConfigurati
  *   php bin/ops/sample-profile.php --list
  *   php bin/ops/sample-profile.php \
  *       [--modules=Blog,Pages|--all|--none] [--theme=boson] \
+ *       [--themes=boson,griffe] \
  *       [--site-name=...] [--site-description=...] [--timezone=...] \
  *       [--admin-email=...] [--mail-from=...] [--locale=sk_SK] \
  *       [--root=<dir>] [--explain]
@@ -59,6 +61,7 @@ function options(array $argv): array
         'all' => false,
         'none' => false,
         ThemeResolver::THEME_SETTING => ThemeResolver::KERNEL_THEME,
+        'themes' => '',
         'site_name' => '',
         'site_description' => '',
         'timezone' => '',
@@ -73,6 +76,7 @@ function options(array $argv): array
         'root',
         'modules',
         ThemeResolver::THEME_SETTING,
+        'themes',
         'site_name',
         'site_description',
         'timezone',
@@ -96,6 +100,7 @@ Modules:
   --all                  every catalogue entry except Scratch
   --none                 no requested module (identity may still add Settings)
   --theme=boson          kernel or a theme module; a theme adds itself
+  --themes=boson,griffe  the theme modules to ship; one of them is active
   --site-name=, --site-description=, --timezone=, --admin-email=,
   --mail-from=, --locale=  the identity, locale as ll_CC
   --root=<dir>           tree to read (default: this repository)
@@ -236,6 +241,54 @@ function themeNames(array $catalogue): array
     sort($themes);
 
     return $themes;
+}
+
+/**
+ * The theme modules to ship, validated against the catalogue.
+ *
+ * A shipped theme is a module like any other, so the set goes through the same
+ * closure; the only extra rule is that the active theme has to be one of them,
+ * which the caller applies once it knows which one is active.
+ *
+ * @param array<string, mixed>                                         $options
+ * @param array<string, array{source: string, requires: list<string>}> $catalogue
+ *
+ * @return list<string>
+ */
+function chosenThemes(array $options, array $catalogue): array
+{
+    $value = $options['themes'] ?? '';
+
+    if (!is_string($value) || '' === trim($value)) {
+        return [];
+    }
+
+    $known = themeNames($catalogue);
+    $names = [];
+
+    foreach (explode(',', $value) as $name) {
+        $name = strtolower(trim($name));
+
+        if ('' === $name) {
+            continue;
+        }
+
+        if (ThemeResolver::KERNEL_THEME === $name) {
+            fail('--themes lists theme modules; kernel is the absence of one, and it is active when no theme ships');
+        }
+
+        if (!in_array($name, $known, true)) {
+            fail(sprintf('theme must be a catalogue theme (%s), got: %s', implode(', ', $known), $name));
+        }
+
+        if (in_array($name, $names, true)) {
+            fail(sprintf('%s is named twice', $name));
+        }
+
+        $names[] = $name;
+    }
+
+    return $names;
 }
 
 /**
@@ -449,11 +502,23 @@ if (true === $options['list']) {
 }
 
 $requested = chosenModules($options, $modules, $fixture);
-$theme = (string) $options[ThemeResolver::THEME_SETTING];
+$theme = strtolower((string) $options[ThemeResolver::THEME_SETTING]);
+$themes = chosenThemes($options, $modules);
 
-if (ThemeResolver::KERNEL_THEME !== $theme) {
-    $theme = strtolower($theme);
-
+if ([] !== $themes) {
+    // The active theme is the one the site boots with; shipping a theme the
+    // deploy does not name would be a slice nobody selects, so the two have to
+    // agree instead of one silently winning.
+    if (ThemeResolver::KERNEL_THEME === $theme || '' === $theme) {
+        $theme = $themes[0];
+    } elseif (!in_array($theme, $themes, true)) {
+        fail(sprintf(
+            '--theme=%s is not in --themes (%s); the active theme has to be one of the shipped ones',
+            $theme,
+            implode(', ', $themes),
+        ));
+    }
+} elseif (ThemeResolver::KERNEL_THEME !== $theme) {
     if (!in_array($theme, themeNames($modules), true)) {
         fail(sprintf(
             'theme must be kernel or a catalogue theme (%s), got: %s',
@@ -462,10 +527,14 @@ if (ThemeResolver::KERNEL_THEME !== $theme) {
         ));
     }
 
+    $themes = [$theme];
+}
+
+foreach ($themes as $shipped) {
     $themeModule = null;
 
     foreach (array_keys($modules) as $name) {
-        if (isTheme($modules, $name) && strtolower($name) === $theme) {
+        if (isTheme($modules, $name) && strtolower($name) === $shipped) {
             $themeModule = $name;
 
             break;
@@ -473,7 +542,7 @@ if (ThemeResolver::KERNEL_THEME !== $theme) {
     }
 
     if (null === $themeModule) {
-        fail(sprintf('the catalogue carries no theme module for %s', $theme));
+        fail(sprintf('the catalogue carries no theme module for %s', $shipped));
     }
 
     if (!in_array($themeModule, $requested, true)) {
@@ -525,8 +594,12 @@ if (true === $options['explain']) {
     $requestedSet = array_fill_keys($requested, true);
     $added = array_values(array_filter($names, static fn (string $name): bool => !isset($requestedSet[$name])));
 
-    if (ThemeResolver::KERNEL_THEME !== $theme) {
-        fwrite(STDERR, sprintf('sample-profile: added %s for --theme=%s', ucfirst($theme), $theme) . PHP_EOL);
+    if ([] !== $themes) {
+        fwrite(STDERR, sprintf(
+            'sample-profile: shipping %s, active %s',
+            implode(', ', array_map(ucfirst(...), $themes)),
+            ucfirst($theme),
+        ) . PHP_EOL);
     }
 
     if ([] !== $identity) {

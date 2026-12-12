@@ -33,6 +33,8 @@
 #   --all                   every catalogue entry except the Scratch fixture
 #   --none                  no requested module (identity may add Settings)
 #   --theme=<name>          kernel or a theme module; a theme adds itself
+#   --themes=<a,b>          the theme modules the export ships; one of them is
+#                           active, and the first when --theme is absent
 #   --site-name=, --site-description=, --timezone=, --admin-email=,
 #   --mail-from=, --locale= the identity; locale is ll_CC
 #   --db=<sqlite|pgsql|mariadb>  the engine the new tree boots with; mysql
@@ -62,6 +64,7 @@ ALL=false
 NONE=false
 MODULES=""
 THEME=""
+THEMES=""
 SITE_NAME=""
 SITE_DESCRIPTION=""
 TIMEZONE=""
@@ -100,6 +103,8 @@ while [ $# -gt 0 ]; do
         --none) NONE=true ;;
         --theme) need_value "$1" "${2:-}"; THEME="$2"; shift ;;
         --theme=*) THEME="${1#*=}" ;;
+        --themes) need_value "$1" "${2:-}"; THEMES="$2"; shift ;;
+        --themes=*) THEMES="${1#*=}" ;;
         --site-name) need_value "$1" "${2:-}"; SITE_NAME="$2"; shift ;;
         --site-name=*) SITE_NAME="${1#*=}" ;;
         --site-description) need_value "$1" "${2:-}"; SITE_DESCRIPTION="$2"; shift ;;
@@ -353,13 +358,65 @@ form_modules() {
     fi
 }
 
-form_theme() {
+# The themes the export ships. A theme is a module, so a checked box installs
+# it; the export prunes every theme slice the module list does not name, which
+# is what makes a selection of several possible at all.
+form_themes() {
     local name
-    local -a items=(kernel "the kernel's own presentation")
+    local -a items=()
 
     for name in "${THEME_NAMES[@]}"; do
-        items+=("$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')" "$name (theme module)")
+        items+=("$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')" "requires: ${REQUIRES[$name]:-none}" "off")
     done
+
+    local choice
+
+    if ! choice="$(form_run --title "Themes" --checklist \
+        "Space toggles a theme to ship; one of them becomes the active theme." \
+        20 78 8 "${items[@]}")"; then
+        return 0
+    fi
+
+    local -a chosen=()
+
+    while IFS= read -r name; do
+        [ -n "$name" ] || continue
+        chosen+=("$name")
+    done < <(printf '%s\n' "$choice" | tr -d '"' | tr ' ' '\n' | sed '/^$/d')
+
+    if [ "${#chosen[@]}" -eq 0 ]; then
+        return 0
+    fi
+
+    local IFS=,
+    THEMES="${chosen[*]}"
+}
+
+form_theme() {
+    local name
+    local -a items=()
+
+    if [ -n "$THEMES" ]; then
+        local IFS=,
+
+        for name in $THEMES; do
+            items+=("$name" "shipped theme")
+        done
+    else
+        items=(kernel "the kernel's own presentation")
+
+        for name in "${THEME_NAMES[@]}"; do
+            items+=("$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')" "$name (theme module)")
+        done
+    fi
+
+    # One shipped theme is the active one, so asking would be a question with a
+    # single answer.
+    if [ "${#items[@]}" -eq 2 ]; then
+        THEME="${items[0]}"
+
+        return 0
+    fi
 
     local choice
 
@@ -419,6 +476,10 @@ if [ "$FORM_ACTIVE" = true ]; then
         form_modules
     fi
 
+    if [ -z "$THEMES" ] && [ -z "$THEME" ]; then
+        form_themes
+    fi
+
     if [ -z "$THEME" ]; then
         form_theme
     fi
@@ -455,7 +516,9 @@ elif [ -t 0 ] && [ -z "$MODULES" ] && [ "$ALL" = false ] && [ "$NONE" = false ];
     fi
 fi
 
-if [ "$FORM_ACTIVE" = false ] && [ -t 0 ] && [ -z "$THEME" ]; then
+# A shipped list already names its active theme (the first, unless --theme
+# says otherwise), so the prompt only runs when no selection was made.
+if [ "$FORM_ACTIVE" = false ] && [ -t 0 ] && [ -z "$THEME" ] && [ -z "$THEMES" ]; then
     if [ "${#THEME_NAMES[@]}" -eq 0 ]; then
         THEME="$(prompt "Theme (kernel)" kernel)"
     else
@@ -463,6 +526,10 @@ if [ "$FORM_ACTIVE" = false ] && [ -t 0 ] && [ -z "$THEME" ]; then
         echo "Themes: kernel, $(printf '%s, ' "${THEME_NAMES[@]}" | sed 's/, $//')"
         THEME="$(resolve_theme_choice "$(prompt "Theme (kernel or a name)" kernel)")"
     fi
+fi
+
+if [ -z "$THEME" ] && [ -n "$THEMES" ]; then
+    THEME="${THEMES%%,*}"
 fi
 
 if [ -z "$THEME" ]; then
@@ -541,6 +608,10 @@ if [ -n "$MODULES" ]; then
     ARGS+=(--modules="$MODULES")
 fi
 
+if [ -n "$THEMES" ]; then
+    ARGS+=(--themes="$THEMES")
+fi
+
 ARGS+=(--theme="$THEME")
 
 for pair in \
@@ -608,6 +679,10 @@ if [ "$MODULE_COUNT" -eq 0 ]; then
     echo "    no module requested: the kernel-only tree is exported" >&2
 else
     echo "    $MODULE_COUNT module(s) will be installed (closure included)" >&2
+fi
+
+if [ -n "$THEMES" ]; then
+    echo "    themes: $THEMES (active: $THEME)" >&2
 fi
 
 if [ -n "$DB" ]; then

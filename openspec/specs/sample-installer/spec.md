@@ -174,6 +174,38 @@ follow the presence of `Settings`.
 
 - PINS: tests/Export/SampleProfileContractTest.php::settingsPresenceDecidesMigration
 
+### Requirement: The export ships a chosen set of themes
+
+The installer SHALL accept a list of catalogue themes to ship, add each one's
+module and closure to the module set, and name one of them as the active theme.
+The active theme SHALL be one of the shipped ones, and the first of the list
+when none is named.
+
+#### Scenario: A selection ships every named theme
+
+- GIVEN `--themes=boson,griffe` and `--theme=griffe`
+- WHEN the installer builds the overlay
+- THEN the overlay names `Boson`, `Griffe` and their closure
+- AND `deploy.theme` is `griffe`
+
+- PINS: tests/Export/SampleProfileContractTest.php::theThemeSelectionShipsEachTheme
+
+#### Scenario: The first shipped theme is active by default
+
+- GIVEN `--themes=griffe,boson` and no `--theme`
+- WHEN the installer builds the overlay
+- THEN `deploy.theme` is `griffe`
+
+- PINS: tests/Export/SampleProfileContractTest.php::theFirstShippedThemeIsActive
+
+#### Scenario: The active theme has to be shipped
+
+- GIVEN `--themes=boson,griffe` and `--theme=mono`
+- WHEN the installer builds the overlay
+- THEN it exits non-zero and names the shipped list
+
+- PINS: tests/Export/SampleProfileContractTest.php::theActiveThemeHasToBeShipped
+
 ### Requirement: The new tree boots with the chosen engine
 
 The installer SHALL offer the three engines the Database module speaks
