@@ -185,8 +185,10 @@ escape cannot double-encode a reader's text.
 
 Every submission SHALL pass the global CSRF stage, SHALL be discarded silently
 when the honeypot is filled, and SHALL be denied before any write when the
-per-IP, per-form window is exhausted. A refusal SHALL carry no `Location`
-header.
+per-IP per-form window or the per-IP global window is exhausted. A payload
+identical to one stored as not spam for the same form and locale within ten
+minutes SHALL answer the success redirect and write no row. A refusal SHALL
+carry no `Location` header.
 
 #### Scenario: A filled honeypot is discarded
 
@@ -204,6 +206,30 @@ header.
 - AND it carries no `Location` header
 - AND no sixth row exists
 - PINS: modules/Forms/tests/FormSubmitActionTest.php::theSixthSubmissionIsRefusedWithoutARedirect
+
+#### Scenario: The global window is exhausted across forms
+
+- GIVEN twelve submissions from one address across several forms inside ten minutes
+- WHEN the thirteenth arrives on a different form
+- THEN the response is 429
+- AND no row is written
+- PINS: modules/Forms/tests/FormSpamGuardTest.php::theThirteenthSubmissionFromOneAddressIsRefused
+
+#### Scenario: An immediate resubmit writes no second row
+
+- GIVEN a stored, non-spam submission with a complete payload
+- WHEN the same payload arrives again within ten minutes
+- THEN the response is the success redirect
+- AND exactly one row exists for that payload
+- PINS: modules/Forms/tests/FormSpamGuardTest.php::anIdenticalPayloadInsideTenMinutesWritesNoSecondRow
+
+#### Scenario: A spam row does not block the real retry
+
+- GIVEN a submission stored as `spam` because it arrived too fast
+- WHEN the same reader sends the same payload after the form has been open long enough
+- THEN one new row is stored with status `new`
+- AND the first row stays `spam`
+- PINS: modules/Forms/tests/FormSpamGuardTest.php::aSpamRowDoesNotBlockTheSamePayloadOnTheRealRetry
 
 ### Requirement: A submission returns to its embedding subject
 
@@ -249,9 +275,9 @@ there is also nothing to re-render.
 ### Requirement: The inbox and the badge track new submissions
 
 `GET /mark/forms/{slug}/submissions` SHALL list a form's submissions newest
-first. Marking one handled SHALL move it out of the queue, deleting it SHALL
-remove it, and the nav badge SHALL count `new` submissions only and SHALL
-answer 0 when the database is absent.
+first, naming each row's status. Marking one handled SHALL move it out of the
+queue, deleting it SHALL remove it, and the nav badge SHALL count `new`
+submissions only and SHALL answer 0 when the database is absent.
 
 #### Scenario: Handling clears the queue
 
@@ -260,6 +286,13 @@ answer 0 when the database is absent.
 - THEN the inbox shows one `new` and one `handled`
 - AND the badge counts one
 - PINS: modules/Forms/tests/FormsBadgeTest.php::handlingOneSubmissionClearsOneFromTheBadge
+
+#### Scenario: Spam stays out of the queue
+
+- GIVEN one `new` and one `spam` submission on one form
+- WHEN the badge is asked for a count
+- THEN it answers one
+- PINS: modules/Forms/tests/FormsBadgeTest.php::spamStaysOutOfTheQueue
 
 #### Scenario: No database yet
 
@@ -271,15 +304,17 @@ answer 0 when the database is absent.
 ### Requirement: A stored submission is offered to installed handlers
 
 After a submission is stored, Forms SHALL offer it to every installed
-`FormSubmissionHandler`, in priority order. A handler failure SHALL be logged
-and skipped, and SHALL NOT remove the submission or change the success
-response.
+`FormSubmissionHandler`, in priority order, and SHALL record the outcome on the
+row as `pending`, `done`, `failed` or `skipped`. A handler failure SHALL be
+logged and SHALL NOT remove the submission or change the success response. A
+submission stored before this change keeps no derivation state.
 
 #### Scenario: A handler receives the stored row
 
 - GIVEN a form handler and a valid submission
 - WHEN the endpoint stores the submission
 - THEN the handler receives the same form and the stored submission
+- AND the row's derivation becomes `done`
 - PINS: modules/Forms/tests/FormSubmissionHandlerTest.php::aHandlerReceivesTheStoredSubmission
 
 #### Scenario: A throwing handler does not lose the submission
@@ -287,6 +322,7 @@ response.
 - GIVEN a handler that throws
 - WHEN the endpoint finishes
 - THEN the response is still the success redirect and the submission is stored
+- AND the row's derivation is `failed` with the error recorded
 - PINS: modules/Forms/tests/FormSubmissionHandlerTest.php::aThrowingHandlerDoesNotLoseTheSubmission
 
 ### Requirement: The submissions inbox renders only answered fields
@@ -360,3 +396,117 @@ refusal text. A submission with no recipient SHALL not fail.
 - WHEN the handler runs
 - THEN it completes without throwing
 - PINS: modules/Forms/tests/FormSubmissionMailTest.php::nothingToSendIsNotAFailure
+
+### Requirement: A derived submission queues one mail message
+
+After a submission's handlers succeed, Forms SHALL write one
+`form.submission.received` message to the outbox carrying the form title,
+locale, answers, a panel link and the reader's address when the form declared a
+usable `email` answer. A spam row SHALL queue nothing. Failing to write the
+message SHALL be logged and SHALL NOT undo the submission.
+
+#### Scenario: One message per derived submission
+
+- GIVEN a published form and a valid submission whose handlers succeed
+- WHEN the endpoint stores the submission
+- THEN one outbox message exists with type `form.submission.received`
+- AND its payload carries the reader's address and every answer
+- PINS: modules/Forms/tests/FormSubmissionMailTest.php::aDerivedSubmissionQueuesOneMessageWithBothRecipients
+
+#### Scenario: Spam queues nothing
+
+- GIVEN a submission that the timing guard stores as spam
+- WHEN the endpoint finishes
+- THEN the outbox holds no message for it
+- PINS: modules/Forms/tests/FormSubmissionMailTest.php::aSpamSubmissionQueuesNothing
+
+### Requirement: The handler mails the organizer and the reader
+
+The handler SHALL send one message to Settings' `admin_email` and one to the
+reader's address, in the form's language. An empty organizer address SHALL be
+logged and skipped without stopping the reader's mail. A transport refusal SHALL
+throw, so the outbox retries the message.
+
+#### Scenario: Both recipients are mailed
+
+- GIVEN a message with a reader address and a configured organizer
+- WHEN the handler delivers it
+- THEN the organizer receives the answers and the panel link
+- AND the reader receives the confirmation with the answers
+- PINS: modules/Forms/tests/FormSubmissionMailTest.php::theHandlerMailsTheOrganizerAndTheCustomer
+
+#### Scenario: No organizer address still confirms to the reader
+
+- GIVEN a message with a reader address and an empty organizer address
+- WHEN the handler delivers it
+- THEN only the reader is mailed
+- PINS: modules/Forms/tests/FormSubmissionMailTest.php::aMissingOrganizerDoesNotStopTheCustomerMail
+
+### Requirement: A timing signal stores a suspicious submission as spam
+
+A form SHALL carry a hidden `form_issued` value tied to the reader's session. A
+submission with no such value, one that does not match the session, one sent
+sooner than two seconds after the form was rendered, or one older than two
+hours SHALL be stored with status `spam` and SHALL NOT run any handler.
+
+#### Scenario: A submission that is too fast is kept as spam
+
+- GIVEN a rendered order form whose issue time is one second old
+- WHEN a complete submission arrives
+- THEN one row is stored with status `spam`
+- AND its derivation is `skipped`
+- AND no reservation is created
+- PINS: modules/Forms/tests/FormSpamGuardTest.php::aSubmissionFasterThanTwoSecondsIsStoredAsSpam
+
+#### Scenario: A missing or tampered issue time is spam
+
+- GIVEN a rendered order form
+- WHEN the submission omits `form_issued` or sends a value the session did not hold
+- THEN one row is stored with status `spam`
+- AND the reader still lands on the success redirect
+- PINS: modules/Forms/tests/FormSpamGuardTest.php::aSubmissionWithoutAnIssueTimeIsStoredAsSpam
+
+#### Scenario: A stale tab is spam
+
+- GIVEN a form rendered three hours ago
+- WHEN a complete submission arrives
+- THEN one row is stored with status `spam`
+- AND no handler runs for it
+- PINS: modules/Forms/tests/FormSpamGuardTest.php::aFormOlderThanTwoHoursIsStoredAsSpam
+
+### Requirement: An organizer restores a spam submission
+
+The inbox SHALL show a distinct badge for a spam row and SHALL offer restoring
+it to `new`. Restoring SHALL run the installed handlers, so a false positive
+becomes the order it was.
+
+#### Scenario: Restoring creates the order
+
+- GIVEN a spam submission that carries a date, a place, a name and an e-mail
+- WHEN the organizer restores it
+- THEN the row is `new`
+- AND one reservation exists for it
+- PINS: modules/Forms/tests/FormsInboxTest.php::restoreRunsTheHandlersAndASecondPostDoesNothing
+
+### Requirement: A retried derivation does not duplicate an order
+
+`php bin/cms forms:retry` SHALL re-run the installed handlers for rows whose
+derivation is `pending` or `failed`, oldest first, bounded by `--limit`. A row
+stored before this change SHALL carry no derivation state and SHALL NOT be
+retried. Running the command twice SHALL NOT create a second order.
+
+#### Scenario: A failed derivation is completed once
+
+- GIVEN one submission whose derivation is `failed`
+- WHEN `forms:retry` runs twice
+- THEN exactly one reservation exists for that submission
+- AND the row is `done`
+- PINS: modules/Forms/tests/FormsRetryCommandTest.php::aFailedRowBecomesDoneAndTheSecondRunTouchesNothing
+
+#### Scenario: An untracked row is left alone
+
+- GIVEN a submission whose derivation is NULL
+- WHEN `forms:retry` runs
+- THEN no handler receives it
+- AND the row is unchanged
+- PINS: modules/Forms/tests/FormsRetryCommandTest.php::anUntrackedRowIsNeverSelected
