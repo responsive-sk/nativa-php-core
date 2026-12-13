@@ -30,7 +30,7 @@ a každá časť má hranicu, ktorú iná neprekročí.
 3. **Nasadenie a starostlivosť**
    Spustíme, zmeriame a zostaneme pri vás, vrátane ďalších verzií.
 
-## Kontakt
+## Kontakty
 
 Máte projekt alebo otázku? Napíšte na **ahoj@responsive.sk**
 alebo si pozrite [referencie](/referencie).
