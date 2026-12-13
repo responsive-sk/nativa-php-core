@@ -304,10 +304,16 @@ final class ScenarioTestBindingContractTest extends TestCase
     /**
      * How many scenarios may stay unbound. Exact, and deliberately a method
      * (see the class docblock).
+     *
+     * Raised from 20 to 22 by the installer change. `The account step runs on
+     * the resolved tree` and `A tree without the panel skips the step` both
+     * need a completed export, and the suite drives only the print modes; the
+     * guide records the measured run. Lower it again when an export-level test
+     * makes either one checkable.
      */
     private static function exemptionAllowance(): int
     {
-        return 20;
+        return 22;
     }
 
     /**

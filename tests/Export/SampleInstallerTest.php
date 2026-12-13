@@ -123,6 +123,47 @@ final class SampleInstallerTest extends TestCase
     }
 
     #[Test]
+    public function aRunWithoutToUsesTheProfileDefaultTarget(): void
+    {
+        // The installer used to resolve its target only when --db was given,
+        // while the exporter fell back to the profile's default. The tree
+        // landed for both, and the account step read an empty TARGET and
+        // created nobody. One resolution, printed before anything is written.
+        $result = self::execute(['--modules=Health', '--print-command']);
+
+        self::assertSame(0, $result['status'], $result['stderr']);
+
+        $profile = json_decode(
+            (string) file_get_contents(self::root() . '/bin/export/kernel/profile.json'),
+            true,
+        );
+        $declared = is_array($profile) ? ($profile['default_target'] ?? null) : null;
+        $default = is_string($declared) ? trim($declared, '/') : '';
+
+        self::assertNotSame('', $default, 'The profile carries no default_target to fall back to.');
+        self::assertStringContainsString('--to', $result['stdout']);
+        self::assertStringContainsString($default, $result['stdout']);
+    }
+
+    #[Test]
+    public function anExplicitToWinsOverTheProfileDefault(): void
+    {
+        $result = self::execute([
+            '--modules=Health',
+            '--to=/tmp/nativa-install-target',
+            '--print-command',
+        ]);
+
+        self::assertSame(0, $result['status'], $result['stderr']);
+        self::assertStringContainsString('/tmp/nativa-install-target', $result['stdout']);
+        self::assertStringNotContainsString(
+            'nativa-kernel-sample',
+            $result['stdout'],
+            'The flag is the answer, not the profile default beside it.',
+        );
+    }
+
+    #[Test]
     public function theExporterReceivesTheOverlay(): void
     {
         $result = self::execute(['--modules=Health', '--print-command']);
@@ -279,6 +320,7 @@ final class SampleInstallerTest extends TestCase
             "\r",
             ' ', "\x1b[B", ' ', "\r",
             "\x1b[B", "\r",
+            "\r",
             "\x1b[B", "\r",
             "\r",
             "\r", "\r", "\r", "\r", "\r", "\r",
@@ -294,6 +336,30 @@ final class SampleInstallerTest extends TestCase
         self::assertStringContainsString('themes: boson,erik (active: erik)', $output);
         self::assertStringContainsString('database: pgsql', $output);
         self::assertStringContainsString('operator: admin@example.test', $output);
+        self::assertStringContainsString('target: ', $output);
+        self::assertStringContainsString('Nothing exported.', $output);
+    }
+
+    #[Test]
+    public function theFormAsksForTheTargetPath(): void
+    {
+        // The box the dialog used to lack: a run without --to still has a
+        // target, because the profile names one, and the form shows it. The
+        // run stops at the confirmation, so nothing is exported.
+        $output = self::driveForm([
+            "\r",
+            "\r",
+            "\r",
+            "\r",
+            "\r",
+            "\r", "\r", "\r", "\r", "\r", "\r",
+            "\r", "\r",
+            'n', "\r",
+        ], null, false);
+
+        self::assertStringContainsString('Target directory', $output, 'The form asked where the tree goes.');
+        self::assertStringContainsString('nativa-kernel-sample', $output, "The box opened on the profile's default.");
+        self::assertStringContainsString('target: ', $output, 'The summary named the resolved target.');
         self::assertStringContainsString('Nothing exported.', $output);
     }
 
@@ -396,7 +462,7 @@ final class SampleInstallerTest extends TestCase
      *
      * @param list<string> $keys
      */
-    private static function driveForm(array $keys, ?string $target = null): string
+    private static function driveForm(array $keys, ?string $target = null, bool $explicitTo = true): string
     {
         if ('' === trim((string) shell_exec('command -v script 2>/dev/null'))) {
             self::markTestSkipped('No pty helper: `script` is not installed.');
@@ -411,7 +477,7 @@ final class SampleInstallerTest extends TestCase
 
         $command = 'stty cols 100 rows 40 2>/dev/null; exec bash '
             . escapeshellarg(self::root() . '/bin/build/install-sample.sh')
-            . ' --to=' . escapeshellarg($target);
+            . ($explicitTo ? ' --to=' . escapeshellarg($target) : '');
 
         $descriptors = [
             0 => ['pipe', 'r'],

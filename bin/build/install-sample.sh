@@ -48,7 +48,8 @@
 #   --operator-password=<pw> that account's password; a run without one
 #                           generates it and prints it once
 #   --no-operator           export without creating the panel's account
-#   --to=<dir>              export target (the exporter default when absent)
+#   --to=<dir>              export target; the profile's default is offered
+#                           when absent, in the form and in the summary
 #   --ref=<commit>          commit to export (default HEAD)
 #   --profile=<dir>         profile to read (default bin/export/kernel)
 #   --check                 export into a temporary tree and run its suite
@@ -491,6 +492,30 @@ form_database() {
     fi
 }
 
+# The profile's own default target, read from the commit the export reads.
+# `--ref` is resolved later, so the form opens on the flag's value as given;
+# an unreadable profile answers with nothing and `resolve_target` refuses with
+# `--to` named.
+profile_default_target() {
+    git -C "$ROOT" show "$REF:$PROFILE/profile.json" 2>/dev/null | php -r '
+        $profile = json_decode((string) stream_get_contents(STDIN), true);
+        echo (string) ($profile["default_target"] ?? "");
+    ' || true
+}
+
+# Where the new tree goes. The box opens on `--to` when it was given and on the
+# profile's default otherwise, so an operator confirming the default types
+# nothing, and one who has not read the profile still sees the path.
+form_target() {
+    if [ "$CHECK" = true ]; then
+        return 0
+    fi
+
+    TARGET="$(form_input "Target directory" \
+        "Where the new tree is written. The profile's default is offered." \
+        "${TARGET:-$(profile_default_target)}")"
+}
+
 FORM_ACTIVE=false
 
 if [ -t 0 ] && [ "$FORM" = true ] && dialog_tool; then
@@ -512,8 +537,10 @@ if [ "$FORM_ACTIVE" = true ]; then
         form_theme
     fi
 
-    # The two print modes export nothing, so the engine has no tree to land in.
+    # The two print modes export nothing, so the tree has nowhere to land and
+    # the engine has no tree to land in.
     if [ "$PRINT_PROFILE" = false ] && [ "$PRINT_COMMAND" = false ]; then
+        form_target
         form_database
     fi
 elif [ -t 0 ] && [ -z "$MODULES" ] && [ "$ALL" = false ] && [ "$NONE" = false ]; then
@@ -562,6 +589,14 @@ fi
 
 if [ -z "$THEME" ]; then
     THEME="kernel"
+fi
+
+# The plain path asks the question the dialog form asks, and only when the
+# dialog did not: a run with a form has already answered it, and a print mode
+# exports nothing.
+if [ "$FORM_ACTIVE" = false ] && [ -t 0 ] && [ "$CHECK" != true ] \
+    && [ "$PRINT_PROFILE" = false ] && [ "$PRINT_COMMAND" = false ]; then
+    TARGET="$(prompt "Target directory" "${TARGET:-$(profile_default_target)}")"
 fi
 
 # The form has answered by now; the flags were only the first chance to fail.
@@ -681,21 +716,33 @@ if [ "$PRINT_PROFILE" = true ]; then
     exit 0
 fi
 
-if [ -z "$TARGET" ] && [ -n "$DB" ] && [ "$CHECK" != true ]; then
-    DEFAULT_TARGET="$(git -C "$ROOT" show "$REF_SHA:$PROFILE/profile.json" | php -r '
-        $profile = json_decode((string) stream_get_contents(STDIN), true);
-        echo (string) ($profile["default_target"] ?? "");
-    ')"
-
-    if [ -z "$DEFAULT_TARGET" ]; then
-        fail "the profile names no default_target; pass --to so the engine has a tree" 2
+# One target for the whole run: the flag, else the profile's default.
+#
+# The exporter applies the same fallback, which is why leaving TARGET empty here
+# used to be invisible: the tree still landed at the profile's default, and the
+# account step, guarded by `[ -n "$TARGET" ]`, skipped the tree the export had
+# just written. Resolving once, before the exporter is built, is what keeps the
+# write and the account on the same directory.
+resolve_target() {
+    if [ "$CHECK" = true ]; then
+        return 0
     fi
 
-    case "$DEFAULT_TARGET" in
-        /*) TARGET="$DEFAULT_TARGET" ;;
-        *) TARGET="$ROOT/$DEFAULT_TARGET" ;;
+    if [ -z "$TARGET" ]; then
+        TARGET="$(profile_default_target)"
+
+        if [ -z "$TARGET" ]; then
+            fail "the profile names no default_target; pass --to so the export has a tree" 2
+        fi
+    fi
+
+    case "$TARGET" in
+        /*) ;;
+        *) TARGET="$ROOT/$TARGET" ;;
     esac
-fi
+}
+
+resolve_target
 
 EXPORTER=("$ROOT/bin/build/export-core.sh" --profile "$PROFILE" --profile-overlay "$OVERLAY" --ref "$REF_SHA")
 
@@ -726,6 +773,10 @@ fi
 
 if [ "$ASSETS" = true ] && [ "$CHECK" != true ]; then
     echo "    assets: the bundles for these themes and modules are built after the export" >&2
+fi
+
+if [ -n "$TARGET" ] && [ "$CHECK" != true ]; then
+    echo "    target: $TARGET" >&2
 fi
 
 if [ "$OPERATOR" = true ] && [ "$CHECK" != true ]; then
@@ -781,7 +832,9 @@ fi
 # because a migration that planted a password would ship one to production.
 # The installer runs it here instead, with the password this run took or
 # generated, so the new tree is enterable and carries no default credential.
-if [ "$OPERATOR" = true ] && [ "$CHECK" != true ] && [ -n "$TARGET" ] \
+# The guard reads the resolved tree, not the flag: a run that took the
+# profile's default has a target and gets the same account step.
+if [ "$OPERATOR" = true ] && [ "$CHECK" != true ] \
     && [ -d "$TARGET/src/Modules/Cardboard" ] && [ -d "$TARGET/src/Modules/Users" ]; then
     OPERATOR_EMAIL="${OPERATOR_EMAIL:-admin@example.test}"
     GENERATED=false
@@ -794,10 +847,14 @@ if [ "$OPERATOR" = true ] && [ "$CHECK" != true ] && [ -n "$TARGET" ] \
     step "Creating the operator account the panel needs"
     ( cd "$TARGET" && php bin/nativa migrate ) \
         || fail "$TARGET was exported but did not migrate; run php bin/nativa migrate there" 1
-    ( cd "$TARGET" && php bin/nativa user:operator \
-        --email="$OPERATOR_EMAIL" --password="$OPERATOR_PASSWORD" ) \
+    # Captured, not discarded: the command answers `created`, `updated` or
+    # `unchanged`, and that answer is what tells a re-run apart from a new tree.
+    OPERATOR_STATE="$( cd "$TARGET" && php bin/nativa user:operator \
+        --email="$OPERATOR_EMAIL" --password="$OPERATOR_PASSWORD" )" \
         || fail "the operator account was refused; run php bin/nativa user:operator in $TARGET" 1
 
+    echo "    ${OPERATOR_STATE:-user:operator: no state reported}" >&2
+    echo "    users database: $TARGET/storage/data/users.db" >&2
     echo "    sign in at /login as $OPERATOR_EMAIL" >&2
 
     if [ "$GENERATED" = true ]; then
@@ -806,4 +863,12 @@ if [ "$OPERATOR" = true ] && [ "$CHECK" != true ] && [ -n "$TARGET" ] \
     fi
 
     echo "    /mark/settings/modules lists every catalogued module and its state" >&2
+elif [ "$OPERATOR" = true ] && [ "$CHECK" != true ]; then
+    # Named, not silent: an account step that did nothing has a reason, and the
+    # reason is the slice this tree does not carry.
+    for slice in Cardboard Users; do
+        if [ ! -d "$TARGET/src/Modules/$slice" ]; then
+            echo "    no operator account: this tree carries no $slice slice" >&2
+        fi
+    done
 fi

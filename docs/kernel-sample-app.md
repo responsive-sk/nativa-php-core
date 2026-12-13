@@ -120,6 +120,14 @@ On a terminal with `dialog` or `whiptail`, the choice is a set of forms:
 a checklist for the modules and menus for the theme and the engine.
 `--no-form` keeps the plain prompts, and a pipe must still name its choice.
 
+The form also asks where the tree goes.
+The box opens on `--to` when the flag was given,
+and on the profile's `default_target` otherwise,
+which is the same fallback the exporter applies.
+A run without `--to` therefore lands at `../nativa-kernel-sample` here,
+and its summary prints `target: <path>` before it asks for confirmation.
+The plain prompt path asks the same question with the same default.
+
 `--db` names the engine the new tree boots with.
 It takes `sqlite`, `pgsql` or `mariadb`.
 `mysql`, the spelling PDO reports for MariaDB, is accepted too,
@@ -242,6 +250,13 @@ It runs `php bin/nativa migrate` in the new tree.
 Then it runs `user:operator` with a password from `--operator-password`
 or from its prompt.
 A run without a password generates one and prints it once.
+The step reads the resolved target, not the flag,
+so a run that took the profile's default still creates its account.
+It prints what the command answered (`created`, `updated` or `unchanged`)
+with the path of that tree's `storage/data/users.db`.
+A re-run against the same tree therefore says `unchanged`
+instead of claiming a second account.
+A tree missing `Cardboard` or `Users` prints which slice it lacks.
 That is the whole step.
 `--no-operator` leaves the tree without an account, and no development
 default is ever written into it.

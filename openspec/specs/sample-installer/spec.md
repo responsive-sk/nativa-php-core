@@ -313,19 +313,38 @@ suite does not read the bundles.
 
 ### Requirement: An export leaves the new tree with an operator account
 
-After an export that carries `Cardboard` and `Users`, the installer SHALL run
-`php bin/nativa migrate` and `php bin/nativa user:operator` inside the NEW tree.
-It SHALL take the address and the password from `--operator-email` and
-`--operator-password` or from the terminal. `--no-operator` SHALL skip the
-step, and `--check` SHALL not run it because its temporary tree is discarded.
+After an export whose slices include `Cardboard` and `Users`, the installer
+SHALL run `php bin/nativa migrate` and `php bin/nativa user:operator` inside
+the resolved target, whether it came from `--to` or from the profile's
+`default_target`. It SHALL take the address and password from
+`--operator-email` and `--operator-password` or the terminal, and SHALL print
+the command's state with the tree's `storage/data/users.db`. `--no-operator`
+SHALL skip the step and `--check` SHALL not run it.
 
 #### Scenario: A skip and a password are mutually exclusive
 
 - GIVEN `--no-operator` together with `--operator-password`
 - WHEN the installer parses its flags
 - THEN it exits non-zero and names both flags
-
 - PINS: tests/Export/SampleInstallerTest.php::noOperatorAndAPasswordAreRefused
+
+#### Scenario: The account step runs on the resolved tree
+
+- GIVEN an export whose target came from the profile default
+- WHEN the run reaches its end
+- THEN `user:operator` runs inside that tree
+- AND the printed state names the tree's own `storage/data/users.db`
+- PINS: none — the step needs a completed export and the suite drives only the
+  print modes; the guide records one measured run.
+
+#### Scenario: A tree without the panel skips the step
+
+- GIVEN an export whose slices carry no `Cardboard` or no `Users`
+- WHEN the run reaches its end
+- THEN no account is created
+- AND the skip prints which slice the tree lacks
+- PINS: none — the guard needs an exported tree; the print-mode run in task 3.1
+  names the reason and the guide records the measured skip.
 
 ### Requirement: The installer never falls back to a development credential
 
@@ -412,3 +431,34 @@ the round-trip fixture exists only on the kernel-only path.
 - PINS: none — the guide is a dated prose record of one run; the behaviour it
   describes is owned by the tests above and by the exporter, and a second
   assertion here would repeat them.
+
+### Requirement: The installer resolves and offers one target path
+
+The installer SHALL resolve its export target once, from `--to` when given and
+otherwise from the profile's `default_target`, and SHALL offer that value in its
+form and in its plain prompt. The resolved value SHALL be the directory the
+exporter writes to and the tree the account step reports, and `--print-command`
+SHALL carry it as `--to`.
+
+#### Scenario: A run without --to still names its target
+
+- GIVEN a complete non-interactive request without `--to`
+- WHEN the installer prints the exporter command
+- THEN the command carries `--to` and the profile's `default_target`
+- AND the run summary prints the same path
+- PINS: tests/Export/SampleInstallerTest.php::aRunWithoutToUsesTheProfileDefaultTarget
+
+#### Scenario: An explicit --to wins
+
+- GIVEN `--to=/tmp/nativa-install-target` beside a profile default
+- WHEN the installer prints the exporter command
+- THEN the command carries that path and not the profile default
+- PINS: tests/Export/SampleInstallerTest.php::anExplicitToWinsOverTheProfileDefault
+
+#### Scenario: The form asks where the tree goes
+
+- GIVEN a TTY and a dialog tool
+- WHEN the installer collects its choice
+- THEN a target-directory box carries the resolved default
+- AND the answer replaces that default
+- PINS: tests/Export/SampleInstallerTest.php::theFormAsksForTheTargetPath
