@@ -712,6 +712,21 @@ needs_installed_state() {
     return 1
 }
 
+# Whether the profile at the ref is already authored for an installed tree.
+# Its own `prune.txt` and `.gitignore` are its installed-state lists,
+# so the kernel sample's extra pair is optional.
+profile_installs_modules() {
+    local installed
+
+    installed="$(git -C "$ROOT" show "$REF_SHA:$PROFILE/profile.json" 2>/dev/null | php -r '
+        $profile = json_decode((string) stream_get_contents(STDIN), true);
+
+        echo is_array($profile) && true === ($profile["install_modules"] ?? false) ? "1" : "0";
+    ' 2>/dev/null)" || installed=""
+
+    printf '%s' "${installed:-0}"
+}
+
 step "Checking the catalogue index"
 php "$ROOT/bin/build/module-catalogue.php" --check --root="$ROOT" >&2
 
@@ -721,7 +736,13 @@ if ! cmp -s <(git -C "$ROOT" show "$REF_SHA:modules/catalogue.json") "$ROOT/modu
     fail "modules/catalogue.json at $REF differs from the working tree; commit the index or export the same state" 2
 fi
 
-if needs_installed_state; then
+# The installed-state lists the kernel sample adds for a chosen module set.
+# Its `prune.txt` drops the material an installed suite reads, so an export
+# that installs modules names the shorter lists instead.
+# A profile authored for an installed tree already owns those lists
+# as its own `prune.txt` and `.gitignore`, and the client profile is one.
+# The exporter reads them when the named variants are absent.
+if needs_installed_state && [ "$(profile_installs_modules)" != "1" ]; then
     for file in prune.installed.txt .gitignore.installed; do
         if ! git -C "$ROOT" cat-file -e "$REF_SHA:$PROFILE/$file" 2>/dev/null; then
             fail "the profile at $REF carries no $file; the installed state needs both files" 2

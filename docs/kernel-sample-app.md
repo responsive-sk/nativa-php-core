@@ -372,6 +372,14 @@ A clone boots the chosen set without an install step.
 The marker carries `"overlay": true`, which is how a tree says which state it
 is in.
 
+A profile authored for an installed tree needs neither file.
+The client profile is one.
+Its `prune.txt` and `.gitignore` already describe
+client sites with their modules installed, and the exporter reads them
+when the named variants are absent.
+The installer therefore asks for the pair only from a kernel-only profile,
+and `--profile=bin/export/resp` resolves a request without them.
+
 ## What the check runs
 
 ```sh

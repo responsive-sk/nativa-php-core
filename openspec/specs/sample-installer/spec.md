@@ -92,6 +92,25 @@ three `storage/` content trees, and SHALL NOT ignore `src/Modules/*`.
   `Health` run in task 4.1 is the evidence, and a unit test would have to
   rebuild the export to reach it.
 
+### Requirement: An installed-tree profile keeps its own lists
+
+The installer SHALL require `prune.installed.txt` and `.gitignore.installed`
+from a profile that declares `install_modules: false`, because such a profile
+prunes the material an installed suite reads. It SHALL NOT require them from a
+profile that already declares `install_modules: true`: that profile's
+`prune.txt` and `.gitignore` are its installed-state lists, and the exporter
+reads them when the named variants are absent.
+
+#### Scenario: The client profile exports without the kernel sample's lists
+
+- GIVEN the client profile, which declares `install_modules: true`
+- AND a request that names a module set
+- WHEN the installer resolves that request
+- THEN it does not demand `prune.installed.txt` or `.gitignore.installed`
+- AND the exporter call carries the profile and its overlay
+
+- PINS: tests/Export/SampleInstallerTest.php::aProfileThatAlreadyInstallsModulesNeedsNoInstalledLists
+
 ### Requirement: The overlay is explicit and limited
 
 The exporter SHALL accept `--profile-overlay <file>` and merge only

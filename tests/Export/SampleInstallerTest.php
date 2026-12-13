@@ -177,6 +177,39 @@ final class SampleInstallerTest extends TestCase
     }
 
     #[Test]
+    public function aProfileThatAlreadyInstallsModulesNeedsNoInstalledLists(): void
+    {
+        // The client profile is authored for a tree with its modules installed:
+        // its `prune.txt` and `.gitignore` ARE the installed-state lists. The
+        // installer used to ask every profile for the kernel sample's extra
+        // pair, so an export of that profile stopped before it resolved
+        // anything, though the exporter would have read the files it has.
+        $profile = self::root() . '/bin/export/resp';
+
+        if (!is_file($profile . '/profile.json')) {
+            self::markTestSkipped('This tree carries no client profile to export from.');
+        }
+
+        $decoded = json_decode((string) file_get_contents($profile . '/profile.json'), true);
+
+        if (!is_array($decoded) || true !== ($decoded['install_modules'] ?? false)) {
+            self::markTestSkipped('The client profile does not declare an installed tree.');
+        }
+
+        $result = self::execute([
+            '--profile=bin/export/resp',
+            '--modules=Health',
+            '--print-command',
+        ]);
+
+        self::assertSame(0, $result['status'], $result['stderr']);
+        self::assertStringNotContainsString('prune.installed.txt', $result['stderr']);
+        self::assertStringNotContainsString('.gitignore.installed', $result['stderr']);
+        self::assertStringContainsString('bin/export/resp', $result['stdout']);
+        self::assertStringContainsString('--profile-overlay', $result['stdout']);
+    }
+
+    #[Test]
     public function aServerEngineWithoutADsnIsRefused(): void
     {
         $result = self::execute(['--modules=Health', '--db=pgsql', '--print-command']);
