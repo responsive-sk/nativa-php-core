@@ -11,10 +11,11 @@ until the first account does.
 
 ### Requirement: The wizard is open only while the tree has no account
 
-`GET /setup`, `POST /setup/engine` and `POST /setup/account` SHALL answer 404
-when `users` holds a row or `storage/data/setup.lock` exists. A tree without
-the module SHALL answer 404 on the same three paths. A missing `users` table
-SHALL count as no account.
+`GET /setup`, `GET /setup/modules`, `POST /setup/engine`,
+`POST /setup/modules` and `POST /setup/account` SHALL answer 404 when `users`
+holds a row or `storage/data/setup.lock` exists. A tree without the module SHALL
+answer 404 on the same five paths. A missing `users` table SHALL count as no
+account.
 
 #### Scenario: An empty tree serves the form
 
@@ -27,17 +28,26 @@ SHALL count as no account.
 #### Scenario: An account closes the wizard
 
 - GIVEN a tree whose `users` table holds one row
-- WHEN `GET /setup`, `POST /setup/engine` and `POST /setup/account` are requested
+- WHEN `GET /setup`, `GET /setup/modules`, `POST /setup/engine`,
+  `POST /setup/modules` and `POST /setup/account` are requested
 - THEN each answer is 404
-- PINS: modules/Setup/tests/SetupStateTest.php::anAccountClosesTheWizard
+- PINS: modules/Setup/tests/SetupCloseTest.php::everyWizardRouteIsNotFoundOnceTheAccountExists
 
 #### Scenario: A lock closes the wizard without an account
 
 - GIVEN a tree with no account and a `storage/data/setup.lock`
-- WHEN `GET /setup` is requested
-- THEN the answer is 404
+- WHEN `GET /setup` and `GET /setup/modules` are requested
+- THEN each answer is 404
 - AND deleting the lock while an account exists still answers 404
 - PINS: modules/Setup/tests/SetupStateTest.php::aLockClosesTheWizard
+
+#### Scenario: A closed wizard refuses the module step
+
+- GIVEN a tree whose `users` table holds one row
+- WHEN `GET /setup/modules` is requested
+- THEN the answer is 404
+- AND no catalogue entry is read and no slice is copied
+- PINS: modules/Setup/tests/SetupModulesActionTest.php::aClaimedTreeRefusesBothModuleRoutes
 
 ### Requirement: A server engine is written before the tree boots it
 
@@ -200,3 +210,135 @@ and prunes the catalogue, and a shared host has no shell for
 - THEN `src/Modules/Setup` exists
 - AND its action class is present
 - PINS: modules/Setup/tests/SetupAbsenceTest.php::theDistArtifactCarriesTheWizard
+
+### Requirement: The module step lists the catalogue and its closure
+
+`GET /setup/modules` SHALL list every catalogued module with its name, whether
+its slice is installed, and its direct dependencies. A module whose closure
+would copy further slices SHALL say so. A theme SHALL be marked as a theme. A
+tree without a `modules/` directory SHALL say so instead of rendering an empty
+form. The page SHALL be marked noindex and every answer SHALL carry
+`Cache-Control: no-store`.
+
+#### Scenario: The catalogue is rendered
+
+- GIVEN an installed tree with no account
+- WHEN `GET /setup/modules` is requested
+- THEN the answer is 200 and lists every catalogued module
+- AND an installed module reads as installed and an absent one as absent
+- AND a module with dependencies names them on its row
+- PINS: modules/Setup/tests/SetupModulesActionTest.php::theCatalogueRendersWithCheckboxesAndNoStore
+
+#### Scenario: A tree without a catalogue says so
+
+- GIVEN a tree whose `modules/` directory is absent, as a default
+  `build-dist.sh` artifact is
+- WHEN `GET /setup/modules` is requested
+- THEN the answer is 200 and the page says this tree carries no catalogue
+- AND no checkbox is rendered
+- AND the link onward to the account step is still rendered
+- PINS: modules/Setup/tests/SetupModulesActionTest.php::aTreeWithoutACatalogueSaysSoInsteadOfRenderingAnEmptyForm
+
+#### Scenario: A theme is offered as a theme
+
+- GIVEN the catalogue carries the theme group
+- WHEN the module step is rendered
+- THEN each theme entry is marked as a theme
+- AND installing it does not change the active theme
+- PINS: modules/Setup/tests/SetupModulesActionTest.php::theCatalogueRendersWithCheckboxesAndNoStore
+
+#### Scenario: The page is never cached
+
+- GIVEN any successful module step response
+- WHEN its headers are read
+- THEN the response carries `Cache-Control: no-store`
+- AND the document carries the noindex robots meta
+- PINS: modules/Setup/tests/SetupModulesActionTest.php::theCatalogueRendersWithCheckboxesAndNoStore
+
+### Requirement: A selection installs its closure or nothing
+
+`POST /setup/modules` SHALL install the ticked catalogued modules and their
+catalogued closure in dependency order. A ticked name that is already installed
+SHALL be skipped, not refused. An uncatalogued name, an uncatalogued dependency
+or a cycle SHALL refuse the whole selection before any slice is copied. A copy
+that fails after an earlier one SHALL remove the slices that call created. An
+empty selection SHALL copy nothing and continue.
+
+#### Scenario: A selection installs its closure
+
+- GIVEN an uninstalled catalogued module whose closure is incomplete
+- WHEN the step is submitted with that module ticked
+- THEN every missing closure member and the module are installed
+- AND the answer is 303 to `/setup?step=account`
+- PINS: modules/Setup/tests/SetupModulesActionTest.php::aTickedModuleInstallsItsClosureAndAnswersTheAccountStep
+
+#### Scenario: A refused selection copies nothing
+
+- GIVEN a step submission naming a module that is not catalogued
+- WHEN the form is submitted
+- THEN the answer is 422 and names the refused value
+- AND `src/Modules` gains no directory
+- PINS: modules/Setup/tests/SetupModulesActionTest.php::aNameTheCatalogueDoesNotCarryIsRefusedWithTheValueNamed
+
+#### Scenario: A refusal keeps the ticks
+
+- GIVEN a submission whose closure is refused by the installer
+- WHEN the refusal is rendered
+- THEN the modules the operator ticked are still ticked
+- AND the installer's own message is the one shown
+- PINS: modules/Setup/tests/SetupModulesActionTest.php::aRefusedClosureKeepsTheTicksAndTheInstallerMessage
+
+#### Scenario: An installed tick changes nothing
+
+- GIVEN an open wizard and a module whose slice is already installed
+- WHEN the step is submitted with that module ticked
+- THEN the answer is 303 to `/setup?step=account`
+- AND the installed slice is untouched
+- PINS: modules/Setup/tests/SetupModulesActionTest.php::anInstalledTickChangesNothing
+
+#### Scenario: An empty selection continues
+
+- GIVEN an open wizard and no module ticked
+- WHEN the step is submitted with a valid token
+- THEN the answer is 303 to `/setup?step=account`
+- AND no slice is copied
+- PINS: modules/Setup/tests/SetupModulesActionTest.php::anEmptySelectionContinues
+
+#### Scenario: A post without a token copies nothing
+
+- GIVEN the module route and a request with no token
+- WHEN it is submitted with a ticked module
+- THEN the answer is 403
+- AND no slice is copied
+- PINS: modules/Setup/tests/SetupActionTest.php::aPostWithoutATokenWritesNothing
+
+### Requirement: The preselection has one owner
+
+The module step SHALL preselect the names under `modules` in `config/setup.php`,
+filtered to names that are catalogued and not installed, in the file's order. A
+tree without that file SHALL render every box unticked. The file SHALL never
+install anything on its own.
+
+#### Scenario: The file preselects
+
+- GIVEN `config/setup.php` naming one catalogued, absent module
+- WHEN `GET /setup/modules` is rendered
+- THEN that module is ticked
+- AND no other module is ticked
+- PINS: modules/Setup/tests/SetupModulesActionTest.php::theFileTicksOnlyTheNamesTheCatalogueCarriesAndTheTreeLacks
+
+#### Scenario: No file, no ticks
+
+- GIVEN a tree without `config/setup.php`
+- WHEN the module step is rendered
+- THEN every box is unticked
+- AND the page still lists every catalogued module
+- PINS: modules/Setup/tests/SetupModulesTest.php::aTreeWithoutTheFileProposesNothing
+
+#### Scenario: A name the catalogue does not know is not a tick
+
+- GIVEN `config/setup.php` naming a module the catalogue does not carry
+- WHEN the module step is rendered
+- THEN the name renders no row and no tick
+- AND submitting the form installs nothing for it
+- PINS: modules/Setup/tests/SetupModulesActionTest.php::theFileTicksOnlyTheNamesTheCatalogueCarriesAndTheTreeLacks
