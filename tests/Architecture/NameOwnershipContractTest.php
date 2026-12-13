@@ -440,7 +440,16 @@ final class NameOwnershipContractTest extends TestCase
     // 702 with the same surface (2026-12-12): the reflection case that pins
     // the three routes spells the four path words it asserts, which is the
     // point of that case.
-    private const int MAX_LITERAL_PLACES = 702;
+    // 715 with the module step of the same wizard (2026-12-13): the third form
+    // of that surface. Seven of the thirteen read the form's own field word,
+    // `_token`, whose owner is `CsrfMiddleware::TOKEN_KEY` and is private on
+    // purpose, so a test cannot import it and the other HTTP tests spell it
+    // too. Six read `theme`, the row's marker that this catalogue entry is a
+    // theme; `ThemeResolver::THEME_SETTING` owns the same word for a different
+    // fact, the stored setting, and importing it here would make the marker
+    // claim to be the setting. Both are the surface's vocabulary measured
+    // rather than exempted, and no consolidation lowers them.
+    private const int MAX_LITERAL_PLACES = 715;
 
     /**
      * Rule 3 — measured 2026-10-17 on the tracked scope.

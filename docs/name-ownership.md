@@ -105,7 +105,7 @@ tree already had the idiom in `Cardboard\Domain\Model\Period` and
 rule 1 does not see enum cases, so two cases with one backing value is a review
 question and not a gate failure.
 
-## Rule 2 > a value spelled as a literal outside its owner · ratchet at 698
+## Rule 2 > a value spelled as a literal outside its owner · ratchet at 715
 
 A **ceiling, not a list.** 65 owned string values appear as raw literals on
 **698 places** across the tree (measured 2026-12-12). An absolute rule here
@@ -119,6 +119,19 @@ seed rows spell them as well, so the surface was measured rather than
 exempted. Two declarations came with it, `SetupIdentity::KEYS` and the
 `SetupAction` session key, and both the declaration and the distinct-name
 ceilings moved by the same two.
+
+It moved 698 → 702 for the reflection case that pins those routes: the case
+asserts four path words, so it has to spell them.
+
+It moved 702 → 715 with the module step, the third form of the same surface
+(2026-12-13). Seven of the thirteen places read `_token`, the form's own field
+word, whose owner `CsrfMiddleware::TOKEN_KEY` is private on purpose: a test
+cannot import it, and `CsrfMiddlewareTest` spells the word too. Six read
+`theme`, the row's marker that a catalogue entry is a theme, while
+`ThemeResolver::THEME_SETTING` owns the same word for a different fact, the
+stored setting; importing it there would make a marker claim to be the setting.
+Both are the surface's vocabulary measured rather than exempted, and no
+consolidation lowers either one.
 
 | filter | values | places | files |
 |---|---|---|---|
