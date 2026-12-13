@@ -4,19 +4,20 @@ declare(strict_types = 1);
 
 namespace Modules\Pages\Interfaces\HTTP\Actions;
 
-use Modules\Markdown\Application\Services\MarkdownRenderer;
+use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Application\Services\WebsiteStructuredData;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
-use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Interfaces\HTTP\ErrorPageRenderer;
 use Modules\Core\Interfaces\HTTP\FrontendLayout;
-use Modules\Markdown\Interfaces\HTTP\Markdown\MarkdownBlockContext;
 use Modules\Core\Interfaces\HTTP\ThemeKernel;
 use Modules\Core\Interfaces\HTTP\ThemeResolver;
 use Modules\Locales\Domain\Model\Locale;
+use Modules\Markdown\Application\Services\MarkdownRenderer;
+use Modules\Markdown\Interfaces\HTTP\Markdown\MarkdownBlockContext;
 use Modules\Pages\Application\Services\PageCrudService;
+use Modules\Pages\Domain\HomePageSlug;
 
 /**
  * Page view — public page at /{slug}.
@@ -59,6 +60,16 @@ final class PageViewAction
         // a 301 that lands on a 404 is a broken promise.
         if (true !== ($page['meta']['published'] ?? false)) {
             return $this->notFound($request);
+        }
+
+        // The home page's canonical URL is the locale root, not /home: the
+        // surface renders it at /, and a second address would be a duplicate
+        // front door. A draft never redirects; the 404 above is the answer.
+        if (HomePageSlug::slug() === $slug) {
+            $query = http_build_query($request->getQueryParams());
+            $path = ContentLocaleServices::mapper()->urlPrefix($locale) . '/';
+
+            return Response::redirect('' === $query ? $path : $path . '?' . $query, 301);
         }
 
         return $this->published($request, $slug, $page, $locale, $service);

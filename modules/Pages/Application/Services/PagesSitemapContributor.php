@@ -5,9 +5,10 @@ declare(strict_types = 1);
 namespace Modules\Pages\Application\Services;
 
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
-use Modules\Core\Infrastructure\Attributes\AsSitemapContributor;
 use Modules\Core\Domain\Contracts\SitemapContributor;
 use Modules\Core\Domain\SitemapEntry;
+use Modules\Core\Infrastructure\Attributes\AsSitemapContributor;
+use Modules\Pages\Domain\HomePageSlug;
 
 /**
  * PagesSitemapContributor — the published pages' rows for `/sitemap.xml`.
@@ -38,6 +39,12 @@ final readonly class PagesSitemapContributor implements SitemapContributor
 
             foreach ($service->list($locale) as $page) {
                 if (true !== $page['published']) {
+                    continue;
+                }
+
+                // The root is the kernel's row; /home is a 301 source, not a
+                // URL a crawler should index.
+                if (HomePageSlug::slug() === $page['slug']) {
                     continue;
                 }
 

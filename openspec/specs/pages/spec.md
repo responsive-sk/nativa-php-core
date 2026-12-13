@@ -251,3 +251,41 @@ still edits a page.
 - WHEN the editor opens a page
 - THEN the field is a text input holding the page's form slug
 - PINS: modules/Pages/tests/PageFormPickerTest.php::withoutASourceTheFieldStaysATextInput
+
+### Requirement: A published home page answers the site root
+
+`PagesHomepageSurface` SHALL answer `/` with the published `home` page's
+body when no higher-priority surface claims the root. It SHALL NOT render
+the reader-questions block and SHALL NOT add a form of its own, so a body
+without an embedded form stays cacheable. A missing or unpublished home
+page SHALL fall back to the theme's homepage. `/home` SHALL answer 301 to
+the locale root, and the sitemap SHALL NOT list the home slug.
+
+#### Scenario: The home page answers the root
+
+- GIVEN a published page with the slug `home`
+- WHEN the root is rendered
+- THEN its body is on the page
+- AND no questions block or form token is
+- PINS: modules/Pages/tests/PagesHomepageSurfaceTest.php::aPublishedHomePageAnswersTheRoot
+
+#### Scenario: A missing home page falls back to the theme
+
+- GIVEN no page with the slug `home`
+- WHEN the root is rendered
+- THEN the theme's homepage is the answer
+- PINS: modules/Pages/tests/PagesHomepageSurfaceTest.php::aMissingHomePageFallsBackToTheTheme
+
+#### Scenario: The home slug moves to the root
+
+- GIVEN a published page with the slug `home`
+- WHEN `/home` is requested
+- THEN the response is a 301 to the locale root
+- PINS: modules/Pages/tests/PagesHomepageSurfaceTest.php::theHomeSlugRedirectsToTheRoot
+
+#### Scenario: The sitemap does not list the home slug
+
+- GIVEN a published page with the slug `home`
+- WHEN the sitemap is built
+- THEN `/home` is not a row
+- PINS: modules/Pages/tests/PagesHomepageSurfaceTest.php::theSitemapSkipsTheHomeSlug
