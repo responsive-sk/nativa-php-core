@@ -58,4 +58,65 @@ final class SetupCloseTest extends TestCase
             'a claimed tree never advertises the wizard again.',
         );
     }
+
+    /**
+     * The five paths, once the account exists.
+     *
+     * Each POST carries the session's own token, so the 404 is the guard's
+     * answer and not `CsrfMiddleware`'s 403: a closed wizard refuses the route,
+     * it does not refuse the credential. The lock is then deleted and the two
+     * GETs still answer 404, because the account is the real guard and the lock
+     * is only the second one.
+     */
+    #[Test]
+    public function everyWizardRouteIsNotFoundOnceTheAccountExists(): void
+    {
+        $this->chooseSqlite();
+        $action = $this->action();
+
+        $created = $action->account($this->request('POST', '/setup/account', $this->accountBody()));
+
+        self::assertSame(303, $created->getStatusCode());
+
+        $responses = [
+            'GET /setup'          => $action->handle($this->request('GET', '/setup')),
+            'GET /setup/modules'  => $action->modules($this->request('GET', '/setup/modules')),
+            'POST /setup/engine'  => $action->engine($this->request('POST', '/setup/engine', $this->engineBody())),
+            'POST /setup/modules' => $action->modulesInstall($this->request('POST', '/setup/modules', [
+                '_token'  => $this->token,
+                'modules' => ['Beta'],
+            ])),
+            'POST /setup/account' => $action->account($this->request('POST', '/setup/account', $this->accountBody([
+                'email' => 'second@example.test',
+            ]))),
+        ];
+
+        foreach ($responses as $route => $response) {
+            self::assertSame(404, $response->getStatusCode(), $route . ' answers 404 on a claimed tree.');
+            self::assertStringContainsString(
+                'This page is not available',
+                $response->getContent(),
+                $route . ' answers the wizard\'s own not-found page.',
+            );
+        }
+
+        self::assertSame(1, $this->userCount(), 'a refused account POST created nothing.');
+        self::assertDirectoryDoesNotExist(
+            $this->tmpDir . '/src/Modules/Beta',
+            'a refused module POST copied nothing.',
+        );
+
+        unlink($this->lockPath());
+
+        self::assertSame(
+            404,
+            $action->handle($this->request('GET', '/setup'))->getStatusCode(),
+            'deleting the lock does not reopen a tree that has an account.',
+        );
+        self::assertSame(
+            404,
+            $action->modules($this->request('GET', '/setup/modules'))->getStatusCode(),
+            'the module step depends on the same guard as the engine and account steps.',
+        );
+    }
 }
