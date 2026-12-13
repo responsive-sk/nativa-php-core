@@ -852,12 +852,13 @@
 }
 
 .bo-section .bo-article__body > p:first-child {
-  max-width: 30ch;
-  margin: 0 0 1em;
+  max-width: 38ch;
+  margin: 0 0 1.5em;
   color: var(--bo-text);
   font-family: var(--bo-font-title), sans-serif;
-  font-size: clamp(1.35rem, 2.6vw, 2rem);
-  line-height: 1.25;
+  font-size: clamp(1.25rem, 1.9vw, 1.65rem);
+  line-height: 1.35;
+  letter-spacing: 0.01em;
 }
 
 /* One band per section heading: the counter names it, the hairline above it

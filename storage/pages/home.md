@@ -32,5 +32,5 @@ a každá časť má hranicu, ktorú iná neprekročí.
 
 ## Kontakt
 
-Máte projekt alebo otázku? Napíšte na [ahoj@responsive.sk](mailto:ahoj@responsive.sk)
+Máte projekt alebo otázku? Napíšte na **ahoj@responsive.sk**
 alebo si pozrite [referencie](/referencie).

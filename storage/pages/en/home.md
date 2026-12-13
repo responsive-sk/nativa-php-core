@@ -31,5 +31,5 @@ every part has a boundary no other part may cross.
 
 ## Contact
 
-A project or a question? Write to [ahoj@responsive.sk](mailto:ahoj@responsive.sk)
+A project or a question? Write to **ahoj@responsive.sk**
 or see [references](/en/references).
