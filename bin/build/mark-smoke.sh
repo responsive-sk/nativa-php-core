@@ -9,16 +9,17 @@
 # that 500s the panel or drops a security event fails a job instead of a
 # reviewer's memory.
 #
-# What it walks, in order: the guest surfaces, the admin account surfaces (users,
-# roles, bulk refusal), the panel-nav editor (a declared entry, the row that
-# overrides it, and what hiding that row does), the content editors (an article
-# and a page, with the FILE as the assertion), the presentation editor (a grid
-# section moved between cells, read back from the stored row and the published
-# deck, the same deck downloaded as a file and uploaded back, then an upload
-# over each of the two limits that answer one), the public
-# comment form (honeypot, moderation, publication) and the two
-# queues (the outbox drain that delivers the events this run records, and the
-# Queue module's worker over a job nobody can route).
+# What it walks, in order: the guest surfaces (the root held to the home page
+# that owns it, and the retired `/home` front door), the admin account
+# surfaces (users, roles, bulk refusal), the panel-nav editor (a declared
+# entry, the row that overrides it, and what hiding that row does), the
+# content editors (an article and a page, with the FILE as the assertion),
+# the presentation editor (a grid section moved between cells, read back from
+# the stored row and the published deck, the same deck downloaded as a file
+# and uploaded back, then an upload over each of the two limits that answer
+# one), the public comment form (honeypot, moderation, publication) and the
+# two queues (the outbox drain that delivers the events this run records, and
+# the Queue module's worker over a job nobody can route).
 #
 # It is deliberately NOT a substitute for the suite: it asserts the statuses,
 # the rows and the recorded events, and it seeds its own accounts through the
@@ -68,6 +69,10 @@ bad() { printf '::error::%s\n' "$1"; FAILED=1; }
 skip() { printf 'skip  %s\n' "$1"; }
 
 status() { curl -s -o "$TMP/last.out" -w '%{http_code}' --max-time 15 "$@"; }
+# The `Location` a redirect names. `check` compares statuses only, and `/home`
+# is a redirect source whose claim is its target: a 301 to `/home/` or to
+# `/mark` would pass a status check while the canonical moved.
+location_of() { curl -s -o /dev/null -D - --max-time 15 "$@" | awk -F': *' 'tolower($1) == "location" { print $2 }' | tr -d '\r' | tail -1; }
 # One pass, and it quits on its own: `sed ... | head -1` dies with SIGPIPE (141)
 # once the page carries more than a pipe buffer of tokens — the settings screen
 # renders one per row, so the nav table growing broke the gate instead of the
@@ -193,7 +198,7 @@ trap cleanup EXIT
 # filed under a group (`src/Modules/Themes/<Name>`), and a path check would
 # report it missing while the tree is complete.
 installed_names=" $(php bin/nativa module:list | sed -n 's/^Installed ([0-9]*): //p' | tr ',' ' ') "
-for module in Audit Cardboard Comments Forms Outbox Presentations Queue Scheduler Security Users; do
+for module in Audit Cardboard Comments ContentLocale Forms Outbox Pages Presentations Queue Scheduler Security Users; do
     case "$installed_names" in
         *" $module "*) ;;
         *)
@@ -325,6 +330,37 @@ ok "server up on $BASE (temp DBs in $(basename "$TMP"))"
 # A guest: the public surfaces answer, the admin does not (302 to the login)
 # ---------------------------------------------------------------------------
 check 'guest GET /' '/' 200
+
+# The root has an OWNER, and a 200 cannot tell which one answered: a tree with
+# no homepage surface answers 200 from the theme's fallback too. The Site
+# module used to claim `/` and was retired, so Pages owns it now, and this is
+# the live half of that handover: a booted server, a real request, and the
+# home page's own head as the assertion. The head is read from the file the
+# surface reads and escaped by the function that renders it, so the content
+# keeps its owner and renaming the page needs nothing here.
+# shellcheck disable=SC2016 # PHP, not shell: the single quotes are php -r's own
+HOME_HEADLINE="$(php -r '
+require "src/init.php";
+$mapper = Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices::mapper();
+$page = (new Modules\Pages\Application\Services\PageCrudService())->find(
+    Modules\Pages\Domain\HomePageSlug::slug(),
+    $mapper->defaultLocale(),
+);
+$meta = $page["meta"] ?? [];
+$headline = trim((string) ($meta["seo_title"] ?? "")) ?: trim((string) ($meta["title"] ?? ""));
+echo "" === $headline ? "" : Modules\Core\Interfaces\HTTP\FrontendLayout::e($headline);' 2>/dev/null)"
+
+if [ -z "$HOME_HEADLINE" ]; then
+    bad 'the home page has no headline to hold the root against'
+else
+    body_has 'guest GET / renders the Pages home page' "$HOME_HEADLINE"
+fi
+
+# `/home` is a redirect source, not a second front door: the status says it
+# moved and the target says where, and the root is the only acceptable answer.
+check 'guest GET /home' '/home' 301
+want 'guest GET /home Location' '/' "$(location_of "$BASE/home")"
+
 check 'guest GET /login' '/login' 200
 check 'guest GET /docs' '/docs' 200
 check 'guest GET /nope' '/nope' 404
