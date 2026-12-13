@@ -30,6 +30,14 @@ final class SetupModulesTest extends TestCase
 
     protected function setUp(): void
     {
+        // A kernel-only tree has no `Modules\Setup\Application\Services\SetupModules`,
+        // and this suite travels with the module's own tests, so it skips instead
+        // of failing there. `tearDown()` survives the skip because an empty
+        // `$tmpDir` returns before it touches anything.
+        if (!is_dir(APP_BASE_PATH . '/src/Modules/Setup')) {
+            $this->markTestSkipped('Setup is not installed — its classes autoload from src/Modules/ only.');
+        }
+
         $this->captureCache();
 
         $this->tmpDir = sys_get_temp_dir() . '/nativa-setup-modules-' . bin2hex(random_bytes(6));
