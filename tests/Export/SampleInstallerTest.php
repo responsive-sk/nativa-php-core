@@ -318,16 +318,19 @@ final class SampleInstallerTest extends TestCase
         // written and the summary is the evidence.
         $output = self::driveForm([
             "\r",
+            "\r",
             ' ', "\x1b[B", ' ', "\r",
             "\x1b[B", "\r",
-            "\r",
+            "\r", "\r", "\r", "\r", "\r", "\r", "\r",
             "\x1b[B", "\r",
             "\r",
-            "\r", "\r", "\r", "\r", "\r", "\r",
-            "\r", "\r",
+            "\r",
             'n', "\r",
         ]);
 
+        self::assertStringContainsString('Target directory', $output, 'The target box was drawn first.');
+        self::assertStringContainsString('Site name', $output, 'The settings screen was drawn.');
+        self::assertStringContainsString('Operator e-mail', $output, 'The account address was asked in the form.');
         self::assertStringContainsString('Space toggles a module', $output, 'The module checklist was drawn.');
         self::assertStringContainsString('Space toggles a theme to ship', $output, 'The theme checklist was drawn.');
         self::assertStringContainsString('shipped theme', $output, 'The active-theme menu listed the checked themes.');
@@ -351,9 +354,9 @@ final class SampleInstallerTest extends TestCase
             "\r",
             "\r",
             "\r",
+            "\r", "\r", "\r", "\r", "\r", "\r", "\r",
             "\r",
-            "\r", "\r", "\r", "\r", "\r", "\r",
-            "\r", "\r",
+            "\r",
             'n', "\r",
         ], null, false);
 
@@ -364,13 +367,118 @@ final class SampleInstallerTest extends TestCase
     }
 
     #[Test]
+    public function aPrintModeDrawsNoForm(): void
+    {
+        // The two print modes export nothing, so they ask nothing. `script`
+        // gives the run a terminal; without one no form would draw anyway and
+        // the assertion would pass for the wrong reason.
+        if ('' === trim((string) shell_exec('command -v script 2>/dev/null'))) {
+            self::markTestSkipped('No pty helper: `script` is not installed.');
+        }
+
+        $result = self::runCommand([
+            'script',
+            '-q',
+            '-e',
+            '-c',
+            'bash ' . escapeshellarg(self::root() . '/bin/build/install-sample.sh')
+                . ' --modules=Health --print-profile --site-name=PrintOnly',
+            '/dev/null',
+        ]);
+
+        self::assertSame(0, $result['status'], $result['stderr']);
+        self::assertStringContainsString(
+            '"install_modules"',
+            str_replace("\r", '', $result['stdout']),
+            'The overlay was printed.',
+        );
+        self::assertStringNotContainsString('Target directory', $result['stdout']);
+        self::assertStringNotContainsString('Space toggles a module', $result['stdout']);
+    }
+
+    #[Test]
+    public function theFormAsksItsQuestionsInOrder(): void
+    {
+        // The order is the contract: target, modules, themes, settings, engine.
+        // Every box keeps its default, so the run stops at the confirmation and
+        // no tree is written.
+        $output = self::driveForm([
+            "\r",
+            "\r",
+            "\r",
+            "\r",
+            "\r", "\r", "\r", "\r", "\r", "\r", "\r",
+            "\r",
+            "\r",
+            'n', "\r",
+        ]);
+
+        $order = [
+            'Target directory',
+            'Space toggles a module',
+            'Space toggles a theme to ship',
+            'Site name',
+            'The engine the new tree stores its data in.',
+        ];
+
+        $at = -1;
+
+        foreach ($order as $needle) {
+            $position = strpos($output, $needle);
+
+            self::assertIsInt($position, sprintf('The form never drew "%s".', $needle));
+            self::assertGreaterThan($at, $position, sprintf('"%s" arrived out of order.', $needle));
+
+            $at = $position;
+        }
+
+        // The account address is part of the settings screen, and --no-operator
+        // removes it: a run that creates nobody asks nobody.
+        $withoutOperator = self::driveForm([
+            "\r",
+            "\r",
+            "\r",
+            "\r",
+            "\r", "\r", "\r", "\r", "\r", "\r",
+            "\r",
+            'n', "\r",
+        ], null, true, '--no-operator');
+
+        self::assertStringContainsString('Site name', $withoutOperator, 'The settings screen still ran.');
+        self::assertStringNotContainsString('Operator e-mail', $withoutOperator, 'No account, no address box.');
+    }
+
+    #[Test]
+    public function theSummaryNamesTheSettingsItWillWrite(): void
+    {
+        $output = self::driveForm([
+            "\r",
+            "\r",
+            "\r",
+            "\r",
+            "\r", "\r", "\r", "\r", "\r", "\r", "\r",
+            "\r",
+            "\r",
+            'n', "\r",
+        ], null, true, '--admin-email=admin@klient.test');
+
+        self::assertStringContainsString('site: Nativa Kernel Sample', $output);
+        self::assertStringContainsString('locale: sk_SK', $output);
+        self::assertStringContainsString('timezone: Europe/Bratislava', $output);
+        self::assertStringContainsString('admin: ', $output);
+        self::assertStringNotContainsString('password:', $output, 'The summary carries no secret.');
+        self::assertStringContainsString('Nothing exported.', $output);
+    }
+
+    #[Test]
     public function aCancelledChecklistExportsNothing(): void
     {
         $target = sys_get_temp_dir() . '/nativa-install-cancel-' . bin2hex(random_bytes(4));
 
-        // Tab twice reaches <Cancel>; Enter presses it. The dialog answers a
-        // bare ESC only after a pause this test does not have.
-        $output = self::driveForm(["\t", "\t", "\r"], $target);
+        // Accept the target first, then Tab twice reaches <Cancel> on the
+        // module checklist and Enter presses it. The dialog answers a bare ESC
+        // only after a pause this test does not have.
+        $output = self::driveForm(["\r", "\t", "\t", "\r"], $target);
 
         self::assertStringContainsString('Space toggles a module', $output, 'The checklist was drawn before the cancel.');
         self::assertStringContainsString('Nothing exported.', $output);
@@ -462,8 +570,13 @@ final class SampleInstallerTest extends TestCase
      *
      * @param list<string> $keys
      */
-    private static function driveForm(array $keys, ?string $target = null, bool $explicitTo = true): string
-    {
+    private static function driveForm(
+        array $keys,
+        ?string $target = null,
+        bool $explicitTo = true,
+        string $extra = '',
+    ): string {
+
         if ('' === trim((string) shell_exec('command -v script 2>/dev/null'))) {
             self::markTestSkipped('No pty helper: `script` is not installed.');
         }
@@ -477,7 +590,8 @@ final class SampleInstallerTest extends TestCase
 
         $command = 'stty cols 100 rows 40 2>/dev/null; exec bash '
             . escapeshellarg(self::root() . '/bin/build/install-sample.sh')
-            . ($explicitTo ? ' --to=' . escapeshellarg($target) : '');
+            . ($explicitTo ? ' --to=' . escapeshellarg($target) : '')
+            . ('' !== $extra ? ' ' . $extra : '');
 
         $descriptors = [
             0 => ['pipe', 'r'],
@@ -539,7 +653,7 @@ final class SampleInstallerTest extends TestCase
             }
         };
 
-        $waitFor('Space toggles a module');
+        $waitFor('Target directory');
 
         foreach ($keys as $key) {
             @fwrite($pipes[0], $key);

@@ -116,17 +116,33 @@ except `Scratch`, and `--none` keeps the kernel only.
 `--check` exports into a temporary tree and runs its suite.
 `--print-profile` prints the resolved overlay and exports nothing.
 
-On a terminal with `dialog` or `whiptail`, the choice is a set of forms:
-a checklist for the modules and menus for the theme and the engine.
-`--no-form` keeps the plain prompts, and a pipe must still name its choice.
-
-The form also asks where the tree goes.
-The box opens on `--to` when the flag was given,
+On a terminal with `dialog` or `whiptail`, the choice is a set of forms.
+They arrive in one order:
+the target directory, the modules, the themes and the active one,
+the settings, then the engine.
+The target box opens on `--to` when the flag was given,
 and on the profile's `default_target` otherwise,
 which is the same fallback the exporter applies.
 A run without `--to` therefore lands at `../nativa-kernel-sample` here,
 and its summary prints `target: <path>` before it asks for confirmation.
-The plain prompt path asks the same question with the same default.
+The plain prompt path asks the same questions in the same order.
+`--no-form` keeps those prompts.
+A pipe must still name its choice.
+
+`--print-profile` and `--print-command` draw no form at all.
+They export nothing, and their flags already carry every value they print.
+
+The settings screen holds the six values the export writes.
+They land in `config/deploy.php`:
+the site name, the description, the timezone, the locale,
+the admin address and the mail sender.
+It asks the operator address too when the run creates that account.
+A `--no-operator` run leaves the box out.
+The password never goes into a box, because a box echoes what it holds.
+It stays the hidden prompt under the form, and an empty answer generates one.
+The summary prints the settings it will write, and only the ones that were
+set.
+An empty box keeps the seed, so no line claims a value nobody chose.
 
 `--db` names the engine the new tree boots with.
 It takes `sqlite`, `pgsql` or `mariadb`.
@@ -167,10 +183,13 @@ When `Settings` is in the set, the exporter migrates before the suite runs.
 `Scratch` is never offered.
 The lifecycle fixture exists only in the kernel-only catalogue.
 
-## Two measured samples
+## Three measured samples
 
-Both runs used commit `cf25a90f` and ran `--check` first.
+The first two runs used commit `cf25a90f` and ran `--check` first.
 The counts below are the written trees.
+The third was measured on 2026-12-13
+from a working tree on top of `23016054`,
+before the form's order and settings screen were committed.
 
 ### One leaf, no admin
 
@@ -232,6 +251,37 @@ however many themes it carries.
 
 `module:list` reports `Installed (21)`, `Catalogued (20)` and one theme,
 `Boson`.
+
+### A client tree with a theme and settings
+
+```sh
+bin/build/install-sample.sh --modules=Blog --theme=boson \
+  --site-name="Klient" --locale=sk_SK --timezone=Europe/Bratislava \
+  --admin-email=admin@klient.test --mail-from=no-reply@klient.test \
+  --operator-email=admin@klient.test --no-assets \
+  --to=/tmp/nativa-client-2026-12-13
+```
+
+The installer added `Boson` for the theme, `Settings` for the identity
+and `Setup` for the account owner.
+The tree carries 2 712 files.
+`config/deploy.php` carries six keys.
+A re-run of `settings:profile` in the new tree prints them back:
+
+```text
+settings:profile: 6 key(s) applied from /tmp/nativa-client-2026-12-13/config/deploy.php
+  theme=boson
+  site_name=Klient
+  timezone=Europe/Bratislava
+  admin_email=admin@klient.test
+  mail_from=no-reply@klient.test
+  locale=sk_SK
+```
+
+`--no-assets` skipped the bundle build, so this tree's theme was not rendered
+in a browser.
+The export's own messages and the settings read-back are what this run
+measured.
 
 ## Where the module shows up
 

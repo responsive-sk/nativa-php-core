@@ -485,3 +485,61 @@ export as an installed one, so a tree built with `--no-operator` still answers
 - THEN the overlay does not name `Setup`
 - AND the kernel-only shape is unchanged
 - PINS: tests/Export/SampleProfileContractTest.php::theWizardTravelsWithTheAccountOwner
+
+### Requirement: The installer asks its choices in one order
+
+On a terminal with a dialog tool, the installer SHALL ask the target directory
+first, then the module set, then the themes to ship and the active theme, then
+the settings it will write, and SHALL print the chosen settings in its summary
+before the confirmation. The plain path SHALL ask the same questions in the
+same order. `--print-profile` and `--print-command` SHALL ask nothing: those
+modes export nothing.
+
+#### Scenario: The form's questions arrive in order
+
+- GIVEN a terminal with `whiptail` or `dialog` and no flags
+- WHEN the form runs
+- THEN the target-directory box is drawn before the module checklist
+- AND the module checklist before the theme checklist
+- AND the theme checklist and the active-theme menu before the settings boxes
+- AND the settings boxes before the engine menu
+
+- PINS: tests/Export/SampleInstallerTest.php::theFormAsksItsQuestionsInOrder
+
+#### Scenario: The summary names the settings
+
+- GIVEN the form answered with the default settings
+- WHEN the run reaches its confirmation
+- THEN the summary prints the site name, the locale and the timezone the
+  export will write
+- AND it prints no settings line whose value is empty
+
+- PINS: tests/Export/SampleInstallerTest.php::theSummaryNamesTheSettingsItWillWrite
+
+#### Scenario: A refused setting stops the run before the export
+
+- GIVEN a timezone the kernel cannot read, typed in the form or passed as a
+  flag
+- WHEN the installer builds the overlay
+- THEN it exits non-zero naming the timezone
+- AND no tree is written
+
+- PINS: tests/Export/SampleProfileContractTest.php::aMalformedTimezoneIsRefused
+
+#### Scenario: The settings screen skips the account nobody creates
+
+- GIVEN `--no-operator` and a dialog tool
+- WHEN the form runs
+- THEN the settings boxes stop at the mail sender
+- AND no operator address is asked
+
+- PINS: tests/Export/SampleInstallerTest.php::theFormAsksItsQuestionsInOrder
+
+#### Scenario: A print mode asks nothing
+
+- GIVEN `--print-profile` on a terminal with a dialog tool
+- WHEN the installer runs
+- THEN no box is drawn
+- AND the printed overlay carries the identity the flags named
+
+- PINS: tests/Export/SampleInstallerTest.php::aPrintModeDrawsNoForm

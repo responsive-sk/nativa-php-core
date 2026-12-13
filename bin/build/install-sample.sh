@@ -516,14 +516,64 @@ form_target() {
         "${TARGET:-$(profile_default_target)}")"
 }
 
+# The six identity values the export writes into config/deploy.php, plus the
+# address of the account the panel gets. Each box opens on the flag's value or
+# on the default the plain prompt uses, and a cancelled box keeps it: the same
+# rule `form_input` applies to every other question in this file.
+#
+# The operator password is NOT here. A box echoes what it holds, and the
+# generated-password path has to print the value once; the hidden `read -s`
+# below the form is the only place a secret is typed.
+form_settings() {
+    SITE_NAME="$(form_input "Site name" \
+        "The name the new site renders." \
+        "${SITE_NAME:-Nativa Kernel Sample}")"
+    SITE_DESCRIPTION="$(form_input "Site description" \
+        "One line for the meta description; empty keeps the seed." \
+        "$SITE_DESCRIPTION")"
+    TIMEZONE="$(form_input "Timezone" \
+        "A PHP timezone, for example Europe/Bratislava." \
+        "${TIMEZONE:-Europe/Bratislava}")"
+    LOCALE="$(form_input "Locale" \
+        "ll_CC, the locale the site boots with." \
+        "${LOCALE:-sk_SK}")"
+    ADMIN_EMAIL="$(form_input "Admin e-mail" \
+        "Empty keeps the seeded address." \
+        "$ADMIN_EMAIL")"
+    MAIL_FROM="$(form_input "Mail sender" \
+        "Empty keeps the seeded address." \
+        "$MAIL_FROM")"
+
+    if [ "$OPERATOR" = true ]; then
+        OPERATOR_EMAIL="$(form_input "Operator e-mail" \
+            "The account the new panel gets." \
+            "${OPERATOR_EMAIL:-admin@example.test}")"
+    fi
+}
+
 FORM_ACTIVE=false
 
-if [ -t 0 ] && [ "$FORM" = true ] && dialog_tool; then
+# The two print modes export nothing, so they ask nothing: a box would collect
+# an answer the run cannot use, and the flags already carry every value the
+# printed overlay needs. One guard here is also what keeps the four questions
+# below in a single flow instead of one grow-as-needed early return each.
+if [ -t 0 ] && [ "$FORM" = true ] \
+    && [ "$PRINT_PROFILE" = false ] && [ "$PRINT_COMMAND" = false ] \
+    && dialog_tool; then
     FORM_ACTIVE=true
+fi
+
+# Where the new tree goes is the first answer the run needs, so the plain path
+# asks it before it prints the module list.
+if [ "$FORM_ACTIVE" = false ] && [ -t 0 ] && [ "$CHECK" != true ] \
+    && [ "$PRINT_PROFILE" = false ] && [ "$PRINT_COMMAND" = false ]; then
+    TARGET="$(prompt "Target directory" "${TARGET:-$(profile_default_target)}")"
 fi
 
 if [ "$FORM_ACTIVE" = true ]; then
     menu
+
+    form_target
 
     if [ -z "$MODULES" ] && [ "$ALL" = false ] && [ "$NONE" = false ]; then
         form_modules
@@ -537,13 +587,10 @@ if [ "$FORM_ACTIVE" = true ]; then
         form_theme
     fi
 
-    # The two print modes export nothing, so the tree has nowhere to land and
-    # the engine has no tree to land in.
-    if [ "$PRINT_PROFILE" = false ] && [ "$PRINT_COMMAND" = false ]; then
-        form_target
-        form_database
-    fi
-elif [ -t 0 ] && [ -z "$MODULES" ] && [ "$ALL" = false ] && [ "$NONE" = false ]; then
+    form_settings
+    form_database
+elif [ -t 0 ] && [ "$PRINT_PROFILE" = false ] && [ "$PRINT_COMMAND" = false ] \
+    && [ -z "$MODULES" ] && [ "$ALL" = false ] && [ "$NONE" = false ]; then
     menu
 
     echo
@@ -573,7 +620,9 @@ fi
 
 # A shipped list already names its active theme (the first, unless --theme
 # says otherwise), so the prompt only runs when no selection was made.
-if [ "$FORM_ACTIVE" = false ] && [ -t 0 ] && [ -z "$THEME" ] && [ -z "$THEMES" ]; then
+if [ "$FORM_ACTIVE" = false ] && [ -t 0 ] \
+    && [ "$PRINT_PROFILE" = false ] && [ "$PRINT_COMMAND" = false ] \
+    && [ -z "$THEME" ] && [ -z "$THEMES" ]; then
     if [ "${#THEME_NAMES[@]}" -eq 0 ]; then
         THEME="$(prompt "Theme (kernel)" kernel)"
     else
@@ -591,34 +640,33 @@ if [ -z "$THEME" ]; then
     THEME="kernel"
 fi
 
-# The plain path asks the question the dialog form asks, and only when the
-# dialog did not: a run with a form has already answered it, and a print mode
-# exports nothing.
-if [ "$FORM_ACTIVE" = false ] && [ -t 0 ] && [ "$CHECK" != true ] \
-    && [ "$PRINT_PROFILE" = false ] && [ "$PRINT_COMMAND" = false ]; then
-    TARGET="$(prompt "Target directory" "${TARGET:-$(profile_default_target)}")"
-fi
-
 # The form has answered by now; the flags were only the first chance to fail.
 validate_database
 
-if [ -t 0 ]; then
-    SITE_NAME="$(prompt "Site name" "${SITE_NAME:-Nativa Kernel Sample}")"
-    SITE_DESCRIPTION="$(prompt "Site description" "$SITE_DESCRIPTION")"
-    TIMEZONE="$(prompt "Timezone" "${TIMEZONE:-Europe/Bratislava}")"
-    ADMIN_EMAIL="$(prompt "Admin e-mail (empty to keep the seed)" "$ADMIN_EMAIL")"
-    MAIL_FROM="$(prompt "Mail sender (empty to keep the seed)" "$MAIL_FROM")"
-    LOCALE="$(prompt "Default locale" "${LOCALE:-sk_SK}")"
+# The identity is asked here only when the form did not ask it: a run with a
+# dialog has already collected the six values and the operator address, and a
+# second pass would be the same question twice.
+if [ -t 0 ] && [ "$PRINT_PROFILE" = false ] && [ "$PRINT_COMMAND" = false ]; then
+    if [ "$FORM_ACTIVE" = false ]; then
+        SITE_NAME="$(prompt "Site name" "${SITE_NAME:-Nativa Kernel Sample}")"
+        SITE_DESCRIPTION="$(prompt "Site description" "$SITE_DESCRIPTION")"
+        TIMEZONE="$(prompt "Timezone" "${TIMEZONE:-Europe/Bratislava}")"
+        ADMIN_EMAIL="$(prompt "Admin e-mail (empty to keep the seed)" "$ADMIN_EMAIL")"
+        MAIL_FROM="$(prompt "Mail sender (empty to keep the seed)" "$MAIL_FROM")"
+        LOCALE="$(prompt "Default locale" "${LOCALE:-sk_SK}")"
+
+        if [ "$OPERATOR" = true ]; then
+            OPERATOR_EMAIL="$(prompt "Operator e-mail" "${OPERATOR_EMAIL:-admin@example.test}")"
+        fi
+    fi
 
     # The account the panel gets. A blank password is not a credential: the
     # run generates one and prints it, so nothing default reaches the tree.
-    if [ "$OPERATOR" = true ]; then
-        OPERATOR_EMAIL="$(prompt "Operator e-mail" "${OPERATOR_EMAIL:-admin@example.test}")"
-
-        if [ -z "$OPERATOR_PASSWORD" ]; then
-            read -r -s -p "Operator password (empty = one generated and printed): " OPERATOR_PASSWORD || true
-            echo
-        fi
+    # The password stays OUTSIDE the form branch: a dialog box echoes what it
+    # holds, so the secret is typed in this hidden prompt on both paths.
+    if [ "$OPERATOR" = true ] && [ -z "$OPERATOR_PASSWORD" ]; then
+        read -r -s -p "Operator password (empty = one generated and printed): " OPERATOR_PASSWORD || true
+        echo
     fi
 fi
 
@@ -777,6 +825,30 @@ fi
 
 if [ -n "$TARGET" ] && [ "$CHECK" != true ]; then
     echo "    target: $TARGET" >&2
+fi
+
+# The settings the export is about to write, printed before the confirmation
+# so a client run is reviewable as one answer instead of six scrollback lines.
+# A value that was left empty is not printed: the seed keeps it, and a line
+# saying `site: ` would claim a setting nobody made.
+if [ -n "$SITE_NAME" ]; then
+    echo "    site: $SITE_NAME" >&2
+fi
+
+if [ -n "$LOCALE" ]; then
+    echo "    locale: $LOCALE" >&2
+fi
+
+if [ -n "$TIMEZONE" ]; then
+    echo "    timezone: $TIMEZONE" >&2
+fi
+
+if [ -n "$ADMIN_EMAIL" ]; then
+    echo "    admin: $ADMIN_EMAIL" >&2
+fi
+
+if [ -n "$MAIL_FROM" ]; then
+    echo "    mail from: $MAIL_FROM" >&2
 fi
 
 if [ "$OPERATOR" = true ] && [ "$CHECK" != true ]; then
