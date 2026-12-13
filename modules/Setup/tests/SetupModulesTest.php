@@ -9,6 +9,7 @@ use Modules\Tooling\ModuleCatalog;
 use Modules\Tooling\ModuleInstaller;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\PreservesCache;
 
 /**
  * SetupModulesTest: what the module step may offer and what it proposes.
@@ -20,16 +21,25 @@ use PHPUnit\Framework\TestCase;
  */
 final class SetupModulesTest extends TestCase
 {
+    // An install names the real tree's caches, even when the catalogue is a
+    // fixture: `ModuleInstaller` clears `storage/cache/discovery.php` and the
+    // migration marker through `AppPaths`. Capture them, restore them.
+    use PreservesCache;
+
     private string $tmpDir = '';
 
     protected function setUp(): void
     {
+        $this->captureCache();
+
         $this->tmpDir = sys_get_temp_dir() . '/nativa-setup-modules-' . bin2hex(random_bytes(6));
         mkdir($this->tmpDir . '/modules', 0o775, true);
     }
 
     protected function tearDown(): void
     {
+        $this->restoreCache();
+
         if ('' !== $this->tmpDir && is_dir($this->tmpDir)) {
             ModuleInstaller::deleteTree($this->tmpDir);
         }

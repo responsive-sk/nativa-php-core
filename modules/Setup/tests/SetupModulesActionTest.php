@@ -13,6 +13,7 @@ use Modules\Tooling\ModuleCatalog;
 use Modules\Tooling\ModuleInstaller;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\PreservesCache;
 
 /**
  * SetupModulesActionTest: the module step as a route.
@@ -24,16 +25,19 @@ use PHPUnit\Framework\TestCase;
  */
 final class SetupModulesActionTest extends TestCase
 {
+    use PreservesCache;
     use SetupTestTree;
 
     protected function setUp(): void
     {
+        $this->captureCache();
         $this->setUpTree();
     }
 
     protected function tearDown(): void
     {
         $this->tearDownTree();
+        $this->restoreCache();
     }
 
     #[Test]
