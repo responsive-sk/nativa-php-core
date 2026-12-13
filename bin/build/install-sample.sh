@@ -50,6 +50,8 @@
 #   --no-operator           export without creating the panel's account
 #   --to=<dir>              export target; dist/<profile slug> is offered
 #                           when absent, in the form and in the summary
+#   --force                 replace a non-empty export target; the exporter
+#                           keeps its .git and the runtime state beside it
 #   --ref=<commit>          commit to export (default HEAD)
 #   --profile=<dir>         profile to read (default bin/export/kernel)
 #   --check                 export into a temporary tree and run its suite
@@ -65,6 +67,7 @@ PROFILE="bin/export/kernel"
 TARGET=""
 REF="HEAD"
 CHECK=false
+FORCE=false
 PRINT_PROFILE=false
 PRINT_COMMAND=false
 ALL=false
@@ -143,6 +146,7 @@ while [ $# -gt 0 ]; do
         --no-operator) OPERATOR=false ;;
         --to) need_value "$1" "${2:-}"; TARGET="$2"; shift ;;
         --to=*) TARGET="${1#*=}" ;;
+        --force) FORCE=true ;;
         --ref) need_value "$1" "${2:-}"; REF="$2"; shift ;;
         --ref=*) REF="${1#*=}" ;;
         --profile) need_value "$1" "${2:-}"; PROFILE="$2"; shift ;;
@@ -159,6 +163,10 @@ done
 
 if [ "$CHECK" = true ] && [ -n "$TARGET" ]; then
     fail "--check exports into a temporary tree; drop --to" 2
+fi
+
+if [ "$CHECK" = true ] && [ "$FORCE" = true ]; then
+    fail "--check exports into a temporary tree; drop --force" 2
 fi
 
 if [ "$OPERATOR" = false ] && [ -n "$OPERATOR_PASSWORD" ]; then
@@ -839,6 +847,10 @@ EXPORTER=("$ROOT/bin/build/export-core.sh" --profile "$PROFILE" --profile-overla
 
 if [ -n "$TARGET" ]; then
     EXPORTER+=(--to "$TARGET")
+fi
+
+if [ "$FORCE" = true ]; then
+    EXPORTER+=(--force)
 fi
 
 if [ "$CHECK" = true ]; then

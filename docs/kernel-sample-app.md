@@ -115,6 +115,12 @@ bin/build/install-sample.sh --modules=Blog --theme=boson \
 `--modules` takes comma-separated names, `--all` selects every catalogue entry
 except `Scratch`, and `--none` keeps the kernel only.
 `--check` exports into a temporary tree and runs its suite.
+A target that already holds a tree is refused until the run adds `--force`.
+The exporter owns that replacement.
+It keeps the checkout's `.git` and the runtime state beside it
+(`storage/data`, `public/dist` and the rest), and replaces only the files
+the export owns.
+A run against `dist/resp` therefore keeps that tree's accounts and bundles.
 `--print-profile` prints the resolved overlay and exports nothing.
 
 On a terminal with `dialog` or `whiptail`, the choice is a set of forms.

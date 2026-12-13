@@ -167,6 +167,30 @@ final class SampleInstallerTest extends TestCase
     }
 
     #[Test]
+    public function forceReachesTheExporter(): void
+    {
+        // The target may be a tree an earlier run wrote. The exporter owns the
+        // replacement rule, so the flag has to arrive there rather than being
+        // reimplemented here: `--force` keeps the checkout's `.git` and the
+        // runtime state beside it and replaces only what the export owns.
+        $result = self::execute(['--modules=Health', '--force', '--print-command']);
+
+        self::assertSame(0, $result['status'], $result['stderr']);
+        self::assertStringContainsString('--force', $result['stdout']);
+    }
+
+    #[Test]
+    public function forceAndCheckAreRefused(): void
+    {
+        // `--check` writes into a temporary tree, so there is no target to
+        // replace and the flag would describe a write that never happens.
+        $result = self::execute(['--modules=Health', '--force', '--check']);
+
+        self::assertSame(2, $result['status']);
+        self::assertStringContainsString('--force', $result['stderr']);
+    }
+
+    #[Test]
     public function theExporterReceivesTheOverlay(): void
     {
         $result = self::execute(['--modules=Health', '--print-command']);

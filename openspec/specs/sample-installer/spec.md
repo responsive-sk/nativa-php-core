@@ -476,7 +476,9 @@ The installer SHALL resolve its export target once, from `--to` when given and
 otherwise from `dist/<profile slug>`, and SHALL offer that value in its form
 and in its plain prompt. The resolved value SHALL be the directory the
 exporter writes to and the tree the account step reports, and
-`--print-command` SHALL carry it as `--to`.
+`--print-command` SHALL carry it as `--to`. The installer SHALL pass `--force`
+to the exporter when the run names it, and SHALL refuse `--force` beside
+`--check`, because a temporary tree has no target to replace.
 
 #### Scenario: A run without --to names the dist target
 
@@ -492,6 +494,24 @@ exporter writes to and the tree the account step reports, and
 - WHEN the installer prints the exporter command
 - THEN the command carries that path and not the profile default
 - PINS: tests/Export/SampleInstallerTest.php::anExplicitToWinsOverTheProfileDefault
+
+#### Scenario: The force flag reaches the exporter
+
+- GIVEN `--force` and a complete non-interactive request
+- WHEN the installer prints the exporter command
+- THEN the command carries `--force`
+- AND the exporter keeps the target's `.git` and runtime state when it
+  replaces the tree
+
+- PINS: tests/Export/SampleInstallerTest.php::forceReachesTheExporter
+
+#### Scenario: Force without a target is refused
+
+- GIVEN `--force` together with `--check`
+- WHEN the installer parses its flags
+- THEN it exits non-zero and names `--force`
+
+- PINS: tests/Export/SampleInstallerTest.php::forceAndCheckAreRefused
 
 #### Scenario: The form asks where the tree goes
 
