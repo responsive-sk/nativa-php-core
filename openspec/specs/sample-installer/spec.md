@@ -95,17 +95,34 @@ three `storage/` content trees, and SHALL NOT ignore `src/Modules/*`.
 ### Requirement: The overlay is explicit and limited
 
 The exporter SHALL accept `--profile-overlay <file>` and merge only
-`install_modules`, `modules`, `deploy` and `migrate_before_tests` over the
-profile read from the commit. It SHALL refuse any other key, any credential,
-and `install_modules: true` without a module list.
+`install_modules`, `modules`, `themes`, `deploy` and
+`migrate_before_tests` over the profile read from the commit. It SHALL refuse
+any other key, any credential, `install_modules: true` without a module list,
+and a theme list without an install.
 
-#### Scenario: Four keys merge onto the committed profile
+#### Scenario: Five keys merge onto the committed profile
 
 - GIVEN a base profile and an overlay naming a module set and a deploy key
 - WHEN the merge runs
 - THEN the merged document carries the base facts and both overlay values
 
 - PINS: tests/Export/ExportOverlayContractTest.php::theOverlayMergesOntoTheBaseProfile
+
+#### Scenario: A theme list merges onto the committed profile
+
+- GIVEN an overlay naming a module set and the themes to ship
+- WHEN the merge runs
+- THEN the merged document carries that list in the order it was given
+
+- PINS: tests/Export/ExportOverlayContractTest.php::theThemeListMergesOntoTheBaseProfile
+
+#### Scenario: Themes without an install are refused
+
+- GIVEN an overlay naming a theme and no module set
+- WHEN the merge runs
+- THEN it exits non-zero and says the overlay does not install
+
+- PINS: tests/Export/ExportOverlayContractTest.php::aThemeListWithoutAnInstallIsRefused
 
 #### Scenario: An unknown key is refused
 
@@ -179,13 +196,15 @@ follow the presence of `Settings`.
 The installer SHALL accept a list of catalogue themes to ship, add each one's
 module and closure to the module set, and name one of them as the active theme.
 The active theme SHALL be one of the shipped ones, and the first of the list
-when none is named.
+when none is named. The overlay SHALL carry the shipped list as `themes`, so
+the export prunes every other theme's slice, bundle and Frontend package.
 
 #### Scenario: A selection ships every named theme
 
 - GIVEN `--themes=boson,griffe` and `--theme=griffe`
 - WHEN the installer builds the overlay
 - THEN the overlay names `Boson`, `Griffe` and their closure
+- AND the overlay's `themes` carries `boson` and `griffe`
 - AND `deploy.theme` is `griffe`
 
 - PINS: tests/Export/SampleProfileContractTest.php::theThemeSelectionShipsEachTheme
@@ -435,18 +454,18 @@ the round-trip fixture exists only on the kernel-only path.
 ### Requirement: The installer resolves and offers one target path
 
 The installer SHALL resolve its export target once, from `--to` when given and
-otherwise from the profile's `default_target`, and SHALL offer that value in its
-form and in its plain prompt. The resolved value SHALL be the directory the
-exporter writes to and the tree the account step reports, and `--print-command`
-SHALL carry it as `--to`.
+otherwise from `dist/<profile slug>`, and SHALL offer that value in its form
+and in its plain prompt. The resolved value SHALL be the directory the
+exporter writes to and the tree the account step reports, and
+`--print-command` SHALL carry it as `--to`.
 
-#### Scenario: A run without --to still names its target
+#### Scenario: A run without --to names the dist target
 
 - GIVEN a complete non-interactive request without `--to`
 - WHEN the installer prints the exporter command
-- THEN the command carries `--to` and the profile's `default_target`
+- THEN the command carries `--to` and `dist/<profile slug>`
 - AND the run summary prints the same path
-- PINS: tests/Export/SampleInstallerTest.php::aRunWithoutToUsesTheProfileDefaultTarget
+- PINS: tests/Export/SampleInstallerTest.php::aRunWithoutToUsesTheDistTarget
 
 #### Scenario: An explicit --to wins
 

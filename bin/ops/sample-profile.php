@@ -617,6 +617,14 @@ if ([] !== $names) {
     $overlay['modules'] = $names;
 }
 
+// The export prunes every theme this list does not name, and the module set
+// alone cannot say which theme bundles and Frontend packages to keep: the
+// slices are modules, their assets are not. The choice therefore travels as
+// its own key, in the order the installer was given it.
+if ([] !== $themes) {
+    $overlay['themes'] = $themes;
+}
+
 if (true === $options['explain']) {
     $requestedSet = array_fill_keys($requested, true);
     $added = array_values(array_filter($names, static fn (string $name): bool => !isset($requestedSet[$name])));

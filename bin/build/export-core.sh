@@ -49,8 +49,8 @@
 #   bin/build/export-core.sh --force                  # replace a non-empty --to dir
 #                                                     # (a checkout keeps its .git)
 #
-# `--profile-overlay <file>` merges the four keys the installer owns
-# (install_modules, modules, deploy, migrate_before_tests) over the profile
+# `--profile-overlay <file>` merges the five keys the installer owns
+# (install_modules, modules, themes, deploy, migrate_before_tests) over the profile
 # read from the commit. It is the only way a choice made outside the commit
 # reaches an export; the base profile and every other staged file still come
 # from the archive.

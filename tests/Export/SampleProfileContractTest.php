@@ -113,6 +113,7 @@ final class SampleProfileContractTest extends TestCase
         self::assertContains('Boson', $overlay['modules']);
         self::assertContains('ContentLocale', $overlay['modules']);
         self::assertContains('Settings', $overlay['modules']);
+        self::assertSame(['boson'], $overlay['themes'] ?? null, 'A single chosen theme is a one-name list.');
         self::assertIsArray($overlay['deploy']);
         self::assertSame('boson', $overlay['deploy']['theme'] ?? null);
     }
@@ -130,6 +131,7 @@ final class SampleProfileContractTest extends TestCase
         self::assertContains('Boson', $overlay['modules'], 'Every shipped theme is a module in the set.');
         self::assertContains('Griffe', $overlay['modules']);
         self::assertContains('ContentLocale', $overlay['modules'], 'A theme brings its closure with it.');
+        self::assertSame(['boson', 'griffe'], $overlay['themes'] ?? null, 'The shipped list travels so the export can prune the rest.');
         self::assertIsArray($overlay['deploy']);
         self::assertSame('griffe', $overlay['deploy']['theme'] ?? null, 'One shipped theme is the one the site boots with.');
     }

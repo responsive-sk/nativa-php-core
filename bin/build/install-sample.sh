@@ -6,7 +6,7 @@
 # the module set, the theme and the identity, resolves the closure through
 # `bin/ops/sample-profile.php`, and hands the answer to the exporter as one
 # explicit `--profile-overlay` file. The exporter still reads its base profile
-# from the commit; the overlay only changes the four keys it owns.
+# from the commit; the overlay only changes the five keys it owns.
 #
 # The answers are never committed and never written into the source tree. The
 # overlay lives in a temporary file for the length of the run.
@@ -48,7 +48,7 @@
 #   --operator-password=<pw> that account's password; a run without one
 #                           generates it and prints it once
 #   --no-operator           export without creating the panel's account
-#   --to=<dir>              export target; the profile's default is offered
+#   --to=<dir>              export target; dist/<profile slug> is offered
 #                           when absent, in the form and in the summary
 #   --ref=<commit>          commit to export (default HEAD)
 #   --profile=<dir>         profile to read (default bin/export/kernel)
@@ -503,17 +503,39 @@ profile_default_target() {
     ' || true
 }
 
-# Where the new tree goes. The box opens on `--to` when it was given and on the
-# profile's default otherwise, so an operator confirming the default types
-# nothing, and one who has not read the profile still sees the path.
+# The installer's own default: a tree under `dist/`, named by the profile's
+# slug, so a run without --to lands where the deployment artifact is uploaded
+# from rather than beside the checkout. A profile without a slug keeps its
+# `default_target`, which is the exporter's own fallback.
+installer_default_target() {
+    local slug
+
+    slug="$(git -C "$ROOT" show "$REF:$PROFILE/profile.json" 2>/dev/null | php -r '
+        $profile = json_decode((string) stream_get_contents(STDIN), true);
+        echo (string) ($profile["slug"] ?? "");
+    ' || true)"
+
+    if [ -z "$slug" ]; then
+        profile_default_target
+
+        return 0
+    fi
+
+    printf 'dist/%s' "$slug"
+}
+
+# Where the new tree goes. The box opens on `--to` when it was given and on
+# the installer's dist default otherwise, so an operator confirming the
+# default types nothing, and one who has not read the profile still sees the
+# path.
 form_target() {
     if [ "$CHECK" = true ]; then
         return 0
     fi
 
     TARGET="$(form_input "Target directory" \
-        "Where the new tree is written. The profile's default is offered." \
-        "${TARGET:-$(profile_default_target)}")"
+        "Where the new tree is written. The dist default is offered." \
+        "${TARGET:-$(installer_default_target)}")"
 }
 
 # The six identity values the export writes into config/deploy.php, plus the
@@ -567,7 +589,7 @@ fi
 # asks it before it prints the module list.
 if [ "$FORM_ACTIVE" = false ] && [ -t 0 ] && [ "$CHECK" != true ] \
     && [ "$PRINT_PROFILE" = false ] && [ "$PRINT_COMMAND" = false ]; then
-    TARGET="$(prompt "Target directory" "${TARGET:-$(profile_default_target)}")"
+    TARGET="$(prompt "Target directory" "${TARGET:-$(installer_default_target)}")"
 fi
 
 if [ "$FORM_ACTIVE" = true ]; then
@@ -777,10 +799,10 @@ resolve_target() {
     fi
 
     if [ -z "$TARGET" ]; then
-        TARGET="$(profile_default_target)"
+        TARGET="$(installer_default_target)"
 
         if [ -z "$TARGET" ]; then
-            fail "the profile names no default_target; pass --to so the export has a tree" 2
+            fail "the profile names neither a slug nor a default_target; pass --to so the export has a tree" 2
         fi
     fi
 

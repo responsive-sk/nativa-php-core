@@ -101,7 +101,8 @@ identity.
 It expands the closure from `modules/catalogue.json` and hands the exporter
 one explicit overlay.
 The profile in the commit stays the base, and the overlay may change
-only `install_modules`, `modules`, `deploy` and `migrate_before_tests`.
+only `install_modules`, `modules`, `themes`, `deploy`
+and `migrate_before_tests`.
 The installer itself is pruned from every export.
 
 On a terminal it prompts; a pipe must name its choice:
@@ -121,9 +122,9 @@ They arrive in one order:
 the target directory, the modules, the themes and the active one,
 the settings, then the engine.
 The target box opens on `--to` when the flag was given,
-and on the profile's `default_target` otherwise,
-which is the same fallback the exporter applies.
-A run without `--to` therefore lands at `../nativa-kernel-sample` here,
+and on `dist/<profile slug>` otherwise,
+which is the tree the deployment artifact is built from.
+A run without `--to` therefore lands at `dist/kernel` here,
 and its summary prints `target: <path>` before it asks for confirmation.
 The plain prompt path asks the same questions in the same order.
 `--no-form` keeps those prompts.
@@ -170,8 +171,9 @@ because the suite does not read the bundles.
 A non-kernel theme adds its own module, and its closure, because a theme
 is a module.
 `--themes=boson,griffe` ships a selection instead of one.
-Each named theme installs like any module, and the export prunes every theme
-slice the set does not name.
+Each named theme installs like any module, and the overlay names the shipped
+list in `themes`, so the export prunes every theme slice, bundle and Frontend
+package the set does not name.
 `--theme` picks the one the site boots with.
 Without `--theme` the first of the list is active.
 The form asks the same two questions.
@@ -396,7 +398,7 @@ The two installed runs above ran the same checks and are green.
 | the catalogue and the installed slice | [modules](modules.md) |
 | the install path | [quickstart](quickstart.md) |
 | the export-time choice | `SampleProfileContractTest` and `SampleInstallerTest` |
-| the overlay's four keys | `ExportOverlayContractTest` |
+| the overlay's five keys | `ExportOverlayContractTest` |
 | the installed state's prune and ignore lists | `prune.installed.txt` and `.gitignore.installed` |
 
 This page adds the app and the measured run.

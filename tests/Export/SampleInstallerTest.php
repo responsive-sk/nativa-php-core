@@ -119,16 +119,19 @@ final class SampleInstallerTest extends TestCase
 
         self::assertContains('Boson', $decoded['modules']);
         self::assertContains('Griffe', $decoded['modules']);
+        self::assertSame(['boson', 'griffe'], $decoded['themes'] ?? null, 'The export prunes every theme the list does not name.');
         self::assertSame('griffe', is_array($deploy) ? ($deploy['theme'] ?? null) : null);
     }
 
     #[Test]
-    public function aRunWithoutToUsesTheProfileDefaultTarget(): void
+    public function aRunWithoutToUsesTheDistTarget(): void
     {
         // The installer used to resolve its target only when --db was given,
         // while the exporter fell back to the profile's default. The tree
         // landed for both, and the account step read an empty TARGET and
-        // created nobody. One resolution, printed before anything is written.
+        // created nobody. One resolution, printed before anything is written:
+        // now under dist/, named by the profile's slug, which is the tree the
+        // deployment artifact is built from.
         $result = self::execute(['--modules=Health', '--print-command']);
 
         self::assertSame(0, $result['status'], $result['stderr']);
@@ -137,12 +140,12 @@ final class SampleInstallerTest extends TestCase
             (string) file_get_contents(self::root() . '/bin/export/kernel/profile.json'),
             true,
         );
-        $declared = is_array($profile) ? ($profile['default_target'] ?? null) : null;
-        $default = is_string($declared) ? trim($declared, '/') : '';
+        $slug = is_array($profile) ? ($profile['slug'] ?? null) : null;
+        $expected = is_string($slug) && '' !== $slug ? 'dist/' . $slug : '';
 
-        self::assertNotSame('', $default, 'The profile carries no default_target to fall back to.');
+        self::assertNotSame('', $expected, 'The profile carries no slug to name the dist tree by.');
         self::assertStringContainsString('--to', $result['stdout']);
-        self::assertStringContainsString($default, $result['stdout']);
+        self::assertStringContainsString($expected, $result['stdout']);
     }
 
     #[Test]
@@ -347,8 +350,8 @@ final class SampleInstallerTest extends TestCase
     public function theFormAsksForTheTargetPath(): void
     {
         // The box the dialog used to lack: a run without --to still has a
-        // target, because the profile names one, and the form shows it. The
-        // run stops at the confirmation, so nothing is exported.
+        // target, because the installer's dist default names one, and the form
+        // shows it. The run stops at the confirmation, so nothing is exported.
         $output = self::driveForm([
             "\r",
             "\r",
@@ -361,7 +364,7 @@ final class SampleInstallerTest extends TestCase
         ], null, false);
 
         self::assertStringContainsString('Target directory', $output, 'The form asked where the tree goes.');
-        self::assertStringContainsString('nativa-kernel-sample', $output, "The box opened on the profile's default.");
+        self::assertStringContainsString('dist/kernel', $output, 'The box opened on the dist default.');
         self::assertStringContainsString('target: ', $output, 'The summary named the resolved target.');
         self::assertStringContainsString('Nothing exported.', $output);
     }
