@@ -36,3 +36,4 @@ tests/Modules/ModuleLifecycleTest.php # it installs and removes Scratch from the
 tests/Architecture/ModuleCatalogueShapeTest.php # it asserts the four theme groups this tree does not carry
 tests/Theme/ThemeClassOwnershipTest.php # its shared-contract ledger needs two themes; one theme cannot collide with itself
 tests/Theme/FontPreloadTest.php # it needs a theme that declares a webfont; Nativa declares none by design
+modules/Presentations/tests/PresentationHeroTest.php # it renders `/`, and the export prunes storage/pages, so the landing has no page to open
