@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Modules\Pages\Interfaces\HTTP;
 
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
+use Modules\Core\Application\Services\HomepageSectionRegistry;
 use Modules\Core\Domain\Contracts\HomepageSurface;
 use Modules\Core\Domain\Homepage;
 use Modules\Core\Infrastructure\Attributes\AsHomepageSurface;
@@ -38,6 +39,12 @@ use Modules\Pages\Domain\HomePageSlug;
  * a cache matters most for, so this surface renders the body alone. A page
  * that needs a form can still be read at its own slug.
  *
+ * ## The opening band
+ *
+ * A module may fill the opening band through `HomepageSectionRegistry::hero()`,
+ * exactly as the Site landing did. The page's own title is the floor: no
+ * section, an empty answer, or a section that throws leaves it in place.
+ *
  * ## What it does not decide
  *
  * A missing or unpublished home page falls back to the theme's homepage,
@@ -65,17 +72,47 @@ final class PagesHomepageSurface implements HomepageSurface
             $page['body'],
             new MarkdownBlockContext($locale, $prefix, $context->request->getPathInfo()),
         );
+        $hero = self::hero($context);
 
         return new Homepage(
-            content: '<section class="' . $prefix . '-section">'
-                . '<h1 class="' . $prefix . '-section__title">' . FrontendLayout::e($title) . '</h1>'
-                . '<div class="' . $prefix . '-article__body">' . $body . '</div>'
-                . '</section>',
+            content: null === $hero
+                ? '<section class="' . $prefix . '-section">'
+                    . '<h1 class="' . $prefix . '-section__title">' . FrontendLayout::e($title) . '</h1>'
+                    . '<div class="' . $prefix . '-article__body">' . $body . '</div>'
+                    . '</section>'
+                : $hero . '<section class="' . $prefix . '-section" id="sluzby">'
+                    . '<div class="' . $prefix . '-article__body">' . $body . '</div>'
+                    . '</section>',
             title: self::seoTitle($page['meta'], $title),
             description: self::seoDescription($page['meta']),
             lang: $mapper->languageCode($locale),
             hreflang: self::hreflang($context),
         );
+    }
+
+    /**
+     * The opening band a module may own. The page's own title is the floor:
+     * no section, an empty answer, or a section that throws all leave it in
+     * place. The throw is logged and swallowed, because a decoration must not
+     * turn the front door into a 500.
+     */
+    private static function hero(PageContext $context): ?string
+    {
+        $section = HomepageSectionRegistry::hero();
+
+        if (null === $section) {
+            return null;
+        }
+
+        try {
+            $html = $section->render($context);
+        } catch (\Throwable $e) {
+            error_log('[pages] homepage section skipped: ' . $e->getMessage());
+
+            return null;
+        }
+
+        return is_string($html) && '' !== trim($html) ? $html : null;
     }
 
     /**

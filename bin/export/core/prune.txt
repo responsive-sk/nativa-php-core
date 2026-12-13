@@ -63,7 +63,6 @@ Frontend/packages/starter
 # modules/<Name> sources these packages import are gone and the build would
 # fail to resolve them instead of building nothing.
 Frontend/packages/presentations
-Frontend/packages/site
 
 # The theme gallery: a static site that renders the theme class names, not
 # part of the application and not part of the exported tree. The modules it

@@ -7,7 +7,7 @@
             "name": "presentations",
             "driver": "sqlite",
             "file": "presentations.ndjson",
-            "sha256": "97af69602a1f628d72fa843eb9aaf8c281613c82aefa2feacf59c097f39e938a",
+            "sha256": "a3ec499c78271c2c33920695656e10a2aa0450f9f4574bec1e467bb6422185a6",
             "tables": [
                 {
                     "name": "presentations",

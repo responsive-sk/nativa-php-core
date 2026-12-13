@@ -4,8 +4,8 @@
 
 A module can own one named band of the site's landing, so content that
 belongs to a feature (a deck, a showcase, a live figure) can open the page
-without taking the page over. The landing keeps its own hero as the floor:
-absent, empty or broken, the section changes nothing.
+without taking the page over. The landing keeps its own title band as the
+floor: absent, empty or broken, the section changes nothing.
 
 ## Requirements
 
@@ -44,42 +44,51 @@ one.
 - AND a usable section in the same tree still is
 - PINS: tests/Discovery/HomepageSectionRegistryTest.php::aClassTheTreeCannotUseIsSkipped
 
-### Requirement: The landing falls back to its own hero
+### Requirement: The landing falls back to its own title band
 
-`SiteHomepageSurface` SHALL ask the registry for the `hero` section and use
-its non-empty answer in place of the site's own hero. A null answer, no
-installed section, or a section that throws SHALL leave the site's hero in
-place; a throw SHALL be logged and SHALL NOT turn the landing into an error.
+`PagesHomepageSurface` SHALL ask the registry for the `hero` section and use
+its non-empty answer in place of the page's own title band. A null answer, no
+installed section, or a section that throws SHALL leave the page's title and
+body in place; a throw SHALL be logged as `[pages] homepage section skipped`
+and SHALL NOT turn the landing into an error.
 
-#### Scenario: No section means the site hero
+#### Scenario: No section means the page title
 
 - GIVEN no section answering `hero`
 - WHEN `/` is rendered
-- THEN the site's own hero copy is on the page
+- THEN the page's own title and body are on the page
 - AND the page is a 200
-- PINS: modules/Site/tests/SiteHomepageTest.php::theLandingHeroFallsBackToItsOwn
+- PINS: modules/Pages/tests/PagesHomepageSurfaceTest.php::theLandingHeroFallsBackToThePageTitle
 
 #### Scenario: An empty answer is no answer
 
 - GIVEN a section that returns `null` or an empty string
 - WHEN `/` is rendered
-- THEN the site's own hero copy is on the page
-- PINS: modules/Site/tests/SiteHomepageTest.php::theLandingHeroFallsBackToItsOwn
+- THEN the page's own title and body are on the page
+- PINS: modules/Pages/tests/PagesHomepageSurfaceTest.php::theLandingHeroFallsBackToThePageTitle
+
+#### Scenario: A section fills the opening band
+
+- GIVEN a section answering `hero` with markup
+- WHEN `/` is rendered
+- THEN its markup opens the page
+- AND the page's body follows it
+- PINS: modules/Pages/tests/PagesHomepageSurfaceTest.php::aSectionFillsTheOpeningBand
 
 #### Scenario: A broken section does not take the landing down
 
 - GIVEN a section whose `render()` throws
 - WHEN `/` is rendered
-- THEN the response is a 200 with the site's own hero
-- AND the failure is logged as `[site] homepage section skipped`
-- PINS: modules/Site/tests/SiteHomepageTest.php::aThrowingSectionDoesNotTakeTheLandingDown
+- THEN the response is a 200 with the page's own title and body
+- AND the failure is logged as `[pages] homepage section skipped`
+- PINS: modules/Pages/tests/PagesHomepageSurfaceTest.php::aThrowingSectionDoesNotTakeTheLandingDown
 
 ### Requirement: The hero name has one owner
 
 The landing's section name SHALL be owned by the kernel registry as
 `HomepageSectionRegistry::hero()`. A module SHALL claim the name in its
 attribute and SHALL NOT define a second constant, setting or route that
-decides which band owns the landing. The Site module SHALL NOT spell the
+decides which band owns the landing. The Pages module SHALL NOT spell the
 name.
 
 #### Scenario: The registry names the hero section

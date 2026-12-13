@@ -15,7 +15,7 @@ The responsive.sk site, as a runnable client port:
   `Comments`, `ContentLocale`, `Docs`, `Forms`, `Health`, `Locales`, `Markdown`,
   `Media`, `Navigation`, `Notifications`, `Outbox`, `PageCache`, `Pages`,
   `Pagination`, `Presentations`, `Questions`, `Queue`, `RestApi`, `Security`,
-  `Settings`, `Site`, `Uploads`, `Users` and `Validation`.
+  `Settings`, `Uploads`, `Users` and `Validation`.
 - Installed slices under `src/Modules/`. The catalogue under `modules/` is the
   source the slices were copied from; the two are identical when the export is
   published, and `php bin/nativa module:show` reports the drift.

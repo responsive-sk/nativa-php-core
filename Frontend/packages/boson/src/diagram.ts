@@ -2,11 +2,11 @@
  * diagram.ts — the landing's stack diagram, and the only reason this bundle
  * imports Mermaid at runtime.
  *
- * The chunk is NOT loaded with the page: the inline module in
- * `SiteHomepageSurface` waits until the figure is near the viewport and only
- * then imports this file, so the landing keeps its six-request first paint and
- * its measured LCP. Everything Mermaid costs — the parser, the layout engine,
- * the font metrics — is paid by the reader who actually scrolls to the tree.
+ * The chunk is NOT loaded with the page: the landing surface that owned the
+ * stack figure waited until the figure was near the viewport and only then
+ * imported this file, so the landing kept its six-request first paint and its
+ * measured LCP. Everything Mermaid costs, the parser, the layout engine and
+ * the font metrics, was paid by the reader who actually scrolled to the tree.
  *
  * The source of the diagram travels in `data-mermaid` on the figure, generated
  * from the same copy array the list below it renders, so the picture and the

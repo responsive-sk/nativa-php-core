@@ -317,13 +317,6 @@
                 "Users"
             ]
         },
-        "Site": {
-            "source": "modules/Site",
-            "requires": [
-                "ContentLocale",
-                "PageCache"
-            ]
-        },
         "Uploads": {
             "source": "modules/Uploads",
             "requires": []

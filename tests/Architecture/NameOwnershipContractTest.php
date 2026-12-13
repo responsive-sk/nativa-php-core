@@ -449,7 +449,12 @@ final class NameOwnershipContractTest extends TestCase
     // fact, the stored setting, and importing it here would make the marker
     // claim to be the setting. Both are the surface's vocabulary measured
     // rather than exempted, and no consolidation lowers them.
-    private const int MAX_LITERAL_PLACES = 715;
+    // 717 with the Pages homepage (2026-12-13): `HomePageSlug::slug()` owns
+    // `home` through a method rather than a constant, so the gate counts that
+    // one spelling; the homepage-section test must also spell the `hero`
+    // attribute its fixture claims. Both are the new surface's vocabulary,
+    // not a second name for an existing value.
+    private const int MAX_LITERAL_PLACES = 717;
 
     /**
      * Rule 3 — measured 2026-10-17 on the tracked scope.

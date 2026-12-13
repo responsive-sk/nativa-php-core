@@ -133,6 +133,12 @@ stored setting; importing it there would make a marker claim to be the setting.
 Both are the surface's vocabulary measured rather than exempted, and no
 consolidation lowers either one.
 
+It moved 715 → 717 with the Pages homepage (2026-12-13): `HomePageSlug::slug()`
+owns `home` through a method rather than a constant, so the gate counts that
+one spelling; the homepage-section test must also spell the `hero` attribute
+its fixture claims. Both are the new surface's vocabulary, not a second name
+for an existing value.
+
 | filter | values | places | files |
 |---|---|---|---|
 | none | 65 | 681 | 216 |
