@@ -7,11 +7,11 @@ namespace Modules\Pages\Interfaces\HTTP\Actions;
 use Modules\Audit\Interfaces\HTTP\AuditServices;
 use Modules\Cardboard\Application\Services\CardboardLocale;
 use Modules\Cardboard\Interfaces\HTTP\CardboardLayout;
-use Modules\PageCache\Application\Services\CacheInvalidator;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
-use Modules\Core\Interfaces\HTTP\ResolvesRouteUrls;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
+use Modules\Core\Interfaces\HTTP\ResolvesRouteUrls;
+use Modules\Pages\Application\Services\PageCacheInvalidation;
 use Modules\Pages\Application\Services\PageCrudService;
 use Modules\Pages\Interfaces\HTTP\PagesTableRenderer;
 
@@ -45,7 +45,7 @@ final class PagePublishToggleAction
         $changed = $crud->setPublished($slug, $to, $locale);
 
         if ($changed) {
-            CacheInvalidator::flush();
+            PageCacheInvalidation::afterWrite($slug);
             AuditServices::log(
                 $to ? 'page.publish' : 'page.unpublish',
                 'page',

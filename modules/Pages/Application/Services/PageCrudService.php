@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace Modules\Pages\Application\Services;
 
-use Modules\PageCache\Application\Services\CacheInvalidator;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Pages\Infrastructure\Persistence\PageFileStorage;
 
@@ -189,9 +188,9 @@ final readonly class PageCrudService
 
         error_log(sprintf('[pages] renamed slug=%s -> %s locale=%s', $old, $new, $locale));
 
-        // Without the flush the next request serves the PREVIOUS slug's cached
-        // HTML and the 301 appears not to work for a cache lifetime.
-        CacheInvalidator::flush();
+        // Without this invalidation the next request serves the PREVIOUS
+        // slug's cached HTML and the 301 appears not to work for a cache lifetime.
+        PageCacheInvalidation::afterWrite($old, $new);
 
         return true;
     }

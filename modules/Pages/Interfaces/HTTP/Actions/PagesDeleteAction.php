@@ -6,12 +6,12 @@ namespace Modules\Pages\Interfaces\HTTP\Actions;
 
 use Modules\Audit\Interfaces\HTTP\AuditServices;
 use Modules\Cardboard\Interfaces\HTTP\CardboardLayout;
-use Modules\PageCache\Application\Services\CacheInvalidator;
+use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
-use Modules\Core\Interfaces\HTTP\ResolvesRouteUrls;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
-use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
+use Modules\Core\Interfaces\HTTP\ResolvesRouteUrls;
+use Modules\Pages\Application\Services\PageCacheInvalidation;
 use Modules\Pages\Application\Services\PageCrudService;
 
 /**
@@ -36,7 +36,7 @@ final class PagesDeleteAction
             $deleted = $service->delete($slug, $locale);
 
             if ($deleted) {
-                CacheInvalidator::flush();
+                PageCacheInvalidation::afterWrite($slug);
                 AuditServices::log(
                     'page.delete',
                     'page',

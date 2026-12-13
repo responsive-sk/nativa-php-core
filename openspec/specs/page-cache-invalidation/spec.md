@@ -128,3 +128,25 @@ close the catalogue graph as a cycle. A test SHALL pin the two lists as equal.
 - AND the paths match `BlogPageCache::paths()`
 
 - PINS: modules/PageCache/tests/PageCacheInvalidationTest.php::theOutboxPublishHandlerInvalidatesTheSameArticlePagesAsTheBlogModule
+
+### Requirement: A home page write invalidates the root, not the whole cache
+
+A Pages write to the `home` page SHALL invalidate `/` and the page's own
+path and SHALL leave every other cached page in place. A write to any other
+page SHALL keep the conservative flush, because its slug, aliases,
+translation pair and the pages index can all be read from one write.
+
+#### Scenario: A home page edit keeps unrelated pages cached
+
+- GIVEN `/`, `/home` and `/about` are cached
+- WHEN the `home` page is written
+- THEN `/` and `/home` are deleted
+- AND `/about` keeps its entry
+- PINS: modules/Pages/tests/PageCacheInvalidationTest.php::aHomeWriteInvalidatesTheRootAndKeepsOtherPages
+
+#### Scenario: Another page still flushes
+
+- GIVEN `/` and `/about` are cached
+- WHEN the `about` page is written
+- THEN both entries are deleted
+- PINS: modules/Pages/tests/PageCacheInvalidationTest.php::anotherPageStillFlushesTheCache

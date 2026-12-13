@@ -7,13 +7,13 @@ namespace Modules\Pages\Interfaces\HTTP\Actions;
 use Modules\Audit\Interfaces\HTTP\AuditServices;
 use Modules\Cardboard\Interfaces\HTTP\CardboardLayout;
 use Modules\Cardboard\Interfaces\HTTP\MarkTabs;
-use Modules\PageCache\Application\Services\CacheInvalidator;
+use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
-use Modules\Core\Interfaces\HTTP\ResolvesRouteUrls;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
-use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
+use Modules\Core\Interfaces\HTTP\ResolvesRouteUrls;
 use Modules\Media\Interfaces\HTTP\MediaEditorHelper;
+use Modules\Pages\Application\Services\PageCacheInvalidation;
 use Modules\Pages\Application\Services\PageCrudService;
 use Modules\Pages\Interfaces\HTTP\PageFormField;
 use Modules\Validation\Validation\Validator;
@@ -82,7 +82,7 @@ final class PagesEditAction
         $meta = $this->buildMeta($data, $current['meta']);
         $service->save($newSlug, $meta, $data['body'], $locale);
 
-        CacheInvalidator::flush();
+        PageCacheInvalidation::afterWrite($newSlug);
         AuditServices::log(
             'page.edit',
             'page',
