@@ -319,10 +319,10 @@ final class SampleInstallerTest extends TestCase
         $output = self::driveForm([
             "\r",
             "\r",
-            ' ', "\x1b[B", ' ', "\r",
-            "\x1b[B", "\r",
+            ' ', self::down(), ' ', "\r",
+            self::down(), "\r",
             "\r", "\r", "\r", "\r", "\r", "\r", "\r",
-            "\x1b[B", "\r",
+            self::down(), "\r",
             "\r",
             "\r",
             'n', "\r",
@@ -475,10 +475,10 @@ final class SampleInstallerTest extends TestCase
     {
         $target = sys_get_temp_dir() . '/nativa-install-cancel-' . bin2hex(random_bytes(4));
 
-        // Accept the target first, then Tab twice reaches <Cancel> on the
-        // module checklist and Enter presses it. The dialog answers a bare ESC
-        // only after a pause this test does not have.
-        $output = self::driveForm(["\r", "\t", "\t", "\r"], $target);
+        // Accept the target first, then press <Cancel> on the module
+        // checklist: `dialog` answers Escape, `whiptail` ignores a lone
+        // Escape and reaches the button with two tabs.
+        $output = self::driveForm(array_merge(["\r"], self::cancel()), $target);
 
         self::assertStringContainsString('Space toggles a module', $output, 'The checklist was drawn before the cancel.');
         self::assertStringContainsString('Nothing exported.', $output);
@@ -558,15 +558,38 @@ final class SampleInstallerTest extends TestCase
         }
     }
 
+    // The tool the installer picks on this machine, in the same order its
+    // `dialog_tool()` uses: `dialog` first, `whiptail` second.
+    private static function formTool(): string
+    {
+        return '' !== trim((string) shell_exec('command -v dialog 2>/dev/null')) ? 'dialog' : 'whiptail';
+    }
+
+    // The keys each tool listens for. `dialog` runs ncurses in keypad mode,
+    // where a cursor-down arrives as `ESC O B`, and reads `ESC [ B` as Escape,
+    // which cancels the box. `whiptail` reads `ESC [ B` as the arrow and
+    // ignores a lone Escape, so its <Cancel> is two tabs away.
+    private static function down(): string
+    {
+        return 'dialog' === self::formTool() ? "\x1bOB" : "\x1b[B";
+    }
+
+    /** @return list<string> */
+    private static function cancel(): array
+    {
+        return 'dialog' === self::formTool() ? ["\x1b"] : ["\t", "\t", "\r"];
+    }
+
     /**
      * Drive the installer's dialog form on a real terminal.
      *
      * `script` is what gives the child a pty: the installer asks for a form
-     * only when its stdin is a terminal, and PHPUnit's is a pipe. The keys are
-     * written with a pause each so a box is drawn before the next one opens,
-     * and the run is killed if the form never returns rather than hanging the
-     * suite. The dialog tool and `script` are not everywhere, so the test skips
-     * where they are missing; the pin it carries still resolves to this method.
+     * only when its stdin is a terminal, and PHPUnit's is a pipe. Each key is
+     * written only after the box it answers has gone quiet, so a key is never
+     * lost to the tool's typeahead flush, and the run is killed if the form
+     * never returns rather than hanging the suite. The dialog tool and `script`
+     * are not everywhere, so the test skips where they are missing; the pin it
+     * carries still resolves to this method.
      *
      * @param list<string> $keys
      */
@@ -653,11 +676,39 @@ final class SampleInstallerTest extends TestCase
             }
         };
 
+        // A key sent while the next box is still opening is a key `dialog`
+        // throws away: it flushes typeahead when a box starts, so a fixed
+        // pause loses the answer on a runner slower than the pause. Waiting
+        // for the screen to go quiet puts every key after that flush, which
+        // is where an operator's typing lands too.
+        $settle = static function () use (&$output, $drain): void {
+            $deadline = microtime(true) + 20;
+            $lastByte = microtime(true);
+
+            while (microtime(true) < $deadline) {
+                $chunk = $drain();
+
+                if ('' !== $chunk) {
+                    $output .= $chunk;
+                    $lastByte = microtime(true);
+
+                    continue;
+                }
+
+                if (microtime(true) - $lastByte >= 0.4) {
+                    return;
+                }
+
+                usleep(50_000);
+            }
+        };
+
         $waitFor('Target directory');
+        $settle();
 
         foreach ($keys as $key) {
             @fwrite($pipes[0], $key);
-            usleep(600_000);
+            $settle();
         }
 
         $deadline = microtime(true) + 60;
