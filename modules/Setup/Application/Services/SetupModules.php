@@ -102,6 +102,27 @@ final readonly class SetupModules
     }
 
     /**
+     * Whether any row can be ticked at all.
+     *
+     * An installed row is not a choice and a row whose closure the catalogue
+     * cannot satisfy is a refusal, so neither is tickable. When this answers
+     * false the page has no form to draw: a checkbox that copies nothing is a
+     * promise the step cannot keep.
+     *
+     * @param list<array{name: string, installed: bool, dependencies: list<string>, missing: list<string>, theme: bool}> $rows
+     */
+    public function installable(array $rows): bool
+    {
+        foreach ($rows as $row) {
+            if (!$row['installed']) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Install the selection and its closure.
      *
      * @param list<string> $names

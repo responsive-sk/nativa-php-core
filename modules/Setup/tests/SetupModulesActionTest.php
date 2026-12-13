@@ -50,10 +50,11 @@ final class SetupModulesActionTest extends TestCase
 
         $html = $response->getContent();
 
-        self::assertSame(3, substr_count($html, 'name="modules[]"'), 'one checkbox per catalogued entry.');
+        self::assertSame(2, substr_count($html, 'name="modules[]"'), 'only the absent modules are offered.');
         self::assertStringContainsString('name="_token"', $html);
         self::assertStringContainsString('<meta name="robots" content="noindex', $html);
-        self::assertStringContainsString('Alpha', $html);
+        self::assertStringContainsString('Alpha', $html, 'the installed entry is printed as state.');
+        self::assertStringNotContainsString('value="Alpha"', $html, 'an installed entry carries no checkbox.');
         self::assertStringContainsString('installed', $html);
         self::assertStringContainsString('needs Alpha', $html, 'the row names the dependency it brings.');
         self::assertStringContainsString('theme', $html, 'a grouped entry is marked as one.');
@@ -75,6 +76,27 @@ final class SetupModulesActionTest extends TestCase
         self::assertStringContainsString('--with-catalogue', $html, 'the page names the build that ships one.');
         self::assertStringNotContainsString('name="modules[]"', $html);
         self::assertStringContainsString('/setup?step=account', $html, 'the step onward is still reachable.');
+    }
+
+    #[Test]
+    public function aTreeThatRunsTheWholeCatalogueSaysThereIsNothingToAdd(): void
+    {
+        // The state of an installed export: the catalogue it carries is the
+        // set it runs, so no tick here could install anything. The action is
+        // built first because it writes the catalogue the copy reads.
+        $action = $this->action();
+        $this->installTheWholeCatalogue();
+
+        $response = $action->modules($this->request('GET', '/setup/modules'));
+
+        self::assertSame(200, $response->getStatusCode());
+
+        $html = $response->getContent();
+
+        self::assertStringContainsString('already installed', $html);
+        self::assertStringNotContainsString('name="modules[]"', $html, 'there is nothing to tick.');
+        self::assertStringNotContainsString('action="/setup/modules"', $html, 'a form that can only redirect is not drawn.');
+        self::assertStringContainsString('/setup?step=account', $html, 'the step onward stays reachable.');
     }
 
     #[Test]

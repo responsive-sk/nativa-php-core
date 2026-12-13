@@ -112,8 +112,14 @@ final class SetupAction
         }
 
         $modules = $this->moduleService();
+        $rows = $modules->rows();
 
-        return $this->page(SetupTemplate::moduleStep($modules->rows(), $modules->preselected()));
+        return $this->page(SetupTemplate::moduleStep(
+            $rows,
+            $modules->preselected(),
+            [],
+            $modules->installable($rows),
+        ));
     }
 
     /**
@@ -140,13 +146,14 @@ final class SetupAction
 
         $modules = $this->moduleService();
         $rows = $modules->rows();
+        $installable = $modules->installable($rows);
 
         $catalogued = array_map(static fn (array $row): string => $row['name'], $rows);
         $raw = $request->body('modules');
 
         if (null !== $raw && !is_array($raw)) {
             return $this->page(
-                SetupTemplate::moduleStep($rows, [], ['the module selection is not a list of names.']),
+                SetupTemplate::moduleStep($rows, [], ['the module selection is not a list of names.'], $installable),
                 422,
             );
         }
@@ -170,13 +177,13 @@ final class SetupAction
             return $this->page(SetupTemplate::moduleStep($rows, $requested, [sprintf(
                 '%s is not a module this catalogue carries; nothing was installed.',
                 implode(', ', array_map(static fn (string $name): string => '"' . $name . '"', $refused)),
-            )]), 422);
+            )], $installable), 422);
         }
 
         try {
             $modules->install($requested);
         } catch (RuntimeException $exception) {
-            return $this->page(SetupTemplate::moduleStep($rows, $requested, [$exception->getMessage()]), 422);
+            return $this->page(SetupTemplate::moduleStep($rows, $requested, [$exception->getMessage()], $installable), 422);
         }
 
         return $this->redirect('/setup?step=account');

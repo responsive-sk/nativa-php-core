@@ -104,11 +104,16 @@ final class SetupTemplate
      * tick, and the build that ships a catalogue is named where the operator
      * can act on it.
      *
+     * A row this tree already runs is printed as state, not offered as a
+     * choice: a checkbox for it would be a click the installer skips. When
+     * nothing is tickable the page says that instead of drawing a form whose
+     * only outcome is a redirect.
+     *
      * @param list<array{name: string, installed: bool, dependencies: list<string>, missing: list<string>, theme: bool}> $rows
      * @param list<string>                                                                                                   $selected
      * @param list<string>                                                                                                   $errors
      */
-    public static function moduleStep(array $rows = [], array $selected = [], array $errors = []): string
+    public static function moduleStep(array $rows = [], array $selected = [], array $errors = [], bool $installable = true): string
     {
         $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 
@@ -118,6 +123,17 @@ final class SetupTemplate
                 '<p class="setup-lead">This tree carries no module catalogue: <code>modules/</code> '
                 . 'is absent, which is what an artifact built without <code>--with-catalogue</code> '
                 . 'ships. Rebuild with that flag to choose modules here.</p>'
+                . self::errors($errors)
+                . self::moduleAside(),
+            );
+        }
+
+        if (!$installable) {
+            return self::page(
+                'Choose the modules',
+                '<p class="setup-lead">Every module this catalogue carries is already installed ('
+                . count($rows) . ' of ' . count($rows) . '). There is nothing to tick: the catalogue is '
+                . 'what this build ships, and a module it does not carry needs a new build.</p>'
                 . self::errors($errors)
                 . self::moduleAside(),
             );
@@ -140,12 +156,23 @@ final class SetupTemplate
                 $notes[] = 'would install ' . implode(', ', $row['missing']);
             }
 
+            $state = '<strong>' . $e($row['name']) . '</strong>'
+                . ' <span class="setup-module__note">' . $e(implode(' / ', $notes)) . '</span>';
+
+            // An installed row is state, not a choice: a checkbox for it is a
+            // click the installer would skip. An absent row keeps its box
+            // even when its closure is incomplete, because the refusal names
+            // the missing dependency and the operator's ticks come back.
+            if ($row['installed']) {
+                $items .= '<li class="setup-module">' . $state . '</li>';
+
+                continue;
+            }
+
             $items .= '<li class="setup-module"><label>'
                 . '<input type="checkbox" name="modules[]" value="' . $e($row['name']) . '"'
                 . (in_array($row['name'], $selected, true) ? ' checked' : '') . '>'
-                . ' <strong>' . $e($row['name']) . '</strong>'
-                . ' <span class="setup-module__note">' . $e(implode(' / ', $notes)) . '</span>'
-                . '</label></li>';
+                . ' ' . $state . '</label></li>';
         }
 
         return self::page(

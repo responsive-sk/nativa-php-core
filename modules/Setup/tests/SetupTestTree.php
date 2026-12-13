@@ -223,6 +223,17 @@ trait SetupTestTree
         );
     }
 
+    /**
+     * Install every catalogued entry, which is the state of an export whose
+     * catalogue is its own closure.
+     */
+    protected function installTheWholeCatalogue(): void
+    {
+        foreach (['Alpha', 'Beta', 'Themes/Gamma'] as $entry) {
+            $this->copyToInstalled($entry);
+        }
+    }
+
     private function copyToInstalled(string $name): void
     {
         $target = $this->tmpDir . '/src/Modules/' . $name;

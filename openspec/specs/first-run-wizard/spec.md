@@ -342,3 +342,28 @@ install anything on its own.
 - THEN the name renders no row and no tick
 - AND submitting the form installs nothing for it
 - PINS: modules/Setup/tests/SetupModulesActionTest.php::theFileTicksOnlyTheNamesTheCatalogueCarriesAndTheTreeLacks
+
+### Requirement: The module step offers only what it can install
+
+`GET /setup/modules` SHALL render a checkbox only for a catalogued module whose
+slice this tree lacks. An installed entry SHALL be printed as state with its
+notes and no box. When every catalogued entry is installed, the page SHALL say
+there is nothing to tick and SHALL render no form, keeping the link to the
+account step.
+
+#### Scenario: An installed entry is state, not a choice
+
+- GIVEN a catalogue with one installed entry and two absent ones
+- WHEN `GET /setup/modules` is requested
+- THEN only the two absent entries carry a checkbox
+- AND the installed one is printed with its notes and no box
+- PINS: modules/Setup/tests/SetupModulesActionTest.php::theCatalogueRendersWithCheckboxesAndNoStore
+
+#### Scenario: A tree that runs its whole catalogue draws no form
+
+- GIVEN a catalogue whose every entry has an installed slice
+- WHEN `GET /setup/modules` is requested
+- THEN the answer is 200 and says the catalogue is already installed
+- AND no checkbox and no form are drawn
+- AND the link to the account step is still rendered
+- PINS: modules/Setup/tests/SetupModulesActionTest.php::aTreeThatRunsTheWholeCatalogueSaysThereIsNothingToAdd
