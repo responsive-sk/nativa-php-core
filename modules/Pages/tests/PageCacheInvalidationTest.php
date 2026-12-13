@@ -71,6 +71,22 @@ final class PageCacheInvalidationTest extends TestCase
     }
 
     #[Test]
+    public function aHomeWriteInvalidatesTheLocaleRootToo(): void
+    {
+        $home = HomePageSlug::slug();
+        $this->cache->set($home . '-en', Response::html('home page en'), path: '/');
+        $this->cache->set('about-en', Response::html('about en'), path: '/about');
+
+        PageCacheInvalidation::invalidate($this->cache, $home);
+
+        self::assertNull(
+            $this->cache->get($home . '-en'),
+            'The locale root carries path `/` after LocaleMiddleware, not `/en/`.',
+        );
+        self::assertNotNull($this->cache->get('about-en'));
+    }
+
+    #[Test]
     public function aRenameFromHomeInvalidatesBothPathsAndTheRoot(): void
     {
         $home = HomePageSlug::slug();
