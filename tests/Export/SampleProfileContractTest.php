@@ -214,6 +214,26 @@ final class SampleProfileContractTest extends TestCase
         self::assertTrue($settings['migrate_before_tests'], 'The identity adds Settings, and Settings is migrated for.');
     }
 
+    #[Test]
+    public function theWizardTravelsWithTheAccountOwner(): void
+    {
+        if (!self::moduleIsPresent('Setup') || !self::moduleIsPresent('Users')) {
+            self::markTestSkipped('This catalogue does not carry both the wizard and the account owner.');
+        }
+
+        // The wizard without Users cannot create anything, and a panel with
+        // Users and no wizard cannot be entered where there is no shell.
+        $withUsers = self::overlay(['--modules=Users']);
+
+        self::assertIsArray($withUsers['modules']);
+        self::assertContains('Setup', $withUsers['modules']);
+
+        $without = self::overlay(['--modules=Health']);
+
+        self::assertIsArray($without['modules']);
+        self::assertNotContains('Setup', $without['modules'], 'Health carries no account owner, so the wizard has nothing to do.');
+    }
+
     private static function moduleIsPresent(string $name): bool
     {
         $catalogue = json_decode((string) @file_get_contents(self::root() . '/modules/catalogue.json'), true);

@@ -570,7 +570,34 @@ if ([] !== $identity || ThemeResolver::KERNEL_THEME !== $theme) {
     }
 }
 
+// The wizard is the way into a panel that has no account yet, and it is
+// useless without the module that owns the account. A set that carries Users
+// therefore ships Setup: `--no-operator` and a shared host have no shell, and
+// a panel nobody can enter is not an installation. The check runs on the
+// EXPANDED set, because Users usually arrives through a dependency rather
+// than through the request.
+$users = '';
+$setup = '';
+
+foreach ($modules as $name => $entry) {
+    $source = rtrim($entry['source'], '/');
+
+    if ('modules/Users' === $source) {
+        $users = $name;
+    }
+
+    if ('modules/Setup' === $source) {
+        $setup = $name;
+    }
+}
+
 $expanded = expand($modules, $requested);
+
+if ('' !== $users && '' !== $setup && isset($expanded[$users]) && !isset($expanded[$setup])) {
+    $requested[] = $setup;
+    $expanded = expand($modules, $requested);
+}
+
 $names = array_keys($expanded);
 sort($names);
 
@@ -606,6 +633,10 @@ if (true === $options['explain']) {
         fwrite(STDERR, 'sample-profile: added Settings because an identity key is set' . PHP_EOL);
     } elseif (ThemeResolver::KERNEL_THEME !== $theme) {
         fwrite(STDERR, 'sample-profile: added Settings because the theme is stored there' . PHP_EOL);
+    }
+
+    if ('' !== $setup && isset($expanded[$setup])) {
+        fwrite(STDERR, 'sample-profile: added Setup because the set carries Users, and the first account needs a surface' . PHP_EOL);
     }
 
     if ([] !== $added) {

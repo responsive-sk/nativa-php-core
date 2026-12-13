@@ -462,3 +462,26 @@ SHALL carry it as `--to`.
 - THEN a target-directory box carries the resolved default
 - AND the answer replaces that default
 - PINS: tests/Export/SampleInstallerTest.php::theFormAsksForTheTargetPath
+
+### Requirement: A set that carries the account owner carries the wizard
+
+The installer SHALL add `Setup` and its closure to a resolved set that carries
+`Users`, and SHALL leave it out of a set that does not. The slice SHALL reach the
+export as an installed one, so a tree built with `--no-operator` still answers
+`/setup` and can create its first account without a shell.
+
+#### Scenario: The wizard travels with the account owner
+
+- GIVEN a request for `Users` and a catalogue that carries `Setup`
+- WHEN the installer builds the overlay
+- THEN the overlay names `Setup` and its closure
+- AND the summary says why it was added
+- PINS: tests/Export/SampleProfileContractTest.php::theWizardTravelsWithTheAccountOwner
+
+#### Scenario: A set without the account owner stays wizard-free
+
+- GIVEN a request whose closure carries no `Users`
+- WHEN the installer builds the overlay
+- THEN the overlay does not name `Setup`
+- AND the kernel-only shape is unchanged
+- PINS: tests/Export/SampleProfileContractTest.php::theWizardTravelsWithTheAccountOwner

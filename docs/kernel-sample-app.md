@@ -261,6 +261,13 @@ That is the whole step.
 `--no-operator` leaves the tree without an account, and no development
 default is ever written into it.
 
+A set that carries `Users` also carries `Setup`.
+The wizard is the only way into a panel on a host with no shell,
+so a tree built with `--no-operator` still answers `/setup`
+while `users` holds no row.
+A set without `Users` does not gain the wizard,
+because the account owner is what the wizard provisions.
+
 A tree exported that way has a second path to its first account:
 the `Setup` module's first-run wizard.
 `GET /setup` answers while `users` holds no row and `storage/data/setup.lock`
