@@ -784,6 +784,281 @@
 }
 
 /* The landing bands at the phone breakpoint. */
+
+
+/* ---------------------------------------------------------------------------
+ * The landing a module serves: the page body, drawn as bands
+ * ------------------------------------------------------------------------ */
+
+/*
+ * Pages hands `/` the operator's Markdown inside `.bo-section`, with the
+ * reading rules the article sheet uses for one long column. On a landing the
+ * same markup is a different page: a statement, one band per `h2`, a grid of
+ * cards, a numbered path and a contact panel.
+ *
+ * These selectors are unscoped on purpose. This sheet is inlined only on
+ * `PageSurface::HOME` (see `BosonTheme::criticalCss()` and the per-surface
+ * manifest), so a rule here cannot reach a page that is not the landing, and
+ * the page needs no class to opt in. The copy owns WHICH bands exist: a
+ * missing `h2`, list or closing paragraph simply means one band fewer.
+ *
+ * The card title is the item's first `strong` run, set as a block so the
+ * description starts on its own line. The copy that ships writes `**Weby**`
+ * on a line of its own under the marker rather than `**Weby**:`, because a
+ * colon would open the description with punctuation once the title is a
+ * block.
+ */
+
+.bo-section {
+  position: relative;
+  padding: 6rem 0 var(--bo-gap);
+}
+
+.bo-section::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--bo-line-strong), transparent);
+}
+
+.bo-section__title {
+  max-width: 16ch;
+  margin: 0 0 1em;
+  font-size: clamp(2.75rem, 7vw, 5.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+
+.bo-section__title::before {
+  content: "//";
+  display: block;
+  margin-bottom: 0.55em;
+  color: var(--bo-brand);
+  font-family: var(--bo-font-mono), monospace;
+  font-size: 0.17em;
+  letter-spacing: 0.3em;
+}
+
+.bo-section .bo-article__body {
+  counter-reset: bo-band;
+  color: var(--bo-muted);
+}
+
+.bo-section .bo-article__body > p {
+  max-width: 62ch;
+}
+
+.bo-section .bo-article__body > p:first-child {
+  max-width: 30ch;
+  margin: 0 0 1em;
+  color: var(--bo-text);
+  font-family: var(--bo-font-title), sans-serif;
+  font-size: clamp(1.35rem, 2.6vw, 2rem);
+  line-height: 1.25;
+}
+
+/* One band per section heading: the counter names it, the hairline above it
+   starts it. */
+.bo-section .bo-article__body > h2 {
+  counter-increment: bo-band;
+  max-width: none;
+  margin: 4.5rem 0 0;
+  padding-top: 2.25rem;
+  border-top: 1px solid var(--bo-line-strong);
+  color: var(--bo-text);
+  font-size: clamp(1.9rem, 3.6vw, 3rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.bo-section .bo-article__body > h2::before {
+  content: counter(bo-band, decimal-leading-zero) " //";
+  display: block;
+  margin-bottom: 0.7em;
+  color: var(--bo-brand);
+  font-family: var(--bo-font-mono), monospace;
+  font-size: 0.36em;
+  font-weight: 400;
+  letter-spacing: 0.24em;
+}
+
+/* The unordered list is the card grid: the gap is painted as a hairline, so
+   the cells read as one ruled table rather than as four floating boxes. */
+.bo-section .bo-article__body > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1px;
+  margin: 2.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  background: var(--bo-line-strong);
+  border: 1px solid var(--bo-line-strong);
+}
+
+.bo-section .bo-article__body > ul > li {
+  position: relative;
+  margin: 0;
+  padding: 2rem 1.75rem 2.25rem;
+  background: var(--bo-bg);
+}
+
+.bo-section .bo-article__body > ul > li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2.25rem;
+  height: 2px;
+  background: var(--bo-brand);
+}
+
+.bo-section .bo-article__body > ul > li > strong:first-child {
+  display: block;
+  margin-bottom: 0.7em;
+  color: var(--bo-text);
+  font-family: var(--bo-font-title), sans-serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+/* The ordered list is the path: a counter on the left, the step on the right,
+   one hairline between steps. */
+.bo-section .bo-article__body > ol {
+  counter-reset: bo-step;
+  margin: 2.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bo-section .bo-article__body > ol > li {
+  counter-increment: bo-step;
+  position: relative;
+  margin: 0;
+  padding: 1.75rem 0 1.75rem 5.5rem;
+  border-top: 1px solid var(--bo-line);
+}
+
+.bo-section .bo-article__body > ol > li:last-child {
+  border-bottom: 1px solid var(--bo-line);
+}
+
+.bo-section .bo-article__body > ol > li::before {
+  content: counter(bo-step, decimal-leading-zero);
+  position: absolute;
+  top: 1.55rem;
+  left: 0;
+  color: var(--bo-brand);
+  font-family: var(--bo-font-mono), monospace;
+  font-size: 1.5rem;
+  letter-spacing: 0.06em;
+}
+
+.bo-section .bo-article__body > ol > li > strong:first-child {
+  display: block;
+  margin-bottom: 0.4em;
+  color: var(--bo-text);
+  font-family: var(--bo-font-title), sans-serif;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+/* A quote is the landing's one large statement, so it is set at display size
+   and marked with the brand rule instead of a quotation glyph. */
+.bo-section .bo-article__body > blockquote {
+  margin: 3rem 0 0;
+  padding: 0 0 0 1.75rem;
+  border-left: 2px solid var(--bo-brand);
+  color: var(--bo-text);
+  font-family: var(--bo-font-title), sans-serif;
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+  line-height: 1.3;
+}
+
+.bo-section .bo-article__body > blockquote p {
+  margin: 0;
+}
+
+/* A table is a ruled data band: labels in the mono face, values in the body
+   face, the last row closing the band. */
+.bo-section .bo-article__body > table {
+  width: 100%;
+  margin: 2.5rem 0 0;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.bo-section .bo-article__body > table th,
+.bo-section .bo-article__body > table td {
+  padding: 1em 1.25em;
+  border-top: 1px solid var(--bo-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.bo-section .bo-article__body > table th {
+  color: var(--bo-text);
+  font-family: var(--bo-font-mono), monospace;
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.bo-section .bo-article__body > table tbody tr:last-child td {
+  border-bottom: 1px solid var(--bo-line-strong);
+}
+
+/* The closing paragraph is the contact panel. It stays a paragraph of prose
+   with the links inline: a landing whose last sentence is two buttons reads
+   like a form, and the mailto link is the one action it needs. */
+.bo-section .bo-article__body > p:last-child:not(:first-child) {
+  max-width: none;
+  margin-top: 2.5rem;
+  padding: 2rem 2.25rem;
+  border: 1px solid var(--bo-line-strong);
+  background: var(--bo-layer);
+  color: var(--bo-text);
+}
+
+.bo-section .bo-article__body a {
+  color: var(--bo-brand);
+}
+
+.bo-section .bo-article__body a:hover {
+  color: var(--bo-brand-hover);
+}
+
+@media (max-width: 900px) {
+  .bo-section {
+    padding: 3rem 0 5rem;
+  }
+
+  .bo-section .bo-article__body > h2 {
+    margin-top: 3rem;
+    padding-top: 1.75rem;
+  }
+
+  .bo-section .bo-article__body > ul > li {
+    padding: 1.5rem 1.35rem 1.75rem;
+  }
+
+  .bo-section .bo-article__body > ol > li {
+    padding: 1.5rem 0 1.5rem 3.75rem;
+  }
+
+  .bo-section .bo-article__body > ol > li::before {
+    top: 1.45rem;
+    font-size: 1.1rem;
+  }
+
+  .bo-section .bo-article__body > p:last-child {
+    padding: 1.5rem 1.35rem;
+  }
+}
+
 @media (max-width: 900px) {
 
   .bo-hero {

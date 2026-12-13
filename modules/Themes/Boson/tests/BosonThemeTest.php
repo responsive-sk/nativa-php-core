@@ -364,6 +364,38 @@ final class BosonThemeTest extends TestCase
     }
 
     /**
+     * The landing a module serves is a page body, not the theme's own bands:
+     * Pages hands `/` the operator's Markdown inside `.bo-section`, and the
+     * home sheet is the only sheet inlined on that surface. The bands are
+     * therefore CSS over Markdown's own shapes, and the page opts in by being
+     * the landing rather than by carrying a class.
+     *
+     * The selectors are the contract here. A rule that moved to the base sheet
+     * would dress every static page as a landing, so the second assertion
+     * keeps the bands on the surface that owns them.
+     */
+    #[Test]
+    public function theLandingPageBodyIsDressedAsBands(): void
+    {
+        $theme = new BosonTheme();
+        $home = InlineCss::files($theme->criticalCss(PageSurface::HOME));
+        $page = InlineCss::files($theme->criticalCss(PageSurface::PAGE));
+
+        foreach ([
+            '.bo-section .bo-article__body > p:first-child',
+            '.bo-section .bo-article__body > h2',
+            '.bo-section .bo-article__body > ul',
+            '.bo-section .bo-article__body > ol',
+            '.bo-section .bo-article__body > p:last-child',
+        ] as $band) {
+            $this->assertStringContainsString($band, $home, 'The landing body lost its band: ' . $band);
+            $this->assertStringNotContainsString($band, $page, 'A landing band leaked into every page: ' . $band);
+        }
+
+        $this->assertStringContainsString('counter(bo-band, decimal-leading-zero)', $home, 'The section bands are numbered by the sheet, not by the copy.');
+    }
+
+    /**
      * The split/closing bands derive the blog URL when the context carries
      * none (`$context->blogHref === ''`). They were declared static and reached
      * for `$this->blogBase()` — a latent `Using $this when not in object

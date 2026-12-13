@@ -11,16 +11,23 @@ every part has a boundary no other part may cross.
 
 ## What we build for you
 
-- **Websites**: company sites that bring enquiries, with content you can edit yourself.
-- **Integrations**: accounting, the warehouse and other systems connected at the boundary, not copied.
-- **Applications**: custom internal tools where a spreadsheet stops working.
-- **Maintenance**: upkeep and measurement of what already runs, with clear boundaries.
+- **Websites**
+  Company sites that bring enquiries, with content you can edit yourself.
+- **Integrations**
+  Accounting, the warehouse and other systems connected at the boundary, not copied.
+- **Applications**
+  Custom internal tools where a spreadsheet stops working.
+- **Maintenance**
+  Upkeep and measurement of what already runs, with clear boundaries.
 
 ## How we work
 
-1. **Analysis**: we agree on what each part does and where the boundaries between parts are.
-2. **Design and build**: we build in parts, and you open each preview before it reaches the server.
-3. **Launch and care**: we ship it, measure it and stay with you, next versions included.
+1. **Analysis**
+   We agree on what each part does and where the boundaries between parts are.
+2. **Design and build**
+   We build in parts, and you open each preview before it reaches the server.
+3. **Launch and care**
+   We ship it, measure it and stay with you, next versions included.
 
 ## Contact
 
