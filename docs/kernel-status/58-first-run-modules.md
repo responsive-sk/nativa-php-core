@@ -23,7 +23,7 @@ Measured on a default build (`bash bin/build/build-dist.sh --skip-assets
 | the script's own step line | `Catalogue left out (the default): the artifact carries Modules once` |
 | `ls /tmp/dist-plain/modules` | absent |
 | `src/Modules/Setup`, `src/Modules/Users` | present |
-| `GET /setup/modules` | 200, `0` checkboxes, the sentence naming `--with-catalogue` |
+| `GET /setup/modules` | 200, `0` checkboxes, `0` rows, the sentence naming `--with-catalogue` |
 
 The page therefore has two states, and the empty one is content rather than a
 failure: the operator reads why there is nothing to tick, and the build that
@@ -68,7 +68,7 @@ Measured on the `--with-catalogue` artifact, after removing `Questions` from
 |---|---|
 | `GET /setup` | 200 |
 | `POST /setup/engine` (`sqlite`, empty DSN and prefix) | 303 to `/setup?step=account` |
-| `GET /setup/modules` | 200, `1` checkbox, the row naming 11 dependencies |
+| `GET /setup/modules` | 200, `44` checkboxes, `43` of them installed, the absent row naming 11 dependencies |
 | `POST /setup/modules` (`Questions`) | 303 to `/setup?step=account` |
 | `src/Modules/Questions` | present before the account exists |
 | `storage/data/questions.db` | absent before the account step |
