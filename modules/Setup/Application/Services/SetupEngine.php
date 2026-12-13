@@ -77,19 +77,6 @@ final class SetupEngine
         $dsn = trim($dsn);
         $prefix = trim($prefix);
 
-        // The same rule `DatabaseConfigFile` and `DatabaseConnectionManager`
-        // apply, spelled here because this class has to refuse it before the
-        // writer does, with a message that names the field. A blank prefix is
-        // refused rather than defaulted: the engine step is the only place
-        // that knows which database this site is, and a value the wizard
-        // invented would be a decision nobody made.
-        if (1 !== preg_match('/^[a-z][a-z0-9_]*$/', $prefix)) {
-            throw new InvalidArgumentException(sprintf(
-                'the prefix must start with a lowercase letter and contain only a-z, 0-9 and _ (got "%s").',
-                $prefix,
-            ));
-        }
-
         if (Driver::Sqlite === $driver && '' !== $dsn) {
             throw new InvalidArgumentException(
                 'sqlite reads one file per module from storage/data/ and takes no DSN.',
@@ -100,6 +87,20 @@ final class SetupEngine
             throw new InvalidArgumentException(sprintf(
                 '%s reads a server DSN; the engine step needs one before the tree can boot it.',
                 $driver->value,
+            ));
+        }
+
+        // The prefix names a MariaDB database and nothing else. SQLite reads
+        // one file per module from storage/data/, and the SQLite answer writes
+        // no config file at all, so a prefix there is a value no reader would
+        // ever see; refusing an empty one would ask the operator a question
+        // whose answer is discarded. The form labels the field "server engines
+        // only" for the same reason, and `DatabaseConfigFile::prefix()` is the
+        // owner of the rule a server engine has to satisfy.
+        if (Driver::Sqlite !== $driver && 1 !== preg_match('/^[a-z][a-z0-9_]*$/', $prefix)) {
+            throw new InvalidArgumentException(sprintf(
+                'the prefix must start with a lowercase letter and contain only a-z, 0-9 and _ (got "%s").',
+                $prefix,
             ));
         }
 

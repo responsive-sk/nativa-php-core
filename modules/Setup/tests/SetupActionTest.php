@@ -69,22 +69,60 @@ final class SetupActionTest extends TestCase
     }
 
     #[Test]
+    public function theAccountStepProposesTheDeploymentIdentity(): void
+    {
+        // Two sources, one proposal: `config/deploy.php` is what a build of
+        // this tree starts as, and the settings seed supplies the key the
+        // profile does not spell (`locale`). A field that is already written
+        // down must not be typed again, because the second spelling is a typo.
+        mkdir($this->tmpDir . '/config', 0o775, true);
+        file_put_contents($this->tmpDir . '/config/deploy.php', <<<'PHP'
+            <?php
+
+            return [
+                'theme'            => 'boson',
+                'site_name'        => 'Profile site',
+                'site_description' => 'Identity from the deployment profile.',
+                'timezone'         => 'Europe/Bratislava',
+                'mail_from'        => 'no-reply@profile.test',
+                'admin_email'      => 'admin@profile.test',
+            ];
+            PHP);
+
+        $this->chooseSqlite();
+
+        $response = $this->action()->handle($this->request('GET', '/setup'));
+        $html = $response->getContent();
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('Claim this site', $html);
+        self::assertStringContainsString('value="Profile site"', $html, 'the profile wins over the kernel seed.');
+        self::assertStringContainsString('value="Identity from the deployment profile."', $html);
+        self::assertStringContainsString('value="Europe/Bratislava"', $html);
+        self::assertStringContainsString('value="no-reply@profile.test"', $html);
+        self::assertStringContainsString('value="sk_SK"', $html, 'the locale nobody typed is the seed\'s.');
+    }
+
+    #[Test]
     public function aPostWithoutATokenWritesNothing(): void
     {
         $action = $this->action();
 
         $engine = $action->engine($this->request('POST', '/setup/engine', ['engine' => 'sqlite']));
+        $modules = $action->modulesInstall($this->request('POST', '/setup/modules', ['modules' => ['Beta']]));
         $account = $action->account($this->request('POST', '/setup/account', $this->accountBody(['_token' => ''])));
 
         self::assertSame(403, $engine->getStatusCode());
+        self::assertSame(403, $modules->getStatusCode());
         self::assertSame(403, $account->getStatusCode());
+        self::assertDirectoryDoesNotExist($this->tmpDir . '/src/Modules/Beta', 'the module route copies nothing without a token.');
         self::assertFileDoesNotExist($this->configPath());
         self::assertFileDoesNotExist($this->lockPath());
         self::assertSame(0, $this->userCount());
     }
 
     #[Test]
-    public function theThreeRoutesAreClassAttributes(): void
+    public function theRoutesAreClassAttributes(): void
     {
         // The router reads the CLASS attributes; a method attribute compiles
         // and then answers 404 without a failing route. Measured on an exported
@@ -95,19 +133,20 @@ final class SetupActionTest extends TestCase
             (new \ReflectionClass(SetupAction::class))->getAttributes(Route::class),
         );
 
-        self::assertCount(3, $routes);
-        self::assertSame(['/setup', '/setup/engine', '/setup/account'], array_map(
-            static fn (Route $route): string => $route->path,
-            $routes,
-        ));
-        self::assertSame(['GET', 'POST', 'POST'], array_map(
-            static fn (Route $route): string => $route->method,
-            $routes,
-        ));
-        self::assertSame([null, 'engine', 'account'], array_map(
-            static fn (Route $route): ?string => $route->handlerMethod,
-            $routes,
-        ));
+        self::assertCount(5, $routes);
+        self::assertSame(
+            ['/setup', '/setup/engine', '/setup/modules', '/setup/modules', '/setup/account'],
+            array_map(static fn (Route $route): string => $route->path, $routes),
+        );
+        self::assertSame(
+            ['GET', 'POST', 'GET', 'POST', 'POST'],
+            array_map(static fn (Route $route): string => $route->method, $routes),
+        );
+        self::assertSame(
+            [null, 'engine', 'modules', 'modulesInstall', 'account'],
+            array_map(static fn (Route $route): ?string => $route->handlerMethod, $routes),
+            'the module step has one handler per method, and both attributes sit on the class.',
+        );
     }
 
     #[Test]

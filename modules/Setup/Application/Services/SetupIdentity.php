@@ -49,6 +49,20 @@ final readonly class SetupIdentity
     }
 
     /**
+     * The six keys, in the order the form asks for them.
+     *
+     * Public because the account step's proposal (`SetupDefaults`) has to name
+     * the same six without spelling a second list: this class owns the shape of
+     * the identity the wizard writes.
+     *
+     * @return list<string>
+     */
+    public static function keys(): array
+    {
+        return array_keys(self::KEYS);
+    }
+
+    /**
      * @param array<string, string> $identity the six keys, values as typed
      *
      * @throws InvalidArgumentException when a value is not usable; the message

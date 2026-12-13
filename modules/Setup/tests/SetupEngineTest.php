@@ -105,6 +105,25 @@ final class SetupEngineTest extends TestCase
     }
 
     #[Test]
+    public function sqliteNeedsNoPrefix(): void
+    {
+        // The form labels the prefix "server engines only", and the SQLite
+        // answer writes no file, so the value never reaches a reader. Asking
+        // for it would be a required answer nobody uses.
+        $engine = $this->engine(0);
+
+        foreach (['', 'Nativa-1'] as $prefix) {
+            $choice = $engine->choose(Driver::Sqlite->value, '', $prefix);
+
+            self::assertSame(Driver::Sqlite, $choice->driver);
+        }
+
+        $engine->apply($engine->choose(Driver::Sqlite->value, '', ''));
+
+        self::assertNull(DatabaseConfigFile::read($this->tmpDir));
+    }
+
+    #[Test]
     public function aServerEngineLandsBeforeTheNextRequest(): void
     {
         $dsn = 'host=127.0.0.1;port=5432;dbname=nativa';

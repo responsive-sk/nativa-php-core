@@ -15,17 +15,21 @@ use Modules\Core\Interfaces\HTTP\Middleware\CsrfMiddleware;
 use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
 use Modules\Database\Infrastructure\Persistence\Driver;
 use Modules\Security\Domain\PasswordPolicy;
+use Modules\Setup\Application\Services\SetupDefaults;
 use Modules\Setup\Application\Services\SetupEngine;
 use Modules\Setup\Application\Services\SetupIdentity;
+use Modules\Setup\Application\Services\SetupModules;
 use Modules\Setup\Application\Services\SetupState;
 use Modules\Setup\Interfaces\HTTP\SetupTemplate;
+use Modules\Tooling\ModuleCatalog;
 use Modules\Users\Application\Services\OperatorAccountProvisioner;
+use RuntimeException;
 
 /**
  * SetupAction — the panel's first-run wizard, the one public surface that
  * creates the account every `/mark` page needs.
  *
- * The three routes are class attributes, not method attributes: the router
+ * The five routes are class attributes, not method attributes: the router
  * reads the class, and a method attribute compiles and then answers 404.
  *
  * ## The step is carried by the session
@@ -52,6 +56,8 @@ use Modules\Users\Application\Services\OperatorAccountProvisioner;
  */
 #[Route(path: '/setup', method: 'GET', name: 'setup.index')]
 #[Route(path: '/setup/engine', method: 'POST', name: 'setup.engine', handlerMethod: 'engine')]
+#[Route(path: '/setup/modules', method: 'GET', name: 'setup.modules', handlerMethod: 'modules')]
+#[Route(path: '/setup/modules', method: 'POST', name: 'setup.modules.install', handlerMethod: 'modulesInstall')]
 #[Route(path: '/setup/account', method: 'POST', name: 'setup.account', handlerMethod: 'account')]
 final class SetupAction
 {
@@ -61,6 +67,8 @@ final class SetupAction
         private ?SetupState $state = null,
         private ?SetupEngine $engine = null,
         private ?SetupIdentity $identity = null,
+        private ?SetupDefaults $defaults = null,
+        private ?SetupModules $modules = null,
         private ?OperatorAccountProvisioner $provisioner = null,
         private ?Closure $migrate = null,
         private ?string $basePath = null,
@@ -81,7 +89,97 @@ final class SetupAction
             return $this->page(SetupTemplate::engineStep());
         }
 
-        return $this->page(SetupTemplate::accountStep($chosen));
+        // The fields are proposed, not required to be typed: the identity a
+        // build of this tree starts with is already written down, and asking
+        // an operator to retype it is how a typo becomes the site's name.
+        return $this->page(SetupTemplate::accountStep($chosen, $this->defaults()->identity()));
+    }
+
+    /**
+     * The module step. Reachable on its own path, never through `?step=`:
+     * one page has one address, and `handle()` keeps answering the two steps
+     * that existed before this one.
+     *
+     * A tree without a catalogue answers 200 with the empty state rather than
+     * 404, because the step is a page and the absence of rows is its content.
+     */
+    public function modules(Request $request): Response
+    {
+        $state = $this->state();
+
+        if (!$this->available($state)) {
+            return $this->notFound();
+        }
+
+        $modules = $this->moduleService();
+
+        return $this->page(SetupTemplate::moduleStep($modules->rows(), $modules->preselected()));
+    }
+
+    /**
+     * Install the ticked set and answer the account step.
+     *
+     * The names are refused here, before the installer is asked, because a
+     * value that is not a catalogued module name is a request this route will
+     * not translate into a lifecycle operation. Everything the installer
+     * refuses afterwards (a cycle, an uncatalogued dependency) is shown in its
+     * own words: a second wording for the same refusal is the copy this tree
+     * counts as a defect.
+     */
+    public function modulesInstall(Request $request): Response
+    {
+        $state = $this->state();
+
+        if (!$this->available($state)) {
+            return $this->notFound();
+        }
+
+        if (!$this->tokenValid($request)) {
+            return $this->refusedToken();
+        }
+
+        $modules = $this->moduleService();
+        $rows = $modules->rows();
+
+        $catalogued = array_map(static fn (array $row): string => $row['name'], $rows);
+        $raw = $request->body('modules');
+
+        if (null !== $raw && !is_array($raw)) {
+            return $this->page(
+                SetupTemplate::moduleStep($rows, [], ['the module selection is not a list of names.']),
+                422,
+            );
+        }
+
+        $requested = [];
+        $refused = [];
+
+        foreach (is_array($raw) ? $raw : [] as $value) {
+            $name = is_string($value) ? trim($value) : '';
+
+            if ('' === $name || !ModuleCatalog::isValidName($name) || !in_array($name, $catalogued, true)) {
+                $refused[] = '' === $name ? '(an empty value)' : $name;
+
+                continue;
+            }
+
+            $requested[] = $name;
+        }
+
+        if ([] !== $refused) {
+            return $this->page(SetupTemplate::moduleStep($rows, $requested, [sprintf(
+                '%s is not a module this catalogue carries; nothing was installed.',
+                implode(', ', array_map(static fn (string $name): string => '"' . $name . '"', $refused)),
+            )]), 422);
+        }
+
+        try {
+            $modules->install($requested);
+        } catch (RuntimeException $exception) {
+            return $this->page(SetupTemplate::moduleStep($rows, $requested, [$exception->getMessage()]), 422);
+        }
+
+        return $this->redirect('/setup?step=account');
     }
 
     public function engine(Request $request): Response
@@ -210,6 +308,19 @@ final class SetupAction
         return $this->identity ??= new SetupIdentity(
             DatabaseConnectionManager::instance()->connect('config'),
         );
+    }
+
+    private function defaults(): SetupDefaults
+    {
+        return $this->defaults ??= new SetupDefaults(
+            DatabaseConnectionManager::instance()->connect('config'),
+            $this->basePath(),
+        );
+    }
+
+    private function moduleService(): SetupModules
+    {
+        return $this->modules ??= SetupModules::fromAppPaths($this->basePath());
     }
 
     private function provisioner(): OperatorAccountProvisioner

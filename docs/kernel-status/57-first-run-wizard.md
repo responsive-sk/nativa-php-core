@@ -95,9 +95,11 @@ theme and `--no-operator`, so the wizard was open: 2 309 files.
 
 `storage/data/setup.lock` held `created_at` and `engine` and nothing else, at
 mode 600, and no `storage/config/database.json` existed after a SQLite run.
-The first scripted submission posted an empty prefix and was refused with 422,
-so the prefix field is a required answer rather than a default the form fills
-in for SQLite.
+The first scripted submission posted an empty prefix and was refused with 422.
+That refusal was the defect a reader of the form could see: the field is
+labelled "server engines only", SQLite writes no file, and the value was
+discarded. `SetupEngine::choose()` validates the prefix only for a server
+engine now, and `SetupEngineTest::sqliteNeedsNoPrefix` holds it.
 
 The kernel-only export at the same commit is 1 355 files, answers `/` 200 and
 `/setup`, `/mark` and `/health` 404, and carries neither `src/Modules/Setup`

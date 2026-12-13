@@ -67,6 +67,37 @@ slice another module imports is a refusal that names the holders, and `--force`
 stays a CLI decision made by someone who knows what depends on what. Neither
 step touches module data, and uninstall reports what it left on disk.
 
+### The first-run wizard takes the same installer
+
+`Setup` ships a module step, `GET /setup/modules`, which lists the tree's own
+catalogue with each entry's installed state, its direct dependencies and the
+closure a tick would copy.
+`POST /setup/modules` installs the ticked set through
+`ModuleInstaller::installAll()`, which resolves the union of the selected
+closures into one dependency-ordered plan, preflights it once, and removes the
+slices that call created when a later copy fails.
+The wizard is a third front end over one lifecycle, not a fourth one: it copies
+nothing itself, and an installer refusal is the message the page shows.
+
+A ticked module that is already installed is skipped rather than refused,
+because the page lists every catalogue entry and a stale tab may post one.
+The step sits before the account exists, so it is guarded by the wizard's own
+`isOpen()` answer and answers 404 once the site has an account.
+
+It reads `modules/`, so it can only offer what the tree carries.
+A default `bin/build/build-dist.sh` artifact ships `src/Modules` and no
+catalogue, and the page says so instead of rendering an empty form;
+`--with-catalogue` is the build that makes the choice available on a host
+without a shell.
+A ticked theme is installed, not activated: the active theme stays a Settings
+choice, which is the rule every other install path already keeps.
+
+`config/setup.php` is the only owner of a deployment's default set, and it
+proposes rather than authorises: a name the catalogue does not carry, or one
+this deployment already installed, renders no tick and installs nothing.
+The file names `Users` beside `Cardboard` on purpose, because the account step
+closes onto `/login` and `Cardboard` does not require the module that owns it.
+
 ## The generated catalogue index
 
 `modules/catalogue.json` is a deterministic, tracked index of the catalogue:

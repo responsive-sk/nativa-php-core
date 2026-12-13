@@ -90,8 +90,81 @@ final class SetupTemplate
             . $field('email', 'Sign-in e-mail', 'email', $values)
             . $field('password', 'Password', 'password', $values)
             . '<button type="submit">Create the account</button>'
-            . '</form>',
+            . '</form>'
+            . '<p class="setup-aside"><a href="/setup/modules">Choose modules</a></p>',
         );
+    }
+
+    /**
+     * The module step: one checkbox per catalogue entry.
+     *
+     * The list is the catalogue the tree actually carries, so an artifact
+     * built without `--with-catalogue` renders the empty state rather than an
+     * empty form. That sentence is the honest answer: there is nothing to
+     * tick, and the build that ships a catalogue is named where the operator
+     * can act on it.
+     *
+     * @param list<array{name: string, installed: bool, dependencies: list<string>, missing: list<string>, theme: bool}> $rows
+     * @param list<string>                                                                                                   $selected
+     * @param list<string>                                                                                                   $errors
+     */
+    public static function moduleStep(array $rows = [], array $selected = [], array $errors = []): string
+    {
+        $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+
+        if ([] === $rows) {
+            return self::page(
+                'Choose the modules',
+                '<p class="setup-lead">This tree carries no module catalogue: <code>modules/</code> '
+                . 'is absent, which is what an artifact built without <code>--with-catalogue</code> '
+                . 'ships. Rebuild with that flag to choose modules here.</p>'
+                . self::errors($errors)
+                . self::moduleAside(),
+            );
+        }
+
+        $items = '';
+
+        foreach ($rows as $row) {
+            $notes = [$row['installed'] ? 'installed' : 'not installed'];
+
+            if ($row['theme']) {
+                $notes[] = 'theme';
+            }
+
+            if ([] !== $row['dependencies']) {
+                $notes[] = 'needs ' . implode(', ', $row['dependencies']);
+            }
+
+            if ([] !== $row['missing']) {
+                $notes[] = 'would install ' . implode(', ', $row['missing']);
+            }
+
+            $items .= '<li class="setup-module"><label>'
+                . '<input type="checkbox" name="modules[]" value="' . $e($row['name']) . '"'
+                . (in_array($row['name'], $selected, true) ? ' checked' : '') . '>'
+                . ' <strong>' . $e($row['name']) . '</strong>'
+                . ' <span class="setup-module__note">' . $e(implode(' / ', $notes)) . '</span>'
+                . '</label></li>';
+        }
+
+        return self::page(
+            'Choose the modules',
+            '<p class="setup-lead">Tick what this site should run. A module brings its '
+            . 'dependencies with it, and a theme is installed, not selected.</p>'
+            . self::errors($errors)
+            . '<form method="post" action="/setup/modules" class="setup-form">'
+            . CsrfMiddleware::field()
+            . '<ul class="setup-modules">' . $items . '</ul>'
+            . '<button type="submit">Install the ticked modules</button>'
+            . '</form>'
+            . self::moduleAside(),
+        );
+    }
+
+    private static function moduleAside(): string
+    {
+        return '<p class="setup-aside"><a href="/setup?step=account">Continue to the account step</a></p>';
     }
 
     public static function notFound(): string
