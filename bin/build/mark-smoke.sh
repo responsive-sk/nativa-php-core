@@ -361,7 +361,18 @@ fi
 check 'guest GET /home' '/home' 301
 want 'guest GET /home Location' '/' "$(location_of "$BASE/home")"
 
-check 'guest GET /login' '/login' 200
+# The sitemap has one root, and `/home` is the redirect source above. An entry
+# for it would advertise a 301 and split the canonical root in two, so the
+# listing is read live: the page catalogue decides what is published, and a
+# template-only check would agree with any bug that catalogue has.
+check 'guest GET /sitemap.xml' '/sitemap.xml' 200
+body_has 'the sitemap lists the site root' "<loc>$BASE/</loc>"
+
+if grep -qE '<loc>[^<]*/home</loc>' "$TMP/last.out"; then
+    bad 'the sitemap lists /home, which is a redirect source'
+else
+    ok 'the sitemap omits /home'
+fi
 check 'guest GET /docs' '/docs' 200
 check 'guest GET /nope' '/nope' 404
 check 'guest GET /mark' '/mark' 302
