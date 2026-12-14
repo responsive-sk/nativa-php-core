@@ -133,6 +133,13 @@ final class PagesFormFieldTest extends TestCase
 
         self::assertSame('contact', $page['meta']['form'] ?? null);
 
+        // The picker's options are the published forms, so a tree that ships
+        // Pages without Forms, as the kernel-only export does, has nothing to
+        // select. The round trip above needs no Forms and has already run.
+        if (!is_dir(APP_BASE_PATH . '/src/Modules/Forms')) {
+            $this->markTestSkipped('Forms is not installed, so the editor lists no forms.');
+        }
+
         $edit = (new PagesEditAction($this->router))->handle(
             self::request('GET', [], ['locale' => 'sk'], $this->slug()),
         );
