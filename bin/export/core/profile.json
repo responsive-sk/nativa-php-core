@@ -42,9 +42,6 @@
         "lekalo",
         "lekalo.lock",
         "openspec",
-        "storage/blog",
-        "storage/blog-images",
-        "storage/pages",
         "bin/export",
         "CONTRIBUTING.md",
         ".ai-factory"

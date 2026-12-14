@@ -34,13 +34,14 @@ archive
 # theme renders with Settings + ContentLocale; the admin surface (RestApi
 # plus the closure of Cardboard and Users) costs +311 files; the Blog surface
 # (Blog plus Audit, Markdown, Media and Queue) costs +156; Pages costs +18
-# and is not a dependency.
+# and owns the landing, so it ships: the Site module that used to render `/`
+# was retired into the Pages homepage, and a theme with no page module has no
+# landing to open a deck on.
 modules/Clickhouse
 modules/Comments
 modules/Docs
 modules/Forms
 modules/Health
-modules/Pages
 modules/Questions
 modules/Reservations
 modules/Scheduler
