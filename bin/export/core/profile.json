@@ -16,6 +16,7 @@
     ],
     "migrate_before_tests": false,
     "minimum_tests": 150,
+    "content_seed": "bin/export/core/content-seed",
     "deploy": {
         "theme": "nativa"
     },
@@ -30,6 +31,7 @@
         "bin/nativa",
         "config",
         "config/deploy.php",
+        "storage/pages",
         "tests",
         "LICENSE",
         ".github/workflows/ci.yml"

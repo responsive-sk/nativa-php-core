@@ -117,7 +117,7 @@ final class PresentationHeroTest extends TestCase
 
         self::assertStringNotContainsString('<section class="pr-hero', $html, 'A draft deck cannot open the landing.');
         self::assertStringNotContainsString('Hero slide one', $html);
-        self::assertStringContainsString('Každý fakt má jedného vlastníka', $html, 'The site keeps its own hero.');
+        self::assertStringContainsString($this->homePageTitle(), $html, 'The site keeps its own hero.');
         self::assertStringNotContainsString('/prezentacie/' . $slug, $html);
     }
 
@@ -607,6 +607,32 @@ final class PresentationHeroTest extends TestCase
         }
 
         return $slug;
+    }
+
+    /**
+     * The landing's own title, read from the page the surface renders.
+     *
+     * The copy is the site's, and the public export ships its own starter
+     * page, so the assertion names what the page says rather than repeating
+     * one tree's paragraph.
+     */
+    private function homePageTitle(): string
+    {
+        $path = AppPaths::instance()->storage('pages/home.md');
+
+        if (!is_file($path)) {
+            self::markTestSkipped('The landing carries no home page in this tree.');
+        }
+
+        $page = (string) file_get_contents($path);
+
+        self::assertSame(
+            1,
+            preg_match('/^title:\s*"([^"]+)"/m', $page, $match),
+            'The home page names its title in the front matter.',
+        );
+
+        return $match[1];
     }
 
     private function page(string $path): string
