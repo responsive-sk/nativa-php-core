@@ -5,6 +5,7 @@ seo_title: "Weby a aplikácie na mieru"
 seo_description: "Tvoríme weby, webové aplikácie a integrácie na mieru, od prvého návrhu po nasadenie a ďalší rozvoj."
 translation: "home"
 questions: false
+form: "contact"
 ---
 
 Staviame weby a interné aplikácie na mieru. Každý fakt má jedného vlastníka

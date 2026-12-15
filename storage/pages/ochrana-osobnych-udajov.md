@@ -7,17 +7,21 @@ seo_description: "Aké údaje responsive.sk spracúva, prečo, ako dlho a čo s 
 ---
 
 Tento web zbiera čo najmenej údajov. Nič z toho, čo poskytnete, nepredávame
-a nepoužívame na reklamu. Nižšie je zoznam toho, čo sa naozaj ukladá,
+a nepoužívame na reklamu.
+
+Nižšie je zoznam toho, čo sa naozaj ukladá,
 a dôvod, prečo to tam je.
 
 ## Kontaktný formulár
 
-Formulár na stránke [Kontakt](/kontakt) odošle e-mailom meno, adresu, tému
-a text správy. Spolu so správou sa uloží aj IP adresa, ktorá slúži jedine
+Formulár na stránke [Kontakt](/kontakt) odošle e-mailom Vaše meno / Nick, email adresu, tému
+a text správy.
+Spolu so správou sa uloží aj IP adresa, ktorá slúži jedine
 na obranu proti spamu.
 
-Údaje používame len na odpoveď na vašu správu. Uchovávame ich dovtedy, kým
-je odpoveď potrebná na doloženie komunikácie, a na požiadanie ich zmažeme.
+Údaje používame len na odpoveď na Vašu správu.
+Uchovávame ich dovtedy,
+kým je odpoveď potrebná na doloženie komunikácie a na požiadanie ich zmažeme.
 
 ## Otázky pod stránkou
 
