@@ -71,6 +71,7 @@ final class KernelShapeTest extends TestCase
         'src/Modules/Core/Application/Services/DisposalRegistry.php',
         'src/Modules/Core/Application/Services/HomepageSectionRegistry.php',
         'src/Modules/Core/Application/Services/HomepageSurfaceRegistry.php',
+        'src/Modules/Core/Application/Services/LayoutSlotRegistry.php',
         'src/Modules/Core/Application/Services/PreferenceVote.php',
         'src/Modules/Core/Application/Services/ShellContextProviderRegistry.php',
         'src/Modules/Core/Application/Services/SitemapContributorRegistry.php',
@@ -96,6 +97,7 @@ final class KernelShapeTest extends TestCase
         'src/Modules/Core/Infrastructure/Attributes/AsDiscoveryContributor.php',
         'src/Modules/Core/Infrastructure/Attributes/AsHomepageSection.php',
         'src/Modules/Core/Infrastructure/Attributes/AsHomepageSurface.php',
+        'src/Modules/Core/Infrastructure/Attributes/AsLayoutSlot.php',
         'src/Modules/Core/Infrastructure/Attributes/AsMiddleware.php',
         'src/Modules/Core/Infrastructure/Attributes/AsMigrator.php',
         'src/Modules/Core/Infrastructure/Attributes/AsShellContextProvider.php',
@@ -117,6 +119,7 @@ final class KernelShapeTest extends TestCase
         'src/Modules/Core/Interfaces/HTTP/ErrorPageRenderer.php',
         'src/Modules/Core/Interfaces/HTTP/FrontendLayout.php',
         'src/Modules/Core/Interfaces/HTTP/Kernel.php',
+        'src/Modules/Core/Interfaces/HTTP/LayoutSlotContext.php',
         'src/Modules/Core/Interfaces/HTTP/Middleware/CsrfMiddleware.php',
         'src/Modules/Core/Interfaces/HTTP/Middleware/MarkUnavailableMiddleware.php',
         'src/Modules/Core/Interfaces/HTTP/Middleware/MiddlewareRegistry.php',
@@ -142,6 +145,10 @@ final class KernelShapeTest extends TestCase
      * contract arrived, **65** with `SubmitResult`), so it is written down as
      * a number a reviewer can argue with: lowering it is the work, raising it
      * is a deliberate edit with its own red line.
+     *
+     * 65 -> 68 is the layout-slots round: `LayoutSlotRegistry` is a `runtime`
+     * row, `AsLayoutSlot` and `LayoutSlotContext` are `contract` rows, and
+     * `LayoutSlot` (enum) and `LayoutSlotProvider` (interface) are free shape.
      *
      * 64 → 65 is the boolean-result round and nothing else: `SubmitResult` is
      * the `ok`/`errors` answer four services used to spell as an array, with
@@ -238,7 +245,7 @@ final class KernelShapeTest extends TestCase
      * registry's walk lifted out, so the two surfaces share one definition of a
      * declaration instead of two that can drift.
      */
-    private const int MAX_APPROVED = 65;
+    private const int MAX_APPROVED = 68;
 
     /**
      * Rule 1: every `.php` file under `src/Modules/Core` is an interface, enum

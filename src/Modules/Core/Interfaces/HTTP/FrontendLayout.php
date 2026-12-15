@@ -5,11 +5,13 @@ declare(strict_types = 1);
 namespace Modules\Core\Interfaces\HTTP;
 
 use Modules\Core\Application\Services\AssetManager;
+use Modules\Core\Application\Services\LayoutSlotRegistry;
 use Modules\Core\Application\Services\ShellContextProviderRegistry;
 use Modules\Core\Application\Services\View\InlineCss;
 use Modules\Core\Application\Services\View\InlineJs;
 use Modules\Core\Domain\Contracts\ThemeModule;
 use Modules\Core\Domain\Contracts\ThemeSettings;
+use Modules\Core\Domain\LayoutSlot;
 use Modules\Core\Domain\PageSurface;
 use Modules\Core\Domain\ShellNavItem;
 use Modules\Core\Domain\ThemeSettingValues;
@@ -273,14 +275,26 @@ final class FrontendLayout
 
         $bundle = $themeModule->name();
         $jsKey = $themeModule->jsKey();
-        $pageChrome = self::routeSearch(
-            $themeModule->header($shellContext),
-            $searchAction,
-            $searchPlaceholder,
-            $searchLabel,
-        )
+        $layoutContext = LayoutSlotContext::for(
+            $currentPath,
+            PageSurface::orPage($surface),
+            $themeModule->name(),
+        );
+        $slots = LayoutSlotRegistry::renderFor($layoutContext);
+        $content = ($slots[LayoutSlot::ContentBefore->value] ?? '')
+            . $content
+            . ($slots[LayoutSlot::ContentAfter->value] ?? '');
+
+        $pageChrome = ($slots[LayoutSlot::BodyStart->value] ?? '')
+            . self::routeSearch(
+                $themeModule->header($shellContext),
+                $searchAction,
+                $searchPlaceholder,
+                $searchLabel,
+            )
             . $themeModule->pageWrap($content)
-            . $themeModule->footer($shellContext);
+            . $themeModule->footer($shellContext)
+            . ($slots[LayoutSlot::BodyEnd->value] ?? '');
 
         // Every head segment is handed to document() as bytes, not as a row:
         // the row is what headTags() decides, so a segment that answers with

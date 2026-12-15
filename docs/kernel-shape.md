@@ -114,6 +114,7 @@ exactly the movement the table exists to record.
 | 2026-12-02 | 503 922 B / 103 files | +165 730 B | After the WebMCP follow-up: `Domain/AgentSearchTool.php` (772 B) is added, bucket `runtime`, no kernel importer; its six readers are themes, which may import the kernel. It owns the tool name, the description and the parameter description the search forms declare, so Boson keeps only its mobile name and the other five catalogue themes read the same vocabulary. Core types: 15 interface / **60 concrete**; `MAX_APPROVED` 57 -> 58. Source: `make kernel-size`, 2026-12-02. |
 | 2026-12-10 | 541 692 B / 113 files | +203 500 B | After the glossary surface: `Domain/Slug.php` (3 695 B) is added, bucket `contract`. It owns the diacritics fold and the URL segment, which three surfaces need and two of them cannot read from a module: the blog's taxonomy links, the themes' tag cloud and the site homepage's stack list. `MarkdownRenderer::slugify()` delegates to it and its folding table moved here rather than being copied, which is the duplicate this file would otherwise record. Importers **8**: `Blog/Application/Services/TaxonomyUrl.php`, `Glossary/Domain/Term.php`, `Glossary/Interfaces/HTTP/Actions/GlossaryTermAction.php`, `Markdown/Application/Services/MarkdownRenderer.php`, `Site/Interfaces/HTTP/SiteHomepageSurface.php` and the Boson, Jednotka and Ohniva themes. `MAX_APPROVED` 64 -> 65 together with the one Inventory row. Source: `make kernel-size`, 2026-12-10. |
 | 2026-12-09 | 537 064 B / 112 files | +198 872 B | After the manifest entries: `Domain/DiscoveryEntry.php` (4 056 B) and `Infrastructure/Attributes/AsDiscoveryContributor.php` (638 B) are `contract` rows, `Application/Services/DiscoveryEntryRegistry.php` (2 915 B) and `Application/Services/AttributeContributorScan.php` (6 415 B) are `runtime` rows, and `Domain/Contracts/DiscoveryContributor.php` (704 B) plus `Domain/Contracts/ContributorAttribute.php` (673 B) are free interfaces. The scan is the sitemap registry's walk lifted out, so `/sitemap.xml` and the manifest share one definition of a declaration; `SitemapContributorRegistry` fell 6 397 -> 2 709 B and `AsSitemapContributor` grew 469 -> 557 B for the marker interface it now implements. `DiscoveryManifestAction` grew 2 241 -> 4 226 B because its entries are now built from the request rather than answered empty. Core types: 18 interface / **66 concrete**; `MAX_APPROVED` 60 -> 64 with the four approvals. Source: `make kernel-size`, 2026-12-09. |
+| 2026-12-15 | 554 568 B / 118 files | +216 376 B | After the layout-slots round: `src/Modules/Core/Domain/LayoutSlot.php` (814 B) is a backed enum and `src/Modules/Core/Domain/Contracts/LayoutSlotProvider.php` (535 B) is an interface, both free shape. `src/Modules/Core/Application/Services/LayoutSlotRegistry.php` (8310 B) is a `runtime` row, while `src/Modules/Core/Infrastructure/Attributes/AsLayoutSlot.php` (918 B) and `src/Modules/Core/Interfaces/HTTP/LayoutSlotContext.php` (814 B) are `contract` rows. `FrontendLayout` places the four slots around the theme chrome and still returns the same bytes when no provider matches. Core types: 19 interface / 71 concrete; `MAX_APPROVED` 65 -> 68. Source: `make kernel-size`, 2026-12-15. |
 
 ## Inventory
 
@@ -132,6 +133,7 @@ exactly the movement the table exists to record.
 | `src/Modules/Core/Application/Services/DocsSearchService.php` | 6912 | Application | concrete | 1 | runtime |
 | `src/Modules/Core/Application/Services/HomepageSectionRegistry.php` | 5493 | Application | concrete | 4 | runtime |
 | `src/Modules/Core/Application/Services/HomepageSurfaceRegistry.php` | 5045 | Application | concrete | 3 | runtime |
+| `src/Modules/Core/Application/Services/LayoutSlotRegistry.php` | 8310 | Application | concrete | 4 | runtime |
 | `src/Modules/Core/Application/Services/MarkdownRenderer.php` | 17425 | Application | concrete | 12 | runtime |
 | `src/Modules/Core/Application/Services/ModuleCatalog.php` | 13453 | Application | concrete | 1 | tooling |
 | `src/Modules/Core/Application/Services/ModuleInstaller.php` | 8494 | Application | concrete | 4 | tooling |
@@ -177,6 +179,7 @@ exactly the movement the table exists to record.
 | `src/Modules/Core/Infrastructure/Attributes/AsDiscoveryContributor.php` | 638 | Infrastructure | concrete | 4 | contract |
 | `src/Modules/Core/Infrastructure/Attributes/AsHomepageSection.php` | 723 | Infrastructure | concrete | 4 | contract |
 | `src/Modules/Core/Infrastructure/Attributes/AsHomepageSurface.php` | 508 | Infrastructure | concrete | 2 | contract |
+| `src/Modules/Core/Infrastructure/Attributes/AsLayoutSlot.php` | 918 | Infrastructure | concrete | 4 | contract |
 | `src/Modules/Core/Infrastructure/Attributes/AsMarkdownBlock.php` | 715 | Infrastructure | concrete | 0 | contract |
 | `src/Modules/Core/Infrastructure/Attributes/AsMiddleware.php` | 602 | Infrastructure | concrete | 0 | contract |
 | `src/Modules/Core/Infrastructure/Attributes/AsMigrator.php` | 567 | Infrastructure | concrete | 10 | contract |
@@ -210,6 +213,7 @@ exactly the movement the table exists to record.
 | `src/Modules/Core/Interfaces/HTTP/ErrorPageRenderer.php` | 3948 | Interfaces | concrete | 2 | runtime |
 | `src/Modules/Core/Interfaces/HTTP/FrontendLayout.php` | 29154 | Interfaces | concrete | 19 | runtime |
 | `src/Modules/Core/Interfaces/HTTP/Kernel.php` | 7339 | Interfaces | concrete | 4 | runtime |
+| `src/Modules/Core/Interfaces/HTTP/LayoutSlotContext.php` | 814 | Interfaces | concrete | 5 | contract |
 | `src/Modules/Core/Interfaces/HTTP/Markdown/MarkdownBlockContext.php` | 1309 | Interfaces | concrete | 2 | runtime |
 | `src/Modules/Core/Interfaces/HTTP/Markdown/MarkdownBlockInterface.php` | 1247 | Interfaces | interface | 0 | contract |
 | `src/Modules/Core/Interfaces/HTTP/Markdown/MarkdownBlockRegistry.php` | 5779 | Interfaces | concrete | 1 | runtime |

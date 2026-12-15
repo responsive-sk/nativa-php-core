@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Tests\Discovery;
 
 use Modules\Core\Application\Services\HomepageSurfaceRegistry;
+use Modules\Core\Application\Services\LayoutSlotRegistry;
 use Modules\Core\Application\Services\ShellContextProviderRegistry;
 use Modules\Core\Interfaces\HTTP\Middleware\MiddlewareRegistry;
 use Modules\Core\Interfaces\HTTP\ThemeRegistry;
@@ -43,6 +44,7 @@ final class TextFirstFqcnTest extends TestCase
     private const array REGISTRIES = [
         ShellContextProviderRegistry::class,
         HomepageSurfaceRegistry::class,
+        LayoutSlotRegistry::class,
         \Modules\Core\Application\Services\HomepageSectionRegistry::class,
         ThemeRegistry::class,
         MiddlewareRegistry::class,

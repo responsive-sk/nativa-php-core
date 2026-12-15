@@ -304,6 +304,54 @@ hand-built `modules/<Name>/` would fail `is_dir()` there, return "no
 differences" and report every theme as `identical` — a false green that
 testing the happy path cannot catch.
 
+## Layout slots
+
+The public shell owns four fixed slot names in `LayoutSlot`: `body-start`,
+`content-before`, `content-after` and `body-end`. `FrontendLayout` places
+`body-start` after `<body>` and before the theme header, the two content slots
+inside the theme's `pageWrap()` around the page content, and `body-end` after
+the theme footer and before the toggle script. `ThemeModule` and every theme
+stay unchanged.
+
+A module fills a slot by putting a class under
+`Modules/<Name>/Interfaces/HTTP/` whose file name ends in `LayoutSlot.php`,
+implementing `LayoutSlotProvider` and carrying `#[AsLayoutSlot]`:
+
+```php
+<?php
+
+namespace Modules\Demo\Interfaces\HTTP;
+
+use Modules\Core\Domain\Contracts\LayoutSlotProvider;
+use Modules\Core\Domain\LayoutSlot;
+use Modules\Core\Domain\PageSurface;
+use Modules\Core\Infrastructure\Attributes\AsLayoutSlot;
+use Modules\Core\Interfaces\HTTP\LayoutSlotContext;
+
+#[AsLayoutSlot(slot: LayoutSlot::ContentBefore, surface: PageSurface::ARTICLE, path: '/blog', priority: 50)]
+final class DemoLayoutSlot implements LayoutSlotProvider
+{
+    public function render(LayoutSlotContext $context): string
+    {
+        return '<aside>' . htmlspecialchars($context->currentPath, ENT_QUOTES, 'UTF-8') . '</aside>';
+    }
+}
+```
+
+`surface` is either null for every surface or one `PageSurface` key. `path` is
+either null for every path, `/` for the root, or an absolute path that matches
+exactly or at a segment boundary: `/blog` matches `/blog` and `/blog/{slug}`
+but not `/blogger`. Both filters must match when both are set. The path is the
+`currentPath` given to the shell, so a locale-prefixed page needs `surface` or
+no path filter to match across locales.
+
+Providers in one slot render in ascending `priority`, with a class-name
+tie-break. The shell inserts each returned string unchanged, with no wrapper,
+no separator and no escaping, and an empty string adds nothing. A class that
+lacks the port, the attribute or a zero-argument constructor, or names an
+unknown surface or invalid path, is skipped with one log line. An exception
+thrown from `render()` is not caught.
+
 ## What the scan sees
 
 Routes from `#[Route]`, migrators from `#[AsMigrator]`, middleware from
