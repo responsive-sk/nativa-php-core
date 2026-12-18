@@ -28,6 +28,9 @@
 /storage/data/*.db-journal
 /storage/data/*.db-wal
 /storage/data/*.db-shm
+# The same runtime rule for a SQLite file named with its extension: a local
+# tool writes it beside the default `.db` files, and it is state, not source.
+/storage/data/*.sqlite
 # The REST admin's portable snapshot (`SpecStore`) is written beside
 # restapi.db on every save: the rows are the runtime truth, the snapshot is
 # an export, and a running site replaces it. Ignore the contents, not the

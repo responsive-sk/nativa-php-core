@@ -302,6 +302,18 @@
       ]
     },
     {
+      "target": "typecheck",
+      "tier": "dist",
+      "can_fail": true,
+      "answers": "do the theme packages typecheck (tsc --noEmit across the pnpm workspace under Frontend/packages)",
+      "ci": [
+        {
+          "job": "assets",
+          "note": "before the theme bundles are built"
+        }
+      ]
+    },
+    {
       "target": "assets",
       "tier": "dist",
       "can_fail": false,

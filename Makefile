@@ -262,6 +262,13 @@ dist-profile-test: ## Gate: the three deployment-profile branches (skip / skip /
 	@bin/build/dist-profile-test.sh
 
 ##@ Assets
+typecheck: ## Gate: the theme packages typecheck (pnpm workspace under Frontend/packages)
+	@command -v pnpm >/dev/null 2>&1 || { \
+		echo "pnpm not found: install it to typecheck the theme packages." >&2; \
+		exit 1; \
+	}
+	cd Frontend/packages && pnpm typecheck
+
 assets: ## Build the theme bundles in-tree (pnpm workspace under Frontend/packages)
 	@command -v pnpm >/dev/null 2>&1 || { \
 		echo "pnpm not found — install it to build the theme bundles." >&2; \

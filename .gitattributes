@@ -1,0 +1,6 @@
+# Line endings and text normalisation: one policy for every checkout.
+# `text=auto` lets Git detect binary files itself (images, archives, the
+# frozen bundles) and leaves them untouched; `eol=lf` stores and checks out
+# every text file with LF so a Windows checkout cannot turn a one-line edit
+# into a whole-file diff.
+* text=auto eol=lf

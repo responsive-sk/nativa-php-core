@@ -952,6 +952,12 @@ jobs:
         run: pnpm install --frozen-lockfile
         working-directory: Frontend/packages
 
+      # The theme packages carry a `typecheck` script each and the workspace
+      # runs them together; `pnpm build` does not typecheck, so without this
+      # step a TS error that Vite strips would ship.
+      - name: Typecheck the theme packages
+        run: make typecheck
+
       - name: Build every theme bundle
         run: pnpm build
         working-directory: Frontend/packages
