@@ -14,6 +14,12 @@
             "source": "modules/Auth",
             "requires": []
         },
+        "Blocks": {
+            "source": "modules/Blocks",
+            "requires": [
+                "Markdown"
+            ]
+        },
         "Blog": {
             "source": "modules/Blog",
             "requires": [
@@ -35,7 +41,8 @@
         "Boson": {
             "source": "modules/Themes/Boson",
             "requires": [
-                "ContentLocale"
+                "ContentLocale",
+                "Markdown"
             ]
         },
         "Cardboard": {

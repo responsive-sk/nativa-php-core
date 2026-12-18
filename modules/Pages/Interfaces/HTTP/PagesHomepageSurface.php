@@ -73,21 +73,51 @@ final class PagesHomepageSurface implements HomepageSurface
             new MarkdownBlockContext($locale, $prefix, $context->request->getPathInfo()),
         );
         $hero = self::hero($context);
-
-        return new Homepage(
-            content: null === $hero
-                ? '<section class="' . $prefix . '-section">'
+        $ownsLanding = self::ownsOpeningBand($body);
+        $content = null === $hero
+            ? ($ownsLanding
+                ? $body
+                : '<section class="' . $prefix . '-section">'
                     . '<h1 class="' . $prefix . '-section__title">' . FrontendLayout::e($title) . '</h1>'
                     . '<div class="' . $prefix . '-article__body">' . $body . '</div>'
-                    . '</section>'
+                    . '</section>')
+            : ($ownsLanding
+                ? $hero . '<div id="sluzby">' . $body . '</div>'
                 : $hero . '<section class="' . $prefix . '-section" id="sluzby">'
                     . '<div class="' . $prefix . '-article__body">' . $body . '</div>'
-                    . '</section>',
+                    . '</section>');
+
+        return new Homepage(
+            content: $content,
             title: self::seoTitle($page['meta'], $title),
             description: self::seoDescription($page['meta']),
             lang: $mapper->languageCode($locale),
             hreflang: self::hreflang($context),
         );
+    }
+
+    /**
+     * A body that opens with a section carrying its own h1 owns the landing:
+     * the page title band and the theme's `.bo-section` wrapper would put a
+     * second heading and a padded column around a full-bleed band. A leading
+     * inlined stylesheet is stripped first, because a block that brings its
+     * own sheet prepends it to the rendered body.
+     */
+    private static function ownsOpeningBand(string $body): bool
+    {
+        $markup = ltrim($body);
+
+        while (str_starts_with($markup, '<style')) {
+            $end = strpos($markup, '</style>');
+
+            if (false === $end) {
+                break;
+            }
+
+            $markup = ltrim(substr($markup, $end + strlen('</style>')));
+        }
+
+        return str_starts_with($markup, '<section') && str_contains($markup, '<h1');
     }
 
     /**

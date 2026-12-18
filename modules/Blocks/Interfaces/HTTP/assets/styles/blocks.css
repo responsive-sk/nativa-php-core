@@ -1,0 +1,250 @@
+/*
+ * blocks.css — the design blocks a page can place in its own content.
+ *
+ * Inlined once per rendered document by the Blocks markdown expander. The
+ * sheet is theme-neutral on purpose: every colour is derived from
+ * currentColor, a low-alpha neutral and one warm accent, so the blocks sit
+ * inside a light or a dark theme without a rule per theme.
+ *
+ * Every selector is written as `.blk-block.blk-block ...` so a theme's
+ * article rule (`.bo-article__body h2`, `.bo-article__body a` and the like)
+ * cannot outrank the block by specifics alone: the doubled class is the
+ * guard, not a theme name, and the block sheet sits after the theme sheet.
+ */
+
+.blk-block.blk-block {
+  --blk-accent: #c2410c;
+  --blk-line: rgba(128, 128, 128, 0.32);
+  --blk-surface: rgba(128, 128, 128, 0.08);
+  margin: 2.5rem 0;
+  color: inherit;
+}
+
+.blk-block.blk-block .blk-cards__title,
+.blk-block.blk-block .blk-steps__title,
+.blk-block.blk-block .blk-cta__title {
+  margin: 0 0 1.25rem;
+  font-size: clamp(1.6rem, 3vw, 2.35rem);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+
+.blk-block.blk-block .blk-cards__title::before,
+.blk-block.blk-block .blk-steps__title::before,
+.blk-block.blk-block .blk-cta__title::before {
+  content: "// ";
+  color: var(--blk-accent);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.42em;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  vertical-align: middle;
+}
+
+/* Cards: a ruled grid of titled cells with an accent bar. */
+
+.blk-block.blk-block .blk-cards__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blk-block.blk-block .blk-cards__item {
+  position: relative;
+  padding: 1.85rem 1.5rem 1.6rem;
+  border: 1px solid var(--blk-line);
+  background: var(--blk-surface);
+}
+
+.blk-block.blk-block .blk-cards__item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2.5rem;
+  height: 2px;
+  background: var(--blk-accent);
+}
+
+.blk-block.blk-block .blk-cards__label {
+  display: block;
+  margin: 0 0 0.6rem;
+  color: inherit;
+  font-size: 1.15rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.blk-block.blk-block a.blk-cards__label:hover,
+.blk-block.blk-block a.blk-cards__label:focus {
+  color: var(--blk-accent);
+}
+
+.blk-block.blk-block .blk-cards__text,
+.blk-block.blk-block .blk-steps__text {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  opacity: 0.78;
+}
+
+/* Steps: a numbered path with one hairline between steps. */
+
+.blk-block.blk-block .blk-steps__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: blk-step;
+}
+
+.blk-block.blk-block .blk-steps__item {
+  counter-increment: blk-step;
+  position: relative;
+  padding: 1.5rem 0 1.5rem 4.25rem;
+  border-top: 1px solid var(--blk-line);
+}
+
+.blk-block.blk-block .blk-steps__item:last-child {
+  border-bottom: 1px solid var(--blk-line);
+}
+
+.blk-block.blk-block .blk-steps__item::before {
+  content: counter(blk-step, decimal-leading-zero);
+  position: absolute;
+  top: 1.35rem;
+  left: 0;
+  color: var(--blk-accent);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 1.35rem;
+  letter-spacing: 0.06em;
+}
+
+.blk-block.blk-block .blk-steps__label {
+  margin: 0 0 0.35rem;
+  color: inherit;
+  font-size: 1.1rem;
+  font-weight: 650;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.blk-block.blk-block a.blk-steps__label:hover,
+.blk-block.blk-block a.blk-steps__label:focus {
+  color: var(--blk-accent);
+}
+
+/* Quote: one large statement marked by the accent rule. */
+
+.blk-block.blk-block .blk-quote {
+  margin: 2.5rem 0;
+  padding: 0 0 0 1.75rem;
+  border-left: 2px solid var(--blk-accent);
+}
+
+.blk-block.blk-block .blk-quote__text {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.4vw, 1.9rem);
+  line-height: 1.3;
+}
+
+.blk-block.blk-block .blk-quote__text p {
+  margin: 0;
+}
+
+.blk-block.blk-block .blk-quote__author {
+  margin-top: 0.85rem;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+/* Call to action: a bordered closing panel with one primary action. */
+
+.blk-block.blk-block .blk-cta {
+  padding: clamp(1.75rem, 4vw, 3rem);
+  border: 1px solid var(--blk-line);
+  background: var(--blk-surface);
+}
+
+.blk-block.blk-block .blk-cta__text {
+  max-width: 62ch;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  opacity: 0.82;
+}
+
+.blk-block.blk-block .blk-cta__actions {
+  margin: 1.5rem 0 0;
+}
+
+.blk-block.blk-block .blk-cta__actions a.blk-cta__button {
+  display: inline-block;
+  margin: 0 0.5rem 0.5rem 0;
+  padding: 0.75rem 1.35rem;
+  border: 1px solid var(--blk-accent);
+  background: var(--blk-accent);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: opacity 0.2s ease;
+}
+
+.blk-block.blk-block .blk-cta__actions a.blk-cta__button:hover,
+.blk-block.blk-block .blk-cta__actions a.blk-cta__button:focus {
+  opacity: 0.86;
+  color: #ffffff;
+}
+
+.blk-block.blk-block .blk-cta__actions a.blk-cta__button:focus-visible,
+.blk-block.blk-block a.blk-cards__label:focus-visible,
+.blk-block.blk-block a.blk-steps__label:focus-visible {
+  outline: 2px solid var(--blk-accent);
+  outline-offset: 2px;
+}
+
+.blk-block.blk-block .blk-cta__actions a.blk-cta__button.blk-cta__button--ghost {
+  background: transparent;
+  color: inherit;
+}
+
+.blk-block.blk-block .blk-cta__actions a.blk-cta__button.blk-cta__button--ghost:hover,
+.blk-block.blk-block .blk-cta__actions a.blk-cta__button.blk-cta__button--ghost:focus {
+  color: var(--blk-accent);
+  opacity: 1;
+}
+
+@media (max-width: 640px) {
+  .blk-block.blk-block {
+    margin: 1.75rem 0;
+  }
+
+  .blk-block.blk-block .blk-cards__item {
+    padding: 1.5rem 1.25rem 1.35rem;
+  }
+
+  .blk-block.blk-block .blk-steps__item {
+    padding: 1.35rem 0 1.35rem 3.25rem;
+  }
+
+  .blk-block.blk-block .blk-steps__item::before {
+    top: 1.2rem;
+    font-size: 1.1rem;
+  }
+
+  .blk-block.blk-block .blk-quote {
+    padding-left: 1.15rem;
+  }
+
+  .blk-block.blk-block .blk-cta {
+    padding: 1.5rem 1.25rem;
+  }
+}

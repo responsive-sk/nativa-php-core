@@ -345,11 +345,13 @@ final class LayoutSlotTest extends TestCase
         $file = tempnam(sys_get_temp_dir(), 'layout-slot-log-');
         $this->assertIsString($file);
         $previous = ini_get('error_log');
+        // @mago-expect lint:no-ini-set
         ini_set('error_log', $file);
 
         try {
             $callback();
         } finally {
+            // @mago-expect lint:no-ini-set
             ini_set('error_log', false === $previous ? '' : $previous);
         }
 

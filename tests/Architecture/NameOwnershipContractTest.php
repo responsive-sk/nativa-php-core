@@ -454,7 +454,11 @@ final class NameOwnershipContractTest extends TestCase
     // one spelling; the homepage-section test must also spell the `hero`
     // attribute its fixture claims. Both are the new surface's vocabulary,
     // not a second name for an existing value.
-    private const int MAX_LITERAL_PLACES = 717;
+    // 720 with the Boson landing bands (2026-12-18): `BosonBlock` spells its
+    // block name in the attribute and in `name()`, and its test spells the
+    // same name once. The theme name is the theme's own identity and the one
+    // existing owner is a constant in a test file, not a production class.
+    private const int MAX_LITERAL_PLACES = 720;
 
     /**
      * Rule 3 — measured 2026-10-17 on the tracked scope.
@@ -663,7 +667,10 @@ final class NameOwnershipContractTest extends TestCase
     // six-key shape its form and its writer share, and `SetupAction` owns the
     // session key that carries the chosen engine across the redirect. Both are
     // values two files read, which is what a declaration is for.
-    private const int MAX_DECLARATIONS = 396;
+    // 397 with the Blocks module (2026-12-18): the module's test carries the
+    // `MODULE` guard every module test in the tree declares. The name already
+    // existed, so only the declaration count moves.
+    private const int MAX_DECLARATIONS = 397;
     // 352 with media galleries (2026-11-29): six declarations for the new
     // surface. `MediaGalleryService` owns the title and alt caps, the position
     // step and the slug pattern; `MediaGalleryRepository` owns the gallery

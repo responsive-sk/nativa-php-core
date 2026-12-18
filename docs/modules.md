@@ -352,6 +352,92 @@ lacks the port, the attribute or a zero-argument constructor, or names an
 unknown surface or invalid path, is skipped with one log line. An exception
 thrown from `render()` is not caught.
 
+## Design blocks in content
+
+The `Blocks` module lets a page or an article put a designed block in its
+Markdown body. It owns the `{{block:<kind>|...}}` placeholder through
+`#[AsMarkdownBlock]`, so Pages, Blog and the Markdown renderer never import it:
+the placeholder travels as markdown and is expanded after the content is HTML.
+Write the placeholder on its own line with a blank line before and after it;
+`MarkdownRenderer` leaves it bare instead of wrapping it in a paragraph.
+
+`modules/Blocks/Interfaces/HTTP/Markdown/DesignBlock.php` owns four kinds:
+
+| kind | placeholder |
+|---|---|
+| cards | `{{block:cards|Heading|Label=Text|Label=Text=/url}}` |
+| steps | `{{block:steps|Heading|Label=Text|Label=Text=/url}}` |
+| quote | `{{block:quote|Text|Author}}` |
+| cta | `{{block:cta|Heading|Text|Label=/url|Label=/url}}` |
+
+Pipe segments are trimmed and empty segments are dropped. A segment is an
+item when it contains `=`. For `cards` and `steps` the first segment without
+`=` is the optional heading. Placeholder text must not contain `{`, `}` or
+`|`. The `quote` author is optional, and a `cta` link target is kept only when
+it is a root-relative path without `..` or an absolute http(s) URL; a bad
+target in `cards` or `steps` stays visible as text instead of becoming an
+`href`. Every text value is escaped on output.
+
+```markdown
+{{block:cards|Čo pre vás postavíme|Weby=Prezentačné stránky=/referencie|Aplikácie=Interné nástroje na mieru}}
+
+{{block:steps|Ako pracujeme|Analýza=Povieme si, čo má časť robiť.|Nasadenie=Spustíme a zmeriame.}}
+
+{{block:cta|Máte projekt?|Napíšte nám.|Kontakt=/kontakt}}
+```
+
+A block renders under every theme: its stylesheet,
+`modules/Blocks/Interfaces/HTTP/assets/styles/blocks.css`, is inlined once per
+rendered document on the first block that rendered, with the CSP nonce
+placeholder the middleware fills per response. The markup carries the
+`blk-` prefix and uses `currentColor`, a neutral surface and one warm accent,
+so no theme needs a rule and no theme file changes. An unknown kind is
+logged and left byte-identical so a typo stays visible; a known kind with no
+usable content logs one line and renders nothing. The only theme-specific
+part is the theme's prefix from `MarkdownBlockContext`, which the block does
+not need because its own classes are theme-neutral.
+
+## Boson landing bands
+
+The `Boson` theme module owns the theme's landing bands as Markdown
+placeholders too. They use the `{{boson:<kind>|...}}` placeholder and emit
+the same `bo-` markup the theme's own `homepage()` composes, so the bands
+are drawn by the theme's home sheet and no second stylesheet is needed. The
+block lives in the theme module because the theme owns the `bo-` vocabulary
+and the sheet; `MarkdownBlockRegistry` scans the grouped theme directories
+with the same two directory names it scans for a flat module.
+
+`modules/Themes/Boson/Interfaces/HTTP/Markdown/BosonBlock.php` owns ten
+kinds:
+
+| kind | placeholder |
+|---|---|
+| hero | `{{boson:hero|eyebrow|title1|title2|desc|Label=/url|...|discoverLabel}}` |
+| segment | `{{boson:segment|label|title|text|bullet|...}}` |
+| surfaces | `{{boson:surfaces|label|Mark=Name|...}}` |
+| stacks | `{{boson:stacks|label|Number=Title=Text|...}}` |
+| columns | `{{boson:columns|label|Title=Text|...}}` |
+| accordion | `{{boson:accordion|label|Title=Text|...}}` |
+| compare | `{{boson:compare|label|title|Question=Ours=Theirs|Label=Ours=Theirs|...}}` |
+| split | `{{boson:split|label|title|text|Label=/url|Title=Text|...}}` |
+| principles | `{{boson:principles|label|Text=Label|...}}` |
+| cta | `{{boson:cta|title|accent|Label=/url|...}}` |
+
+Positional kinds keep empty segments so a missing field does not shift the
+rest. Every value is escaped on output, and a link target follows the same
+rule as the generic blocks: a root-relative path without `..` or an absolute
+http(s) URL with a host. An unknown kind is logged and left byte-identical;
+a known kind with no usable content logs one line and renders nothing. The
+block brings no stylesheet of its own: the bands are drawn by the theme's
+home sheet, which is inlined on the home surface, so the block is for the
+landing page.
+
+`PagesHomepageSurface` lets a page body that opens with its own `<section>`
+carrying an `<h1>` own the landing: the page title band and the theme's
+`.bo-section` wrapper are not added around it. A plain Markdown home page
+keeps the title band and the wrapper, so the existing landing rules still
+apply to it.
+
 ## What the scan sees
 
 Routes from `#[Route]`, migrators from `#[AsMigrator]`, middleware from

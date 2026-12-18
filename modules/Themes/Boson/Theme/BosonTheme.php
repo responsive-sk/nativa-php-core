@@ -370,43 +370,123 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
     /**
      * The landing: hero, premise, the two ruled bands, the accordion, the
      * comparison, the API split, the principles and the closing call.
+     *
+     * The bands' markup lives in `BosonBands` so a Markdown block that places
+     * a band on a page composed by the operator renders the same markup; this
+     * method only supplies the default copy and URLs.
      */
     public function homepage(PageContext $context): string
     {
-        return $this->hero($context)
-            . self::segment(
+        $blog = null !== $context->blogHref && '' !== $context->blogHref
+            ? $context->blogHref
+            : $this->blogBase($context->locale);
+        $admin = MarkRoutePolicy::prefix();
+        $works = [];
+
+        foreach (self::WORKS as $number) {
+            $works[] = [
+                'title' => self::t($context, 'home.works_' . $number . '_title'),
+                'text' => self::t($context, 'home.works_' . $number . '_text'),
+            ];
+        }
+
+        return BosonBands::hero(
+            self::t($context, 'home.eyebrow'),
+            self::t($context, 'home.hero_title_1'),
+            self::t($context, 'home.hero_title_2'),
+            self::t($context, 'home.hero_subtitle'),
+            [
+                ['label' => self::t($context, 'home.cta_blog'), 'href' => $blog],
+                ['label' => self::t($context, 'home.cta_admin'), 'href' => $admin],
+            ],
+            self::t($context, 'home.discovery'),
+            '#bo-surfaces',
+            self::logo(),
+        )
+            . BosonBands::segment(
                 'Premise',
                 self::t($context, 'home.premise_title'),
-                '<p>' . self::e(self::t($context, 'home.premise_text')) . '</p>',
+                self::t($context, 'home.premise_text'),
             )
-            . self::surfaces()
-            . self::startingPoints()
-            . self::segment(
+            . BosonBands::surfaces([
+                ['mark' => 'WEB', 'name' => 'Web'],
+                ['mark' => 'BLOG', 'name' => 'Blog'],
+                ['mark' => 'MARK', 'name' => 'Mark'],
+                ['mark' => 'CLI', 'name' => 'CLI'],
+            ])
+            . BosonBands::stacks([
+                ['number' => '01', 'name' => 'Bare core', 'text' => 'The kernel alone: routing, middleware, layout, per-module storage. Every other surface is a module you add.'],
+                ['number' => '02', 'name' => 'Blog', 'text' => 'Markdown files, tags, categories, authors and a reading surface — installed as a module, removable the same way.'],
+                ['number' => '03', 'name' => 'Mark', 'text' => 'A panel module with its own theme and route policy, mounted under the configured Mark prefix.'],
+            ])
+            . BosonBands::segment(
                 'Solves',
                 self::t($context, 'home.solves_title'),
-                '<p>' . self::e(self::t($context, 'home.solves_text')) . '</p>'
-                . self::bullets([
+                self::t($context, 'home.solves_text'),
+                [
                     'Launch a public site and a blog from the same kernel.',
                     'Add a Mark panel as a module, not as a second application.',
                     'Replace a module — or a theme — without editing the kernel.',
-                ]),
+                ],
             )
-            . self::columns()
-            . self::segment(
+            . BosonBands::columns([
+                ['title' => 'For developers', 'text' => 'One request path to read, one port per concern, and a module boundary you can hold in your head.'],
+                ['title' => 'For teams', 'text' => 'A module owns its routes, tables, tests and theme. Two people can work on two modules without a shared map to merge.'],
+                ['title' => 'For the long run', 'text' => 'No runtime dependency to upgrade around. The code you audited is the code that ships.'],
+            ])
+            . BosonBands::segment(
                 'How it works',
                 self::t($context, 'home.works_title'),
-                '<p>' . self::e(self::t($context, 'home.works_text')) . '</p>',
+                self::t($context, 'home.works_text'),
             )
-            . self::accordion($context)
-            . self::comparison()
-            . self::split($context)
-            . self::principles($context)
-            . self::segment(
+            . BosonBands::accordion($works)
+            . BosonBands::comparison(
+                'The right choice',
+                "Less machinery.\nClearer ownership.",
+                ['question' => 'Question', 'ours' => 'Nativa', 'theirs' => 'Typical framework'],
+                [
+                    ['label' => 'Layers between the request and your code', 'ours' => 'One pipeline', 'theirs' => 'Framework, container, ORM'],
+                    ['label' => 'Runtime dependencies', 'ours' => 'None', 'theirs' => 'Dozens'],
+                    ['label' => 'Data ownership', 'ours' => 'Per-module SQLite', 'theirs' => 'Shared connection'],
+                    ['label' => 'Module removal', 'ours' => 'Routes, tables and theme leave together', 'theirs' => 'Manual cleanup'],
+                ],
+                'Comparison',
+                'Nativa compared with a typical framework',
+            )
+            . BosonBands::split(
+                'Rich API',
+                self::t($context, 'home.api_title'),
+                self::t($context, 'home.api_text'),
+                ['label' => 'Read the blog', 'href' => $blog],
+                [
+                    ['title' => 'Routes as attributes', 'text' => 'A controller declares its path, method and name next to the method. The router reads the attribute; nothing is generated.'],
+                    ['title' => 'Ports as contracts', 'text' => 'Themes, shell providers and auth providers answer through kernel-owned interfaces, so a feature module never becomes a theme dependency.'],
+                    ['title' => 'Themes as modules', 'text' => 'A theme arrives with its module and leaves with it. Discovery scans the installed tree; the whitelist is not edited by hand.'],
+                    ['title' => 'Mark as a module', 'text' => 'The panel, its routes and its own theme install as one module under one policy prefix.'],
+                ],
+            )
+            . BosonBands::principles(
+                self::t($context, 'home.principles_title'),
+                [
+                    ['text' => 'If two places can spell the same value, one of them is a copy waiting to drift. The kernel names it once.', 'label' => 'One owner per name'],
+                    ['text' => 'An installed module takes its routes, tables, discovery entries and theme with it — no orphaned row, no dead option.', 'label' => 'A module can leave'],
+                    ['text' => "A missing provider degrades to the kernel answer and logs the skip. Nothing renders another module's data and calls it success.", 'label' => 'The fallback is honest'],
+                ],
+                'Principles',
+            )
+            . BosonBands::segment(
                 'Kernel',
                 self::t($context, 'home.kernel_title'),
-                '<p>' . self::e(self::t($context, 'home.kernel_text')) . '</p>',
+                self::t($context, 'home.kernel_text'),
             )
-            . self::closing($context);
+            . BosonBands::cta(
+                self::t($context, 'home.cta_title'),
+                self::t($context, 'home.cta_accent'),
+                [
+                    ['label' => self::t($context, 'home.cta_blog'), 'href' => $blog],
+                    ['label' => self::t($context, 'home.cta_admin'), 'href' => $admin],
+                ],
+            );
     }
 
     /**
@@ -731,321 +811,6 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
     }
 
     /**
-     * The hero: copy left, a CSS orbit right, and the discover strip the
-     * reference uses to jump to the first ruled band.
-     */
-    private function hero(PageContext $context): string
-    {
-        $blog = null !== $context->blogHref && '' !== $context->blogHref
-            ? $context->blogHref
-            : $this->blogBase($context->locale);
-
-        return '<section class="bo-hero">'
-            . '<div class="bo-hero__inner">'
-            . '<div class="bo-hero__copy">'
-            . '<p class="bo-hero__eyebrow">' . self::e(self::t($context, 'home.eyebrow')) . '</p>'
-            . '<h1 class="bo-hero__title">'
-            . '<span class="bo-hero__title--brand">' . self::e(self::t($context, 'home.hero_title_1')) . '</span>'
-            . '<span class="bo-hero__title--line">' . self::e(self::t($context, 'home.hero_title_2')) . '</span>'
-            . '</h1>'
-            . '<p class="bo-hero__desc">' . self::e(self::t($context, 'home.hero_subtitle')) . '</p>'
-            . '<div class="bo-hero__actions">'
-            . '<a class="bo-btn bo-btn--primary" href="' . self::e($blog) . '">'
-            . self::e(self::t($context, 'home.cta_blog')) . '</a>'
-            . '<a class="bo-btn bo-btn--ghost" href="' . self::e(MarkRoutePolicy::prefix()) . '">'
-            . self::e(self::t($context, 'home.cta_admin')) . '</a>'
-            . '</div>'
-            . '</div>'
-            . '<div class="bo-hero__visual" aria-hidden="true">'
-            . '<div class="bo-orbit">'
-            . '<span class="bo-orbit__ring"></span>'
-            . '<span class="bo-orbit__ring bo-orbit__ring--inner"></span>'
-            . '<span class="bo-orbit__core"><img class="bo-orbit__mark" src="' . self::e(self::logo()) . '" alt="" width="72" height="72"></span>'
-            . '<span class="bo-orbit__dot"></span>'
-            . '<span class="bo-orbit__dot bo-orbit__dot--tail"></span>'
-            . '</div>'
-            . '</div>'
-            . '</div>'
-            . '<a class="bo-discover" href="#bo-surfaces">'
-            . '<span class="bo-discover__inner">'
-            . '<span class="bo-discover__text">' . self::e(self::t($context, 'home.discovery')) . '</span>'
-            . '<span class="bo-discover__arrow" aria-hidden="true">&darr;</span>'
-            . '</span></a>'
-            . '</section>';
-    }
-
-    /**
-     * A ruled statement band: slash-marked label and a large title on the
-     * left, prose on the right (the reference's `segment-section`).
-     */
-    private static function segment(string $label, string $title, string $body, string $type = ''): string
-    {
-        $modifier = '' === $type ? '' : ' bo-segment--' . $type;
-
-        return '<section class="bo-segment' . $modifier . '">'
-            . '<div class="bo-segment__head">'
-            . '<p class="bo-segment__label">' . self::e($label) . '</p>'
-            . '<h2 class="bo-segment__title">' . self::e($title) . '</h2>'
-            . '</div>'
-            . '<div class="bo-segment__body">' . $body . '</div>'
-            . '</section>';
-    }
-
-    /**
-     * The platform band from `nativeness-section`, re-lettered as this tree's
-     * surfaces: four ruled cells on a dotted rail, the first one lit.
-     */
-    private static function surfaces(): string
-    {
-        $cells = [
-            ['WEB', 'Web'],
-            ['BLOG', 'Blog'],
-            ['MARK', 'Mark'],
-            ['CLI', 'CLI'],
-        ];
-        $html = '';
-
-        foreach ($cells as $index => $cell) {
-            $html .= '<div class="bo-surface' . (0 === $index ? ' bo-surface--active' : '') . '">'
-                . '<span class="bo-surface__mark" aria-hidden="true">' . self::e($cell[0]) . '</span>'
-                . '<span class="bo-surface__name">' . self::e($cell[1]) . '</span>'
-                . '</div>';
-        }
-
-        return '<section class="bo-surfaces" id="bo-surfaces" aria-label="Surfaces">'
-            . '<span class="bo-dots bo-dots--left" aria-hidden="true"></span>'
-            . '<div class="bo-surfaces__row">' . $html . '</div>'
-            . '<span class="bo-dots bo-dots--right" aria-hidden="true"></span>'
-            . '</section>';
-    }
-
-    /**
-     * The three "technology" panels from the same component, here as the three
-     * starting points this tree ships.
-     */
-    private static function startingPoints(): string
-    {
-        $panels = [
-            ['01', 'Bare core', 'The kernel alone: routing, middleware, layout, per-module storage. Every other surface is a module you add.'],
-            ['02', 'Blog', 'Markdown files, tags, categories, authors and a reading surface — installed as a module, removable the same way.'],
-            ['03', 'Mark', 'A panel module with its own theme and route policy, mounted under the configured Mark prefix.'],
-        ];
-        $html = '';
-
-        foreach ($panels as [$number, $name, $text]) {
-            $html .= '<article class="bo-stack">'
-                . '<span class="bo-stack__badge">' . self::e($number) . '</span>'
-                . '<h3 class="bo-stack__name">' . self::e($name) . '</h3>'
-                . '<p class="bo-stack__text">' . self::e($text) . '</p>'
-                . '</article>';
-        }
-
-        return '<section class="bo-stacks" aria-label="Starting points">' . $html . '</section>';
-    }
-
-    /**
-     * The three-column band from `solves-section`.
-     */
-    private static function columns(): string
-    {
-        $columns = [
-            ['For developers', 'One request path to read, one port per concern, and a module boundary you can hold in your head.'],
-            ['For teams', 'A module owns its routes, tables, tests and theme. Two people can work on two modules without a shared map to merge.'],
-            ['For the long run', 'No runtime dependency to upgrade around. The code you audited is the code that ships.'],
-        ];
-        $html = '';
-
-        foreach ($columns as [$title, $text]) {
-            $html .= '<article class="bo-column">'
-                . '<span class="bo-column__mark" aria-hidden="true"></span>'
-                . '<h3 class="bo-column__title">' . self::e($title) . '</h3>'
-                . '<p class="bo-column__text">' . self::e($text) . '</p>'
-                . '</article>';
-        }
-
-        return '<section class="bo-columns" aria-label="Who it is for">' . $html . '</section>';
-    }
-
-    /**
-     * The reference's horizontal accordion: one item open, the rest collapsed
-     * to their number. Server-renders item 1 open so the band reads without
-     * the script; the script only moves the open state.
-     */
-    private static function accordion(PageContext $context): string
-    {
-        $items = '';
-
-        foreach (self::WORKS as $index => $number) {
-            $open = 0 === $index;
-            $title = self::t($context, 'home.works_' . $number . '_title');
-            $text = self::t($context, 'home.works_' . $number . '_text');
-            $id = 'bo-works-' . $number;
-
-            $items .= '<div class="bo-accordion__item' . ($open ? ' bo-accordion__item--open' : '') . '"'
-                . ' data-bo-accordion-item>'
-                . '<button class="bo-accordion__trigger" type="button"'
-                . ' aria-expanded="' . ($open ? 'true' : 'false') . '"'
-                . ' aria-controls="' . $id . '" id="' . $id . '-trigger">'
-                . '<span class="bo-accordion__num">0' . $number . '</span>'
-                . '<span class="bo-accordion__title">' . self::e($title) . '</span>'
-                . '<span class="bo-accordion__plus" aria-hidden="true"></span>'
-                . '</button>'
-                . '<div class="bo-accordion__panel" id="' . $id . '" role="region"'
-                . ' aria-labelledby="' . $id . '-trigger">'
-                . '<p class="bo-accordion__text">' . self::e($text) . '</p>'
-                . '</div>'
-                . '</div>';
-        }
-
-        return '<section class="bo-works" aria-label="Under the hood">'
-            . '<div class="bo-accordion" data-bo-accordion>' . $items . '</div>'
-            . '</section>';
-    }
-
-    /**
-     * The reference's scroll comparison, frozen into a ruled table: the
-     * argument does not need a two-screen animation to be read.
-     */
-    private static function comparison(): string
-    {
-        $rows = [
-            ['Layers between the request and your code', 'One pipeline', 'Framework, container, ORM'],
-            ['Runtime dependencies', 'None', 'Dozens'],
-            ['Data ownership', 'Per-module SQLite', 'Shared connection'],
-            ['Module removal', 'Routes, tables and theme leave together', 'Manual cleanup'],
-        ];
-
-        $body = '';
-
-        foreach ($rows as [$label, $ours, $theirs]) {
-            $body .= '<div class="bo-compare__row" role="row">'
-                . '<span class="bo-compare__label" role="cell">' . self::e($label) . '</span>'
-                . '<span class="bo-compare__cell bo-compare__cell--yes" role="cell">'
-                . '<span class="bo-compare__mark" aria-hidden="true">+</span>' . self::e($ours) . '</span>'
-                . '<span class="bo-compare__cell bo-compare__cell--no" role="cell">'
-                . '<span class="bo-compare__mark" aria-hidden="true">&minus;</span>' . self::e($theirs) . '</span>'
-                . '</div>';
-        }
-
-        // Every role here is load-bearing: `role="table"` may only own
-        // `rowgroup`/`row`, and a `row` may only own `cell`/`columnheader`.
-        // The body rows shipped without roles, so the table had rows whose
-        // children were plain spans — the audit's "required children are
-        // missing", and a screen reader that announced nothing. A native
-        // `<table>` would say it without ARIA, but `.bo-compare__row` is a
-        // grid, and `display: block` on table elements drops their table
-        // semantics in some engines — the explicit roles are what survive the
-        // CSS this band is drawn with.
-        return '<section class="bo-compare" aria-label="Comparison">'
-            . '<div class="bo-compare__head">'
-            . '<p class="bo-segment__label">The right choice</p>'
-            . '<h2 class="bo-segment__title">Less machinery.<br>Clearer ownership.</h2>'
-            . '</div>'
-            . '<div class="bo-compare__table" role="table" aria-label="Nativa compared with a typical framework">'
-            . '<div role="rowgroup">'
-            . '<div class="bo-compare__row bo-compare__row--head" role="row">'
-            . '<span class="bo-compare__label" role="columnheader">Question</span>'
-            . '<span class="bo-compare__cell bo-compare__cell--yes" role="columnheader">Nativa</span>'
-            . '<span class="bo-compare__cell bo-compare__cell--no" role="columnheader">Typical framework</span>'
-            . '</div>'
-            . '</div>'
-            . '<div role="rowgroup">'
-            . $body
-            . '</div>'
-            . '</div>'
-            . '</section>';
-    }
-
-    /**
-     * `mobile-development-section`'s split shape: the argument pins on the
-     * left while the four API notes scroll on the right. Here both halves are
-     * static; the sticky left column is CSS only.
-     */
-    private static function split(PageContext $context): string
-    {
-        $notes = [
-            ['Routes as attributes', 'A controller declares its path, method and name next to the method. The router reads the attribute; nothing is generated.'],
-            ['Ports as contracts', 'Themes, shell providers and auth providers answer through kernel-owned interfaces, so a feature module never becomes a theme dependency.'],
-            ['Themes as modules', 'A theme arrives with its module and leaves with it. Discovery scans the installed tree; the whitelist is not edited by hand.'],
-            ['Mark as a module', 'The panel, its routes and its own theme install as one module under one policy prefix.'],
-        ];
-        $html = '';
-
-        foreach ($notes as [$title, $text]) {
-            $html .= '<article class="bo-split__item">'
-                . '<span class="bo-split__badge" aria-hidden="true"></span>'
-                . '<div class="bo-split__body">'
-                . '<h3 class="bo-split__title">' . self::e($title) . '</h3>'
-                . '<p class="bo-split__text">' . self::e($text) . '</p>'
-                . '</div></article>';
-        }
-
-        $blog = null !== $context->blogHref && '' !== $context->blogHref
-            ? $context->blogHref
-            : self::blogBaseFor($context->locale);
-
-        return '<section class="bo-split">'
-            . '<div class="bo-split__left">'
-            . '<div class="bo-split__sticky">'
-            . '<p class="bo-segment__label">Rich API</p>'
-            . '<h2 class="bo-segment__title">' . self::e(self::t($context, 'home.api_title')) . '</h2>'
-            . '<p class="bo-split__text">' . self::e(self::t($context, 'home.api_text')) . '</p>'
-            . '<p><a class="bo-btn bo-btn--ghost" href="' . self::e($blog) . '">Read the blog</a></p>'
-            . '</div></div>'
-            . '<div class="bo-split__right">' . $html . '</div>'
-            . '</section>';
-    }
-
-    /**
-     * The testimonials band without testimonials: three promises, unattributed
-     * (see divergence 4 in the class docblock).
-     */
-    private static function principles(PageContext $context): string
-    {
-        $principles = [
-            ['One owner per name', 'If two places can spell the same value, one of them is a copy waiting to drift. The kernel names it once.'],
-            ['A module can leave', 'An installed module takes its routes, tables, discovery entries and theme with it — no orphaned row, no dead option.'],
-            ['The fallback is honest', 'A missing provider degrades to the kernel answer and logs the skip. Nothing renders another module\'s data and calls it success.'],
-        ];
-        $html = '';
-
-        foreach ($principles as [$label, $text]) {
-            $html .= '<article class="bo-quote">'
-                . '<p class="bo-quote__text">&ldquo;' . self::e($text) . '&rdquo;</p>'
-                . '<p class="bo-quote__label">' . self::e($label) . '</p>'
-                . '</article>';
-        }
-
-        return '<section class="bo-principles" aria-label="Principles">'
-            . '<p class="bo-segment__label">' . self::e(self::t($context, 'home.principles_title')) . '</p>'
-            . '<div class="bo-quotes">' . $html . '</div>'
-            . '</section>';
-    }
-
-    /**
-     * The closing band: one statement, one accent line, two actions.
-     */
-    private static function closing(PageContext $context): string
-    {
-        $blog = null !== $context->blogHref && '' !== $context->blogHref
-            ? $context->blogHref
-            : self::blogBaseFor($context->locale);
-
-        return '<section class="bo-cta">'
-            . '<div class="bo-cta__inner">'
-            . '<h3 class="bo-cta__title">' . self::e(self::t($context, 'home.cta_title')) . '</h3>'
-            . '<p class="bo-cta__accent">' . self::e(self::t($context, 'home.cta_accent')) . '</p>'
-            . '<div class="bo-cta__actions">'
-            . '<a class="bo-btn bo-btn--primary" href="' . self::e($blog) . '">'
-            . self::e(self::t($context, 'home.cta_blog')) . '</a>'
-            . '<a class="bo-btn bo-btn--ghost" href="' . self::e(MarkRoutePolicy::prefix()) . '">'
-            . self::e(self::t($context, 'home.cta_admin')) . '</a>'
-            . '</div>'
-            . '</div>'
-            . '</section>';
-    }
-
-    /**
      * The blog surfaces' shared shell: ruled head, optional sub-line, body.
      */
     private static function page(
@@ -1344,20 +1109,6 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
         }
 
         return '<ul class="bo-toc__sublist">' . $items . '</ul>';
-    }
-
-    /**
-     * @param list<string> $items
-     */
-    private static function bullets(array $items): string
-    {
-        $html = '';
-
-        foreach ($items as $item) {
-            $html .= '<li class="bo-bullets__item">' . self::e($item) . '</li>';
-        }
-
-        return '<ul class="bo-bullets">' . $html . '</ul>';
     }
 
     /**

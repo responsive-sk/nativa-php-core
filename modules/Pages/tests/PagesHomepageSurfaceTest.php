@@ -10,6 +10,7 @@ use Modules\Core\Domain\SitemapEntry;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Paths\AppPaths;
 use Modules\Core\Interfaces\HTTP\PageContext;
+use Modules\Markdown\Interfaces\HTTP\Markdown\MarkdownBlockRegistry;
 use Modules\Pages\Application\Services\PageCrudService;
 use Modules\Pages\Application\Services\PagesSitemapContributor;
 use Modules\Pages\Domain\HomePageSlug;
@@ -49,6 +50,7 @@ final class PagesHomepageSurfaceTest extends TestCase
 
         $this->locale = ContentLocaleServices::mapper()->defaultLocale();
         HomepageSectionRegistry::reset();
+        MarkdownBlockRegistry::reset();
 
         foreach (ContentLocaleServices::mapper()->locales() as $locale) {
             $path = $this->homePath($locale);
@@ -60,6 +62,10 @@ final class PagesHomepageSurfaceTest extends TestCase
     {
         self::deleteSectionFixture();
         HomepageSectionRegistry::reset();
+
+        if (class_exists(MarkdownBlockRegistry::class)) {
+            MarkdownBlockRegistry::reset();
+        }
 
         foreach ($this->backups as $path => $content) {
             if (null === $content) {
@@ -111,6 +117,29 @@ final class PagesHomepageSurfaceTest extends TestCase
 
         self::assertStringContainsString('Home title', $homepage->content);
         self::assertStringContainsString('Home body.', $homepage->content);
+    }
+
+    #[Test]
+    public function aBodyThatOpensWithItsOwnHeroOwnsTheLanding(): void
+    {
+        if (!is_dir(APP_BASE_PATH . '/src/Modules/Themes/Boson')) {
+            $this->markTestSkipped('Boson is not installed — the block-led landing fixture uses its hero block.');
+        }
+
+        self::installHeroSection('TempSectionQuietHeroSection', '');
+        HomepageSectionRegistry::reset();
+        MarkdownBlockRegistry::reset();
+
+        $this->saveHome(
+            '{{boson:hero|Test|Own hero|Line two|Description|Napíšte=/kontakt|Pozrite si služby}}',
+            ['title' => 'Home title', 'published' => true],
+        );
+
+        $homepage = (new PagesHomepageSurface())->homepage($this->context());
+
+        self::assertStringStartsWith('<section class="bo-hero">', $homepage->content);
+        self::assertStringNotContainsString('bo-section__title', $homepage->content);
+        self::assertStringNotContainsString('bo-article__body', $homepage->content);
     }
 
     #[Test]

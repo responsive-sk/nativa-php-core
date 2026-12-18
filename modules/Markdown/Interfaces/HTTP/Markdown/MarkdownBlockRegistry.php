@@ -17,6 +17,11 @@ use Modules\Core\Infrastructure\Paths\AppPaths;
  * `reset()` for test isolation. Two extension points with two different
  * mechanisms would be one too many.
  *
+ * A grouped module (`src/Modules/<Group>/<Name>/`, the theme modules) is
+ * scanned one level deeper with the same two directory names, so a theme can
+ * own a block that emits its own vocabulary without moving the block into a
+ * feature module.
+ *
  * A block that throws surfaces loudly — a swallowed expansion failure would
  * render an article with a raw `{{...}}` in it and nobody would look.
  */
@@ -39,7 +44,12 @@ final class MarkdownBlockRegistry
         $blocks = [];
         $base = AppPaths::instance()->src('Modules');
 
-        foreach (['/*/Application/Markdown', '/*/Interfaces/HTTP/Markdown'] as $pattern) {
+        foreach ([
+            '/*/Application/Markdown',
+            '/*/Interfaces/HTTP/Markdown',
+            '/*/*/Application/Markdown',
+            '/*/*/Interfaces/HTTP/Markdown',
+        ] as $pattern) {
             $dirs = glob($base . $pattern);
             $files = [];
 

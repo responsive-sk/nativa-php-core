@@ -6,30 +6,18 @@ seo_description: "We build custom websites, web applications and integrations, f
 translation: "home"
 ---
 
-We build custom websites and internal apps. Every fact has one owner, and
-every part has a boundary no other part may cross.
+{{boson:hero|responsive.sk|Websites and apps|that grow with you|We build custom websites and internal apps. Every fact has one owner, and every part has a boundary no other part may cross.|Write to us=/en/contact|References=/en/references|See our services}}
 
-## What we build for you
+{{boson:segment|Services|What we build for you|We build custom websites and internal apps. Every fact has one owner, and every part has a boundary no other part may cross.}}
 
-- **Websites**
-  Company sites that bring enquiries, with content you can edit yourself.
-- **Integrations**
-  Accounting, the warehouse and other systems connected at the boundary, not copied.
-- **Applications**
-  Custom internal tools where a spreadsheet stops working.
-- **Maintenance**
-  Upkeep and measurement of what already runs, with clear boundaries.
+{{boson:surfaces|Services|WEB=Websites|API=Integrations|APP=Applications|CARE=Maintenance}}
 
-## How we work
+{{boson:stacks|How we work|01=Analysis=We agree on what each part does and where the boundaries between parts are.|02=Design and build=We build in parts, and you open each preview before it reaches the server.|03=Launch and care=We ship it, measure it and stay with you, next versions included.}}
 
-1. **Analysis**
-   We agree on what each part does and where the boundaries between parts are.
-2. **Design and build**
-   We build in parts, and you open each preview before it reaches the server.
-3. **Launch and care**
-   We ship it, measure it and stay with you, next versions included.
+{{boson:columns|Who it is for|Small companies=Company sites that bring enquiries, with content you can edit yourself.|Larger operations=Accounting, the warehouse and other systems connected at the boundary, not copied.|Internal teams=Custom internal tools where a spreadsheet stops working.}}
 
-## Contact
+{{boson:accordion|Services|Websites=Company sites that bring enquiries, with content you can edit yourself.|Integrations=Accounting, the warehouse and other systems connected at the boundary, not copied.|Applications=Custom internal tools where a spreadsheet stops working.|Maintenance=Upkeep and measurement of what already runs, with clear boundaries.}}
 
-A project or a question? Write to **ahoj@responsive.sk**
-or see [references](/en/references).
+{{boson:principles|Our principles|Every fact has one owner.=Ownership|Every part has a boundary no other part may cross.=Boundaries|We build in parts, and you open each preview before it reaches the server.=Process}}
+
+{{boson:cta|A project or a question?|Write to us.|Write to us=/en/contact|References=/en/references}}

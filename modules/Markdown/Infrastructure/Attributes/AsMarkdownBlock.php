@@ -9,7 +9,8 @@ namespace Modules\Markdown\Infrastructure\Attributes;
  *
  * Classes annotated with #[AsMarkdownBlock] are discovered by
  * MarkdownBlockRegistry from `Modules/<Module>/Application/Markdown/` and
- * `Modules/<Module>/Interfaces/HTTP/Markdown/` and applied to every rendered
+ * `Modules/<Module>/Interfaces/HTTP/Markdown/` (and the same two directories
+ * under a grouped `Modules/<Group>/<Module>/`) and applied to every rendered
  * markdown document. Priority controls expansion order (lower = earlier).
  *
  * @see MarkdownBlockRegistry

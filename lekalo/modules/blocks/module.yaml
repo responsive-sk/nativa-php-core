@@ -1,0 +1,11 @@
+{
+  "schema_version": "0.2.16",
+  "definitions": [
+    {
+      "id": "blocks",
+      "kind": "module",
+      "version": 1,
+      "description": "Blocks — design blocks embedded in Markdown content through attribute-discovered placeholders: cards, steps, quotes and calls to action with their own theme-neutral sheet."
+    }
+  ]
+}

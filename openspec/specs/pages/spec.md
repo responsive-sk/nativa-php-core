@@ -269,6 +269,15 @@ the locale root, and the sitemap SHALL NOT list the home slug.
 - AND no questions block or form token is
 - PINS: modules/Pages/tests/PagesHomepageSurfaceTest.php::aPublishedHomePageAnswersTheRoot
 
+#### Scenario: A body that opens with its own hero owns the landing
+
+- GIVEN a published home page whose body opens with a section carrying its
+  own `h1`
+- WHEN the root is rendered
+- THEN the body is the whole landing
+- AND the page title band and the theme's section wrapper are not added
+- PINS: modules/Pages/tests/PagesHomepageSurfaceTest.php::aBodyThatOpensWithItsOwnHeroOwnsTheLanding
+
 #### Scenario: A missing home page falls back to the theme
 
 - GIVEN no page with the slug `home`

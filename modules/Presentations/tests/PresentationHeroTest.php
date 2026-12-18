@@ -117,7 +117,7 @@ final class PresentationHeroTest extends TestCase
 
         self::assertStringNotContainsString('<section class="pr-hero', $html, 'A draft deck cannot open the landing.');
         self::assertStringNotContainsString('Hero slide one', $html);
-        self::assertStringContainsString($this->homePageTitle(), $html, 'The site keeps its own hero.');
+        self::assertStringContainsString($this->homePageTitle(), strip_tags($html), 'The site keeps its own hero.');
         self::assertStringNotContainsString('/prezentacie/' . $slug, $html);
     }
 
