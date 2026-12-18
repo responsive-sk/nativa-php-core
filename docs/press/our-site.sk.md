@@ -33,7 +33,7 @@ Runtime nemá ani jeden Composer balík, len PHP rozšírenia
 (composer.json:14-22).
 Composer install je vývojový nástroj, nie podmienka behu:
 CI job najprv overí, že vendor/ neexistuje
-(`test ! -d vendor`, .github/workflows/ci.yml:1091),
+(`test ! -d vendor`, .github/workflows/ci.yml:1097),
 a potom ten istý strom obsluhuje cez HTTP.
 
 ```sh
@@ -67,7 +67,7 @@ Dáta modulu sa pri odobratí nikdy nemažú, vypíšu sa.
 
 Kernel-only strom odpovedá cez HTTP takto
 a to je celý zoznam, nič sa nedopočítava
-(.github/workflows/ci.yml:1153-1161).
+(.github/workflows/ci.yml:1159-1167).
 Kernel vlastní port aj registry, ktorý implementácie hľadá.
 Keď nie je nainštalovaná žiadna, registry vráti nič
 a povrch sa zúži na to, čo kernel vie povedať sám.
