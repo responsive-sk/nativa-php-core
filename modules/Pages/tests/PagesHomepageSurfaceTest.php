@@ -143,6 +143,78 @@ final class PagesHomepageSurfaceTest extends TestCase
     }
 
     #[Test]
+    public function aModuleHeroReplacesTheBodyOpeningBand(): void
+    {
+        if (!is_dir(APP_BASE_PATH . '/src/Modules/Themes/Boson')) {
+            $this->markTestSkipped('Boson is not installed — the block-led landing fixture uses its hero block.');
+        }
+
+        self::installHeroSection('TempSectionFilledHeroSection', '<section id="hero-fixture">Hero band</section>');
+        HomepageSectionRegistry::reset();
+        MarkdownBlockRegistry::reset();
+
+        $this->saveHome(
+            "{{boson:hero|Test|Own hero|Line two|Description|Napíšte=/kontakt}}\n\n"
+            . '{{boson:segment|Služby|Čo postavíme|Text}}',
+            ['title' => 'Home title', 'published' => true],
+        );
+
+        $homepage = (new PagesHomepageSurface())->homepage($this->context());
+
+        self::assertStringStartsWith('<section id="hero-fixture">Hero band</section>', $homepage->content);
+        self::assertStringNotContainsString('bo-hero', $homepage->content, 'The landing has one opening band.');
+        self::assertStringContainsString('<div id="sluzby"><section class="bo-segment"', $homepage->content);
+    }
+
+    #[Test]
+    public function aLeadingStylesheetStaysWhenTheModuleHeroReplacesTheOpeningBand(): void
+    {
+        self::installHeroSection('TempSectionStyledHeroSection', '<section id="hero-fixture">Hero band</section>');
+        self::installBlock(
+            'TempSectionStyledHeroBlock',
+            '<style>.bo-hero{color:red}</style>'
+            . '<section class="bo-hero"><h1>Own hero</h1>'
+            . '<section class="bo-hero__inner">Inner</section></section>'
+            . '<section class="bo-segment"><h2>Next band</h2></section>',
+        );
+        HomepageSectionRegistry::reset();
+        MarkdownBlockRegistry::reset();
+
+        $this->saveHome('{{temp:band}}', ['title' => 'Home title', 'published' => true]);
+
+        $homepage = (new PagesHomepageSurface())->homepage($this->context());
+
+        self::assertStringStartsWith(
+            '<section id="hero-fixture">Hero band</section>'
+            . '<div id="sluzby"><style>.bo-hero{color:red}</style><section class="bo-segment">',
+            $homepage->content,
+        );
+        self::assertStringNotContainsString('Own hero', $homepage->content);
+        self::assertStringNotContainsString('bo-hero__inner', $homepage->content, 'A nested section closes with its band.');
+    }
+
+    #[Test]
+    public function aBodyWhoseOpeningSectionHasNoHeadingKeepsThatBand(): void
+    {
+        self::installHeroSection('TempSectionIntroHeroSection', '<section id="hero-fixture">Hero band</section>');
+        self::installBlock(
+            'TempSectionPlainIntroBlock',
+            '<section class="intro"><h2>Intro</h2></section>'
+            . '<section class="later"><h1>Later hero</h1></section>',
+        );
+        HomepageSectionRegistry::reset();
+        MarkdownBlockRegistry::reset();
+
+        $this->saveHome('{{temp:band}}', ['title' => 'Home title', 'published' => true]);
+
+        $homepage = (new PagesHomepageSurface())->homepage($this->context());
+
+        self::assertStringStartsWith('<section id="hero-fixture">Hero band</section>', $homepage->content);
+        self::assertStringContainsString('<section class="intro"><h2>Intro</h2></section>', $homepage->content);
+        self::assertStringContainsString('<section class="later"><h1>Later hero</h1></section>', $homepage->content);
+    }
+
+    #[Test]
     public function aSectionFillsTheOpeningBand(): void
     {
         self::installHeroSection('TempSectionFilledHeroSection', '<section id="hero-fixture">Hero band</section>');
@@ -291,6 +363,48 @@ final class PagesHomepageSurfaceTest extends TestCase
                 public function render(PageContext \$context): ?string
                 {
             {$body}
+                }
+            }
+
+            PHP);
+    }
+
+    /**
+     * A fixture Markdown block in an installed slice, deleted again by the
+     * test. It replaces the `{{temp:band}}` placeholder with the given HTML.
+     */
+    private static function installBlock(string $class, string $html): void
+    {
+        $dir = APP_BASE_PATH . '/src/Modules/TempSection/Interfaces/HTTP/Markdown';
+
+        if (!is_dir($dir) && !mkdir($dir, 0o775, true) && !is_dir($dir)) {
+            throw new \RuntimeException('Cannot create the block fixture dir: ' . $dir);
+        }
+
+        $body = var_export($html, true);
+
+        file_put_contents($dir . '/' . $class . '.php', <<<PHP
+            <?php
+
+            declare(strict_types = 1);
+
+            namespace Modules\\TempSection\\Interfaces\\HTTP\\Markdown;
+
+            use Modules\\Markdown\\Infrastructure\\Attributes\\AsMarkdownBlock;
+            use Modules\\Markdown\\Interfaces\\HTTP\\Markdown\\MarkdownBlockContext;
+            use Modules\\Markdown\\Interfaces\\HTTP\\Markdown\\MarkdownBlockInterface;
+
+            #[AsMarkdownBlock(module: 'temp', priority: -100)]
+            final class {$class} implements MarkdownBlockInterface
+            {
+                public function name(): string
+                {
+                    return 'temp';
+                }
+
+                public function expand(string \$html, MarkdownBlockContext \$context): string
+                {
+                    return str_replace('{{temp:band}}', {$body}, \$html);
                 }
             }
 

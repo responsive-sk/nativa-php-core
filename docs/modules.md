@@ -434,9 +434,11 @@ landing page.
 
 `PagesHomepageSurface` lets a page body that opens with its own `<section>`
 carrying an `<h1>` own the landing: the page title band and the theme's
-`.bo-section` wrapper are not added around it. A plain Markdown home page
-keeps the title band and the wrapper, so the existing landing rules still
-apply to it.
+`.bo-section` wrapper are not added around it. A module that fills the
+opening band through `homepage-sections` replaces that hero band, so the
+landing keeps one opening band and the rest of the body follows it. A plain
+Markdown home page keeps the title band and the wrapper, so the existing
+landing rules still apply to it.
 
 ## What the scan sees
 

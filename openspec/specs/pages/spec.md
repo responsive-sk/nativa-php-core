@@ -252,6 +252,22 @@ still edits a page.
 - THEN the field is a text input holding the page's form slug
 - PINS: modules/Pages/tests/PageFormPickerTest.php::withoutASourceTheFieldStaysATextInput
 
+### Requirement: The landing keeps one opening band
+
+When a module fills the opening band through `homepage-sections`,
+`PagesHomepageSurface` SHALL let that band replace a hero the page body
+opens with, and the rest of the body SHALL follow it.
+
+#### Scenario: A module hero replaces the body opening band
+
+- GIVEN a published home page whose body opens with its own hero and a
+  module that fills the opening band
+- WHEN the root is rendered
+- THEN the module band is the first element
+- AND the page's own hero band is not rendered
+- AND the rest of the body follows it
+- PINS: modules/Pages/tests/PagesHomepageSurfaceTest.php::aModuleHeroReplacesTheBodyOpeningBand
+
 ### Requirement: A published home page answers the site root
 
 `PagesHomepageSurface` SHALL answer `/` with the published `home` page's

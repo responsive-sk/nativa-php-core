@@ -43,7 +43,9 @@ use Modules\Pages\Domain\HomePageSlug;
  *
  * A module may fill the opening band through `HomepageSectionRegistry::hero()`,
  * exactly as the Site landing did. The page's own title is the floor: no
- * section, an empty answer, or a section that throws leaves it in place.
+ * section, an empty answer, or a section that throws leaves it in place. A
+ * module section takes the place of a hero the page body opens with, so the
+ * landing has one opening band and the rest of the body follows it.
  *
  * ## What it does not decide
  *
@@ -74,6 +76,11 @@ final class PagesHomepageSurface implements HomepageSurface
         );
         $hero = self::hero($context);
         $ownsLanding = self::ownsOpeningBand($body);
+
+        if (null !== $hero && $ownsLanding) {
+            $body = self::withoutOpeningBand($body);
+        }
+
         $content = null === $hero
             ? ($ownsLanding
                 ? $body
@@ -99,25 +106,113 @@ final class PagesHomepageSurface implements HomepageSurface
     /**
      * A body that opens with a section carrying its own h1 owns the landing:
      * the page title band and the theme's `.bo-section` wrapper would put a
-     * second heading and a padded column around a full-bleed band. A leading
+     * second heading and a padded column around a full-bleed band. The h1 has
+     * to sit inside the opening section, not later in the body, so a body
+     * that starts with a band without a heading keeps that band. A leading
      * inlined stylesheet is stripped first, because a block that brings its
      * own sheet prepends it to the rendered body.
      */
     private static function ownsOpeningBand(string $body): bool
     {
-        $markup = ltrim($body);
+        $band = self::openingBand($body);
 
-        while (str_starts_with($markup, '<style')) {
-            $end = strpos($markup, '</style>');
+        return null !== $band && str_contains(substr($body, $band[0], $band[1] - $band[0]), '<h1');
+    }
 
-            if (false === $end) {
-                break;
-            }
+    /**
+     * Drop the hero section a page body opens with. A leading stylesheet a
+     * block prepends stays in place; only the first `<section>` element and
+     * its matching close are removed, so the bands below keep their order.
+     */
+    private static function withoutOpeningBand(string $body): string
+    {
+        $band = self::openingBand($body);
 
-            $markup = ltrim(substr($markup, $end + strlen('</style>')));
+        if (null === $band) {
+            return $body;
         }
 
-        return str_starts_with($markup, '<section') && str_contains($markup, '<h1');
+        return substr($body, 0, $band[0]) . ltrim(substr($body, $band[1]));
+    }
+
+    /**
+     * The opening section's byte offsets: the start of its `<section` tag and
+     * the position just past its matching close. Null when the body does not
+     * open with a closed section after its leading stylesheets.
+     *
+     * @return array{int, int}|null
+     */
+    private static function openingBand(string $body): ?array
+    {
+        $start = self::openingSectionStart($body);
+
+        if (null === $start) {
+            return null;
+        }
+
+        $end = self::sectionClose($body, $start);
+
+        return null === $end ? null : [$start, $end];
+    }
+
+    /**
+     * Offset of the first `<section` after any leading stylesheets, or null
+     * when the body does not open with one.
+     */
+    private static function openingSectionStart(string $body): ?int
+    {
+        $offset = 0;
+        $length = strlen($body);
+
+        while ($offset < $length) {
+            $offset += strspn($body, " \t\r\n", $offset);
+
+            if ($offset >= $length) {
+                return null;
+            }
+
+            if (str_starts_with(substr($body, $offset), '<style')) {
+                $end = strpos($body, '</style>', $offset);
+
+                if (false === $end) {
+                    return null;
+                }
+
+                $offset = $end + strlen('</style>');
+
+                continue;
+            }
+
+            return str_starts_with(substr($body, $offset), '<section') ? $offset : null;
+        }
+
+        return null;
+    }
+
+    /**
+     * Offset just past the `<section>` opened at $start, counting nested
+     * sections so a band with an inner section still closes once.
+     */
+    private static function sectionClose(string $body, int $start): ?int
+    {
+        if (0 === preg_match_all('#<section\b|</section\s*>#i', $body, $matches, PREG_OFFSET_CAPTURE, $start)
+            || !is_array($matches[0] ?? null)) {
+            return null;
+        }
+
+        $depth = 0;
+
+        foreach ($matches[0] as $match) {
+            $tag = (string) $match[0];
+            $offset = (int) $match[1];
+            $depth += str_starts_with($tag, '</') ? -1 : 1;
+
+            if (0 === $depth) {
+                return $offset + strlen($tag);
+            }
+        }
+
+        return null;
     }
 
     /**
