@@ -480,7 +480,6 @@ final class JednotkaThemeTest extends TestCase
     private const array UNSTYLED_BY_DESIGN = [
         'je-nav__link--active' => 'the stylesheet keys the active state on aria-current="page"; the class variant is kept for the DOM-parity contract',
         'je-footer__nav' => 'the showcase wrapper; the design styles the inner list, item and link instead',
-        'je-login-btn__text' => 'the design styles .je-login-btn; the label span is showcase markup',
         'je-blog-feed__link' => 'the design styles .je-blog-feed; the per-link class is showcase markup',
         'je-article-toc__item--sub' => 'showcase markup for a level-3 heading; the design styles the base item',
         'st-blog-index__list' => "Blog's own grid wrapper; the design styles .st-grid and the cards, not the grouping hook",
@@ -583,6 +582,30 @@ final class JednotkaThemeTest extends TestCase
         $this->assertStringContainsString('je-nav__toggle-icon--close', $header, 'The open state stays the shared X.');
         $this->assertStringContainsString('id="je-nav-toggle"', $header);
         $this->assertStringContainsString('for="je-nav-toggle"', $header);
+    }
+
+    /**
+     * The narrow masthead drops the sign-in label so the two locale links, the
+     * theme toggle, the icon-only login and the burger fit a 390 px phone. The
+     * link keeps its accessible name, which is the label that was hidden.
+     */
+    #[Test]
+    public function theNarrowHeaderHidesTheLoginLabelButKeepsItsName(): void
+    {
+        $css = $this->builtStylesheet();
+
+        $this->assertMatchesRegularExpression(
+            '/\.je-login-btn__text\s*\{\s*display:\s*none\s*;?\s*\}/',
+            $css,
+            'The narrow header must reclaim the sign-in label width.',
+        );
+
+        $header = (new JednotkaTheme())->header(self::shellWithIcon(''));
+
+        $this->assertStringContainsString('class="je-login-btn"', $header);
+        $this->assertStringContainsString('aria-label="Sign in"', $header);
+        $this->assertStringContainsString('title="Sign in"', $header);
+        $this->assertStringContainsString('class="je-login-btn__text">Sign in</span>', $header);
     }
 
     #[Test]

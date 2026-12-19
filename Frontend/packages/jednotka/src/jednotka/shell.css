@@ -473,4 +473,17 @@
   .je-header__inner {
     align-items: center;
   }
+
+  /* The article page carried only one locale link, so the bar fit a 390 px
+     phone; the index and the home page carry two and the sign-in label pushed
+     the burger past the edge (measured 405 px). The label is decorative: the
+     link already carries aria-label and title, so hiding it on narrow screens
+     reclaims the width while the icon and its accessible name stay. */
+  .je-login-btn__text {
+    display: none;
+  }
+
+  .je-header__brand {
+    margin-right: var(--je-space-2);
+  }
 }
