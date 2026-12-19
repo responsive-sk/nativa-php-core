@@ -171,34 +171,50 @@ $migrateLegacySession = static function (string $payload) use ($serializedEnd): 
     return serialize($data);
 };
 
+// An inbound session ID must name a stored file that is still inside the
+// configured lifetime. PHP's native file handler checks that the file exists
+// (strict mode) but not how old it is, so an expired file that GC has not yet
+// removed could still resume. Unknown, malformed or expired IDs are refused
+// before PHP opens the session; an expired file is removed.
 $sessionId = $_COOKIE[$sessionName] ?? null;
 
-if (is_string($sessionId) && 1 === preg_match('/^[A-Za-z0-9,-]{1,256}$/', $sessionId)) {
-    $sessionFile = $sessionPath . '/sess_' . $sessionId;
+if (null !== $sessionId) {
+    $sessionFile = is_string($sessionId) && 1 === preg_match('/^[A-Za-z0-9,-]{1,256}$/', $sessionId)
+        ? $sessionPath . '/sess_' . $sessionId
+        : null;
 
-    if (is_file($sessionFile)) {
-        $handle = @fopen($sessionFile, 'c+');
+    if (null === $sessionFile || !is_file($sessionFile)) {
+        unset($_COOKIE[$sessionName]);
+    } else {
+        $sessionModified = @filemtime($sessionFile);
 
-        if (false !== $handle) {
-            if (flock($handle, LOCK_EX)) {
-                $prefix = fread($handle, 2);
+        if (false === $sessionModified || $sessionModified < time() - $sessionLifetime) {
+            @unlink($sessionFile);
+            unset($_COOKIE[$sessionName]);
+        } else {
+            $handle = @fopen($sessionFile, 'c+');
 
-                if (is_string($prefix) && 'a:' !== $prefix) {
-                    $raw = $prefix . stream_get_contents($handle);
-                    $migrated = '' === $raw ? null : $migrateLegacySession($raw);
+            if (false !== $handle) {
+                if (flock($handle, LOCK_EX)) {
+                    $prefix = fread($handle, 2);
 
-                    if (null !== $migrated) {
-                        rewind($handle);
-                        ftruncate($handle, 0);
-                        fwrite($handle, $migrated);
-                        fflush($handle);
+                    if (is_string($prefix) && 'a:' !== $prefix) {
+                        $raw = $prefix . stream_get_contents($handle);
+                        $migrated = '' === $raw ? null : $migrateLegacySession($raw);
+
+                        if (null !== $migrated) {
+                            rewind($handle);
+                            ftruncate($handle, 0);
+                            fwrite($handle, $migrated);
+                            fflush($handle);
+                        }
                     }
+
+                    flock($handle, LOCK_UN);
                 }
 
-                flock($handle, LOCK_UN);
+                fclose($handle);
             }
-
-            fclose($handle);
         }
     }
 }
