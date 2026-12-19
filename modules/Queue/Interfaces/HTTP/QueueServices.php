@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Modules\Queue\Interfaces\HTTP;
 
 use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
+use Modules\Queue\Application\Contracts\JobQueue;
 use Modules\Queue\Application\Services\DatabaseQueue;
 use Modules\Queue\Application\Services\HandlerRegistry;
 
@@ -23,11 +24,11 @@ use Modules\Queue\Application\Services\HandlerRegistry;
  */
 final class QueueServices
 {
-    private static ?DatabaseQueue $queue = null;
+    private static ?JobQueue $queue = null;
 
     private static ?HandlerRegistry $handlers = null;
 
-    public static function queue(): DatabaseQueue
+    public static function queue(): JobQueue
     {
         return self::$queue ??= new DatabaseQueue(
             DatabaseConnectionManager::instance()->connect('queue'),
@@ -99,6 +100,16 @@ final class QueueServices
             'wouldRemove' => 0,
             'interval' => $interval,
         ];
+    }
+
+    /**
+     * Replace the queue instance for a test, so an in-memory fake can record
+     * pushes and run handlers without a database. `reset()` restores the real
+     * DatabaseQueue.
+     */
+    public static function swap(JobQueue $queue): void
+    {
+        self::$queue = $queue;
     }
 
     /**

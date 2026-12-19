@@ -458,7 +458,13 @@ final class NameOwnershipContractTest extends TestCase
     // block name in the attribute and in `name()`, and its test spells the
     // same name once. The theme name is the theme's own identity and the one
     // existing owner is a constant in a test file, not a production class.
-    private const int MAX_LITERAL_PLACES = 720;
+    // 728 with the shared test fakes (2026-12-19): InMemoryQueue mirrors the
+    // Queue status words `pending` and `failed` in its rows and result, and
+    // the fake's test plus the QueueServices swap test assert those same two
+    // words. The owners live in optional modules (Comments, Questions, Forms,
+    // Events), so a shared fake in tests/ cannot import them without making a
+    // kernel test depend on a module. Measured surface, not a second name.
+    private const int MAX_LITERAL_PLACES = 728;
 
     /**
      * Rule 3 — measured 2026-10-17 on the tracked scope.

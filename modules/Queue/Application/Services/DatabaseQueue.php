@@ -8,6 +8,7 @@ use Closure;
 use Modules\Database\Contracts\ConnectionInterface;
 use Modules\Database\Infrastructure\Persistence\Driver;
 use Modules\Database\Infrastructure\Persistence\SqlDialect;
+use Modules\Queue\Application\Contracts\JobQueue;
 use Modules\Queue\Exceptions\PoisonJobException;
 use Modules\Queue\Infrastructure\Persistence\Statement;
 use PDO;
@@ -34,7 +35,7 @@ use Throwable;
  * put a job hours away from the window that makes it reservable. The clock is
  * injectable for tests (default: wall time).
  */
-final class DatabaseQueue
+final class DatabaseQueue implements JobQueue
 {
     /**
      * Retry backoff, doubling per attempt from the first: 30s, 60s, 120s …

@@ -1,6 +1,16 @@
 parameters:
     scanFiles:
         - adapters/php-nativa/adapter.php
+        # Module-owned contracts and value objects the shared test fakes in
+        # tests/Support/Fakes implement. They are tracked catalogue files, so
+        # a kernel-only checkout resolves the types without installing the
+        # modules; the kernel itself still names no module.
+        - modules/Auth/Domain/AuthIdentity.php
+        - modules/Auth/Domain/Contracts/AuthProvider.php
+        - modules/Queue/Application/Contracts/JobQueue.php
+        - modules/Queue/Application/Services/QueuedJob.php
+        - modules/Users/Domain/Contracts/Mailer.php
+        - modules/Users/Domain/Contracts/PasswordResetMailer.php
     level: 9
     # The kernel scope only. Installed module slices (src/Modules/<Name> outside
     # Core/Database) are operator state — gitignored, never committed — so

@@ -105,7 +105,7 @@ tree already had the idiom in `Cardboard\Domain\Model\Period` and
 rule 1 does not see enum cases, so two cases with one backing value is a review
 question and not a gate failure.
 
-## Rule 2 > a value spelled as a literal outside its owner · ratchet at 715
+## Rule 2 > a value spelled as a literal outside its owner · ratchet at 728
 
 A **ceiling, not a list.** 65 owned string values appear as raw literals on
 **698 places** across the tree (measured 2026-12-12). An absolute rule here
@@ -147,6 +147,14 @@ The literal ceiling moved 717 → 720 with the Boson landing bands (2026-12-18):
 `BosonBlock` spells its block name `boson` in the attribute and in `name()`,
 and its test spells the same name once; `boson` is the theme's own identity
 and the one existing owner is a constant in a test file, not a production class.
+
+The literal ceiling moved 720 → 728 with the shared test fakes (2026-12-19):
+`InMemoryQueue` mirrors the Queue status words `pending` and `failed` in its
+rows and result, and the fake's test plus the `QueueServices::swap()` test
+assert those same two words. Their owners live in optional modules
+(Comments, Questions, Forms, Events), so a shared fake under `tests/` cannot
+import them without making a kernel test depend on a module. The eight places
+are the measured surface, not a second name for an existing value.
 
 | filter | values | places | files |
 |---|---|---|---|
