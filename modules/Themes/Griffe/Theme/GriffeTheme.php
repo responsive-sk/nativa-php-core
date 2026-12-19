@@ -569,7 +569,7 @@ final class GriffeTheme implements ThemeModule, ThemeSettings
     {
         return self::section(
             'Blog',
-            self::searchForm($context, '') . $this->caseCards($context->articles) . self::pager($context),
+            self::searchForm($context, '') . self::links($context->articles, $context->locale) . self::pager($context),
         );
     }
 
@@ -699,6 +699,24 @@ final class GriffeTheme implements ThemeModule, ThemeSettings
         return $html;
     }
 
+    /**
+     * Related articles in the same styled list as the blog index, search and
+     * tag surfaces.
+     *
+     * @param list<object> $articles
+     */
+    public function relatedArticles(array $articles, string $heading, string $moreLabel, string $locale): ?string
+    {
+        if ([] === $articles) {
+            return null;
+        }
+
+        return '<section class="gr-cases"><div class="gr-container">'
+            . '<h2 class="gr-section__title">' . self::e($heading) . '</h2>'
+            . self::links($articles, $locale)
+            . '</div></section>';
+    }
+
     public function blogTags(PageContext $context): string
     {
         $title = null !== $context->tag ? 'Tag: ' . $context->tag : 'Tags';
@@ -761,7 +779,7 @@ final class GriffeTheme implements ThemeModule, ThemeSettings
         }
 
         return '<section class="gr-cases"><div class="gr-container">' . $head
-            . $this->caseCards($context->articles) . '</div></section>';
+            . self::links($context->articles, $context->locale) . '</div></section>';
     }
 
     public function errorContent(int $status, string $title, string $detail): string
@@ -772,31 +790,6 @@ final class GriffeTheme implements ThemeModule, ThemeSettings
             . '<p>' . self::e($detail) . '</p>'
             . '<p><a class="gr-btn" href="/">Back to homepage</a></p>'
             . '</div></section>';
-    }
-
-    /**
-     * Article cards in the case idiom (client → title, Read More → slug).
-     *
-     * @param array<array-key, mixed> $articles
-     */
-    private function caseCards(array $articles): string
-    {
-        $pairs = self::pairs($articles);
-
-        if ([] === $pairs) {
-            return '<p class="gr-empty">Nothing published yet.</p>';
-        }
-
-        $cards = '';
-
-        foreach ($pairs as $pair) {
-            $cards .= '<article class="gr-case">'
-                . '<h2 class="gr-case__client">' . self::e($pair['title']) . '</h2>'
-                . '<a class="gr-case__more" href="/blog/' . self::e($pair['slug']) . '">Read More →</a>'
-                . '</article>';
-        }
-
-        return '<div class="gr-case-grid">' . $cards . '</div>';
     }
 
     private static function pager(PageContext $context): string
@@ -826,7 +819,7 @@ final class GriffeTheme implements ThemeModule, ThemeSettings
     /**
      * @param array<array-key, mixed> $articles
      */
-    private static function links(array $articles): string
+    private static function links(array $articles, string $locale = ''): string
     {
         $pairs = self::pairs($articles);
 
@@ -834,10 +827,11 @@ final class GriffeTheme implements ThemeModule, ThemeSettings
             return '<p class="gr-empty">Nothing published yet.</p>';
         }
 
+        $base = '' !== $locale ? ContentLocaleServices::mapper()->urlPrefix($locale) : '';
         $items = '';
 
         foreach ($pairs as $pair) {
-            $items .= '<li><a href="/blog/' . self::e($pair['slug']) . '">'
+            $items .= '<li><a href="' . self::e($base . '/blog/' . $pair['slug']) . '">'
                 . self::e($pair['title']) . '</a></li>';
         }
 

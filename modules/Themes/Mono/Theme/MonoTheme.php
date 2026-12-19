@@ -446,7 +446,13 @@ final class MonoTheme implements ThemeModule, ThemeSettings
 
     public function blogIndex(PageContext $context): string
     {
-        return $this->cardSection('Blog', '', $context->articles, $this->searchForm($context, ''));
+        return $this->cardSection(
+            'Blog',
+            '',
+            $context->articles,
+            $this->searchForm($context, ''),
+            $context->locale,
+        );
     }
 
     public function blogSearch(PageContext $context): string
@@ -456,6 +462,7 @@ final class MonoTheme implements ThemeModule, ThemeSettings
             '',
             $context->results,
             $this->searchForm($context, $context->query),
+            $context->locale,
         );
     }
 
@@ -526,23 +533,42 @@ final class MonoTheme implements ThemeModule, ThemeSettings
         return $html;
     }
 
+    /**
+     * Related articles in the blog index's three-column card grid.
+     *
+     * @param list<object> $articles
+     */
+    public function relatedArticles(array $articles, string $heading, string $moreLabel, string $locale): ?string
+    {
+        if ([] === $articles) {
+            return null;
+        }
+
+        return '<section class="mo-features-section"><div class="mo-container">'
+            . '<header class="mo-features-section__header">'
+            . '<h2 class="mo-features-section__title">' . self::e($heading) . '</h2>'
+            . '</header>'
+            . $this->cards($articles, $locale)
+            . '</div></section>';
+    }
+
     public function blogTags(PageContext $context): string
     {
         $title = null !== $context->tag ? 'Tag: ' . $context->tag : 'Tags';
 
-        return $this->cardSection($title, '', $context->articles);
+        return $this->cardSection($title, '', $context->articles, '', $context->locale);
     }
 
     public function blogCategories(PageContext $context): string
     {
         $title = null !== $context->category ? $context->category : 'Categories';
 
-        return $this->cardSection($title, '', $context->articles);
+        return $this->cardSection($title, '', $context->articles, '', $context->locale);
     }
 
     public function authorProfile(PageContext $context): string
     {
-        return $this->cardSection($this->authorName($context), '', $context->articles);
+        return $this->cardSection($this->authorName($context), '', $context->articles, '', $context->locale);
     }
 
     public function errorContent(int $status, string $title, string $detail): string
@@ -559,7 +585,7 @@ final class MonoTheme implements ThemeModule, ThemeSettings
     /**
      * @param array<array-key, mixed> $articles article DTOs (slug + title read via get_object_vars, like cards())
      */
-    private function cardSection(string $title, string $subtitle, array $articles, string $lead = ''): string
+    private function cardSection(string $title, string $subtitle, array $articles, string $lead = '', string $locale = ''): string
     {
         $html = '<section class="mo-features-section"><div class="mo-container">'
             . '<header class="mo-features-section__header">'
@@ -569,7 +595,7 @@ final class MonoTheme implements ThemeModule, ThemeSettings
             $html .= '<p class="mo-features-section__subtitle">' . self::e($subtitle) . '</p>';
         }
 
-        return $html . '</header>' . $lead . $this->cards($articles) . '</div></section>';
+        return $html . '</header>' . $lead . $this->cards($articles, $locale) . '</div></section>';
     }
 
     /**
@@ -634,7 +660,7 @@ final class MonoTheme implements ThemeModule, ThemeSettings
     /**
      * @param array<array-key, mixed> $articles
      */
-    private function cards(array $articles): string
+    private function cards(array $articles, string $locale = ''): string
     {
         $pairs = self::pairs($articles);
 
@@ -642,13 +668,14 @@ final class MonoTheme implements ThemeModule, ThemeSettings
             return '<p>Nothing published yet.</p>';
         }
 
+        $base = '' !== $locale ? ContentLocaleServices::mapper()->urlPrefix($locale) . '/blog' : '/blog';
         $items = '';
 
         foreach ($pairs as $pair) {
             $items .= '<article class="mo-card mo-card--interactive">'
                 . '<div class="mo-card__header">'
-                . '<h2 class="mo-card__title"><a class="mo-card__link" href="/blog/'
-                . self::e($pair['slug']) . '">' . self::e($pair['title']) . '</a></h2>'
+                . '<h2 class="mo-card__title"><a class="mo-card__link" href="'
+                . self::e($base . '/' . $pair['slug']) . '">' . self::e($pair['title']) . '</a></h2>'
                 . '</div></article>';
         }
 

@@ -136,6 +136,16 @@ final class KernelTheme implements ThemeModule
         return $html;
     }
 
+    /**
+     * No idiom of its own: the Blog provider's neutral card grid is its look.
+     *
+     * @param list<object> $articles
+     */
+    public function relatedArticles(array $articles, string $heading, string $moreLabel, string $locale): ?string
+    {
+        return null;
+    }
+
     public function blogTags(PageContext $context): string
     {
         $title = null !== $context->tag ? 'Tag: ' . $context->tag : 'Tags';

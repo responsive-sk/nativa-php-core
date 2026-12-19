@@ -295,6 +295,25 @@ final class NativaTheme implements AuthPageTheme, DocsPageTheme, ThemeModule, Th
         return $html;
     }
 
+    /**
+     * Related articles in the blog index's numbered, hairline-separated grid.
+     *
+     * @param list<object> $articles
+     */
+    public function relatedArticles(array $articles, string $heading, string $moreLabel, string $locale): ?string
+    {
+        if ([] === $articles) {
+            return null;
+        }
+
+        $base = ContentLocaleServices::mapper()->urlPrefix($locale) . '/blog';
+
+        return '<section class="na-section"><div class="na-container">'
+            . '<h2 class="na-section__title">' . self::e($heading) . '</h2>'
+            . self::cardsFor($articles, $base)
+            . '</div></section>';
+    }
+
     public function blogTags(PageContext $context): string
     {
         $title = null !== $context->tag ? 'Tag: ' . $context->tag : 'Tags';
@@ -491,13 +510,20 @@ final class NativaTheme implements AuthPageTheme, DocsPageTheme, ThemeModule, Th
      */
     private static function cards(array $articles, PageContext $context): string
     {
+        return self::cardsFor($articles, self::blogBase($context));
+    }
+
+    /**
+     * @param array<array-key, mixed> $articles
+     */
+    private static function cardsFor(array $articles, string $base): string
+    {
         $pairs = self::pairs($articles);
 
         if ([] === $pairs) {
             return '<p class="na-empty">Nothing published yet.</p>';
         }
 
-        $base = self::blogBase($context);
         $total = count($pairs);
         $cards = '';
         $index = 0;

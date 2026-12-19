@@ -435,6 +435,30 @@ HTML;
         return $html;
     }
 
+    /**
+     * Related articles in the blog index's ruled card grid. The article surface
+     * loads the theme bundle, so the same `st-` cards are already styled here.
+     *
+     * @param list<object> $articles
+     */
+    public function relatedArticles(array $articles, string $heading, string $moreLabel, string $locale): ?string
+    {
+        if ([] === $articles) {
+            return null;
+        }
+
+        return '<section class="je-unit je-blog-index">'
+            . '<header class="je-blog-index__header">'
+            . '<h2 class="je-blog-index__title">' . self::e($heading) . '</h2>'
+            . '</header>'
+            . '<div class="je-blog-index__layout">'
+            . '<div class="je-blog-index__main">'
+            . self::grid($articles, [], $locale)
+            . '</div>'
+            . '</div>'
+            . '</section>';
+    }
+
     public function blogTags(PageContext $context): string
     {
         $chips = '';

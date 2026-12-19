@@ -931,6 +931,27 @@ final class OhnivaThemeTest extends TestCase
         );
     }
 
+    #[Test]
+    public function relatedArticlesUseTheBlogListingsIdiom(): void
+    {
+        $article = (object) [
+            'slug' => 'alpha',
+            'title' => 'Alpha',
+            'date' => '2026-12-03',
+            'image' => '/storage/blog-images/pages/test/cover.svg',
+            'excerpt' => 'Short words.',
+        ];
+
+        $html = (new OhnivaTheme())->relatedArticles([$article], 'Súvisiace články', 'Čítať článok', 'en_US');
+
+        $this->assertStringContainsString('oh-panel', $html);
+        $this->assertStringContainsString('oh-panel__title', $html);
+        $this->assertStringContainsString('oh-card', $html);
+        $this->assertStringContainsString('Súvisiace články', $html);
+        $this->assertStringContainsString('href="/en/blog/alpha"', $html);
+        $this->assertNull((new OhnivaTheme())->relatedArticles([], 'Súvisiace články', 'Čítať článok', 'en_US'));
+    }
+
     private static function article(string $slug, string $title): object
     {
         return (object) [

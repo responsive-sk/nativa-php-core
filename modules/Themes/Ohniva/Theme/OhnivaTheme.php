@@ -397,7 +397,7 @@ final class OhnivaTheme implements AuthPageTheme, ThemeModule
             . '<div class="oh-panel__body">'
             . ('' === $context->metaLine
                 ? ''
-                : '<p class="oh-article__meta">' . $context->metaLine . $views . '</p>')
+                : '<div class="oh-article__meta">' . $context->metaLine . $views . '</div>')
             . ('' === $cover
                 ? ''
                 : '<a data-lightbox-link href="' . self::e($cover) . '"><img class="oh-article__cover" src="' . self::e($cover) . '" alt="' . self::e($context->coverAlt) . '"></a>')
@@ -432,6 +432,25 @@ final class OhnivaTheme implements AuthPageTheme, ThemeModule
             . '<div class="oh-clear"></div>'
             . '</div>'
             . '</section>';
+    }
+
+    /**
+     * Related articles in the blog index's panel: the same `oh-card` rows with
+     * cover, title, date and excerpt.
+     *
+     * @param list<object> $articles
+     */
+    public function relatedArticles(array $articles, string $heading, string $moreLabel, string $locale): ?string
+    {
+        if ([] === $articles) {
+            return null;
+        }
+
+        return '<div class="oh-panel">'
+            . '<div class="oh-panel__header"><h2 class="oh-panel__title">'
+            . self::e($heading) . '</h2></div>'
+            . '<div class="oh-panel__body">' . self::cards($articles, $locale) . '</div>'
+            . '</div>';
     }
 
     public function blogTags(PageContext $context): string
@@ -811,7 +830,7 @@ final class OhnivaTheme implements AuthPageTheme, ThemeModule
     private static function toc(PageContext $context): string
     {
         if ([] === $context->headings) {
-            return '<div class="oh-toc"><h2 class="oh-toc__title">Obsah</h2><p class="oh-meta">Článok nemá členenie.</p></div>';
+            return '<div class="oh-toc" role="navigation" aria-label="On this page"><h2 class="oh-toc__title">Obsah</h2><p class="oh-meta">Článok nemá členenie.</p></div>';
         }
 
         $items = '';
@@ -822,7 +841,7 @@ final class OhnivaTheme implements AuthPageTheme, ThemeModule
                 . '</li>';
         }
 
-        return '<div class="oh-toc"><h2 class="oh-toc__title">Obsah</h2><ul class="oh-toc__list">' . $items . '</ul></div>';
+        return '<div class="oh-toc" role="navigation" aria-label="On this page"><h2 class="oh-toc__title">Obsah</h2><ul class="oh-toc__list">' . $items . '</ul></div>';
     }
 
     /**

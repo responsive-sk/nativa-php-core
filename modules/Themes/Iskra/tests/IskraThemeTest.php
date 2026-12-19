@@ -402,6 +402,27 @@ final class IskraThemeTest extends TestCase
         );
     }
 
+    #[Test]
+    public function relatedArticlesUseTheBlogListingsIdiom(): void
+    {
+        $article = (object) [
+            'slug' => 'alpha',
+            'title' => 'Alpha',
+            'date' => '2026-12-03',
+            'image' => '/storage/blog-images/pages/test/cover.svg',
+            'excerpt' => 'Short words.',
+        ];
+
+        $html = (new IskraTheme())->relatedArticles([$article], 'Súvisiace články', 'Čítať článok', 'en_US');
+
+        $this->assertStringContainsString('is-section', $html);
+        $this->assertStringContainsString('is-section__title', $html);
+        $this->assertStringContainsString('is-list', $html);
+        $this->assertStringContainsString('Súvisiace články', $html);
+        $this->assertStringContainsString('href="/en/blog/alpha"', $html);
+        $this->assertNull((new IskraTheme())->relatedArticles([], 'Súvisiace články', 'Čítať článok', 'en_US'));
+    }
+
     private static function article(string $slug, string $title): object
     {
         return (object) ['slug' => $slug, 'title' => $title, 'date' => '2026-12-08'];

@@ -592,6 +592,18 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
             . '</div></section>';
     }
 
+    /**
+     * The article surface does not carry boson-listing.css, and the provider's
+     * neutral card grid is the Boson index card in its own sheet: returning null
+     * keeps that card without adding the listing sheet to every article.
+     *
+     * @param list<object> $articles
+     */
+    public function relatedArticles(array $articles, string $heading, string $moreLabel, string $locale): ?string
+    {
+        return null;
+    }
+
     public function blogTags(PageContext $context): string
     {
         $title = null !== $context->tag ? 'Tag: ' . $context->tag : 'Tags';

@@ -76,6 +76,20 @@ interface ThemeModule
      */
     public function articleTail(string $html): string;
 
+    /**
+     * Related articles after an article body, in the same card or list idiom as
+     * this theme's blog index.
+     *
+     * Blog owns the relation and the localized copy, and passes the related
+     * articles, the heading, the read-link label and the active locale. A theme
+     * that answers returns the complete section markup (heading included);
+     * returning null lets the provider render its neutral card grid. Shapes are
+     * read through `get_object_vars`, never by importing the Blog module.
+     *
+     * @param list<object> $articles
+     */
+    public function relatedArticles(array $articles, string $heading, string $moreLabel, string $locale): ?string;
+
     public function blogTags(PageContext $context): string;
 
     public function blogCategories(PageContext $context): string;

@@ -280,6 +280,20 @@ final class IskraTheme implements ThemeModule
         return '' !== $html ? '<div class="is-article__tail">' . $html . '</div>' : '';
     }
 
+    /**
+     * Related articles in the blog index's dated list.
+     *
+     * @param list<object> $articles
+     */
+    public function relatedArticles(array $articles, string $heading, string $moreLabel, string $locale): ?string
+    {
+        if ([] === $articles) {
+            return null;
+        }
+
+        return $this->listing($heading, $articles, $locale);
+    }
+
     public function blogTags(PageContext $context): string
     {
         $title = null !== $context->tag ? 'Tag: ' . $context->tag : 'Tags';
@@ -349,9 +363,10 @@ final class IskraTheme implements ThemeModule
      *
      * @param list<object> $articles
      */
-    private function listing(string $title, array $articles): string
+    private function listing(string $title, array $articles, string $locale = ''): string
     {
         $items = '';
+        $base = '' !== $locale ? ContentLocaleServices::mapper()->urlPrefix($locale) : '';
 
         foreach ($articles as $article) {
             $fields = get_object_vars($article);
@@ -368,7 +383,7 @@ final class IskraTheme implements ThemeModule
                 : '';
 
             $items .= '<li class="is-list__item">' . $stamp
-                . '<a class="is-list__link" href="/blog/' . self::e($slug) . '">' . self::e($label) . '</a></li>';
+                . '<a class="is-list__link" href="' . self::e($base . '/blog/' . $slug) . '">' . self::e($label) . '</a></li>';
         }
 
         $body = '' !== $items

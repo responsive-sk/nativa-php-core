@@ -298,4 +298,26 @@ final class NativaThemeTest extends TestCase
         $this->assertStringContainsString('There is nothing at this address.', $html);
         $this->assertStringContainsString('href="/"', $html);
     }
+
+    #[Test]
+    public function relatedArticlesUseTheBlogListingsIdiom(): void
+    {
+        $article = (object) [
+            'slug' => 'alpha',
+            'title' => 'Alpha',
+            'date' => '2026-12-03',
+            'image' => '/storage/blog-images/pages/test/cover.svg',
+            'excerpt' => 'Short words.',
+        ];
+
+        $html = (new NativaTheme())->relatedArticles([$article], 'Súvisiace články', 'Čítať článok', 'en_US');
+
+        $this->assertStringContainsString('na-section', $html);
+        $this->assertStringContainsString('na-section__title', $html);
+        $this->assertStringContainsString('na-grid', $html);
+        $this->assertStringContainsString('na-card', $html);
+        $this->assertStringContainsString('Súvisiace články', $html);
+        $this->assertStringContainsString('href="/en/blog/alpha"', $html);
+        $this->assertNull((new NativaTheme())->relatedArticles([], 'Súvisiace články', 'Čítať článok', 'en_US'));
+    }
 }

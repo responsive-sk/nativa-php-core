@@ -829,6 +829,27 @@ final class JednotkaThemeTest extends TestCase
         return AppPaths::instance()->public(ltrim($url, '/'));
     }
 
+    #[Test]
+    public function relatedArticlesUseTheBlogListingsIdiom(): void
+    {
+        $article = (object) [
+            'slug' => 'alpha',
+            'title' => 'Alpha',
+            'date' => '2026-12-03',
+            'image' => '/storage/blog-images/pages/test/cover.svg',
+            'excerpt' => 'Short words.',
+        ];
+
+        $html = (new JednotkaTheme())->relatedArticles([$article], 'Súvisiace články', 'Čítať článok', 'en_US');
+
+        $this->assertStringContainsString('je-blog-index', $html);
+        $this->assertStringContainsString('je-blog-index__title', $html);
+        $this->assertStringContainsString('st-blog-index__card', $html);
+        $this->assertStringContainsString('Súvisiace články', $html);
+        $this->assertStringContainsString('href="/en/blog/alpha"', $html);
+        $this->assertNull((new JednotkaTheme())->relatedArticles([], 'Súvisiace články', 'Čítať článok', 'en_US'));
+    }
+
     private static function article(string $slug, string $title): object
     {
         $article = new \stdClass();

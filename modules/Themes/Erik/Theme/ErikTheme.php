@@ -531,6 +531,23 @@ final class ErikTheme implements ThemeModule
         return $html;
     }
 
+    /**
+     * Related articles in the blog index's link list.
+     *
+     * @param list<object> $articles
+     */
+    public function relatedArticles(array $articles, string $heading, string $moreLabel, string $locale): ?string
+    {
+        if ([] === $articles) {
+            return null;
+        }
+
+        return '<section class="er-section"><h2 class="er-section__title">'
+            . self::e($heading) . '</h2>'
+            . $this->links($articles, $locale)
+            . '</section>';
+    }
+
     public function blogTags(PageContext $context): string
     {
         $title = null !== $context->tag ? 'Tag: ' . $context->tag : 'Tags';
@@ -570,7 +587,7 @@ final class ErikTheme implements ThemeModule
     /**
      * @param array<array-key, mixed> $articles
      */
-    private function links(array $articles): string
+    private function links(array $articles, string $locale = ''): string
     {
         $pairs = [];
 
@@ -592,10 +609,11 @@ final class ErikTheme implements ThemeModule
             return '<p class="er-section__empty">Nothing published yet.</p>';
         }
 
+        $base = '' !== $locale ? ContentLocaleServices::mapper()->urlPrefix($locale) : '';
         $items = '';
 
         foreach ($pairs as $pair) {
-            $items .= '<li><a href="/blog/' . self::e($pair['slug']) . '">'
+            $items .= '<li><a href="' . self::e($base . '/blog/' . $pair['slug']) . '">'
                 . self::e($pair['title']) . '</a></li>';
         }
 

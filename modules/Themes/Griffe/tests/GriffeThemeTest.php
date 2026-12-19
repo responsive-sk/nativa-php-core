@@ -597,6 +597,27 @@ final class GriffeThemeTest extends TestCase
         return false === $cut ? $html : substr($html, 0, $cut);
     }
 
+    #[Test]
+    public function relatedArticlesUseTheBlogListingsIdiom(): void
+    {
+        $article = (object) [
+            'slug' => 'alpha',
+            'title' => 'Alpha',
+            'date' => '2026-12-03',
+            'image' => '/storage/blog-images/pages/test/cover.svg',
+            'excerpt' => 'Short words.',
+        ];
+
+        $html = (new GriffeTheme())->relatedArticles([$article], 'Súvisiace články', 'Čítať článok', 'en_US');
+
+        $this->assertStringContainsString('gr-cases', $html);
+        $this->assertStringContainsString('gr-section__title', $html);
+        $this->assertStringContainsString('gr-list', $html);
+        $this->assertStringContainsString('Súvisiace články', $html);
+        $this->assertStringContainsString('href="/en/blog/alpha"', $html);
+        $this->assertNull((new GriffeTheme())->relatedArticles([], 'Súvisiace články', 'Čítať článok', 'en_US'));
+    }
+
     private static function article(string $slug, string $title): object
     {
         $article = new \stdClass();

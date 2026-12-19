@@ -15,6 +15,7 @@ use Modules\Core\Domain\PageSurface;
 use Modules\Core\Infrastructure\Attributes\AsLayoutSlot;
 use Modules\Core\Interfaces\HTTP\FrontendLayout;
 use Modules\Core\Interfaces\HTTP\LayoutSlotContext;
+use Modules\Core\Interfaces\HTTP\ThemeKernel;
 use Modules\Locales\Interfaces\HTTP\LocalesServices;
 
 /**
@@ -31,12 +32,16 @@ use Modules\Locales\Interfaces\HTTP\LocalesServices;
  * any other path returns an empty string. The locale is the active locale the
  * article action set, which keeps the links in the article's own language.
  *
- * The cards follow the blog index card: a cover image, a meta line, the
- * title, the excerpt and a read link, in a ruled grid. The sheet is inlined
- * with the CSP nonce placeholder the middleware fills per response; it reads
- * the theme's own colour, font and spacing tokens when they are present and
- * keeps neutral fallbacks for a theme that defines none of them. A current
- * article with no tags, or one that shares no tag, renders nothing.
+ * The cards follow the active theme's blog index idiom through
+ * `ThemeModule::relatedArticles()`: cards with covers where the listing uses
+ * them, a ruled list where it does not. A theme with no idiom of its own
+ * returns null, and the provider falls back to a neutral ruled card grid with
+ * a cover image, a meta line, the title, the excerpt and a read link. The
+ * fallback sheet is inlined with the CSP nonce placeholder the middleware fills
+ * per response; it reads the theme's own colour, font and spacing tokens when
+ * they are present and keeps neutral fallbacks for a theme that defines none
+ * of them. A current article with no tags, or one that shares no tag, renders
+ * nothing.
  */
 #[AsLayoutSlot(slot: LayoutSlot::ContentAfter, surface: PageSurface::ARTICLE, path: '/blog', priority: 50)]
 final class BlogRelatedLayoutSlot implements LayoutSlotProvider
@@ -72,6 +77,12 @@ final class BlogRelatedLayoutSlot implements LayoutSlotProvider
             ? 'Read article'
             : 'Čítať článok';
         $moreLabel = LocalesServices::t('home.read_article', $defaultMore, $locale);
+        $rendered = ThemeKernel::for($context->theme)->relatedArticles($related, $heading, $moreLabel, $locale);
+
+        if (null !== $rendered) {
+            return $rendered;
+        }
+
         $base = BlogArticleHelper::blogPath($locale);
         $cards = '';
 

@@ -668,6 +668,28 @@ final class MonoThemeTest extends TestCase
         $this->assertStringNotContainsString('action="/blog"', $english);
     }
 
+    #[Test]
+    public function relatedArticlesUseTheBlogListingsIdiom(): void
+    {
+        $article = (object) [
+            'slug' => 'alpha',
+            'title' => 'Alpha',
+            'date' => '2026-12-03',
+            'image' => '/storage/blog-images/pages/test/cover.svg',
+            'excerpt' => 'Short words.',
+        ];
+
+        $html = (new MonoTheme())->relatedArticles([$article], 'Súvisiace články', 'Čítať článok', 'en_US');
+
+        $this->assertStringContainsString('mo-features-section', $html);
+        $this->assertStringContainsString('mo-features-section__title', $html);
+        $this->assertStringContainsString('mo-card-grid--cols-3', $html);
+        $this->assertStringContainsString('mo-card__title', $html);
+        $this->assertStringContainsString('Súvisiace články', $html);
+        $this->assertStringContainsString('href="/en/blog/alpha"', $html);
+        $this->assertNull((new MonoTheme())->relatedArticles([], 'Súvisiace články', 'Čítať článok', 'en_US'));
+    }
+
     private static function article(string $slug, string $title, ?string $image = null): object
     {
         $article = new \stdClass();
