@@ -392,6 +392,24 @@
       "answers": "one module's own Lekalo report (MODULE=<id>)"
     },
     {
+      "target": "lekalo-search",
+      "tier": "repo",
+      "can_fail": true,
+      "answers": "deterministic semantic search over the model (QUERY=<text>)"
+    },
+    {
+      "target": "lekalo-context",
+      "tier": "repo",
+      "can_fail": true,
+      "answers": "one bounded context capsule for a model symbol (SYMBOL=<id>, BUDGET=1200)"
+    },
+    {
+      "target": "lekalo-mcp",
+      "tier": "repo",
+      "can_fail": true,
+      "answers": "the read-only Lekalo MCP server over stdio (lekalo mcp serve)"
+    },
+    {
       "target": "workspace-audit",
       "tier": "repo",
       "can_fail": true,

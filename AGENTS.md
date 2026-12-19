@@ -125,9 +125,10 @@ composer cs-fix-dry && composer rector-dry
 ```
 
 Informational targets answer a question without answering *may this merge?* —
-they exit 0 whatever they find: `make mago-spike`, `make mago-modules`,
-`make kernel-size`, `make lekalo-verify`, `make lekalo-reports`,
-`make lekalo-doctor`, `make impact-report`. Turning one into a gate means
+they exit 0 whatever they find: `make mago-spike`, `make mago-modules`, `make kernel-size`, `make lekalo-verify`,
+`make lekalo-reports`, `make lekalo-doctor`, `make lekalo-search`,
+`make lekalo-context`, `make lekalo-mcp`, `make impact-report`.
+Turning one into a gate means
 deciding which number fails; do not wire it into CI and leave that implied.
 
 ## Rules you will break by reflex

@@ -842,6 +842,50 @@ bindings), which is why `queue` has no `policies.yaml`: the queue has no
 authorization or validation rule to state, and inventing one to fill the gap
 would put the first uncheckable claim in the model.
 
+### Reading the model: search, context and MCP (measured 2026-12-19)
+
+Three read-only commands expose the model to a reader or an agent. Each has a
+make target that resolves the pinned CLI the same way the gate does.
+
+| target | command | what it answers |
+|---|---|---|
+| `make lekalo-search QUERY=<text>` | `lekalo search <text> --project .` | which model symbols match a query |
+| `make lekalo-context SYMBOL=<id>` | `lekalo context <id> --budget 1200 --project .` | the bounded context capsule of one symbol |
+| `make lekalo-mcp` | `lekalo mcp serve --stdio --project .` | the same projection over the read-only MCP surface |
+
+`lekalo search` combines exact filters with lexical retrieval. Measured:
+`lekalo search session --limit 3 --project .` printed `3 of 8` and named
+`def:users.session`, `def:users.effect_session_created` and
+`def:users.effect_session_removed`. `--json` emits the stable envelope with
+`identity: dev.lekalo.search-result@0.8.0` and the index digest. `--kind`,
+`--module`, `--reads`, `--writes`, `--id` and `--binding-path` are exact
+filters, and `--fuzzy` opts into the bounded fuzzy tier.
+
+`lekalo context` prints one Markdown capsule for a symbol at a token budget.
+Measured with `lekalo context users.login --budget 400 --project .`: identity
+`dev.lekalo.context@0.2.16`, budget limit 400 with 360 estimated, `fits true`,
+14 of 14 candidates included, and the capsule listed the command, its inputs,
+policies, effects, dependencies and the scenario that covers it. `--json`
+emits the structured envelope, `--spans` attaches declaration spans and
+`BUDGET` overrides the default on the make target.
+
+`lekalo mcp describe` prints the capability manifest without starting a
+server: `lekalo mcp capabilities 0.8.0 (protocol 2025-11-25, read-only)` with
+seven tools (`lekalo_inspect`, `lekalo_impact`, `lekalo_context`,
+`lekalo_graph`, `lekalo_validate`, `lekalo_target_status`,
+`lekalo_trace_export`) and five resources (`project-summary`, `module-list`,
+`symbol-metadata`, `target-status`, `diagnostics`). `lekalo mcp serve --stdio
+--project .` serves those tools and resources over stdio; an `initialize`
+frame measured on this tree answered `protocolVersion: 2025-11-25` and
+`serverInfo: {name: lekalo, version: 1.3.5}`. A client starts it with
+`make -s lekalo-mcp` (or `make -s -C <repo> lekalo-mcp`), which keeps stdout
+for the protocol. Write and generate tools do not exist on this surface.
+
+All three read the model and nothing else, so they inherit the two limits
+above: nothing compares the model to the code, and only seven of twenty-one
+modules carry declarations. `search` and `context` return results for the
+modelled modules only and do not read PHP source.
+
 ### Where the model may live is not ours to choose (measured 2026-10-16)
 
 The obvious follow-up to the binding test is "then let each module own its

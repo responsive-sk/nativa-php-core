@@ -325,6 +325,22 @@ lekalo-module: ## Lekalo: one module's own report (MODULE=<id>, e.g. blog)
 	@test -n "$(MODULE)" || { echo "usage: make lekalo-module MODULE=<id>   (ids: ls lekalo/modules/)" >&2; exit 1; }
 	@$(LEKALO) validate --module $(MODULE)
 
+# The model as a reader or an agent asks for it. All three read the model and
+# never PHP source, so they inherit the coverage and the model-code gap the
+# documentation records; none of them is a gate.
+BUDGET ?= 1200
+
+lekalo-search: ## Lekalo: semantic search over the model (QUERY=<text>)
+	@test -n "$(QUERY)" || { echo "usage: make lekalo-search QUERY=<text>" >&2; exit 1; }
+	@$(LEKALO) search "$(QUERY)" --project .
+
+lekalo-context: ## Lekalo: bounded context capsule for one symbol (SYMBOL=<id>, BUDGET=1200)
+	@test -n "$(SYMBOL)" || { echo "usage: make lekalo-context SYMBOL=<id>   (e.g. users.login) [BUDGET=1200]" >&2; exit 1; }
+	@$(LEKALO) context "$(SYMBOL)" --budget $(BUDGET) --project .
+
+lekalo-mcp: ## Lekalo: read-only MCP server over stdio (lekalo mcp serve)
+	@$(LEKALO) mcp serve --stdio --project .
+
 workspace-audit: ## Gate: pnpm workspace root at Frontend/packages, no monorepo tooling
 	@test -f Frontend/packages/pnpm-workspace.yaml || { echo "workspace-audit: FAILED: Frontend/packages/pnpm-workspace.yaml is missing" >&2; exit 1; }
 	@test -f Frontend/packages/pnpm-lock.yaml || { echo "workspace-audit: FAILED: Frontend/packages/pnpm-lock.yaml is missing" >&2; exit 1; }
