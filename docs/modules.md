@@ -98,6 +98,15 @@ this deployment already installed, renders no tick and installs nothing.
 The file names `Users` beside `Cardboard` on purpose, because the account step
 closes onto `/login` and `Cardboard` does not require the module that owns it.
 
+## Lifecycle hooks
+
+A module has no install or removal hook today. ADR 0003
+(`docs/adr/0003-module-lifecycle-hooks.md`) owns the decision: no plugin
+interception and no boot or shutdown hook; a future listener is a kernel-owned
+attribute and contract discovered from the module's own slice, and listener
+failures never undo or block the slice transaction. `ModuleInstaller` stays
+the only owner of that transaction.
+
 ## The generated catalogue index
 
 `modules/catalogue.json` is a deterministic, tracked index of the catalogue:

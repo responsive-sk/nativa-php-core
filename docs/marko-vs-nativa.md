@@ -80,7 +80,7 @@ A `skip` is a decision to stay different.
 |---|---|---|---|---|
 | DI1 | A container autowires constructors. `module.php` declares bindings, arguments and singletons. Source: `packages/core/src/Container/Container.php`. | There is no general container. `Kernel` constructs an action and supplies only the router by type; other services use constructors or a static instance. Source: `src/Modules/Core/Interfaces/HTTP/Kernel.php`. | Marko resolves a graph. nativa constructs a small set. | `reference`: a container would add a runtime layer and a second wiring path. |
 | DI2 | `#[Preference]` replaces a class globally, and the preference registry follows the chain. Source: `packages/core/src/Container/PreferenceRegistry.php`. | There is no class replacement. A port plus a provider registry is the extension seam. `PreferenceVote` only orders providers. Source: `src/Modules/Core/Domain/Contracts/ShellContextProvider.php`. | Marko replaces implementations. nativa selects an implementation. | `reference`: a replacement seam needs a real caller before it earns code. |
-| DI3 | Plugins intercept public methods with before and after hooks. Events and observers provide a second extension path. Source: `packages/core/src/Plugin/PluginInterceptor.php`. | There is no method interception. Cross-module pairing is explicit in `src/composition.php`; asynchronous work uses the outbox and queue. Source: `modules/Outbox/Application/Services/OutboxProcessor.php`. | Marko hides call order in hooks. nativa keeps it in one composition file. | `reference`: the open Phase G in the archived change already owns this decision. |
+| DI3 | Plugins intercept public methods with before and after hooks. Events and observers provide a second extension path. Source: `packages/core/src/Plugin/PluginInterceptor.php`. | There is no method interception. Cross-module pairing is explicit in `src/composition.php`; asynchronous work uses the outbox and queue. Source: `modules/Outbox/Application/Services/OutboxProcessor.php`. | Marko hides call order in hooks. nativa keeps it in one composition file. | `reference`: decided in ADR 0003 (`docs/adr/0003-module-lifecycle-hooks.md`); a module's own install and remove reaction uses a kernel-owned attribute when a caller needs it, with no hook code today. |
 | DI4 | Attributes declare controllers, middleware, observers and admin sections. Source: `packages/core/src/Attributes/Plugin.php`. | Attributes declare routes, middleware, migrators, shell providers, sitemap entries, homepage surfaces and nav items. Source: `src/Modules/Core/Infrastructure/Attributes/AsShellContextProvider.php`. | Both use attribute discovery. The attribute sets differ. | `reference`: the pattern is already shared. |
 
 ## Configuration and environment
@@ -218,14 +218,13 @@ notification storage and pagination. Those are context, not new items.
 | 5 | RM3 | Fail the boot on a duplicate method and path (done in Boot 110). | `src/Modules/Core/Interfaces/HTTP/Router.php` | A silent route collision becomes a build error. | Low to medium. Existing intentional overrides must be listed and tested. | `route-conflict-gate` |
 | 6 | ER1 | Add context and a suggestion to kernel exceptions (done in Boot 111). | `src/Modules/Core/Kernel/Contracts`, `src/Modules/Core/Interfaces/HTTP/ErrorPageRenderer.php` | A production error says what failed and what to try. | Medium. Start with the kernel's own exceptions, not every module. | `error-context` |
 | 7 | AU2 | Move route permissions from one table to policy objects. | `src/Modules/Core/Domain/MarkRoutePolicy.php`, `modules/Auth` | A rule can carry its own reason and test. | Medium to high. The table is already fail-closed and easy to audit. | `authorization-policies` |
-| 8 | DI3 | Decide the module lifecycle hook. | `src/Modules/Tooling/ModuleInstaller.php`, `src/composition.php` | A module could react to install and remove without a kernel import. | High. The archived Phase G is still open and the boundary rule constrains the mechanism. | `module-lifecycle-hook` |
+| 8 | DI3 | Decide the module lifecycle hook (decided in ADR 0003). | `src/Modules/Tooling/ModuleInstaller.php`, `src/composition.php` | A module could react to install and remove without a kernel import. | High. Decided: a kernel-owned attribute and listener contract, with no code until a caller needs it. | `module-lifecycle-hook` |
 | 9 | AI1 | Add a code index and an MCP server for this tree. | `bin/`, `modules/RestApi` | An agent can query the tree instead of reading it file by file. | Medium. It is a separate tool and must not become a runtime dependency. | `code-index-mcp` |
 
 The first item is the cheapest security gain: one ini value with one
 compatibility read.
 The fourth item is the largest: it adds a storage owner and a schema.
-The eighth item is a decision, not code, and it already has an owner in the
-archived change.
+The eighth item is a decision, not code, and ADR 0003 now owns it.
 
 ## Gaps
 
