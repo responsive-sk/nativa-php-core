@@ -6,6 +6,7 @@ namespace Modules\Core\Interfaces\HTTP;
 
 use Modules\Core\Domain\Contracts\ThemeModule;
 use Modules\Core\Infrastructure\Http\Response;
+use Modules\Core\Kernel\Contracts\ContextualError;
 use Modules\Core\Kernel\Contracts\ErrorRendererInterface;
 
 /**
@@ -39,6 +40,43 @@ final class ErrorPageRenderer implements ErrorRendererInterface
     public static function response(int $status, string $title, string $detail, ?string $path = null, ?string $lang = null): Response
     {
         return Response::html((new self())->render($status, $title, $detail, $path, $lang), $status);
+    }
+
+    /**
+     * The text a debug page or the error log shows for an exception.
+     *
+     * A `ContextualError` renders its three parts: what failed (the message),
+     * the facts it knows (one `key: value` line each) and what to try (the
+     * suggestion). Every other `\Throwable` renders as its message, the shape
+     * this tree had before the contract.
+     *
+     * On a production error page the caller shows only the generic detail and
+     * writes this text to the log: context names paths and classes, and a
+     * visitor must not read them.
+     *
+     * @param bool $withTrace append the stack trace (a debug page only)
+     */
+    public static function diagnostic(\Throwable $e, bool $withTrace = false): string
+    {
+        $text = $e->getMessage();
+
+        if ($e instanceof ContextualError) {
+            foreach ($e->context() as $key => $value) {
+                $text .= "\n" . $key . ': ' . self::formatValue($value);
+            }
+
+            $suggestion = $e->suggestion();
+
+            if (null !== $suggestion && '' !== $suggestion) {
+                $text .= "\n" . 'What to try: ' . $suggestion;
+            }
+        }
+
+        if ($withTrace) {
+            $text .= "\n\n" . $e->getTraceAsString();
+        }
+
+        return $text;
     }
 
     public function render(int $status, string $title, string $detail, ?string $path = null, ?string $lang = null): string
@@ -76,6 +114,16 @@ final class ErrorPageRenderer implements ErrorRendererInterface
         } catch (\Throwable) {
             return ThemeResolver::KERNEL_THEME;
         }
+    }
+
+    private static function formatValue(string|int|bool|null $value): string
+    {
+        return match (true) {
+            null === $value => 'null',
+            true === $value => 'true',
+            false === $value => 'false',
+            default => (string) $value,
+        };
     }
 
     /**

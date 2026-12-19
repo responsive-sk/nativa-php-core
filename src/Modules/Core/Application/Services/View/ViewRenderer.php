@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 namespace Modules\Core\Application\Services\View;
 
+use Modules\Core\Kernel\Contracts\KernelException;
+
 /**
  * ViewRenderer — output-buffered include for PHP templates under src/.
  *
@@ -26,7 +28,11 @@ final class ViewRenderer
     {
         $path = Paths::src($srcRelative);
         if (!is_file($path)) {
-            throw new \RuntimeException(sprintf('Template not found: %s', $srcRelative));
+            throw new KernelException(
+                sprintf('Template not found: %s', $srcRelative),
+                ['template' => $srcRelative],
+                'Check the template path is relative to src/ and that the file exists.',
+            );
         }
 
         // Include inside a closure so render()'s own locals ($path, $vars,

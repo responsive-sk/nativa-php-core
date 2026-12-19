@@ -6,6 +6,7 @@ namespace Modules\Core\Interfaces\HTTP;
 
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
+use Modules\Core\Kernel\Contracts\KernelException;
 use Modules\Core\Kernel\Contracts\RouterInterface;
 
 /**
@@ -99,13 +100,22 @@ final class Router implements RouterInterface
                 continue;
             }
 
-            throw new \RuntimeException(sprintf(
-                'Duplicate route %s %s: %s and %s both declare it.',
-                implode('|', $shared),
-                $route->path,
-                $entry['action'],
-                $actionClass,
-            ));
+            throw new KernelException(
+                sprintf(
+                    'Duplicate route %s %s: %s and %s both declare it.',
+                    implode('|', $shared),
+                    $route->path,
+                    $entry['action'],
+                    $actionClass,
+                ),
+                [
+                    'method'  => implode('|', $shared),
+                    'path'    => $route->path,
+                    'action'  => $actionClass,
+                    'claimed' => $entry['action'],
+                ],
+                'Keep one #[Route] per method and path: rename or remove one of the two declarations.',
+            );
         }
 
         $entry = ['route' => $route, 'action' => $actionClass];
@@ -240,7 +250,11 @@ final class Router implements RouterInterface
     {
         $entry = $this->nameIndex[$name] ?? null;
         if (null === $entry) {
-            throw new \RuntimeException("Unknown route name: {$name}");
+            throw new KernelException(
+                "Unknown route name: {$name}",
+                ['name' => $name],
+                'Check the name passed to url() against the #[Route(name: ...)] attributes, or use hasRouteName() before building a link.',
+            );
         }
 
         $url = $entry['route']->path;

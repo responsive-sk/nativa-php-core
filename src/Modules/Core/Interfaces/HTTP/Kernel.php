@@ -13,6 +13,7 @@ use Modules\Core\Interfaces\HTTP\Middleware\MiddlewareInterface;
 use Modules\Core\Interfaces\HTTP\Middleware\MiddlewareRegistry;
 use Modules\Core\Interfaces\HTTP\Middleware\SecurityHeadersMiddleware;
 use Modules\Core\Kernel\Contracts\ErrorRendererInterface;
+use Modules\Core\Kernel\Contracts\KernelException;
 use Modules\Core\Kernel\Contracts\RouterInterface;
 
 /**
@@ -133,15 +134,19 @@ final class Kernel
 
         $handlerMethod = $match['route']->handlerMethod ?? 'handle';
         if (!method_exists($action, $handlerMethod)) {
-            throw new \RuntimeException(sprintf(
-                'Action %s has no %s() method for route %s',
-                $actionClass,
-                $handlerMethod,
-                $match['route']->path,
-            ));
+            throw new KernelException(
+                sprintf(
+                    'Action %s has no %s() method for route %s',
+                    $actionClass,
+                    $handlerMethod,
+                    $match['route']->path,
+                ),
+                ['action' => $actionClass, 'handler' => $handlerMethod, 'path' => $match['route']->path],
+                'Add the method to the action, or set handlerMethod on its #[Route] attribute to a method the action defines.',
+            );
         }
 
-        return $this->normalizeResult($action->{$handlerMethod}($request));
+        return $this->normalizeResult($action->{$handlerMethod}($request), $actionClass);
     }
 
     /**
@@ -185,11 +190,13 @@ final class Kernel
                 continue;
             }
 
-            throw new \RuntimeException(sprintf(
-                'Action %s needs a %s the Kernel cannot supply.',
-                $actionClass,
-                $type instanceof \ReflectionNamedType ? $type->getName() : 'dependency',
-            ));
+            $dependency = $type instanceof \ReflectionNamedType ? $type->getName() : 'dependency';
+
+            throw new KernelException(
+                sprintf('Action %s needs a %s the Kernel cannot supply.', $actionClass, $dependency),
+                ['action' => $actionClass, 'dependency' => $dependency],
+                'Give the parameter a default value or ask only for the Router, the one dependency the Kernel supplies.',
+            );
         }
 
         return $reflection->newInstanceArgs($arguments);
@@ -199,7 +206,7 @@ final class Kernel
      * Actions may return a Response, a JSON-serializable array or a scalar
      * rendered as HTML. Anything else is a programming error.
      */
-    private function normalizeResult(mixed $result): Response
+    private function normalizeResult(mixed $result, string $actionClass): Response
     {
         if ($result instanceof Response) {
             return $result;
@@ -213,10 +220,11 @@ final class Kernel
             return Response::html((string) $result);
         }
 
-        throw new \RuntimeException(sprintf(
-            'Action handler returned an unsupported type: %s',
-            get_debug_type($result),
-        ));
+        throw new KernelException(
+            sprintf('Action handler returned an unsupported type: %s', get_debug_type($result)),
+            ['action' => $actionClass, 'type' => get_debug_type($result)],
+            'Return a Response, an array or a scalar from the action handler.',
+        );
     }
 
     /**
@@ -226,15 +234,16 @@ final class Kernel
     private function renderThrowable(\Throwable $e, ?string $path = null): Response
     {
         if (Env::bool('APP_DEBUG', false)) {
-            return $this->renderError(500, 'Server Error', $e->getMessage() . "\n\n" . $e->getTraceAsString(), $path);
+            return $this->renderError(500, 'Server Error', ErrorPageRenderer::diagnostic($e, true), $path);
         }
 
         error_log(sprintf(
-            '[KERNEL] %s: %s in %s:%d',
+            '[KERNEL] %s in %s:%d%s%s',
             $e::class,
-            $e->getMessage(),
             $e->getFile(),
             $e->getLine(),
+            PHP_EOL,
+            ErrorPageRenderer::diagnostic($e),
         ));
 
         return $this->renderError(500, 'Server Error', 'An unexpected error occurred.', $path);

@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 namespace Modules\Core\Infrastructure\Paths;
 
+use Modules\Core\Kernel\Contracts\KernelException;
+
 /**
  * AppPaths — filesystem path resolution.
  *
@@ -70,7 +72,11 @@ final class AppPaths
         }
 
         if (!@mkdir($path, 0o775, true) && !is_dir($path)) {
-            throw new \RuntimeException(sprintf('Cannot create directory: %s', $path));
+            throw new KernelException(
+                sprintf('Cannot create directory: %s', $path),
+                ['path' => $path],
+                'Check that the parent directory exists and is writable by the web server.',
+            );
         }
     }
 

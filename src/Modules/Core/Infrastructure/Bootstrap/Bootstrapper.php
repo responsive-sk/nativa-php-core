@@ -7,6 +7,7 @@ namespace Modules\Core\Infrastructure\Bootstrap;
 use Modules\Core\Infrastructure\Paths\AppPaths;
 use Modules\Core\Interfaces\CLI\CliOutput;
 use Modules\Core\Interfaces\CLI\Support\DatabaseMigrator;
+use Modules\Core\Kernel\Contracts\KernelException;
 use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
 use Modules\Database\Infrastructure\Persistence\Driver;
 
@@ -91,17 +92,11 @@ final readonly class Bootstrapper
             $this->paths->ensureDir($path);
 
             if (!is_writable($path)) {
-                throw new \RuntimeException(sprintf(
-                    'storage/%s is not writable by the web server (%s). '
-                    . 'The application cannot create its databases, its logs, '
-                    . 'its sessions or its caches. Fix the ownership of the '
-                    . 'deployed tree, e.g. `chgrp -R %s storage && chmod -R 775 storage`, '
-                    . 'where %s is the group php-fpm/www-data runs as.',
-                    $dir,
-                    $path,
-                    'www-data',
-                    'www-data',
-                ));
+                throw new KernelException(
+                    sprintf('storage/%s is not writable by the web server (%s).', $dir, $path),
+                    ['directory' => 'storage/' . $dir, 'path' => $path],
+                    'Give the web server group ownership of storage, e.g. `chgrp -R www-data storage && chmod -R 775 storage` with the group php-fpm or www-data runs as.',
+                );
             }
         }
     }
@@ -180,12 +175,14 @@ final readonly class Bootstrapper
             // reaching the failure means something changed underneath us; say
             // so plainly instead of re-throwing the warning's own wording.
             if (false === @file_put_contents($this->markerPath(), implode(PHP_EOL, $migrated) . PHP_EOL)) {
-                throw new \RuntimeException(sprintf(
-                    'Cannot write the migration marker %s — every request would '
-                    . 're-run the full schema migration. Check that storage/cache '
-                    . 'is writable by the web server.',
-                    $this->markerPath(),
-                ));
+                throw new KernelException(
+                    sprintf(
+                        'Cannot write the migration marker %s: every request would re-run the full schema migration.',
+                        $this->markerPath(),
+                    ),
+                    ['path' => $this->markerPath()],
+                    'Check that storage/cache is writable by the web server.',
+                );
             }
         }
 
@@ -215,7 +212,11 @@ final readonly class Bootstrapper
         $path = AppPaths::instance()->cache(self::MARKER);
 
         if (is_file($path) && !@unlink($path)) {
-            throw new \RuntimeException(sprintf('Cannot remove the migration marker: %s', $path));
+            throw new KernelException(
+                sprintf('Cannot remove the migration marker: %s', $path),
+                ['path' => $path],
+                'Check the permissions of storage/cache and remove the marker file by hand.',
+            );
         }
     }
 

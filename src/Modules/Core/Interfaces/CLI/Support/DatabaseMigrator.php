@@ -8,6 +8,7 @@ use Modules\Core\Infrastructure\Attributes\AsMigrator;
 use Modules\Core\Infrastructure\Paths\AppPaths;
 use Modules\Core\Interfaces\CLI\CliOutput;
 use Modules\Core\Interfaces\CLI\MigratorInterface;
+use Modules\Core\Kernel\Contracts\KernelException;
 use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
 
 /**
@@ -101,7 +102,11 @@ final readonly class DatabaseMigrator
             if (!class_exists($class)) {
                 // Autoloader could not resolve the class (namespace mismatch) —
                 // surface it instead of silently ignoring the file.
-                throw new \RuntimeException(sprintf('Migrator file %s exists but class %s cannot be autoloaded.', $file, $class));
+                throw new KernelException(
+                    sprintf('Migrator file %s exists but class %s cannot be autoloaded.', $file, $class),
+                    ['file' => $file, 'class' => $class],
+                    'Check that the namespace matches the directory under src/Modules and that the class name matches the file name.',
+                );
             }
 
             $reflection = new \ReflectionClass($class);
@@ -112,7 +117,11 @@ final readonly class DatabaseMigrator
             }
 
             if (!$reflection->implementsInterface(MigratorInterface::class)) {
-                throw new \RuntimeException(sprintf('%s is annotated #[AsMigrator] but must implement %s.', $class, MigratorInterface::class));
+                throw new KernelException(
+                    sprintf('%s is annotated #[AsMigrator] but must implement %s.', $class, MigratorInterface::class),
+                    ['class' => $class, 'expected' => MigratorInterface::class],
+                    'Have the migrator class implement MigratorInterface.',
+                );
             }
 
             assert(
@@ -123,12 +132,16 @@ final readonly class DatabaseMigrator
             $migrator = $attribute->newInstance();
 
             if (isset($found[$migrator->module])) {
-                throw new \RuntimeException(sprintf(
-                    'Duplicate #[AsMigrator] module "%s" (%s conflicts with %s).',
-                    $migrator->module,
-                    $class,
-                    $found[$migrator->module],
-                ));
+                throw new KernelException(
+                    sprintf(
+                        'Duplicate #[AsMigrator] module "%s" (%s conflicts with %s).',
+                        $migrator->module,
+                        $class,
+                        $found[$migrator->module],
+                    ),
+                    ['module' => $migrator->module, 'class' => $class, 'claimed' => $found[$migrator->module]],
+                    'Keep one #[AsMigrator] per module name.',
+                );
             }
 
             $found[$migrator->module] = $class;

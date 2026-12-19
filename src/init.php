@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use Modules\Core\Infrastructure\Env;
+use Modules\Core\Interfaces\HTTP\ErrorPageRenderer;
 use Modules\Database\Infrastructure\Persistence\DatabaseConfigFile;
 
 /*
@@ -120,22 +121,22 @@ set_error_handler(static function (int $severity, string $message, string $file,
 // Register global exception handler — logs uncaught exceptions and shows a
 // generic error page in production or details in debug mode.
 set_exception_handler(static function (\Throwable $e): void {
-    // Always log the exception
+    // Always log the exception: a contextual error adds its facts and its
+    // suggestion to the message, so the log says what failed and what to try.
     error_log(sprintf(
-        '[FATAL] %s: %s in %s:%d%s',
+        '[FATAL] %s in %s:%d%s%s',
         $e::class,
-        $e->getMessage(),
         $e->getFile(),
         $e->getLine(),
-        PHP_EOL . $e->getTraceAsString(),
+        PHP_EOL,
+        ErrorPageRenderer::diagnostic($e, true),
     ));
 
     $isDebug = Env::bool('APP_DEBUG', false);
     $message = $isDebug
         ? '<h1>Uncaught Exception</h1>'
-        . '<p><strong>' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</strong></p>'
+        . '<pre style="background:#f5f5f5;padding:10px;overflow:auto;white-space:pre-wrap;">' . htmlspecialchars(ErrorPageRenderer::diagnostic($e, true), ENT_QUOTES, 'UTF-8') . '</pre>'
         . '<p>File: ' . htmlspecialchars($e->getFile(), ENT_QUOTES, 'UTF-8') . ':' . $e->getLine() . '</p>'
-        . '<pre style="background:#f5f5f5;padding:10px;overflow:auto;">' . htmlspecialchars($e->getTraceAsString(), ENT_QUOTES, 'UTF-8') . '</pre>'
         : '<h1>Server Error</h1><p>Something went wrong. Please try again later.</p>';
 
     if (PHP_SAPI !== 'cli') {

@@ -132,6 +132,7 @@ final class KernelShapeTest extends TestCase
         'src/Modules/Core/Interfaces/HTTP/ThemeKernel.php',
         'src/Modules/Core/Interfaces/HTTP/ThemeRegistry.php',
         'src/Modules/Core/Interfaces/HTTP/ThemeResolver.php',
+        'src/Modules/Core/Kernel/Contracts/KernelException.php',
     ];
 
     /**
@@ -238,6 +239,10 @@ final class KernelShapeTest extends TestCase
      * can let a module fill one named band without taking the page over. Two
      * rows, two approvals, and no class left unclassified.
      *
+     * 68 -> 69 with the error context: `KernelException` is a `runtime` row
+     * beside its free interface `ContextualError`, and it is the one
+     * exception the kernel raises for its own failures.
+     *
      * 60 → 64 with the manifest entries: `DiscoveryEntry` and
      * `AsDiscoveryContributor` are `contract` rows, `DiscoveryEntryRegistry` and
      * `AttributeContributorScan` are `runtime` rows, and the port and the marker
@@ -245,7 +250,7 @@ final class KernelShapeTest extends TestCase
      * registry's walk lifted out, so the two surfaces share one definition of a
      * declaration instead of two that can drift.
      */
-    private const int MAX_APPROVED = 68;
+    private const int MAX_APPROVED = 69;
 
     /**
      * Rule 1: every `.php` file under `src/Modules/Core` is an interface, enum
