@@ -64,6 +64,36 @@ final readonly class FileSessionHandler implements \SessionHandlerInterface, \Se
         return true;
     }
 
+    /**
+     * A fresh session ID for session.use_strict_mode. Php 9.0 requires the
+     * method, and Php 8.4 and newer warn when it is missing. The alphabet and
+     * length follow the session.sid_bits_per_character and session.sid_length
+     * settings, and the result always fits isValidId().
+     */
+    public function create_sid(): string
+    {
+        $length = (int) (ini_get('session.sid_length') ?: 32);
+        $bits = (int) (ini_get('session.sid_bits_per_character') ?: 4);
+
+        if ($length < 22 || $length > 256) {
+            $length = 32;
+        }
+
+        $alphabet = match ($bits) {
+            5 => '0123456789abcdefghijklmnopqrstuv',
+            6 => '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ,-',
+            default => '0123456789abcdef',
+        };
+        $last = strlen($alphabet) - 1;
+        $id = '';
+
+        for ($i = 0; $i < $length; $i++) {
+            $id .= $alphabet[random_int(0, $last)];
+        }
+
+        return $id;
+    }
+
     public function read(string $id): string
     {
         $file = self::pathFor($this->dir, $id);

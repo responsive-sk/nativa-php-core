@@ -43,6 +43,11 @@ final class InMemorySessionHandler implements \SessionHandlerInterface
         return true;
     }
 
+    public function create_sid(): string
+    {
+        return bin2hex(random_bytes(16));
+    }
+
     public function read(string $id): string
     {
         $this->reads[] = $id;

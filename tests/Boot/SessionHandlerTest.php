@@ -52,6 +52,17 @@ final class SessionHandlerTest extends TestCase
     }
 
     #[Test]
+    public function theHandlerCreatesValidUniqueIds(): void
+    {
+        $handler = new FileSessionHandler($this->tmpDir . '/storage/sessions', 120);
+        $first = $handler->create_sid();
+        $second = $handler->create_sid();
+
+        self::assertTrue(FileSessionHandler::isValidId($first));
+        self::assertNotSame($first, $second);
+    }
+
+    #[Test]
     public function anUnmodifiedResumedSessionOnlyTouchesItsFile(): void
     {
         $handler = new FileSessionHandler($this->tmpDir . '/storage/sessions', 120);
