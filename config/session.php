@@ -27,6 +27,7 @@ ini_set('session.cookie_samesite', 'Lax');
 ini_set('session.cookie_secure', $sessionSecure ? '1' : '0');
 ini_set('session.gc_maxlifetime', (string) $sessionLifetime);
 ini_set('session.auto_start', '0');
+ini_set('session.serialize_handler', 'php_serialize');
 
 // Session storage directory.
 $sessionPath = APP_BASE_PATH . '/storage/sessions';
@@ -37,5 +38,169 @@ if (!is_dir($sessionPath)) {
     }
 }
 ini_set('session.save_path', $sessionPath);
+
+// Session files written by PHP's legacy `php` handler store concatenated
+// `key|serialized-value` pairs; `php_serialize` expects one serialized array.
+// The current request's file is converted once before PHP opens the session.
+$serializedEnd = static function (string $payload, int $offset) use (&$serializedEnd): ?int {
+    $length = strlen($payload);
+
+    if ($offset < 0 || $offset >= $length) {
+        return null;
+    }
+
+    $type = $payload[$offset];
+
+    if ('N' === $type) {
+        return ';' === ($payload[$offset + 1] ?? '') ? $offset + 2 : null;
+    }
+
+    if (in_array($type, ['b', 'i', 'd', 'r', 'R'], true)) {
+        $end = strpos($payload, ';', $offset);
+
+        return false === $end ? null : $end + 1;
+    }
+
+    if ('s' === $type || 'E' === $type) {
+        $pattern = 's' === $type ? '/\Gs:(\d+):"/' : '/\GE:(\d+):"/';
+
+        if (1 !== preg_match($pattern, $payload, $match, 0, $offset)) {
+            return null;
+        }
+
+        $start = $offset + strlen($match[0]);
+        $end = $start + (int) $match[1];
+
+        if ($end + 2 > $length || '";' !== substr($payload, $end, 2)) {
+            return null;
+        }
+
+        return $end + 2;
+    }
+
+    if ('a' === $type) {
+        if (1 !== preg_match('/\Ga:(\d+):\{/', $payload, $match, 0, $offset)) {
+            return null;
+        }
+
+        $position = $offset + strlen($match[0]);
+
+        for ($i = 0, $pairs = (int) $match[1] * 2; $i < $pairs; $i++) {
+            $position = $serializedEnd($payload, $position);
+
+            if (null === $position) {
+                return null;
+            }
+        }
+
+        return '}' === ($payload[$position] ?? '') ? $position + 1 : null;
+    }
+
+    if ('O' === $type) {
+        if (1 !== preg_match('/\GO:(\d+):"/', $payload, $match, 0, $offset)) {
+            return null;
+        }
+
+        $start = $offset + strlen($match[0]);
+        $classEnd = $start + (int) $match[1];
+
+        if ($classEnd + 2 > $length || '":' !== substr($payload, $classEnd, 2)) {
+            return null;
+        }
+
+        $colon = strpos($payload, ':', $classEnd + 2);
+
+        if (false === $colon) {
+            return null;
+        }
+
+        $countRaw = substr($payload, $classEnd + 2, $colon - $classEnd - 2);
+
+        if (1 !== preg_match('/^\d+$/', $countRaw) || '{' !== ($payload[$colon + 1] ?? '')) {
+            return null;
+        }
+
+        $position = $colon + 2;
+        $count = (int) $countRaw;
+
+        for ($i = 0; $i < $count * 2; $i++) {
+            $position = $serializedEnd($payload, $position);
+
+            if (null === $position) {
+                return null;
+            }
+        }
+
+        return '}' === ($payload[$position] ?? '') ? $position + 1 : null;
+    }
+
+    return null;
+};
+
+$migrateLegacySession = static function (string $payload) use ($serializedEnd): ?string {
+    $length = strlen($payload);
+    $offset = 0;
+    $data = [];
+
+    while ($offset < $length) {
+        $pipe = strpos($payload, '|', $offset);
+
+        if (false === $pipe || $pipe === $offset) {
+            return null;
+        }
+
+        $key = substr($payload, $offset, $pipe - $offset);
+        $offset = $pipe + 1;
+        $end = $serializedEnd($payload, $offset);
+
+        if (null === $end) {
+            return null;
+        }
+
+        $raw = substr($payload, $offset, $end - $offset);
+        $value = @unserialize($raw);
+
+        if (false === $value && 'b:0;' !== $raw) {
+            return null;
+        }
+
+        $data[$key] = $value;
+        $offset = $end;
+    }
+
+    return serialize($data);
+};
+
+$sessionId = $_COOKIE[$sessionName] ?? null;
+
+if (is_string($sessionId) && 1 === preg_match('/^[A-Za-z0-9,-]{1,256}$/', $sessionId)) {
+    $sessionFile = $sessionPath . '/sess_' . $sessionId;
+
+    if (is_file($sessionFile)) {
+        $handle = @fopen($sessionFile, 'c+');
+
+        if (false !== $handle) {
+            if (flock($handle, LOCK_EX)) {
+                $prefix = fread($handle, 2);
+
+                if (is_string($prefix) && 'a:' !== $prefix) {
+                    $raw = $prefix . stream_get_contents($handle);
+                    $migrated = '' === $raw ? null : $migrateLegacySession($raw);
+
+                    if (null !== $migrated) {
+                        rewind($handle);
+                        ftruncate($handle, 0);
+                        fwrite($handle, $migrated);
+                        fflush($handle);
+                    }
+                }
+
+                flock($handle, LOCK_UN);
+            }
+
+            fclose($handle);
+        }
+    }
+}
 
 // NOTE: session_start() is intentionally NOT called here.
