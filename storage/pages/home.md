@@ -20,6 +20,10 @@ form: "contact"
 
 {{boson:accordion|Služby|Weby=Prezentačné stránky, ktoré prinášajú dopyty a ktorých obsah upravíte sami.|Integrácie=Účtovníctvo, sklad a ďalšie systémy prepojené cez hranicu, nie cez kopírovanie.|Aplikácie=Interné nástroje na mieru tam, kde tabuľka prestáva stačiť.|Rozvoj=Údržba a meranie toho, čo už beží, s jasnými hranicami.}}
 
+{{boson:compare|Prečo my|Menej krokov, jasnejšie hranice|Otázka=Responsive=Bežná agentúra|Kto drží časť=Jeden vlastník na každú časť=Zodpovednosť sa stratí medzi ľuďmi|Zmena v cene=Vopred po častiach, bez prekvapení=Podľa počtu hodín na konci mesiaca|Ukážka pred nasadením=Každú časť otvoríte skôr=Až po odovzdaní celku|Po nasadení=Meranie a ďalšie verzie=Nový projekt od nuly}}
+
+{{boson:split|Čo máte v ruke|Počas stavby aj po nasadení|Každú časť vidíte skôr, než ide na server, a po odovzdaní zostáva kód aj údaje vo vašich rukách.|Napíšte nám=/kontakt|Vlastníctvo kódu=Zdrojový kód a údaje zostávajú vaše, bez licencií a bez viazanosti na nás.|Hranice medzi časťami=Každá časť má jasnú hranicu, takže sa dá vymeniť bez zásahu do zvyšku.|Ukážka pred nasadením=Každú ukážku otvoríte skôr, než ide na server, a poviete nám, čo zmeniť.|Meranie po nasadení=Po spustení meriame, čo funguje, a podľa čísel plánujeme ďalšie verzie.}}
+
 {{boson:principles|Naše zásady|Každý fakt má jedného vlastníka a nikto ho neudržiava dvakrát.=Vlastníctvo|Každá časť má hranicu, ktorú nesmie prekročiť nijaká iná časť.=Hranice|Staviame po častiach, každú ukážku otvoríte skôr než ide na server.=Postup}}
 
 {{boson:cta|Máte projekt alebo otázku?|Napíšte nám.|Napíšte nám=/kontakt|Referencie=/referencie}}

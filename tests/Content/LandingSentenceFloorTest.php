@@ -108,9 +108,10 @@ final class LandingSentenceFloorTest extends TestCase
      *
      * Only the paragraph fields are read, by the shapes `docs/modules.md`
      * records for the Boson block: the hero description, the segment text,
-     * the stack step texts, the audience and accordion item texts and the
-     * principle texts. Positional fields keep their empty segments, so a
-     * missing value shifts nothing.
+     * the stack step texts, the audience and accordion item texts, the split
+     * text and note texts, and the principle texts. The compare band is a table
+     * of short phrases and headings, and its cells are not measured. Positional
+     * fields keep their empty segments, so a missing value shifts nothing.
      *
      * @return list<string>
      */
@@ -156,6 +157,17 @@ final class LandingSentenceFloorTest extends TestCase
 
         if ('segment' === $kind) {
             return [$segments[2] ?? ''];
+        }
+
+        if ('split' === $kind) {
+            $values = [$segments[2] ?? ''];
+
+            foreach (array_slice($segments, 4) as $segment) {
+                $fields = explode('=', $segment, 2);
+                $values[] = $fields[1] ?? '';
+            }
+
+            return $values;
         }
 
         $values = [];
