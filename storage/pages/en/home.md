@@ -6,9 +6,9 @@ seo_description: "We build custom websites, web applications and integrations, f
 translation: "home"
 ---
 
-{{boson:hero|responsive.sk|Websites and apps|that grow with you|We build custom websites and internal apps. Every fact has one owner, and every part has a boundary no other part may cross.|Write to us=/en/contact|References=/en/references|See our services}}
+{{boson:hero|responsive.sk|Websites and apps|that grow with you|We build custom websites and internal apps, from the first sketch to launch and beyond. Every fact has one owner, and every part has a boundary no other part may cross.|Write to us=/en/contact|References=/en/references|See our services}}
 
-{{boson:segment|Services|What we build for you|We build custom websites and internal apps. Every fact has one owner, and every part has a boundary no other part may cross.}}
+{{boson:segment|Services|What we build for you|We build custom websites and internal apps, from the first sketch to launch and beyond. Every fact has one owner, and every part has a boundary no other part may cross.}}
 
 {{boson:surfaces|Services|WEB=Websites|API=Integrations|APP=Applications|CARE=Maintenance}}
 
@@ -18,6 +18,6 @@ translation: "home"
 
 {{boson:accordion|Services|Websites=Company sites that bring enquiries, with content you can edit yourself.|Integrations=Accounting, the warehouse and other systems connected at the boundary, not copied.|Applications=Custom internal tools where a spreadsheet stops working.|Maintenance=Upkeep and measurement of what already runs, with clear boundaries.}}
 
-{{boson:principles|Our principles|Every fact has one owner.=Ownership|Every part has a boundary no other part may cross.=Boundaries|We build in parts, and you open each preview before it reaches the server.=Process}}
+{{boson:principles|Our principles|Every fact has one owner, and nobody keeps a second copy of it.=Ownership|Every part has a boundary no other part may cross.=Boundaries|We build in parts, and you open each preview before it reaches the server.=Process}}
 
 {{boson:cta|A project or a question?|Write to us.|Write to us=/en/contact|References=/en/references}}

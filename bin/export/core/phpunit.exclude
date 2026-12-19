@@ -26,6 +26,7 @@ modules/Setup/tests/SetupAbsenceTest.php # it reads bin/export/kernel/prune.txt,
 tests/Content/EmDashContractTest.php # it ratchets the em dash count of docs/
 tests/Content/SiteCopyFactsTest.php # its copy is docs/press/our-site.sk.md, and docs are pruned
 tests/Content/ProseRhythmContractTest.php # its wrapped list is docs/ files
+tests/Content/LandingSentenceFloorTest.php # its copy is the site's storage/pages, and the export seeds a starter landing
 
 # The catalogue is not the 26-module development tree. These tests measure the
 # whole tree or a subject the export deliberately does not ship; the admin
