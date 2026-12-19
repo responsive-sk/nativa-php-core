@@ -6,7 +6,7 @@ Apply this block before the upstream `aif-fix` body. When any rule below conflic
 
 Follow `skills/shared/LANGUAGE-POLICY.md` before producing user-facing responses or generated artifacts.
 
-Once artifact classification permits local execution, follow [test quality and readiness waits](../../skills/shared/TEST-QUALITY.md) before selecting or changing an automated check or a readiness wait. This applies to OpenSpec-native and classic legacy execution; preserve marker-first delegation and no-test fallbacks.
+Once artifact classification permits local execution, follow `.ai-factory/extensions/aifhub-extension/skills/shared/TEST-QUALITY.md` before selecting or changing an automated check or a readiness wait. This applies to OpenSpec-native and classic legacy execution; preserve marker-first delegation and no-test fallbacks.
 
 Resolve the policy from the AIFHub extension root; in an installed project it is `.ai-factory/extensions/aifhub-extension/skills/shared/TEST-QUALITY.md`. Do not create a replacement policy in the consumer project.
 
@@ -14,7 +14,7 @@ Resolve user-facing prose language in this order: use a usable non-empty `langua
 
 ### Difficult reproductions
 
-After classification and finding selection permit local investigation, read [reproduction for difficult bugs](../../skills/shared/BUG-REPRODUCTION.md) when the selected scenario is large, slow or intermittent. Resolve it from the installed extension at `.ai-factory/extensions/aifhub-extension/skills/shared/BUG-REPRODUCTION.md`. Preserve the original signal, minimize only when useful, and verify both the reduced and original cases. Existing fallback decisions, attempt guards, write scope and ultra handoffs take precedence.
+After classification and finding selection permit local investigation, read `.ai-factory/extensions/aifhub-extension/skills/shared/BUG-REPRODUCTION.md` when the selected scenario is large, slow or intermittent. Resolve it from the installed extension at `.ai-factory/extensions/aifhub-extension/skills/shared/BUG-REPRODUCTION.md`. Preserve the original signal, minimize only when useful, and verify both the reduced and original cases. Existing fallback decisions, attempt guards, write scope and ultra handoffs take precedence.
 
 ### Goal
 
@@ -137,7 +137,7 @@ A passing post-fix check is supporting runtime evidence only. `/aif-fix` must no
 
 #### Persistent fix runs and no-progress guard
 
-For both configured OpenSpec and complete classic plans after marker-first classification, use `ai-factory aifhub-execution <action> --json` with JSON on stdin; consult the installed extension's `docs/workflow-mechanics.md` for payloads. Follow the service-mechanics boundary and durable execution/recovery section of [task coordination](../../skills/shared/TASK-COORDINATION.md). Fix attempts remain single-task; the helper requires current finding context for an already checked task and never reopens it. Valid ultra delegates exactly to upstream before local state.
+For both configured OpenSpec and complete classic plans after marker-first classification, use `ai-factory aifhub-execution <action> --json` with JSON on stdin; consult the installed extension's `docs/workflow-mechanics.md` for payloads. Follow the service-mechanics boundary and durable execution/recovery section of `.ai-factory/extensions/aifhub-extension/skills/shared/TASK-COORDINATION.md`. Fix attempts remain single-task; the helper requires current finding context for an already checked task and never reopens it. Valid ultra delegates exactly to upstream before local state.
 
 - The parent calls `start` before edits with the assigned canonical task, unique run, owner/worker labels, `role: fix`, and explicit selected-finding file/directory scope. Include additional policy or external input files in `context_paths`. On re-entry, call read-only `resume` before editing; stale input requires parent reassessment and a fresh assignment, not overwriting the old checkpoint.
 - Persist meaningful progress with `checkpoint` and the current version. Existing `writeFixTrace()` remains the owner of readable root-cause and regression evidence.

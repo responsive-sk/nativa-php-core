@@ -38,11 +38,11 @@ For stable AI Factory `>=2.18.0`, route resolved `ultra` by the resolved artifac
 
 ### Research and interface choices
 
-After mode/version checks permit planning, read [research delegation and design alternatives](../../skills/shared/RESEARCH-DESIGN.md) when independent fact-finding or a material interface choice needs separate attention. Resolve it from the installed extension at `.ai-factory/extensions/aifhub-extension/skills/shared/RESEARCH-DESIGN.md`. Apply this in OpenSpec-native and legacy planning: the coordinating parent accepts source-bound findings and compares distinct interfaces before writing the affected design. Keep routine changes direct, preserve the existing artifact owner, and use the same read-only guidance as a local fallback when subagents are unavailable. This does not replace upstream ultra gates or create another planning workflow.
+After mode/version checks permit planning, read `.ai-factory/extensions/aifhub-extension/skills/shared/RESEARCH-DESIGN.md` when independent fact-finding or a material interface choice needs separate attention. Resolve it from the installed extension at `.ai-factory/extensions/aifhub-extension/skills/shared/RESEARCH-DESIGN.md`. Apply this in OpenSpec-native and legacy planning: the coordinating parent accepts source-bound findings and compares distinct interfaces before writing the affected design. Keep routine changes direct, preserve the existing artifact owner, and use the same read-only guidance as a local fallback when subagents are unavailable. This does not replace upstream ultra gates or create another planning workflow.
 
 ### Executable task design
 
-After mode and target checks permit local planning/refinement, follow [executable task design](../../skills/shared/TASK-DESIGN.md) for new task breakdowns, wide migrations or unclear prerequisites. Resolve it from the installed extension at `.ai-factory/extensions/aifhub-extension/skills/shared/TASK-DESIGN.md`. Preserve current task identities and the existing bounded inline-verification migration; this guidance does not authorize restructuring an unrelated plan, tracker writes or an implementation runtime.
+After mode and target checks permit local planning/refinement, follow `.ai-factory/extensions/aifhub-extension/skills/shared/TASK-DESIGN.md` for new task breakdowns, wide migrations or unclear prerequisites. Resolve it from the installed extension at `.ai-factory/extensions/aifhub-extension/skills/shared/TASK-DESIGN.md`. Preserve current task identities and the existing bounded inline-verification migration; this guidance does not authorize restructuring an unrelated plan, tracker writes or an implementation runtime.
 
 ### MCP work-item-derived plan identity
 
@@ -96,7 +96,7 @@ When `.ai-factory/config.yaml` has `aifhub.tools.openspec: true`, OpenSpec-nativ
 
 #### SDD planning depth and SessionBrief
 
-For a newly planned canonical change, evaluate the reviewed task facts using the mapping in [SDD profiles](../../docs/sdd-profiles.md) and [ADR 0004](../../docs/adr/0004-sdd-profiles-and-session-brief.md). Keep the public `planning_mode` (`fast | full | ultra`) separate from the internal `profile`: `direct | quick | standard | expanded | ultra | tracer | research`. There is no internal profile named `full`.
+For a newly planned canonical change, evaluate the reviewed task facts using the mapping in `.ai-factory/extensions/aifhub-extension/docs/sdd-profiles.md` and `.ai-factory/extensions/aifhub-extension/docs/adr/0004-sdd-profiles-and-session-brief.md`. Keep the public `planning_mode` (`fast | full | ultra`) separate from the internal `profile`: `direct | quick | standard | expanded | ultra | tracer | research`. There is no internal profile named `full`.
 
 - `direct` recommends the upstream `fast` path for one-file non-behavioral work. Before creating a canonical change, return that owner handoff when the actual mode is `fast`; do not manufacture an OpenSpec change solely to store a decision. Explicit `full` retains compact canonical planning as `quick`.
 - `quick` uses compact `full` planning for a bounded change in one module and at most five expected files. `standard` uses `full` for broader scope and includes design. Public API, security/privacy, migrations, irreversibility, or multiple repositories select `expanded` with design. Explicit `ultra` retains the existing version-gated depth contract. Never silently change the user's command mode; return a mode-mismatch owner handoff when needed.

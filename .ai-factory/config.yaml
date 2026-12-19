@@ -16,9 +16,9 @@ language:
 
 aifhub:
   tools:
-    # The active work is an OpenSpec change (openspec/changes/marko-adoption)
-    # against the canonical spec in openspec/specs/, so planning, review,
-    # verify and done run on that tree rather than on .ai-factory/plans/.
+    # OpenSpec-native mode is configured: planning, review, verify and done
+    # use openspec/changes and the canonical specs in openspec/specs/ rather
+    # than .ai-factory/plans/.
     openspec: true
     hlv: false
     lekalo: false
