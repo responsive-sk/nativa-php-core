@@ -37,7 +37,9 @@ final class DesignBlockTest extends TestCase
 
     protected function tearDown(): void
     {
-        MarkdownBlockRegistry::reset();
+        if (class_exists(MarkdownBlockRegistry::class)) {
+            MarkdownBlockRegistry::reset();
+        }
     }
 
     private static function expand(string $html): string
