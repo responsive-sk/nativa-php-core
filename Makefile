@@ -325,13 +325,19 @@ lekalo-module: ## Lekalo: one module's own report (MODULE=<id>, e.g. blog)
 	@test -n "$(MODULE)" || { echo "usage: make lekalo-module MODULE=<id>   (ids: ls lekalo/modules/)" >&2; exit 1; }
 	@$(LEKALO) validate --module $(MODULE)
 
-workspace-audit: ## Lekalo gate: pnpm workspace root at Frontend/packages, no monorepo tooling
-	@command -v "$(LEKALO)" > /dev/null 2>&1 || { echo "workspace-audit: FAILED — no lekalo CLI at '$(LEKALO)'; install it or pass LEKALO=<path>" >&2; exit 1; }
-	@command -v jq > /dev/null 2>&1 || { echo "workspace-audit: FAILED — no jq on PATH" >&2; exit 1; }
-	@$(LEKALO) init --adopt --dry-run --json \
-		| jq -e '.detection | ((.workspaceRoots // []) | map(.path)) == ["Frontend/packages"] and ((.monorepoTools // []) == []) and (((.packageManagers // []) | map(.detail) | index("pnpm")) != null)' > /dev/null \
-		&& echo "workspace-audit: OK — pnpm workspace root at Frontend/packages, no monorepo tools" \
-		|| { echo "workspace-audit: FAILED — workspace shape drifted; inspect: $(LEKALO) init --adopt --dry-run --json | jq .detection" >&2; exit 1; }
+workspace-audit: ## Gate: pnpm workspace root at Frontend/packages, no monorepo tooling
+	@test -f Frontend/packages/pnpm-workspace.yaml || { echo "workspace-audit: FAILED: Frontend/packages/pnpm-workspace.yaml is missing" >&2; exit 1; }
+	@test -f Frontend/packages/pnpm-lock.yaml || { echo "workspace-audit: FAILED: Frontend/packages/pnpm-lock.yaml is missing" >&2; exit 1; }
+	@test -f Frontend/packages/package.json || { echo "workspace-audit: FAILED: Frontend/packages/package.json is missing" >&2; exit 1; }
+	@test ! -e pnpm-workspace.yaml || { echo "workspace-audit: FAILED: a root pnpm-workspace.yaml moves the workspace root out of Frontend/packages" >&2; exit 1; }
+	@if [ -f package.json ] && jq -e '.workspaces != null' package.json > /dev/null 2>&1; then echo "workspace-audit: FAILED: a root package.json declares workspaces" >&2; exit 1; fi
+	@grep -q '^[[:space:]]*packages:' Frontend/packages/pnpm-workspace.yaml || { echo "workspace-audit: FAILED: Frontend/packages/pnpm-workspace.yaml declares no packages" >&2; exit 1; }
+	@grep -Eq "^[[:space:]]*-[[:space:]]*[\"']?\\*[\"']?[[:space:]]*$$" Frontend/packages/pnpm-workspace.yaml || { echo "workspace-audit: FAILED: Frontend/packages/pnpm-workspace.yaml no longer lists * as a package pattern" >&2; exit 1; }
+	@if grep -Eq '^[[:space:]]*ignoreWorkspace:[[:space:]]*true' Frontend/packages/pnpm-workspace.yaml; then echo "workspace-audit: FAILED: Frontend/packages/pnpm-workspace.yaml ignores its own workspace" >&2; exit 1; fi
+	@for tool in turbo.json nx.json lerna.json rush.json; do \
+		test ! -e "$$tool" && test ! -e "Frontend/packages/$$tool" || { echo "workspace-audit: FAILED: monorepo tooling config $$tool is present" >&2; exit 1; }; \
+	done
+	@echo "workspace-audit: OK: pnpm workspace root at Frontend/packages, no monorepo tools"
 
 lekalo-verify: ## Read-only Lekalo verification + CI report (informational)
 	@mkdir -p storage/cache

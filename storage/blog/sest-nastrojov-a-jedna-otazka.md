@@ -169,7 +169,7 @@ aby cesty `mago.toml` a `phpstan.neon` nemohli ticho odísť od seba.
 **3.
 Veci, ktoré boli doslova skopírované, dnes vlastní registrári.**
 `toolchain.json` drží verziu, target a sha256 pre mago `1.60.2`
-lekalo `v1.2.0` a ClickHouse `26.10.6.18`.
+lekalo `v1.3.5` a ClickHouse `26.10.6.18`.
 `ToolchainRegistryContractTest` porovnáva tie hodnoty s `needles`
 v súboroch, ktoré ich naozaj používajú
 a `make gates` vypíše celý registrári.

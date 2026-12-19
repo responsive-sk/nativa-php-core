@@ -178,7 +178,7 @@ Témy v repozitári sú HTML, CSS a TypeScript postavené cez Vite.
 
 - Backend je PHP: kernel aj moduly sú PHP,
   runtime nepotrebuje ani vendor/, ani Node.
-- Nástroje, nie runtime: toolchain.json pripína mago 1.60.2 a lekalo v1.2.0.
+- Nástroje, nie runtime: toolchain.json pripína mago 1.60.2 a lekalo v1.3.5.
   Sú to brány kvality nad stromom, nie súčasť behu aplikácie.
 - Témy bez frameworku: balíky tém majú v package.json build nástroje
   (vite, typescript, pri Griffe aj lit a chart.js) ako devDependencies.

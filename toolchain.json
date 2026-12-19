@@ -25,9 +25,9 @@
     },
     {
       "name": "lekalo",
-      "version": "v1.2.0",
+      "version": "v1.3.5",
       "target": "x86_64-unknown-linux-gnu",
-      "sha256": "142dc3deb2b7dffd64eaee1350258c6d37cb7bd59b1d085c8ec47cc67276b950",
+      "sha256": "d5a3441287d2bb180bcc0f5d03ec1ba6eadc1aeef2d5bdc8549941726c41fdc3",
       "why": "the model gate; version and checksum must match nativa-minimal's install step, so the two projects cannot validate against different binaries",
       "needles": {
         "files": [
