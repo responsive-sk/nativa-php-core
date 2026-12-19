@@ -177,6 +177,24 @@ final class BlogRelatedLayoutSlotTest extends TestCase
         self::assertTrue(is_int($newerPosition) && is_int($olderPosition), 'Both related slugs must be found in the block.');
         self::assertLessThan($olderPosition, $newerPosition, 'Related articles must stay in date order, newest first.');
 
+        self::assertSame(
+            2,
+            substr_count($block, 'class="blog-related__card"'),
+            'Each related article must render as one card.',
+        );
+        self::assertSame(
+            2,
+            substr_count($block, 'class="blog-related__cover"'),
+            'Each related card must carry its cover image.',
+        );
+        self::assertStringContainsString(
+            'src="/storage/blog-images/pages/test/cover.svg"',
+            $block,
+            'The related card must use the article cover resolved by the service.',
+        );
+        self::assertStringContainsString('class="blog-related__meta"', $block, 'The related card must carry its meta line.');
+        self::assertStringContainsString('class="blog-related__more"', $block, 'The related card must carry its read link.');
+
         $blockPosition = strpos($html, '<section class="blog-related"');
         $bodyPosition = strpos($html, 'Body of the current fixture.');
         $mainEnd = strpos($html, '</main>');

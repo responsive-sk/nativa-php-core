@@ -477,15 +477,17 @@ unknown one without writing. A delete SHALL drop the entry once.
 
 An article page SHALL show up to three related articles that share a tag with
 the current article, rendered by the Blog module through the public shell's
-`content-after` layout slot. The block SHALL render on the article surface
-under `/blog` only, SHALL link each related article in the active locale, and
-SHALL add nothing when no article shares a tag.
+`content-after` layout slot as cards with a cover image, meta line, title and
+read link in the blog index card style. The block SHALL render on the article
+surface under `/blog` only, SHALL link each related article in the active
+locale, and SHALL add nothing when no article shares a tag.
 
 #### Scenario: Related articles follow the article content
 
 - GIVEN an article and two other articles sharing a tag with it
 - WHEN the article page renders through the content-after slot
-- THEN the block lists the two related articles in date order
+- THEN the block lists the two related articles as cards with cover images
+  in date order
 - AND it appears inside the page's main element before its close
 - PINS: modules/Blog/tests/BlogRelatedLayoutSlotTest.php::theRelatedArticlesFillTheContentAfterSlot
 

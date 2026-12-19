@@ -31,10 +31,12 @@ use Modules\Locales\Interfaces\HTTP\LocalesServices;
  * any other path returns an empty string. The locale is the active locale the
  * article action set, which keeps the links in the article's own language.
  *
- * The block is theme-neutral: its sheet is inlined with the CSP nonce
- * placeholder the middleware fills per response, and the markup uses inherited
- * colour and a neutral line so no theme needs a rule. A current article with
- * no tags, or one that shares no tag, renders nothing.
+ * The cards follow the blog index card: a cover image, a meta line, the
+ * title, the excerpt and a read link, in a ruled grid. The sheet is inlined
+ * with the CSP nonce placeholder the middleware fills per response; it reads
+ * the theme's own colour, font and spacing tokens when they are present and
+ * keeps neutral fallbacks for a theme that defines none of them. A current
+ * article with no tags, or one that shares no tag, renders nothing.
  */
 #[AsLayoutSlot(slot: LayoutSlot::ContentAfter, surface: PageSurface::ARTICLE, path: '/blog', priority: 50)]
 final class BlogRelatedLayoutSlot implements LayoutSlotProvider
@@ -66,23 +68,44 @@ final class BlogRelatedLayoutSlot implements LayoutSlotProvider
             : 'Súvisiace články';
         $heading = LocalesServices::t('blog.related_title', $default, $locale);
 
-        $items = '';
+        $defaultMore = $labels->languageCode($locale) === $labels->languageCode('en_US')
+            ? 'Read article'
+            : 'Čítať článok';
+        $moreLabel = LocalesServices::t('home.read_article', $defaultMore, $locale);
+        $base = BlogArticleHelper::blogPath($locale);
+        $cards = '';
 
         foreach ($related as $article) {
-            $href = BlogArticleHelper::blogPath($locale) . '/' . $article->slug;
-            $items .= '<li class="blog-related__item">'
-                . '<a class="blog-related__link" href="' . FrontendLayout::e($href) . '">'
-                . FrontendLayout::e($article->title) . '</a>'
-                . ('' === $article->date
+            $href = $base . '/' . $article->slug;
+            $metaBits = array_values(array_filter([
+                '' !== $article->date ? FrontendLayout::e($article->date) : '',
+                '' !== $article->category ? FrontendLayout::e($article->category) : '',
+                '' !== $article->author ? FrontendLayout::e($article->author) : '',
+            ], static fn (string $bit): bool => '' !== $bit));
+            $meta = [] === $metaBits
+                ? ''
+                : '<p class="blog-related__meta">' . implode(' &middot; ', $metaBits) . '</p>';
+            $cover = '' === $article->image
+                ? ''
+                : '<img class="blog-related__cover" src="' . FrontendLayout::e($article->image)
+                    . '" alt="' . FrontendLayout::e($article->title)
+                    . '" loading="lazy" decoding="async" width="720" height="360">';
+            $cards .= '<article class="blog-related__card">'
+                . $cover
+                . $meta
+                . '<h3 class="blog-related__card-title"><a href="' . FrontendLayout::e($href) . '">'
+                . FrontendLayout::e($article->title) . '</a></h3>'
+                . ('' === $article->excerpt
                     ? ''
-                    : '<time class="blog-related__date" datetime="' . FrontendLayout::e($article->date) . '">'
-                        . FrontendLayout::e($article->date) . '</time>')
-                . '</li>';
+                    : '<p class="blog-related__text">' . FrontendLayout::e($article->excerpt) . '</p>')
+                . '<a class="blog-related__more" href="' . FrontendLayout::e($href) . '">'
+                . FrontendLayout::e($moreLabel) . ' &rarr;</a>'
+                . '</article>';
         }
 
         $section = '<section class="blog-related" aria-labelledby="blog-related-title">'
-            . '<h2 class="blog-related__title" id="blog-related-title">' . FrontendLayout::e($heading) . '</h2>'
-            . '<ul class="blog-related__list">' . $items . '</ul>'
+            . '<h2 class="blog-related__heading" id="blog-related-title">' . FrontendLayout::e($heading) . '</h2>'
+            . '<div class="blog-related__grid">' . $cards . '</div>'
             . '</section>';
 
         $css = InlineCss::file('Modules/Blog/Interfaces/HTTP/assets/styles/related.css');
