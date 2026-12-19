@@ -112,12 +112,73 @@ final class BootstrapperMarkerTest extends TestCase
     #[Test]
     public function aMarkerWithItsDatabasesIsTrusted(): void
     {
-        $database = $this->dir . '/config.db';
-        touch($database);
-        $this->setDatabase('config', $database);
-        $this->writeMarker(['config']);
+        $modules = (new DatabaseMigrator())->databases();
+
+        if ([] === $modules) {
+            self::markTestSkipped('No module in this tree ships a migrator.');
+        }
+
+        foreach ($modules as $module) {
+            $database = $this->dir . '/' . $module . '.db';
+            file_put_contents($database, 'x');
+            $this->setDatabase($module, $database);
+        }
+
+        $this->writeMarker($modules);
 
         self::assertTrue((new Bootstrapper())->isMigrated());
+    }
+
+    #[Test]
+    public function aMarkerWhoseDatabaseIsEmptyIsIgnored(): void
+    {
+        $modules = (new DatabaseMigrator())->databases();
+
+        if ([] === $modules) {
+            self::markTestSkipped('No module in this tree ships a migrator.');
+        }
+
+        foreach ($modules as $module) {
+            $database = $this->dir . '/' . $module . '.db';
+            touch($database);
+            $this->setDatabase($module, $database);
+        }
+
+        $this->writeMarker($modules);
+
+        self::assertFalse(
+            (new Bootstrapper())->isMigrated(),
+            'a zero-byte database has no schema, so the marker must not suppress the migration',
+        );
+    }
+
+    #[Test]
+    public function aMarkerThatPredatesAMigratorIsIgnored(): void
+    {
+        $modules = (new DatabaseMigrator())->databases();
+
+        if (count($modules) < 2) {
+            self::markTestSkipped('The tree has fewer than two migrators.');
+        }
+
+        foreach ($modules as $module) {
+            $database = $this->dir . '/' . $module . '.db';
+            file_put_contents($database, 'x');
+            $this->setDatabase($module, $database);
+        }
+
+        $this->writeMarker(array_slice($modules, 0, -1));
+
+        self::assertFalse(
+            (new Bootstrapper())->isMigrated(),
+            'a marker that does not name every current migrator must not suppress the migration',
+        );
+
+        self::assertSame(
+            $modules,
+            (new Bootstrapper())->migrate(),
+            'the migration must run and cover the module the old marker did not know',
+        );
     }
 
     #[Test]

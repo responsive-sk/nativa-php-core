@@ -123,6 +123,17 @@ final readonly class Bootstrapper
             return false;
         }
 
+        // The module set changed without going through ModuleInstaller::add()
+        // or remove(): a deployment replaced the slices while storage/cache
+        // survived. The marker still names only the older set, and trusting it
+        // leaves every migrator added since unrun - measured on responsive.sk
+        // as `no such table: translations` after a deploy kept the marker.
+        foreach ($this->migrator->databases() as $module) {
+            if (!in_array($module, $modules, true)) {
+                return false;
+            }
+        }
+
         // Only SQLite stores its databases as files this process can see, and
         // only SQLite state travels inside a deployed tree. A server-backed
         // database outlives the tree, so the marker stands there and is not
@@ -132,7 +143,9 @@ final readonly class Bootstrapper
         }
 
         foreach ($modules as $module) {
-            if (!is_file($this->paths->database($module))) {
+            $database = $this->paths->database($module);
+
+            if (!is_file($database) || 0 === (int) @filesize($database)) {
                 return false;
             }
         }
