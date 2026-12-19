@@ -32,6 +32,10 @@ regenerated and the workspace gate was adapted to the new CLI.
 - `docs/press/our-site.sk.md` and
   `storage/blog/sest-nastrojov-a-jedna-otazka.md` name the pinned version;
   both now say `v1.3.5`.
+- `toolchain.json`, `.github/workflows/ci.yml`, `docs/modules.md` and
+  `docs/mago-evaluation.md` no longer claim that `nativa-minimal` carries the
+  same pin. That repository was retired on 2026-11-25; the pin is owned by
+  `toolchain.json` and asserted against the CI install step.
 - The local `~/.local/bin/lekalo` binary was updated to the verified v1.3.5
   archive so the default `make` targets use the new pin.
 
@@ -55,9 +59,6 @@ regenerated and the workspace gate was adapted to the new CLI.
 
 ## What the round did not close
 
-- `nativa-minimal` has its own install step and must also move to `v1.3.5`
-  to keep the parity that the `why` field in `toolchain.json` states. That
-  repository was not changed from this tree.
 - The tracked AI Factory extension keeps its own exact CLI `1.2.0` pin for its
   workflow provider; this round changes the tree's toolchain pin only.
 - `tests/upstream/issue-installed-adapter-lock-pin.md` and its repro script

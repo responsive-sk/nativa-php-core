@@ -28,7 +28,7 @@
       "version": "v1.3.5",
       "target": "x86_64-unknown-linux-gnu",
       "sha256": "d5a3441287d2bb180bcc0f5d03ec1ba6eadc1aeef2d5bdc8549941726c41fdc3",
-      "why": "the model gate; version and checksum must match nativa-minimal's install step, so the two projects cannot validate against different binaries",
+      "why": "the model gate; the CLI is installed from the pinned release archive in .github/workflows/ci.yml, so CI and local runs validate against the same binary",
       "needles": {
         "files": [
           ".github/workflows/ci.yml"

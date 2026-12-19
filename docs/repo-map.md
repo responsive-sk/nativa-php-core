@@ -64,7 +64,8 @@ a divergence that no longer has a second side to compare against.
 - Kernel, catalogue, theme module, docs, CI, build tool: here.
 - A file in either generated tree: here, then publish; never there.
 - A gallery page or its rendering: the gallery under `themes/gallery/`.
-- A showcase page or its content: `evan70/nativa-minimal`.
+- The showcase archive: retired and frozen under `archive/nativa-minimal/`;
+  never edited in place.
 
 ## Why the map is a page and not a convention
 

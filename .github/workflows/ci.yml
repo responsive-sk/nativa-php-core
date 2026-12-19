@@ -233,9 +233,9 @@ jobs:
           archive="lekalo-${version}-${target}.tar.gz"
           # The tag is immutable and the checksum is the identity: a re-rolled
           # upstream asset fails here instead of silently changing what the gate
-          # ran, and the job needs no Rust toolchain. Version and checksum must
-          # match nativa-minimal's install step, so the two projects cannot
-          # drift into validating against different binaries.
+          # ran, and the job needs no Rust toolchain. The version and checksum
+          # are owned by toolchain.json and asserted against CI's install step
+          # by the toolchain registry test.
           curl -fsSL -o "/tmp/${archive}" \
             "https://github.com/ichinya/lekalo/releases/download/${version}/${archive}"
           echo "d5a3441287d2bb180bcc0f5d03ec1ba6eadc1aeef2d5bdc8549941726c41fdc3  /tmp/${archive}" | sha256sum -c -
