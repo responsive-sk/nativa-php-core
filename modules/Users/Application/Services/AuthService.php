@@ -264,15 +264,8 @@ final readonly class AuthService
         $this->deleteSessionRow();
 
         $_SESSION = [];
-        $sessionName = session_name();
-        if (is_string($sessionName) && ini_get('session.use_cookies')) {
-            $params = session_get_cookie_params();
-            setcookie(
-                $sessionName,
-                '',
-                ['expires' => time() - 42_000, 'path' => $params['path'], 'domain' => $params['domain'], 'secure' => $params['secure'], 'httponly' => $params['httponly']],
-            );
-        }
+        // The kernel clears the session cookie on the response when the
+        // session has been destroyed; PHP does not emit it.
         session_destroy();
 
         // Clear remember-me cookie + DB token

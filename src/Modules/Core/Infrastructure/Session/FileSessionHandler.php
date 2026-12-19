@@ -7,17 +7,47 @@ namespace Modules\Core\Infrastructure\Session;
 /**
  * FileSessionHandler — custom session handler writing to a specific directory.
  *
- * Implements SessionHandlerInterface directly, bypassing PHP's session.save_path
- * which FPM pools can override via php_admin_value. All session data goes to
- * the configured directory with strict filename validation to prevent path traversal.
+ * Implements SessionHandlerInterface and SessionUpdateTimestampHandlerInterface
+ * directly, bypassing PHP's session.save_path which FPM pools can override via
+ * php_admin_value. All session data goes to the configured directory with
+ * strict filename validation to prevent path traversal.
+ *
+ * An unmodified resumed session only touches the file timestamp through
+ * updateTimestamp(); the stored bytes stay as they were. A new session with no
+ * data leaves no file behind. The handler validates an inbound ID against the
+ * store and the configured lifetime, so an expired file cannot resume.
  */
-final readonly class FileSessionHandler implements \SessionHandlerInterface
+final readonly class FileSessionHandler implements \SessionHandlerInterface, \SessionUpdateTimestampHandlerInterface
 {
     private string $dir;
 
-    public function __construct(string $dir)
+    private int $maxLifetime;
+
+    public function __construct(string $dir, int $maxLifetime = 0)
     {
         $this->dir = rtrim($dir, '/');
+        $this->maxLifetime = $maxLifetime > 0
+            ? $maxLifetime
+            : (int) (ini_get('session.gc_maxlifetime') ?: 0);
+    }
+
+    /**
+     * Whether an ID is safe to use as a single path segment.
+     */
+    public static function isValidId(string $id): bool
+    {
+        return 1 === preg_match('/^[A-Za-z0-9,-]{1,256}$/', $id);
+    }
+
+    /**
+     * File path for one session ID. Invalid IDs fall back to a hash so a
+     * malformed value can never leave the configured directory.
+     */
+    public static function pathFor(string $dir, string $id): string
+    {
+        $safe = self::isValidId($id) ? $id : hash('sha256', $id);
+
+        return rtrim($dir, '/') . '/sess_' . $safe;
     }
 
     public function open(string $path, string $name): bool
@@ -36,7 +66,7 @@ final readonly class FileSessionHandler implements \SessionHandlerInterface
 
     public function read(string $id): string
     {
-        $file = $this->file($id);
+        $file = self::pathFor($this->dir, $id);
 
         if (!is_file($file)) {
             return '';
@@ -49,7 +79,13 @@ final readonly class FileSessionHandler implements \SessionHandlerInterface
 
     public function write(string $id, string $data): bool
     {
-        $file = $this->file($id);
+        $file = self::pathFor($this->dir, $id);
+
+        // A new session with no data is neither modified nor resumed, so it
+        // creates no file. A resumed session that becomes empty still writes.
+        if (serialize([]) === $data && !is_file($file)) {
+            return true;
+        }
 
         $result = @file_put_contents($file, $data, LOCK_EX);
 
@@ -58,7 +94,7 @@ final readonly class FileSessionHandler implements \SessionHandlerInterface
 
     public function destroy(string $id): bool
     {
-        $file = $this->file($id);
+        $file = self::pathFor($this->dir, $id);
 
         if (is_file($file)) {
             return @unlink($file);
@@ -81,7 +117,7 @@ final readonly class FileSessionHandler implements \SessionHandlerInterface
 
         /** @var \SplFileInfo $file */
         foreach ($iterator as $file) {
-            if ($file->isFile() && str_ends_with($file->getFilename(), '.sess') && $file->getMTime() < $threshold) {
+            if ($file->isFile() && str_starts_with($file->getFilename(), 'sess_') && $file->getMTime() < $threshold) {
                 @unlink($file->getPathname());
                 $count++;
             }
@@ -91,17 +127,44 @@ final readonly class FileSessionHandler implements \SessionHandlerInterface
     }
 
     /**
-     * Derive the file path from session ID — single directory level,
-     * strict hex validation to prevent traversal.
+     * Strict-mode check: the ID must name a stored file that is still inside
+     * the configured lifetime.
      */
-    private function file(string $id): string
+    public function validateId(string $id): bool
     {
-        $safe = (string) preg_replace('/[^a-f0-9]/', '', $id);
-
-        if ('' === $safe || strlen($safe) < 8) {
-            $safe = hash('sha256', $id);
+        if (!self::isValidId($id)) {
+            return false;
         }
 
-        return $this->dir . '/' . $safe . '.sess';
+        $file = self::pathFor($this->dir, $id);
+
+        if (!is_file($file)) {
+            return false;
+        }
+
+        if ($this->maxLifetime > 0) {
+            $modified = @filemtime($file);
+
+            if (false === $modified || $modified < time() - $this->maxLifetime) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * PHP calls this through session.lazy_write when the session data did not
+     * change. Touch the file so its lifetime extends, without rewriting bytes.
+     */
+    public function updateTimestamp(string $id, string $data): bool
+    {
+        $file = self::pathFor($this->dir, $id);
+
+        if (is_file($file)) {
+            return @touch($file);
+        }
+
+        return $this->write($id, $data);
     }
 }

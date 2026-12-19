@@ -12,6 +12,14 @@ class Response
     /** @var array<string, string> */
     private array $headers = [];
 
+    /**
+     * Cookies travel beside the named headers because HTTP allows several
+     * Set-Cookie rows on one response. They are never emitted by PHP itself.
+     *
+     * @var list<array{name: string, value: string, options: array{expires?: int, path?: string, domain?: string, secure?: bool, httponly?: bool, samesite?: string}}>
+     */
+    private array $cookies = [];
+
     public function __construct(
         private string $content = '',
         private readonly int $statusCode = 200,
@@ -80,6 +88,47 @@ class Response
         return $this->headers;
     }
 
+    /**
+     * Attach one cookie to this response. A second call with the same name
+     * replaces the earlier one.
+     *
+     * @param array{expires?: int, path?: string, domain?: string, secure?: bool, httponly?: bool, samesite?: string} $options
+     */
+    public function setCookie(string $name, string $value, array $options = []): void
+    {
+        $this->cookies = array_values(array_filter(
+            $this->cookies,
+            static fn (array $cookie): bool => $cookie['name'] !== $name,
+        ));
+        $this->cookies[] = [
+            'name'    => $name,
+            'value'   => $value,
+            'options' => $options,
+        ];
+    }
+
+    /**
+     * @return list<array{name: string, value: string, options: array{expires?: int, path?: string, domain?: string, secure?: bool, httponly?: bool, samesite?: string}}>
+     */
+    public function getCookies(): array
+    {
+        return $this->cookies;
+    }
+
+    /**
+     * @return array{name: string, value: string, options: array{expires?: int, path?: string, domain?: string, secure?: bool, httponly?: bool, samesite?: string}}|null
+     */
+    public function getCookie(string $name): ?array
+    {
+        foreach ($this->cookies as $cookie) {
+            if ($cookie['name'] === $name) {
+                return $cookie;
+            }
+        }
+
+        return null;
+    }
+
     public function isRedirect(): bool
     {
         return in_array($this->statusCode, [301, 302, 303, 307, 308], true);
@@ -93,6 +142,45 @@ class Response
             header($name . ': ' . $value, true);
         }
 
+        foreach ($this->cookies as $cookie) {
+            header('Set-Cookie: ' . self::formatCookie($cookie), false);
+        }
+
         echo $this->content;
+    }
+
+    /**
+     * @param array{name: string, value: string, options: array{expires?: int, path?: string, domain?: string, secure?: bool, httponly?: bool, samesite?: string}} $cookie
+     */
+    private static function formatCookie(array $cookie): string
+    {
+        $options = $cookie['options'];
+        $parts = [$cookie['name'] . '=' . rawurlencode($cookie['value'])];
+
+        if (isset($options['expires'])) {
+            $parts[] = 'Expires=' . gmdate('D, d M Y H:i:s', $options['expires']) . ' GMT';
+        }
+
+        if (isset($options['path'])) {
+            $parts[] = 'Path=' . $options['path'];
+        }
+
+        if (isset($options['domain']) && '' !== $options['domain']) {
+            $parts[] = 'Domain=' . $options['domain'];
+        }
+
+        if (true === ($options['secure'] ?? false)) {
+            $parts[] = 'Secure';
+        }
+
+        if (true === ($options['httponly'] ?? false)) {
+            $parts[] = 'HttpOnly';
+        }
+
+        if (isset($options['samesite']) && '' !== $options['samesite']) {
+            $parts[] = 'SameSite=' . $options['samesite'];
+        }
+
+        return implode('; ', $parts);
     }
 }

@@ -10,6 +10,9 @@ declare(strict_types = 1);
  */
 
 use Modules\Core\Infrastructure\Env;
+use Modules\Core\Infrastructure\Session\FileSessionHandler;
+
+require_once __DIR__ . '/../src/Modules/Core/Infrastructure/Session/FileSessionHandler.php';
 
 $sessionName = Env::get('SESSION_NAME', 'nativa_core') ?? 'nativa_core';
 $sessionLifetime = Env::int('SESSION_LIFETIME', 1209600);
@@ -21,11 +24,16 @@ $sessionSecure = (null === $sessionSecureValue || '' === $sessionSecureValue)
 
 ini_set('session.name', $sessionName);
 ini_set('session.use_strict_mode', '1');
+// The cookie travels on the Response, not in a PHP header. Cache limiter
+// headers would force every response that touches the session uncacheable.
+ini_set('session.use_cookies', '0');
 ini_set('session.use_only_cookies', '1');
+ini_set('session.cache_limiter', '');
 ini_set('session.cookie_httponly', '1');
 ini_set('session.cookie_samesite', 'Lax');
 ini_set('session.cookie_secure', $sessionSecure ? '1' : '0');
 ini_set('session.gc_maxlifetime', (string) $sessionLifetime);
+ini_set('session.lazy_write', '1');
 ini_set('session.auto_start', '0');
 ini_set('session.serialize_handler', 'php_serialize');
 
@@ -179,8 +187,8 @@ $migrateLegacySession = static function (string $payload) use ($serializedEnd): 
 $sessionId = $_COOKIE[$sessionName] ?? null;
 
 if (null !== $sessionId) {
-    $sessionFile = is_string($sessionId) && 1 === preg_match('/^[A-Za-z0-9,-]{1,256}$/', $sessionId)
-        ? $sessionPath . '/sess_' . $sessionId
+    $sessionFile = is_string($sessionId) && FileSessionHandler::isValidId($sessionId)
+        ? FileSessionHandler::pathFor($sessionPath, $sessionId)
         : null;
 
     if (null === $sessionFile || !is_file($sessionFile)) {
@@ -217,6 +225,16 @@ if (null !== $sessionId) {
             }
         }
     }
+}
+
+// The custom handler preserves PHP's shutdown write and GC, while saving
+// only modified or resumed sessions. The inbound cookie, when valid, becomes
+// the session ID PHP opens lazily on the first session_start().
+$sessionHandler = new FileSessionHandler($sessionPath, $sessionLifetime);
+session_set_save_handler($sessionHandler, true);
+
+if (isset($_COOKIE[$sessionName]) && is_string($_COOKIE[$sessionName]) && FileSessionHandler::isValidId($_COOKIE[$sessionName])) {
+    session_id($_COOKIE[$sessionName]);
 }
 
 // NOTE: session_start() is intentionally NOT called here.

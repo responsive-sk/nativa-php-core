@@ -55,8 +55,59 @@ final class Kernel
     public function handle(Request $request): Response
     {
         $pipeline = $this->buildPipeline();
+        $response = $pipeline($request);
 
-        return $pipeline($request);
+        return $this->attachSessionCookie($response);
+    }
+
+    /**
+     * Attach the session cookie to the response instead of letting PHP emit
+     * it. A destroyed session clears the cookie the browser sent.
+     */
+    private function attachSessionCookie(Response $response): Response
+    {
+        $name = session_name();
+
+        if (!is_string($name)) {
+            return $response;
+        }
+
+        $id = session_id();
+
+        if (PHP_SESSION_ACTIVE === session_status() && is_string($id) && '' !== $id) {
+            $response->setCookie($name, $id, self::sessionCookieOptions());
+
+            return $response;
+        }
+
+        if ('' === $id && isset($_COOKIE[$name])) {
+            $options = self::sessionCookieOptions();
+            $options['expires'] = time() - 42_000;
+            $response->setCookie($name, '', $options);
+        }
+
+        return $response;
+    }
+
+    /**
+     * @return array{expires?: int, path?: string, domain?: string, secure?: bool, httponly?: bool, samesite?: string}
+     */
+    private static function sessionCookieOptions(): array
+    {
+        $params = session_get_cookie_params();
+        $options = [
+            'path'     => $params['path'],
+            'domain'   => $params['domain'],
+            'secure'   => $params['secure'],
+            'httponly' => $params['httponly'],
+            'samesite' => $params['samesite'],
+        ];
+
+        if ($params['lifetime'] > 0) {
+            $options['expires'] = time() + $params['lifetime'];
+        }
+
+        return $options;
     }
 
     /**
