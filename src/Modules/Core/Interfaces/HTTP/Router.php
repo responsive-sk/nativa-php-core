@@ -73,12 +73,41 @@ final class Router implements RouterInterface
 
     /**
      * Register a route manually (used for testing or explicit registration).
-     */
-    /**
+     *
+     * A second route with the same path and a shared method is a programming
+     * error: at equal specificity matching keeps the first entry, so the later
+     * route would never run for that method. The check runs before the route
+     * joins the list, so a refused registration leaves the router as it was.
+     * Discovery and cache hydration both pass through here, so a collision
+     * fails a cold and a warm boot alike.
+     *
      * @param class-string $actionClass
      */
     public function register(Route $route, string $actionClass): void
     {
+        foreach ($this->routes as $entry) {
+            if ($entry['route']->path !== $route->path) {
+                continue;
+            }
+
+            $shared = array_values(array_intersect(
+                $this->methodsOf($route->method),
+                $this->methodsOf($entry['route']->method),
+            ));
+
+            if ([] === $shared) {
+                continue;
+            }
+
+            throw new \RuntimeException(sprintf(
+                'Duplicate route %s %s: %s and %s both declare it.',
+                implode('|', $shared),
+                $route->path,
+                $entry['action'],
+                $actionClass,
+            ));
+        }
+
         $entry = ['route' => $route, 'action' => $actionClass];
         $this->routes[] = $entry;
 
@@ -249,6 +278,26 @@ final class Router implements RouterInterface
         }
 
         return false;
+    }
+
+    /**
+     * The HTTP methods a route declares, normalized to upper case.
+     *
+     * @return list<string>
+     */
+    private function methodsOf(string $method): array
+    {
+        $methods = [];
+
+        foreach (explode('|', $method) as $token) {
+            $normalized = strtoupper(trim($token));
+
+            if ('' !== $normalized) {
+                $methods[] = $normalized;
+            }
+        }
+
+        return $methods;
     }
 
     private function discover(): void
