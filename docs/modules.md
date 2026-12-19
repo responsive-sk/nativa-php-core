@@ -352,6 +352,14 @@ lacks the port, the attribute or a zero-argument constructor, or names an
 unknown surface or invalid path, is skipped with one log line. An exception
 thrown from `render()` is not caught.
 
+The first real consumer is
+`modules/Blog/Interfaces/HTTP/BlogRelatedLayoutSlot.php`, which fills
+`content-after` on the article surface under `/blog` with up to three related
+articles. It carries its own stylesheet at
+`modules/Blog/Interfaces/HTTP/assets/styles/related.css` and inlines it with
+the CSP nonce placeholder, so the block needs no rule in a theme and no theme
+file changes.
+
 ## Design blocks in content
 
 The `Blocks` module lets a page or an article put a designed block in its

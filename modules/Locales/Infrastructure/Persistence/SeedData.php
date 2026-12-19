@@ -49,6 +49,7 @@ final class SeedData
             ['key' => 'blog.edit', 'sk_SK' => 'Upraviť', 'en_US' => 'Edit', 'group' => 'blog'],
             ['key' => 'blog.edit_body', 'sk_SK' => 'Upraviť tento článok', 'en_US' => 'Edit this article', 'group' => 'blog'],
             ['key' => 'blog.saved', 'sk_SK' => 'Uložené.', 'en_US' => 'Saved.', 'group' => 'blog'],
+            ['key' => 'blog.related_title', 'sk_SK' => 'Súvisiace články', 'en_US' => 'Related articles', 'group' => 'blog'],
         ];
     }
 

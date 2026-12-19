@@ -472,3 +472,33 @@ unknown one without writing. A delete SHALL drop the entry once.
 - THEN only `Beta` remains
 - AND a second delete answers false
 - PINS: modules/Blog/tests/TaxonomyRegistryTest.php::deleteDropsARegistryOnlyCategory
+
+### Requirement: Related articles fill the article's content-after slot
+
+An article page SHALL show up to three related articles that share a tag with
+the current article, rendered by the Blog module through the public shell's
+`content-after` layout slot. The block SHALL render on the article surface
+under `/blog` only, SHALL link each related article in the active locale, and
+SHALL add nothing when no article shares a tag.
+
+#### Scenario: Related articles follow the article content
+
+- GIVEN an article and two other articles sharing a tag with it
+- WHEN the article page renders through the content-after slot
+- THEN the block lists the two related articles in date order
+- AND it appears inside the page's main element before its close
+- PINS: modules/Blog/tests/BlogRelatedLayoutSlotTest.php::theRelatedArticlesFillTheContentAfterSlot
+
+#### Scenario: An article without a shared tag carries no block
+
+- GIVEN an article whose tag no other article shares
+- WHEN the article page renders
+- THEN the document carries no related block and no related stylesheet
+- PINS: modules/Blog/tests/BlogRelatedLayoutSlotTest.php::anArticleWithoutASharedTagCarriesNoRelatedBlock
+
+#### Scenario: A listing renders no related block
+
+- GIVEN the blog listing page
+- WHEN it renders
+- THEN no related block is in the document
+- PINS: modules/Blog/tests/BlogRelatedLayoutSlotTest.php::aListingCarriesNoRelatedBlock
