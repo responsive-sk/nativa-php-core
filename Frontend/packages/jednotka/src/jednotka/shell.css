@@ -487,3 +487,33 @@
     margin-right: var(--je-space-2);
   }
 }
+
+/* Small phones (up to 384 px) need one more step in the masthead: the inner
+   gutter, the brand margin, the unit number, the action gaps and the locale
+   link's minimum width give the controls room together, while the 40 px locale
+   targets stay above the accessible minimum and the icon keeps its full size. */
+@media (max-width: 24em) {
+  .je-header__inner {
+    margin: 0 var(--je-space-3);
+  }
+
+  .je-header__brand {
+    margin-right: 0;
+  }
+
+  .je-header__unit {
+    display: none;
+  }
+
+  .je-locale {
+    padding: 0 var(--je-space-1);
+  }
+
+  .je-header__actions > * {
+    margin-left: var(--je-space-1);
+  }
+
+  .je-locale__link {
+    min-width: 2.5rem;
+  }
+}

@@ -608,6 +608,32 @@ final class JednotkaThemeTest extends TestCase
         $this->assertStringContainsString('class="je-login-btn__text">Sign in</span>', $header);
     }
 
+    /**
+     * Up to 384 px the inner gutter, brand margin, unit number, locale box
+     * padding, action gaps and locale minimum width tighten together so the
+     * masthead stays inside the viewport without squeezing its controls.
+     */
+    #[Test]
+    public function theSmallestPhoneTightensTheHeaderIntoItsViewport(): void
+    {
+        $css = $this->builtStylesheet();
+
+        foreach ([
+            '/@media\s*\(max-width:\s*24em\)\s*\{/',
+            '/\.je-header__inner\s*\{\s*margin:\s*0 var\(--je-space-3\)\s*;?\s*\}/',
+            '/\.je-header__unit\s*\{\s*display:\s*none\s*;?\s*\}/',
+            '/\.je-locale\s*\{\s*padding:\s*0 var\(--je-space-1\)\s*;?\s*\}/',
+            '/\.je-header__actions\s*>\s*\*\s*\{\s*margin-left:\s*var\(--je-space-1\)\s*;?\s*\}/',
+            '/\.je-locale__link\s*\{\s*min-width:\s*2\.5rem\s*;?\s*\}/',
+        ] as $pattern) {
+            $this->assertMatchesRegularExpression(
+                $pattern,
+                $css,
+                'The 320 px header must tighten its inner gutter and gaps so the bar fits.',
+            );
+        }
+    }
+
     #[Test]
     public function theSchemaDeclaresTheNavIconChoice(): void
     {
