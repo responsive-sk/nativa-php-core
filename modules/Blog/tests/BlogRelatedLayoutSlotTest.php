@@ -60,6 +60,9 @@ final class BlogRelatedLayoutSlotTest extends TestCase
     /** @var array<string, string> env name to the value it had */
     private array $previousEnv = [];
 
+    /** True only after a non-skipped setUp, so tearDown never touches a missing module class. */
+    private bool $started = false;
+
     protected function setUp(): void
     {
         $this->pinSqliteDatabase();
@@ -67,6 +70,8 @@ final class BlogRelatedLayoutSlotTest extends TestCase
         if (!class_exists(BlogRelatedLayoutSlot::class)) {
             $this->markTestSkipped('Blog is not installed.');
         }
+
+        $this->started = true;
 
         foreach (['settings', 'config', 'blog'] as $module) {
             $this->useTemporaryDatabase($module);
@@ -103,6 +108,14 @@ final class BlogRelatedLayoutSlotTest extends TestCase
 
     protected function tearDown(): void
     {
+        if (!$this->started) {
+            $this->restoreDatabaseEnvironment();
+
+            parent::tearDown();
+
+            return;
+        }
+
         foreach (array_reverse($this->created) as $path) {
             if (is_file($path)) {
                 unlink($path);
@@ -126,6 +139,7 @@ final class BlogRelatedLayoutSlotTest extends TestCase
         }
 
         $this->previousEnv = [];
+        $this->started = false;
 
         AppPaths::resetInstance();
         DatabaseConnectionManager::resetInstance();
