@@ -1,17 +1,5 @@
 {
-  "schema_version": "0.2.16",
-  "definitions": [
-    {
-      "id": "blog.cover_owned_by_article",
-      "kind": "policy",
-      "version": 1,
-      "description": "Deleting an article deletes its locally generated cover only when the article owns it (media-tracked)",
-      "applies_to": [
-        "blog.delete_article"
-      ],
-      "decision": "deny"
-    }
-  ],
+  "_note": "The _read_side_gates key is intentionally outside the closed IR schema and is stripped before any external consumption; it exists only as an in-repo record.",
   "_read_side_gates": [
     "Documented-only: the Model 1.0.0 policy grammar accepts commands in applies_to",
     "(queries are rejected with LEK-SEM-010), so the two read-side gates of the",
@@ -27,5 +15,17 @@
     "",
     "Promote both to policy symbols once the upstream query-policy surface lands."
   ],
-  "_note": "The _read_side_gates key is intentionally outside the closed IR schema and is stripped before any external consumption; it exists only as an in-repo record."
+  "definitions": [
+    {
+      "applies_to": [
+        "blog.delete_article"
+      ],
+      "decision": "deny",
+      "description": "Deleting an article deletes its locally generated cover only when the article owns it (media-tracked)",
+      "id": "blog.cover_owned_by_article",
+      "kind": "policy",
+      "version": 1
+    }
+  ],
+  "schema_version": "0.2.16"
 }

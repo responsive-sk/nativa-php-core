@@ -1,11 +1,8 @@
 {
-  "schema_version": "0.2.16",
   "definitions": [
     {
-      "id": "events",
-      "kind": "module",
-      "version": 1,
       "description": "Events: a client's public programme and its reservations: event records per locale, an upcoming listing and detail, a Mark lifecycle, capacity held by pending and confirmed parties, organizer decisions and best-effort guest mail.",
+      "id": "events",
       "imports": [
         "audit",
         "cardboard",
@@ -16,7 +13,10 @@
         "page_cache",
         "security",
         "users"
-      ]
+      ],
+      "kind": "module",
+      "version": 1
     }
-  ]
+  ],
+  "schema_version": "0.2.16"
 }

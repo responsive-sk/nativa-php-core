@@ -249,6 +249,7 @@ Runtime, model and supply chain:
 | `make modules-install` | — | every entry | closure order, refuses a cycle, installs into `src/Modules/` |
 | `make mark-smoke` | — | installed catalogue | boots the panel on temp DBs and walks the admin flows over HTTP, the deck file downloaded and uploaded back included, with that upload stood on the two bounds that answer it: `post_max_size` and the import's own cap, both pinned on the smoke's server line rather than inherited |
 | `make lekalo-check` | the model under `lekalo/` | per-module model | the MODEL, not the PHP: `adapters 0` means nothing compares the two |
+| `make lekalo-format` | the model under `lekalo/` | per-module model | the admitted model sources are in the CLI's canonical text form |
 | `make security-audit` | tracked files | tracked files | no tracked `.env`, no secret-shaped literal |
 | `make dist-check` | build + smoke | **no** | a clean clone builds and boots; the catalogue ships only with `build-dist.sh --with-catalogue` |
 

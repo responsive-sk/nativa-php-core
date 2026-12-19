@@ -667,7 +667,7 @@ in `docs/mago-evaluation.md`.
 
 | | |
 |---|---|
-| what runs | `make lekalo-check` = `lekalo lock --check` + the whole model + **every module on its own** (`bin/build/lekalo-modules.sh`), in the `Lint + PHPStan + Lekalo model` CI job |
+| what runs | `make lekalo-check` = `lekalo lock --check` + the whole model + **every module on its own** (`bin/build/lekalo-modules.sh`), and `make lekalo-format` = `lekalo format --check` over every admitted model source, in the `Lint + PHPStan + Lekalo model` CI job |
 | the CLI | pinned to release `v1.3.5` with a sha256-verified archive in `toolchain.json` and `.github/workflows/ci.yml` |
 | measured | run 38933437965: the install step and the gate step both green on a real runner |
 
@@ -677,6 +677,13 @@ are unique, the CLI's contract versions match the lock. Both halves are real
 gates, measured without a pipe so the exit code was the tool's and not `tail`'s:
 a `ref` pointing at a symbol that does not exist gives `lekalo validate` exit 1
 and `make lekalo-check` exit 2.
+
+The format gate (`make lekalo-format`, Boot 114) checks the text form the
+pinned CLI admits: object keys sorted and definition lists ordered by id. All
+95 admitted sources were formatted once; `lekalo format --check` is the gate,
+so a hand edit that drifts from the form fails before it becomes an unrelated
+diff in the next round. Formatting does not change the lock digest: the lock
+covers the CLI's contract versions, not the model content (point 2 below).
 
 **Each module on its own** is a command (`make lekalo-module MODULE=blog`) and the
 gate runs all of them, but the tool's per-module answer is weaker than it looks,
@@ -699,12 +706,13 @@ when there are some.
    to compare against. A model whose every statement had gone stale would still
    validate cleanly.
 2. **`lock --check` does not pin the model.** The digest it reports,
-   `sha256:e77647f7…`, is the same one recorded in
-   `docs/kernel-status/05-security-findings-7-to-9.md` — across the whole §7–§11
-   security remediation and two Boot rounds since. Editing a description leaves
-   it untouched; adding six files and forty-three definitions leaves it
-   untouched. The lock covers the CLI's contract versions, not the project's
-   model content.
+   `sha256:af93af06470e61f708ca01b440405c70b9564dd2ba915076f980f6bf965274aa`
+   after the CLI 1.3.5 lock regeneration (Boot 107), moved when the lock was
+   regenerated for the new contract versions and not when model content
+   changed. Editing a description leaves it untouched; adding six files and
+   forty-three definitions leaves it untouched; formatting all 95 sources in
+   Boot 114 leaves it untouched. The lock covers the CLI's contract versions,
+   not the project's model content.
 3. **A description can be false and pass.** Measured: changing
    `queue.job`'s `available_at` description to claim "a CONSTANT 30 second
    delay, never growing" — the opposite of the doubling, capped backoff that

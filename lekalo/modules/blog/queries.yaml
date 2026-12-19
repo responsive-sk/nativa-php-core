@@ -1,25 +1,9 @@
 {
-  "schema_version": "0.2.16",
   "definitions": [
     {
-      "id": "blog.article_index",
-      "kind": "query",
-      "version": 1,
-      "description": "Newest-first article list for the index, tag/category/author surfaces",
-      "reads": [
-        "blog.article"
-      ],
-      "returns": {
-        "list": {
-          "ref": "blog.article"
-        }
-      }
-    },
-    {
+      "description": "One article by slug in the active locale (404 when absent)",
       "id": "blog.article_by_slug",
       "kind": "query",
-      "version": 1,
-      "description": "One article by slug in the active locale (404 when absent)",
       "reads": [
         "blog.article"
       ],
@@ -27,13 +11,13 @@
         "optional": {
           "ref": "blog.article"
         }
-      }
+      },
+      "version": 1
     },
     {
-      "id": "blog.search",
+      "description": "Newest-first article list for the index, tag/category/author surfaces",
+      "id": "blog.article_index",
       "kind": "query",
-      "version": 1,
-      "description": "FTS5 full-text search over title/excerpt/tags/body with pagination (input: blog.search_query from the ?q= request parameter)",
       "reads": [
         "blog.article"
       ],
@@ -41,27 +25,13 @@
         "list": {
           "ref": "blog.article"
         }
-      }
+      },
+      "version": 1
     },
     {
-      "id": "blog.tags",
-      "kind": "query",
-      "version": 1,
-      "description": "Tag cloud counts over the locale corpus",
-      "reads": [
-        "blog.article"
-      ],
-      "returns": {
-        "list": {
-          "ref": "blog.tag"
-        }
-      }
-    },
-    {
+      "description": "Category grid counts over the locale corpus",
       "id": "blog.categories",
       "kind": "query",
-      "version": 1,
-      "description": "Category grid counts over the locale corpus",
       "reads": [
         "blog.article"
       ],
@@ -69,13 +39,13 @@
         "list": {
           "ref": "blog.category"
         }
-      }
+      },
+      "version": 1
     },
     {
-      "id": "blog.series",
+      "description": "FTS5 full-text search over title/excerpt/tags/body with pagination (input: blog.search_query from the ?q= request parameter)",
+      "id": "blog.search",
       "kind": "query",
-      "version": 1,
-      "description": "Series (tag) grouping with counts and the leading article",
       "reads": [
         "blog.article"
       ],
@@ -83,7 +53,37 @@
         "list": {
           "ref": "blog.article"
         }
-      }
+      },
+      "version": 1
+    },
+    {
+      "description": "Series (tag) grouping with counts and the leading article",
+      "id": "blog.series",
+      "kind": "query",
+      "reads": [
+        "blog.article"
+      ],
+      "returns": {
+        "list": {
+          "ref": "blog.article"
+        }
+      },
+      "version": 1
+    },
+    {
+      "description": "Tag cloud counts over the locale corpus",
+      "id": "blog.tags",
+      "kind": "query",
+      "reads": [
+        "blog.article"
+      ],
+      "returns": {
+        "list": {
+          "ref": "blog.tag"
+        }
+      },
+      "version": 1
     }
-  ]
+  ],
+  "schema_version": "0.2.16"
 }

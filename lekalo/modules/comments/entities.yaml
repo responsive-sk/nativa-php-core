@@ -1,80 +1,28 @@
 {
-  "schema_version": "0.2.16",
   "definitions": [
     {
-      "id": "comments.display_name",
-      "kind": "scalar",
-      "version": 1,
-      "description": "Name captured at submit time — the signed-in user's account name or the guest's display name (never the email)",
-      "base": "string"
-    },
-    {
-      "id": "comments.guest_email",
-      "kind": "scalar",
-      "version": 1,
-      "description": "Guest author email (optional, never rendered publicly)",
-      "base": "string"
-    },
-    {
+      "base": "string",
+      "description": "Comment text body (rate-limited per IP on submit)",
       "id": "comments.body",
       "kind": "scalar",
-      "version": 1,
-      "description": "Comment text body (rate-limited per IP on submit)",
-      "base": "string"
+      "version": 1
     },
     {
-      "id": "comments.ip_address",
-      "kind": "scalar",
-      "version": 1,
-      "description": "Submitter IP captured for the moderation queue",
-      "base": "string"
-    },
-    {
-      "id": "comments.timestamp",
-      "kind": "scalar",
-      "version": 1,
-      "description": "ISO-8601 submit timestamp",
-      "base": "datetime"
-    },
-    {
-      "id": "comments.status",
-      "kind": "enum",
-      "version": 1,
-      "description": "Moderation lifecycle state (status column, default pending)",
-      "values": [
-        {
-          "value": "pending",
-          "description": "Awaiting moderation — invisible publicly"
-        },
-        {
-          "value": "approved",
-          "description": "Approved — renders publicly on the article"
-        },
-        {
-          "value": "rejected",
-          "description": "Rejected — hidden from the article"
-        }
-      ]
-    },
-    {
-      "id": "comments.comment",
-      "kind": "entity",
-      "version": 1,
       "description": "Reader comment on a blog article slug (comments table, comments.db)",
       "fields": [
         {
           "name": "id",
+          "required": true,
           "type": {
             "ref": "users.identifier"
-          },
-          "required": true
+          }
         },
         {
           "name": "article_slug",
+          "required": true,
           "type": {
             "ref": "blog.slug"
-          },
-          "required": true
+          }
         },
         {
           "name": "user_id",
@@ -102,17 +50,17 @@
         },
         {
           "name": "body",
+          "required": true,
           "type": {
             "ref": "comments.body"
-          },
-          "required": true
+          }
         },
         {
           "name": "status",
+          "required": true,
           "type": {
             "ref": "comments.status"
-          },
-          "required": true
+          }
         },
         {
           "name": "ip_address",
@@ -124,15 +72,67 @@
         },
         {
           "name": "created_at",
+          "required": true,
           "type": {
             "ref": "comments.timestamp"
-          },
-          "required": true
+          }
         }
       ],
+      "id": "comments.comment",
       "identity": [
         "id"
-      ]
+      ],
+      "kind": "entity",
+      "version": 1
+    },
+    {
+      "base": "string",
+      "description": "Name captured at submit time — the signed-in user's account name or the guest's display name (never the email)",
+      "id": "comments.display_name",
+      "kind": "scalar",
+      "version": 1
+    },
+    {
+      "base": "string",
+      "description": "Guest author email (optional, never rendered publicly)",
+      "id": "comments.guest_email",
+      "kind": "scalar",
+      "version": 1
+    },
+    {
+      "base": "string",
+      "description": "Submitter IP captured for the moderation queue",
+      "id": "comments.ip_address",
+      "kind": "scalar",
+      "version": 1
+    },
+    {
+      "description": "Moderation lifecycle state (status column, default pending)",
+      "id": "comments.status",
+      "kind": "enum",
+      "values": [
+        {
+          "description": "Awaiting moderation — invisible publicly",
+          "value": "pending"
+        },
+        {
+          "description": "Approved — renders publicly on the article",
+          "value": "approved"
+        },
+        {
+          "description": "Rejected — hidden from the article",
+          "value": "rejected"
+        }
+      ],
+      "version": 1
+    },
+    {
+      "base": "datetime",
+      "description": "ISO-8601 submit timestamp",
+      "id": "comments.timestamp",
+      "kind": "scalar",
+      "version": 1
     }
-  ]
+  ],
+  "schema_version": "0.2.16"
 }

@@ -1,41 +1,41 @@
 {
-  "schema_version": "0.2.16",
   "definitions": [
     {
-      "id": "comments.endpoint_submit",
-      "kind": "endpoint",
-      "version": 1,
-      "description": "POST /blog/{slug}/comments — public guest/identity comment submit (CSRF token + per-IP rate limit, pending by default; HTMX swaps the comment fragment, native submit redirects back to the article)",
-      "invokes": "comments.submit",
-      "method": "POST",
-      "path": "/blog/{slug}/comments"
-    },
-    {
-      "id": "comments.endpoint_approve",
-      "kind": "endpoint",
-      "version": 1,
       "description": "POST /mark/comments/{id}/approve — admin moderation approves a comment",
+      "id": "comments.endpoint_approve",
       "invokes": "comments.approve",
+      "kind": "endpoint",
       "method": "POST",
-      "path": "/mark/comments/{id}/approve"
+      "path": "/mark/comments/{id}/approve",
+      "version": 1
     },
     {
-      "id": "comments.endpoint_reject",
-      "kind": "endpoint",
-      "version": 1,
-      "description": "POST /mark/comments/{id}/reject — admin moderation rejects a comment",
-      "invokes": "comments.reject",
-      "method": "POST",
-      "path": "/mark/comments/{id}/reject"
-    },
-    {
-      "id": "comments.endpoint_delete",
-      "kind": "endpoint",
-      "version": 1,
       "description": "POST /mark/comments/{id}/delete — admin moderation deletes a comment permanently",
+      "id": "comments.endpoint_delete",
       "invokes": "comments.delete",
+      "kind": "endpoint",
       "method": "POST",
-      "path": "/mark/comments/{id}/delete"
+      "path": "/mark/comments/{id}/delete",
+      "version": 1
+    },
+    {
+      "description": "POST /mark/comments/{id}/reject — admin moderation rejects a comment",
+      "id": "comments.endpoint_reject",
+      "invokes": "comments.reject",
+      "kind": "endpoint",
+      "method": "POST",
+      "path": "/mark/comments/{id}/reject",
+      "version": 1
+    },
+    {
+      "description": "POST /blog/{slug}/comments — public guest/identity comment submit (CSRF token + per-IP rate limit, pending by default; HTMX swaps the comment fragment, native submit redirects back to the article)",
+      "id": "comments.endpoint_submit",
+      "invokes": "comments.submit",
+      "kind": "endpoint",
+      "method": "POST",
+      "path": "/blog/{slug}/comments",
+      "version": 1
     }
-  ]
+  ],
+  "schema_version": "0.2.16"
 }

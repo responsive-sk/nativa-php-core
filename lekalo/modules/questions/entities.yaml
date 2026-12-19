@@ -1,131 +1,77 @@
 {
-  "schema_version": "0.2.16",
   "definitions": [
     {
-      "id": "questions.subject_type",
-      "kind": "enum",
-      "version": 1,
-      "description": "Which content family the subject belongs to — the discriminator half of the subject pair, because `/blog/foo` and `/foo` are two different subjects that happen to share a slug",
-      "values": [
-        {
-          "value": "article",
-          "description": "A blog article, addressed under /blog/{slug}"
-        },
-        {
-          "value": "page",
-          "description": "A static page, addressed under /{slug}"
-        }
-      ]
-    },
-    {
-      "id": "questions.display_name",
-      "kind": "scalar",
-      "version": 1,
-      "description": "Name captured at submit time — the signed-in user's account name or the reader's display name (never an email)",
-      "base": "string"
-    },
-    {
-      "id": "questions.text",
-      "kind": "scalar",
-      "version": 1,
-      "description": "The question itself — where the reader got stuck (rate-limited per IP on submit)",
-      "base": "string"
-    },
-    {
+      "base": "string",
+      "description": "The reader's OWN attempted answer — the half that makes the question a signal an author can revise from, rather than a support ticket",
       "id": "questions.attempted_answer",
       "kind": "scalar",
-      "version": 1,
-      "description": "The reader's OWN attempted answer — the half that makes the question a signal an author can revise from, rather than a support ticket",
-      "base": "string"
+      "version": 1
     },
     {
+      "base": "string",
+      "description": "Name captured at submit time — the signed-in user's account name or the reader's display name (never an email)",
+      "id": "questions.display_name",
+      "kind": "scalar",
+      "version": 1
+    },
+    {
+      "base": "string",
+      "description": "Submitter IP captured for the per-IP throttle (never rendered)",
       "id": "questions.ip_address",
       "kind": "scalar",
-      "version": 1,
-      "description": "Submitter IP captured for the per-IP throttle (never rendered)",
-      "base": "string"
+      "version": 1
     },
     {
-      "id": "questions.timestamp",
-      "kind": "scalar",
-      "version": 1,
-      "description": "ISO-8601 submit timestamp",
-      "base": "datetime"
-    },
-    {
-      "id": "questions.status",
-      "kind": "enum",
-      "version": 1,
-      "description": "Moderation lifecycle state (status column; never read from the request — the entity decides pending)",
-      "values": [
-        {
-          "value": "pending",
-          "description": "Awaiting moderation — invisible on the subject"
-        },
-        {
-          "value": "approved",
-          "description": "Approved — renders on the article or page it was asked about"
-        },
-        {
-          "value": "rejected",
-          "description": "Rejected — hidden from the subject"
-        }
-      ]
-    },
-    {
-      "id": "questions.question",
-      "kind": "entity",
-      "version": 1,
       "description": "Reader question about a published article or page (questions table, questions.db), addressed by the subject pair (type + slug) in one locale",
       "fields": [
         {
           "name": "id",
+          "required": true,
           "type": {
             "ref": "users.identifier"
-          },
-          "required": true
+          }
         },
         {
           "name": "subject_type",
+          "required": true,
           "type": {
             "ref": "questions.subject_type"
-          },
-          "required": true
+          }
         },
         {
           "name": "subject_slug",
+          "required": true,
           "type": {
             "ref": "blog.slug"
-          },
-          "required": true
+          }
         },
         {
           "name": "locale",
+          "required": true,
           "type": {
             "ref": "blog.locale"
-          },
-          "required": true
+          }
         },
         {
           "name": "text",
+          "required": true,
           "type": {
             "ref": "questions.text"
-          },
-          "required": true
+          }
         },
         {
           "name": "attempted_answer",
+          "required": true,
           "type": {
             "ref": "questions.attempted_answer"
-          },
-          "required": true
+          }
         },
         {
           "name": "display_name",
+          "required": true,
           "type": {
             "ref": "questions.display_name"
-          },
-          "required": true
+          }
         },
         {
           "name": "author_user_id",
@@ -137,10 +83,10 @@
         },
         {
           "name": "status",
+          "required": true,
           "type": {
             "ref": "questions.status"
-          },
-          "required": true
+          }
         },
         {
           "name": "ip_address",
@@ -152,15 +98,69 @@
         },
         {
           "name": "created_at",
+          "required": true,
           "type": {
             "ref": "questions.timestamp"
-          },
-          "required": true
+          }
         }
       ],
+      "id": "questions.question",
       "identity": [
         "id"
-      ]
+      ],
+      "kind": "entity",
+      "version": 1
+    },
+    {
+      "description": "Moderation lifecycle state (status column; never read from the request — the entity decides pending)",
+      "id": "questions.status",
+      "kind": "enum",
+      "values": [
+        {
+          "description": "Awaiting moderation — invisible on the subject",
+          "value": "pending"
+        },
+        {
+          "description": "Approved — renders on the article or page it was asked about",
+          "value": "approved"
+        },
+        {
+          "description": "Rejected — hidden from the subject",
+          "value": "rejected"
+        }
+      ],
+      "version": 1
+    },
+    {
+      "description": "Which content family the subject belongs to — the discriminator half of the subject pair, because `/blog/foo` and `/foo` are two different subjects that happen to share a slug",
+      "id": "questions.subject_type",
+      "kind": "enum",
+      "values": [
+        {
+          "description": "A blog article, addressed under /blog/{slug}",
+          "value": "article"
+        },
+        {
+          "description": "A static page, addressed under /{slug}",
+          "value": "page"
+        }
+      ],
+      "version": 1
+    },
+    {
+      "base": "string",
+      "description": "The question itself — where the reader got stuck (rate-limited per IP on submit)",
+      "id": "questions.text",
+      "kind": "scalar",
+      "version": 1
+    },
+    {
+      "base": "datetime",
+      "description": "ISO-8601 submit timestamp",
+      "id": "questions.timestamp",
+      "kind": "scalar",
+      "version": 1
     }
-  ]
+  ],
+  "schema_version": "0.2.16"
 }

@@ -1,236 +1,236 @@
 {
-  "schema_version": "0.2.16",
   "definitions": [
     {
-      "id": "blog.create_article",
-      "kind": "command",
-      "version": 1,
       "description": "Create a new Markdown article file with front matter (admin editor, auto-slug); author_email is picked from active users in the admin editor, a custom free-text byline is still possible",
+      "effects": [
+        "blog.effect_article_created"
+      ],
+      "id": "blog.create_article",
       "input": [
         {
           "name": "locale",
+          "required": true,
           "type": {
             "ref": "blog.locale"
-          },
-          "required": true
+          }
         },
         {
           "name": "title",
+          "required": true,
           "type": {
             "ref": "blog.title"
-          },
-          "required": true
+          }
         },
         {
           "name": "body",
+          "required": true,
           "type": {
             "ref": "blog.markdown"
-          },
-          "required": true
+          }
         }
       ],
-      "effects": [
-        "blog.effect_article_created"
-      ]
+      "kind": "command",
+      "version": 1
     },
     {
-      "id": "blog.update_article",
-      "kind": "command",
-      "version": 1,
-      "description": "Rewrite an existing article file (front matter + body); author_email is picked from active users in the admin editor, a custom free-text byline is still possible",
-      "input": [
-        {
-          "name": "slug",
-          "type": {
-            "ref": "blog.slug"
-          },
-          "required": true
-        },
-        {
-          "name": "locale",
-          "type": {
-            "ref": "blog.locale"
-          },
-          "required": true
-        },
-        {
-          "name": "body",
-          "type": {
-            "ref": "blog.markdown"
-          },
-          "required": true
-        }
-      ],
-      "effects": [
-        "blog.effect_article_updated"
-      ]
-    },
-    {
-      "id": "blog.delete_article",
-      "kind": "command",
-      "version": 1,
       "description": "Delete an article file, and its generated cover unless another article still points at that cover through an explicit image field",
-      "input": [
-        {
-          "name": "slug",
-          "type": {
-            "ref": "blog.slug"
-          },
-          "required": true
-        },
-        {
-          "name": "locale",
-          "type": {
-            "ref": "blog.locale"
-          },
-          "required": true
-        }
-      ],
       "effects": [
         "blog.effect_article_deleted"
-      ]
-    },
-    {
-      "id": "blog.record_view",
-      "kind": "command",
-      "version": 1,
-      "description": "Count one article view (ViewCounter, per-article aggregation)",
-      "input": [
-        {
-          "name": "slug",
-          "type": {
-            "ref": "blog.slug"
-          },
-          "required": true
-        }
       ],
-      "effects": [
-        "blog.effect_view_recorded"
-      ]
-    },
-    {
-      "id": "blog.effect_article_created",
-      "kind": "effect",
-      "version": 1,
-      "description": "Write a new article markdown file",
-      "operation": "create",
-      "entity": "blog.article",
-      "emits": [
-        "blog.article_created"
-      ]
-    },
-    {
-      "id": "blog.effect_article_updated",
-      "kind": "effect",
-      "version": 1,
-      "description": "Replace an article's markdown content and front matter",
-      "operation": "update",
-      "entity": "blog.article",
-      "emits": [
-        "blog.article_updated"
-      ]
-    },
-    {
-      "id": "blog.effect_article_deleted",
-      "kind": "effect",
-      "version": 1,
-      "description": "Remove an article file and its owned cover",
-      "operation": "delete",
-      "entity": "blog.article"
-    },
-    {
-      "id": "blog.effect_view_recorded",
-      "kind": "effect",
-      "version": 1,
-      "description": "Increment the article view counter",
-      "operation": "update",
-      "entity": "blog.article"
-    },
-    {
-      "id": "blog.publish_article",
-      "kind": "command",
-      "version": 1,
-      "description": "Single-row publish toggle at /mark/articles/{slug}/publish — explicit to=1|0 flips the frontmatter published flag, flushes the page cache and appends an audit entry",
+      "id": "blog.delete_article",
       "input": [
         {
           "name": "slug",
+          "required": true,
           "type": {
             "ref": "blog.slug"
-          },
-          "required": true
+          }
         },
         {
           "name": "locale",
+          "required": true,
           "type": {
             "ref": "blog.locale"
-          },
-          "required": true
+          }
+        }
+      ],
+      "kind": "command",
+      "version": 1
+    },
+    {
+      "description": "Rewrite the published flag of every selected article, flush the page cache once and append one audit entry (article.publish_bulk)",
+      "emits": [
+        "blog.article_bulk_published"
+      ],
+      "entity": "blog.article",
+      "id": "blog.effect_article_bulk_published",
+      "kind": "effect",
+      "operation": "update",
+      "version": 1
+    },
+    {
+      "description": "Write a new article markdown file",
+      "emits": [
+        "blog.article_created"
+      ],
+      "entity": "blog.article",
+      "id": "blog.effect_article_created",
+      "kind": "effect",
+      "operation": "create",
+      "version": 1
+    },
+    {
+      "description": "Remove an article file and its owned cover",
+      "entity": "blog.article",
+      "id": "blog.effect_article_deleted",
+      "kind": "effect",
+      "operation": "delete",
+      "version": 1
+    },
+    {
+      "description": "Rewrite the article frontmatter published flag, append an audit entry (article.publish / article.unpublish) and flush the page cache",
+      "emits": [
+        "blog.article_published"
+      ],
+      "entity": "blog.article",
+      "id": "blog.effect_article_published",
+      "kind": "effect",
+      "operation": "update",
+      "version": 1
+    },
+    {
+      "description": "Replace an article's markdown content and front matter",
+      "emits": [
+        "blog.article_updated"
+      ],
+      "entity": "blog.article",
+      "id": "blog.effect_article_updated",
+      "kind": "effect",
+      "operation": "update",
+      "version": 1
+    },
+    {
+      "description": "Increment the article view counter",
+      "entity": "blog.article",
+      "id": "blog.effect_view_recorded",
+      "kind": "effect",
+      "operation": "update",
+      "version": 1
+    },
+    {
+      "description": "Single-row publish toggle at /mark/articles/{slug}/publish — explicit to=1|0 flips the frontmatter published flag, flushes the page cache and appends an audit entry",
+      "effects": [
+        "blog.effect_article_published"
+      ],
+      "id": "blog.publish_article",
+      "input": [
+        {
+          "name": "slug",
+          "required": true,
+          "type": {
+            "ref": "blog.slug"
+          }
+        },
+        {
+          "name": "locale",
+          "required": true,
+          "type": {
+            "ref": "blog.locale"
+          }
         },
         {
           "name": "to",
+          "required": true,
           "type": {
             "ref": "users.flag"
-          },
-          "required": true
+          }
         }
       ],
-      "effects": [
-        "blog.effect_article_published"
-      ]
+      "kind": "command",
+      "version": 1
     },
     {
-      "id": "blog.publish_bulk",
-      "kind": "command",
-      "version": 1,
       "description": "Bulk publish/unpublish over selected article slugs at /mark/bulk-publish — one cache flush after the loop, one audit entry",
+      "effects": [
+        "blog.effect_article_bulk_published"
+      ],
+      "id": "blog.publish_bulk",
       "input": [
         {
           "name": "slugs",
+          "required": true,
           "type": {
             "ref": "blog.slug_list"
-          },
-          "required": true
+          }
         },
         {
           "name": "locale",
+          "required": true,
           "type": {
             "ref": "blog.locale"
-          },
-          "required": true
+          }
         },
         {
           "name": "published",
+          "required": true,
           "type": {
             "ref": "users.flag"
-          },
-          "required": true
+          }
         }
       ],
+      "kind": "command",
+      "version": 1
+    },
+    {
+      "description": "Count one article view (ViewCounter, per-article aggregation)",
       "effects": [
-        "blog.effect_article_bulk_published"
-      ]
+        "blog.effect_view_recorded"
+      ],
+      "id": "blog.record_view",
+      "input": [
+        {
+          "name": "slug",
+          "required": true,
+          "type": {
+            "ref": "blog.slug"
+          }
+        }
+      ],
+      "kind": "command",
+      "version": 1
     },
     {
-      "id": "blog.effect_article_published",
-      "kind": "effect",
-      "version": 1,
-      "description": "Rewrite the article frontmatter published flag, append an audit entry (article.publish / article.unpublish) and flush the page cache",
-      "operation": "update",
-      "entity": "blog.article",
-      "emits": [
-        "blog.article_published"
-      ]
-    },
-    {
-      "id": "blog.effect_article_bulk_published",
-      "kind": "effect",
-      "version": 1,
-      "description": "Rewrite the published flag of every selected article, flush the page cache once and append one audit entry (article.publish_bulk)",
-      "operation": "update",
-      "entity": "blog.article",
-      "emits": [
-        "blog.article_bulk_published"
-      ]
+      "description": "Rewrite an existing article file (front matter + body); author_email is picked from active users in the admin editor, a custom free-text byline is still possible",
+      "effects": [
+        "blog.effect_article_updated"
+      ],
+      "id": "blog.update_article",
+      "input": [
+        {
+          "name": "slug",
+          "required": true,
+          "type": {
+            "ref": "blog.slug"
+          }
+        },
+        {
+          "name": "locale",
+          "required": true,
+          "type": {
+            "ref": "blog.locale"
+          }
+        },
+        {
+          "name": "body",
+          "required": true,
+          "type": {
+            "ref": "blog.markdown"
+          }
+        }
+      ],
+      "kind": "command",
+      "version": 1
     }
-  ]
+  ],
+  "schema_version": "0.2.16"
 }

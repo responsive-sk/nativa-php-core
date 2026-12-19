@@ -374,6 +374,18 @@
       ]
     },
     {
+      "target": "lekalo-format",
+      "tier": "repo",
+      "can_fail": true,
+      "answers": "is every admitted Lekalo model source in the pinned canonical text form",
+      "ci": [
+        {
+          "job": "analysis",
+          "note": "the format gate beside make lekalo-check in the Lint + PHPStan + Lekalo model job"
+        }
+      ]
+    },
+    {
       "target": "lekalo-adapter-test",
       "tier": "repo",
       "can_fail": true,

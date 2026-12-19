@@ -1,93 +1,93 @@
 {
-  "schema_version": "0.2.16",
   "definitions": [
     {
+      "description": "A new page was created",
       "id": "pages.page_created",
       "kind": "event",
-      "version": 1,
-      "description": "A new page was created",
       "payload": [
         {
           "name": "slug",
+          "required": true,
           "type": {
             "ref": "pages.slug"
-          },
-          "required": true
+          }
         },
         {
           "name": "locale",
+          "required": true,
           "type": {
             "ref": "pages.locale"
-          },
-          "required": true
+          }
         }
-      ]
+      ],
+      "version": 1
     },
     {
-      "id": "pages.page_updated",
-      "kind": "event",
-      "version": 1,
-      "description": "A page was edited",
-      "payload": [
-        {
-          "name": "slug",
-          "type": {
-            "ref": "pages.slug"
-          },
-          "required": true
-        },
-        {
-          "name": "locale",
-          "type": {
-            "ref": "pages.locale"
-          },
-          "required": true
-        }
-      ]
-    },
-    {
+      "description": "A page was deleted",
       "id": "pages.page_deleted",
       "kind": "event",
-      "version": 1,
-      "description": "A page was deleted",
       "payload": [
         {
           "name": "slug",
+          "required": true,
           "type": {
             "ref": "pages.slug"
-          },
-          "required": true
+          }
         }
-      ]
+      ],
+      "version": 1
     },
     {
+      "description": "A page publish flag was flipped",
       "id": "pages.page_published",
       "kind": "event",
-      "version": 1,
-      "description": "A page publish flag was flipped",
       "payload": [
         {
           "name": "slug",
+          "required": true,
           "type": {
             "ref": "pages.slug"
-          },
-          "required": true
+          }
         },
         {
           "name": "locale",
+          "required": true,
           "type": {
             "ref": "pages.locale"
-          },
-          "required": true
+          }
         },
         {
           "name": "to",
+          "required": true,
           "type": {
             "ref": "pages.published"
-          },
-          "required": true
+          }
         }
-      ]
+      ],
+      "version": 1
+    },
+    {
+      "description": "A page was edited",
+      "id": "pages.page_updated",
+      "kind": "event",
+      "payload": [
+        {
+          "name": "slug",
+          "required": true,
+          "type": {
+            "ref": "pages.slug"
+          }
+        },
+        {
+          "name": "locale",
+          "required": true,
+          "type": {
+            "ref": "pages.locale"
+          }
+        }
+      ],
+      "version": 1
     }
-  ]
+  ],
+  "schema_version": "0.2.16"
 }

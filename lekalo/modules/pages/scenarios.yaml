@@ -1,12 +1,6 @@
 {
-  "schema_version": "0.2.16",
   "definitions": [
     {
-      "id": "pages.admin_crud_flow",
-      "kind": "scenario",
-      "version": 1,
-      "description": "An admin manages static pages in the /mark/pages editor",
-      "summary": "Given an admin, they create, edit, delete and publish pages in both locales; saves and toggles flush the page cache and append audit entries.",
       "covers": [
         "pages.create_page",
         "pages.update_page",
@@ -18,18 +12,24 @@
         "pages.effect_page_deleted",
         "pages.effect_page_published",
         "pages.effect_page_bulk_published"
-      ]
+      ],
+      "description": "An admin manages static pages in the /mark/pages editor",
+      "id": "pages.admin_crud_flow",
+      "kind": "scenario",
+      "summary": "Given an admin, they create, edit, delete and publish pages in both locales; saves and toggles flush the page cache and append audit entries.",
+      "version": 1
     },
     {
-      "id": "pages.public_read_flow",
-      "kind": "scenario",
-      "version": 1,
-      "description": "A visitor reads a published page at /{slug}",
-      "summary": "Given a published page, a visitor reading /{slug} gets the rendered Markdown with SEO head; unpublished slugs 404.",
       "covers": [
         "pages.rendered_page",
         "pages.unpublished_never_served"
-      ]
+      ],
+      "description": "A visitor reads a published page at /{slug}",
+      "id": "pages.public_read_flow",
+      "kind": "scenario",
+      "summary": "Given a published page, a visitor reading /{slug} gets the rendered Markdown with SEO head; unpublished slugs 404.",
+      "version": 1
     }
-  ]
+  ],
+  "schema_version": "0.2.16"
 }

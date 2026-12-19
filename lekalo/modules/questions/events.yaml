@@ -1,100 +1,100 @@
 {
-  "schema_version": "0.2.16",
   "definitions": [
     {
+      "description": "A question was submitted and stored with status pending",
       "id": "questions.question_created",
       "kind": "event",
-      "version": 1,
-      "description": "A question was submitted and stored with status pending",
       "payload": [
         {
           "name": "question_id",
+          "required": true,
           "type": {
             "ref": "users.identifier"
-          },
-          "required": true
+          }
         },
         {
           "name": "subject_type",
+          "required": true,
           "type": {
             "ref": "questions.subject_type"
-          },
-          "required": true
+          }
         },
         {
           "name": "subject_slug",
+          "required": true,
           "type": {
             "ref": "blog.slug"
-          },
-          "required": true
+          }
         },
         {
           "name": "status",
+          "required": true,
           "type": {
             "ref": "questions.status"
-          },
-          "required": true
+          }
         }
-      ]
+      ],
+      "version": 1
     },
     {
-      "id": "questions.question_status_changed",
-      "kind": "event",
-      "version": 1,
-      "description": "A question's moderation status changed (approved or rejected)",
-      "payload": [
-        {
-          "name": "question_id",
-          "type": {
-            "ref": "users.identifier"
-          },
-          "required": true
-        },
-        {
-          "name": "status",
-          "type": {
-            "ref": "questions.status"
-          },
-          "required": true
-        }
-      ]
-    },
-    {
+      "description": "A question row was removed permanently",
       "id": "questions.question_deleted",
       "kind": "event",
-      "version": 1,
-      "description": "A question row was removed permanently",
       "payload": [
         {
           "name": "question_id",
+          "required": true,
           "type": {
             "ref": "users.identifier"
-          },
-          "required": true
+          }
         }
-      ]
+      ],
+      "version": 1
     },
     {
+      "description": "A question's moderation status changed (approved or rejected)",
+      "id": "questions.question_status_changed",
+      "kind": "event",
+      "payload": [
+        {
+          "name": "question_id",
+          "required": true,
+          "type": {
+            "ref": "users.identifier"
+          }
+        },
+        {
+          "name": "status",
+          "required": true,
+          "type": {
+            "ref": "questions.status"
+          }
+        }
+      ],
+      "version": 1
+    },
+    {
+      "description": "A submit was denied by a submit policy (throttle, unpublished subject, or missing attempt)",
       "id": "questions.question_submit_denied",
       "kind": "event",
-      "version": 1,
-      "description": "A submit was denied by a submit policy (throttle, unpublished subject, or missing attempt)",
       "payload": [
         {
           "name": "subject_slug",
+          "required": true,
           "type": {
             "ref": "blog.slug"
-          },
-          "required": true
+          }
         },
         {
           "name": "reason",
+          "required": true,
           "type": {
             "ref": "questions.display_name"
-          },
-          "required": true
+          }
         }
-      ]
+      ],
+      "version": 1
     }
-  ]
+  ],
+  "schema_version": "0.2.16"
 }

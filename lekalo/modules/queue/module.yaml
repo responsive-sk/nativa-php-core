@@ -1,11 +1,11 @@
 {
-  "schema_version": "0.2.16",
   "definitions": [
     {
+      "description": "Queue — durable background jobs in queue.db: jobs + failed_jobs, reserved under BEGIN IMMEDIATE, retried with a capped exponential backoff and parked in failed_jobs once the attempts are spent.",
       "id": "queue",
       "kind": "module",
-      "version": 1,
-      "description": "Queue — durable background jobs in queue.db: jobs + failed_jobs, reserved under BEGIN IMMEDIATE, retried with a capped exponential backoff and parked in failed_jobs once the attempts are spent."
+      "version": 1
     }
-  ]
+  ],
+  "schema_version": "0.2.16"
 }

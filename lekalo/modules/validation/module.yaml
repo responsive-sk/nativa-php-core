@@ -1,11 +1,11 @@
 {
-  "schema_version": "0.2.16",
   "definitions": [
     {
+      "description": "Validation — validation rules and their contracts for input checking.",
       "id": "validation",
       "kind": "module",
-      "version": 1,
-      "description": "Validation — validation rules and their contracts for input checking."
+      "version": 1
     }
-  ]
+  ],
+  "schema_version": "0.2.16"
 }

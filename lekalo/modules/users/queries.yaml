@@ -1,35 +1,9 @@
 {
-  "schema_version": "0.2.16",
   "definitions": [
     {
-      "id": "users.find_user_by_email",
-      "kind": "query",
-      "version": 1,
-      "description": "Look up a user by email (login, reset)",
-      "reads": [
-        "users.user"
-      ],
-      "returns": {
-        "ref": "users.user"
-      }
-    },
-    {
-      "id": "users.find_user_by_id",
-      "kind": "query",
-      "version": 1,
-      "description": "Look up a user by id (current user, session resolution)",
-      "reads": [
-        "users.user"
-      ],
-      "returns": {
-        "ref": "users.user"
-      }
-    },
-    {
+      "description": "Authenticated user from the session, or none",
       "id": "users.current_user",
       "kind": "query",
-      "version": 1,
-      "description": "Authenticated user from the session, or none",
       "reads": [
         "users.user",
         "users.session"
@@ -38,13 +12,37 @@
         "optional": {
           "ref": "users.user"
         }
-      }
+      },
+      "version": 1
     },
     {
+      "description": "Look up a user by email (login, reset)",
+      "id": "users.find_user_by_email",
+      "kind": "query",
+      "reads": [
+        "users.user"
+      ],
+      "returns": {
+        "ref": "users.user"
+      },
+      "version": 1
+    },
+    {
+      "description": "Look up a user by id (current user, session resolution)",
+      "id": "users.find_user_by_id",
+      "kind": "query",
+      "reads": [
+        "users.user"
+      ],
+      "returns": {
+        "ref": "users.user"
+      },
+      "version": 1
+    },
+    {
+      "description": "All roles alphabetically (admin role CRUD)",
       "id": "users.list_roles",
       "kind": "query",
-      "version": 1,
-      "description": "All roles alphabetically (admin role CRUD)",
       "reads": [
         "users.role"
       ],
@@ -52,7 +50,9 @@
         "list": {
           "ref": "users.role"
         }
-      }
+      },
+      "version": 1
     }
-  ]
+  ],
+  "schema_version": "0.2.16"
 }

@@ -316,6 +316,9 @@ lekalo-check: ## Lekalo gate: lock --check, the whole model, and every module on
 	@$(LEKALO) lock --check
 	@bin/build/lekalo-modules.sh
 
+lekalo-format: ## Lekalo gate: every admitted model source is in canonical format
+	@$(LEKALO) format --check
+
 lekalo-adapter-test: ## Lekalo gate: the php-nativa target adapter (manifest, conformance battery, scan rows)
 	@$(PHP) bin/build/lekalo-adapter-manifest.php --check
 	@$(LEKALO) adapter test php adapters/php-nativa/adapter.php

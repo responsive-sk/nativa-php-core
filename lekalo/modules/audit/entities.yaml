@@ -1,74 +1,74 @@
 {
-  "schema_version": "0.2.16",
   "definitions": [
     {
-      "id": "audit.at",
-      "kind": "scalar",
-      "version": 1,
-      "base": "datetime",
-      "description": "When the audited action happened"
-    },
-    {
+      "base": "string",
+      "description": "Dotted action verb, e.g. page.publish, page.create, article.publish_bulk",
       "id": "audit.action",
       "kind": "scalar",
-      "version": 1,
-      "base": "string",
-      "description": "Dotted action verb, e.g. page.publish, page.create, article.publish_bulk"
+      "version": 1
     },
     {
+      "base": "string",
+      "description": "Actor identity from the admin session (email or id)",
       "id": "audit.actor",
       "kind": "scalar",
-      "version": 1,
-      "base": "string",
-      "description": "Actor identity from the admin session (email or id)"
+      "version": 1
     },
     {
+      "base": "datetime",
+      "description": "When the audited action happened",
+      "id": "audit.at",
+      "kind": "scalar",
+      "version": 1
+    },
+    {
+      "base": "string",
+      "description": "JSON context payload of the audited action",
       "id": "audit.context",
       "kind": "scalar",
-      "version": 1,
-      "base": "string",
-      "description": "JSON context payload of the audited action"
+      "version": 1
     },
     {
-      "id": "audit.entry",
-      "kind": "entity",
-      "version": 1,
       "description": "One immutable append-only admin action record",
       "fields": [
         {
           "name": "at",
+          "required": true,
           "type": {
             "ref": "audit.at"
-          },
-          "required": true
+          }
         },
         {
           "name": "action",
+          "required": true,
           "type": {
             "ref": "audit.action"
-          },
-          "required": true
+          }
         },
         {
           "name": "actor",
+          "required": true,
           "type": {
             "ref": "audit.actor"
-          },
-          "required": true
+          }
         },
         {
           "name": "context",
+          "required": true,
           "type": {
             "ref": "audit.context"
-          },
-          "required": true
+          }
         }
       ],
+      "id": "audit.entry",
       "identity": [
         "at",
         "action",
         "actor"
-      ]
+      ],
+      "kind": "entity",
+      "version": 1
     }
-  ]
+  ],
+  "schema_version": "0.2.16"
 }

@@ -1,18 +1,96 @@
 {
-  "schema_version": "0.2.16",
   "definitions": [
     {
-      "id": "comments.submit",
+      "description": "Approve a pending or rejected comment (/mark/comments/{id}/approve) — makes it publicly visible",
+      "effects": [
+        "comments.effect_comment_status_changed"
+      ],
+      "id": "comments.approve",
+      "input": [
+        {
+          "name": "id",
+          "required": true,
+          "type": {
+            "ref": "users.identifier"
+          }
+        }
+      ],
       "kind": "command",
-      "version": 1,
+      "version": 1
+    },
+    {
+      "description": "Delete a comment permanently (admin queue; subject to comment persistence policy)",
+      "effects": [
+        "comments.effect_comment_deleted"
+      ],
+      "id": "comments.delete",
+      "input": [
+        {
+          "name": "id",
+          "required": true,
+          "type": {
+            "ref": "users.identifier"
+          }
+        }
+      ],
+      "kind": "command",
+      "version": 1
+    },
+    {
+      "description": "Insert a new comment row with status pending",
+      "entity": "comments.comment",
+      "id": "comments.effect_comment_created",
+      "kind": "effect",
+      "operation": "create",
+      "version": 1
+    },
+    {
+      "description": "Remove the comment row permanently",
+      "entity": "comments.comment",
+      "id": "comments.effect_comment_deleted",
+      "kind": "effect",
+      "operation": "delete",
+      "version": 1
+    },
+    {
+      "description": "Update the comment status column (approve/reject)",
+      "entity": "comments.comment",
+      "id": "comments.effect_comment_status_changed",
+      "kind": "effect",
+      "operation": "update",
+      "version": 1
+    },
+    {
+      "description": "Reject a pending or approved comment (/mark/comments/{id}/reject) — hides it from the article",
+      "effects": [
+        "comments.effect_comment_status_changed"
+      ],
+      "id": "comments.reject",
+      "input": [
+        {
+          "name": "id",
+          "required": true,
+          "type": {
+            "ref": "users.identifier"
+          }
+        }
+      ],
+      "kind": "command",
+      "version": 1
+    },
+    {
       "description": "Submit a comment on an article (CSRF + per-IP rate limited, pending by default)",
+      "effects": [
+        "comments.effect_comment_created"
+      ],
+      "id": "comments.submit",
       "input": [
         {
           "name": "article_slug",
+          "required": true,
           "type": {
             "ref": "blog.slug"
-          },
-          "required": true
+          }
         },
         {
           "name": "user_id",
@@ -40,10 +118,10 @@
         },
         {
           "name": "body",
+          "required": true,
           "type": {
             "ref": "comments.body"
-          },
-          "required": true
+          }
         },
         {
           "name": "ip_address",
@@ -54,87 +132,9 @@
           }
         }
       ],
-      "effects": [
-        "comments.effect_comment_created"
-      ]
-    },
-    {
-      "id": "comments.approve",
       "kind": "command",
-      "version": 1,
-      "description": "Approve a pending or rejected comment (/mark/comments/{id}/approve) — makes it publicly visible",
-      "input": [
-        {
-          "name": "id",
-          "type": {
-            "ref": "users.identifier"
-          },
-          "required": true
-        }
-      ],
-      "effects": [
-        "comments.effect_comment_status_changed"
-      ]
-    },
-    {
-      "id": "comments.reject",
-      "kind": "command",
-      "version": 1,
-      "description": "Reject a pending or approved comment (/mark/comments/{id}/reject) — hides it from the article",
-      "input": [
-        {
-          "name": "id",
-          "type": {
-            "ref": "users.identifier"
-          },
-          "required": true
-        }
-      ],
-      "effects": [
-        "comments.effect_comment_status_changed"
-      ]
-    },
-    {
-      "id": "comments.delete",
-      "kind": "command",
-      "version": 1,
-      "description": "Delete a comment permanently (admin queue; subject to comment persistence policy)",
-      "input": [
-        {
-          "name": "id",
-          "type": {
-            "ref": "users.identifier"
-          },
-          "required": true
-        }
-      ],
-      "effects": [
-        "comments.effect_comment_deleted"
-      ]
-    },
-    {
-      "id": "comments.effect_comment_created",
-      "kind": "effect",
-      "version": 1,
-      "description": "Insert a new comment row with status pending",
-      "operation": "create",
-      "entity": "comments.comment"
-    },
-    {
-      "id": "comments.effect_comment_status_changed",
-      "kind": "effect",
-      "version": 1,
-      "description": "Update the comment status column (approve/reject)",
-      "operation": "update",
-      "entity": "comments.comment"
-    },
-    {
-      "id": "comments.effect_comment_deleted",
-      "kind": "effect",
-      "version": 1,
-      "description": "Remove the comment row permanently",
-      "operation": "delete",
-      "entity": "comments.comment"
+      "version": 1
     }
-  ]
+  ],
+  "schema_version": "0.2.16"
 }
