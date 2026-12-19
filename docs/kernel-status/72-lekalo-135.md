@@ -56,6 +56,16 @@ regenerated and the workspace gate was adapted to the new CLI.
 - `make lint`, `composer phpstan`, `composer cs-fix-dry`,
   `composer rector-dry`, `make mago-guard`, `make mago-lint`,
   `make security-audit` and `git diff --check`: each exit 0.
+- The remaining gates were run on `fcac0670`: `make modules-install`
+  installed 44 modules (catalogue 43 + KernelTheme) and found 23 top-level
+  `/mark` pages with 27 nav declarations, exit 0; `make mark-smoke` passed
+  every check with no fatal or kernel error in the server log, exit 0;
+  `make assets` built all 8 themes with 0 missing assets, exit 0;
+  `make dependency-audit` found no Composer or pnpm advisories, exit 0;
+  `make core-export-check` was green at 1 269 files and 1 749 tests
+  (1 835 assertions, 1 313 skipped), exit 0; and `make resp-export-check`
+  was green at 2 654 files and 1 805 tests (7 141 assertions, 110 skipped),
+  exit 0.
 
 ## What the round did not close
 
@@ -63,6 +73,3 @@ regenerated and the workspace gate was adapted to the new CLI.
   workflow provider; this round changes the tree's toolchain pin only.
 - `tests/upstream/issue-installed-adapter-lock-pin.md` and its repro script
   remain the historical 1.2.0 issue report and were not rewritten.
-- `make modules-install`, `make mark-smoke`, `make assets`,
-  `make dependency-audit`, `make core-export-check` and
-  `make resp-export-check` were not run for this round.
