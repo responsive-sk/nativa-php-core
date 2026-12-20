@@ -63,6 +63,77 @@ final class SessionHandlerTest extends TestCase
     }
 
     #[Test]
+    public function phpCreatesIdsFromTheFiveBitAlphabetAndConfiguredLength(): void
+    {
+        $result = $this->boot(<<<'PHP'
+$started = session_start();
+$id = session_id();
+session_write_close();
+echo json_encode(['started' => $started, 'id' => $id]);
+PHP, ini: [
+            'session.sid_bits_per_character' => 5,
+            'session.sid_length' => 22,
+        ]);
+
+        self::assertSame(0, $result['exit'], $result['stderr']);
+        self::assertTrue($result['json']['started'] ?? false);
+        $id = $result['json']['id'] ?? '';
+        self::assertIsString($id);
+        self::assertSame(22, strlen($id));
+        self::assertMatchesRegularExpression('/^[0-9a-v]{22}$/', $id);
+    }
+
+    #[Test]
+    public function phpCreatesIdsFromTheSixBitAlphabetAndConfiguredLength(): void
+    {
+        $result = $this->boot(<<<'PHP'
+$started = session_start();
+$id = session_id();
+session_write_close();
+echo json_encode(['started' => $started, 'id' => $id]);
+PHP, ini: [
+            'session.sid_bits_per_character' => 6,
+            'session.sid_length' => 256,
+        ]);
+
+        self::assertSame(0, $result['exit'], $result['stderr']);
+        self::assertTrue($result['json']['started'] ?? false);
+        $id = $result['json']['id'] ?? '';
+        self::assertIsString($id);
+        self::assertSame(256, strlen($id));
+        self::assertMatchesRegularExpression('/^[0-9a-zA-Z,-]{256}$/', $id);
+    }
+
+    #[Test]
+    public function createSidFallsBackToA32CharacterHexIdForOutOfRangeSettings(): void
+    {
+        $configured = $this->createSidUnderIni([
+            'session.sid_bits_per_character' => '4',
+            'session.sid_length' => '40',
+        ]);
+
+        self::assertSame(0, $configured['exit'], $configured['stderr']);
+        $configuredId = $configured['json']['id'] ?? '';
+        self::assertIsString($configuredId);
+        self::assertSame(40, strlen($configuredId), 'the faked ini_get must reach the handler');
+        self::assertMatchesRegularExpression('/^[0-9a-f]{40}$/', $configuredId);
+
+        foreach (['0', '21', '257', '300'] as $length) {
+            $result = $this->createSidUnderIni([
+                'session.sid_bits_per_character' => '9',
+                'session.sid_length' => $length,
+            ]);
+
+            self::assertSame(0, $result['exit'], $result['stderr']);
+            $id = $result['json']['id'] ?? '';
+            self::assertIsString($id);
+            self::assertSame(32, strlen($id), 'sid_length ' . $length . ' must use the 32 character fallback');
+            self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $id);
+            self::assertTrue($result['json']['valid'] ?? false, 'the fallback ID must pass isValidId()');
+        }
+    }
+
+    #[Test]
     public function anUnmodifiedResumedSessionOnlyTouchesItsFile(): void
     {
         $handler = new FileSessionHandler($this->tmpDir . '/storage/sessions', 120);
@@ -211,13 +282,14 @@ PHP, $id, 3600);
     }
 
     /**
+     * @param array<string, string|int> $ini
+     *
      * @return array{exit: int, stdout: string, stderr: string, json: array<string, mixed>}
      */
-    private function boot(string $body, ?string $sessionId = null, ?int $lifetime = null): array
+    private function boot(string $body, ?string $sessionId = null, ?int $lifetime = null, array $ini = []): array
     {
         $root = dirname(__DIR__, 2);
         $name = Env::get('SESSION_NAME', 'nativa_core') ?? 'nativa_core';
-        $script = $this->tmpDir . '/run-' . bin2hex(random_bytes(4)) . '.php';
 
         $code = "<?php\n"
             . "declare(strict_types = 1);\n"
@@ -231,16 +303,72 @@ PHP, $id, 3600);
             . 'require ' . var_export($root . '/config/session.php', true) . ";\n"
             . $body . "\n";
 
-        file_put_contents($script, $code);
-
         $environment = getenv();
 
         if (null !== $lifetime) {
             $environment['SESSION_LIFETIME'] = (string) $lifetime;
         }
 
+        return $this->runScript($code, $ini, $environment);
+    }
+
+    /**
+     * create_sid() with a fake ini_get() in the handler's namespace. PHP's own
+     * INI layer rejects session.sid_length outside 22..256 and
+     * session.sid_bits_per_character outside 4..6, so a child process defines
+     * the namespaced function to reach the handler's fallback branches.
+     *
+     * @param array<string, string> $fake
+     *
+     * @return array{exit: int, stdout: string, stderr: string, json: array<string, mixed>}
+     */
+    private function createSidUnderIni(array $fake): array
+    {
+        $root = dirname(__DIR__, 2);
+
+        $code = "<?php\n"
+            . "declare(strict_types = 1);\n"
+            . "namespace Modules\\Core\\Infrastructure\\Session {\n"
+            . "    function ini_get(string \$option): string|false\n"
+            . "    {\n"
+            . '        $fake = ' . var_export($fake, true) . ";\n"
+            . "        return \$fake[\$option] ?? \\ini_get(\$option);\n"
+            . "    }\n"
+            . "}\n"
+            . "namespace {\n"
+            . '    require ' . var_export($root . '/src/Modules/Core/Infrastructure/Session/FileSessionHandler.php', true) . ";\n"
+            . '    $handler = new \\Modules\\Core\\Infrastructure\\Session\\FileSessionHandler('
+            . var_export($this->tmpDir . '/storage/sessions', true) . ", 120);\n"
+            . "    \$id = \$handler->create_sid();\n"
+            . "    echo json_encode(['id' => \$id, 'valid' => \\Modules\\Core\\Infrastructure\\Session\\FileSessionHandler::isValidId(\$id)]);\n"
+            . "}\n";
+
+        return $this->runScript($code);
+    }
+
+    /**
+     * @param array<string, string|int>  $ini
+     * @param array<string, string>|null $environment
+     *
+     * @return array{exit: int, stdout: string, stderr: string, json: array<string, mixed>}
+     */
+    private function runScript(string $code, array $ini = [], ?array $environment = null): array
+    {
+        $root = dirname(__DIR__, 2);
+        $script = $this->tmpDir . '/run-' . bin2hex(random_bytes(4)) . '.php';
+        file_put_contents($script, $code);
+
+        $command = [PHP_BINARY, '-d', 'opcache.enable_cli=0'];
+
+        foreach ($ini as $name => $value) {
+            $command[] = '-d';
+            $command[] = $name . '=' . $value;
+        }
+
+        $command[] = $script;
+
         $process = proc_open(
-            [PHP_BINARY, '-d', 'opcache.enable_cli=0', $script],
+            $command,
             [
                 0 => ['file', '/dev/null', 'r'],
                 1 => ['pipe', 'w'],
@@ -248,7 +376,7 @@ PHP, $id, 3600);
             ],
             $pipes,
             $root,
-            $environment,
+            $environment ?? getenv(),
         );
 
         if (!is_resource($process)) {

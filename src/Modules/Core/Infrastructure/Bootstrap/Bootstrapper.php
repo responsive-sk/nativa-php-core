@@ -17,18 +17,21 @@ use Modules\Database\Infrastructure\Persistence\Driver;
  * Ensures runtime storage directories exist and auto-runs the (idempotent)
  * module migrations on the FIRST request only: after a successful run a
  * marker file is written to storage/cache/, so subsequent requests skip the
- * glob + reflection + DDL work. When no migrators exist yet (e.g. before any
- * module ships a migrator), no marker is written so the auto-run stays armed
- * for the first real migrator.
+ * DDL work. The marker check still discovers the current migrators (one glob
+ * plus class_exists and ReflectionClass per migrator file) to compare them
+ * with the marker; what it skips is running their CREATE TABLE statements.
+ * When no migrators exist yet (e.g. before any module ships a migrator), no
+ * marker is written so the auto-run stays armed for the first real migrator.
  *
  * The marker is a claim about DATABASES, not about a file, so it is checked
- * as one: `isMigrated()` reads the module names it lists and, on SQLite,
- * requires each module's database file to be there. A marker that arrived
- * without its databases (an artifact copied in, storage/data replaced) is
- * ignored and the idempotent migration runs again. Measured: a fresh install
- * of an artifact that carried the marker and no storage/data answered 500 on
- * `GET /` with `PDOException: no such table: settings`, while the same tree
- * without the marker answered 200 and wrote it back.
+ * as one: `isMigrated()` requires the marker to name every module with a
+ * current migrator and, on SQLite, every named database file to be present
+ * and non-empty. A marker that arrived without its databases (an artifact
+ * copied in, storage/data replaced) is ignored and the idempotent migration
+ * runs again. Measured: a fresh install of an artifact that carried the
+ * marker and no storage/data answered 500 on `GET /` with
+ * `PDOException: no such table: settings`, while the same tree without the
+ * marker answered 200 and wrote it back.
  *
  * The marker records "the migrators of THIS module set have run", so the
  * module set changing must drop it: ModuleInstaller::add()/remove() call
@@ -106,10 +109,12 @@ final readonly class Bootstrapper
      *
      * The file alone is not the answer. It records "these modules were
      * migrated", which is a claim about databases, and this process can check
-     * it: on SQLite every named module has a database file, and a missing one
-     * means the schema was never created here. Trusting the file alone turns a
-     * marker copied in with an artifact (or left behind while storage/data was
-     * replaced) into a permanent 500 on the first query.
+     * it: the marker must name every module that currently ships a migrator
+     * (a deployment can add one without calling invalidateMigrations()), and,
+     * on SQLite, every named database file must exist and be non-empty. A
+     * missing file or a zero-byte file has no schema, so trusting the marker
+     * turns a stale copy into a permanent 500 on the first query. A
+     * server-backed database outlives the tree, so there the marker stands.
      */
     public function isMigrated(): bool
     {

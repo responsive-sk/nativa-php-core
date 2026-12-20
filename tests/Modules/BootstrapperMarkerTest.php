@@ -100,12 +100,35 @@ final class BootstrapperMarkerTest extends TestCase
     #[Test]
     public function aMarkerWithoutItsDatabasesIsIgnored(): void
     {
-        $this->setDatabase('config', $this->dir . '/missing/config.db');
-        $this->writeMarker(['config']);
+        $modules = (new DatabaseMigrator())->databases();
+
+        if (!isset($modules[0])) {
+            self::markTestSkipped('No module in this tree ships a migrator.');
+        }
+
+        $missing = $modules[0];
+
+        foreach (array_slice($modules, 1) as $module) {
+            $database = $this->dir . '/' . $module . '.db';
+            file_put_contents($database, 'x');
+            $this->setDatabase($module, $database);
+        }
+
+        $missingDatabase = $this->dir . '/missing-' . $missing . '.db';
+        $this->setDatabase($missing, $missingDatabase);
+        $this->writeMarker($modules);
 
         self::assertFalse(
             (new Bootstrapper())->isMigrated(),
             'a marker naming a database that is not on disk must not suppress the migration',
+        );
+
+        file_put_contents($missingDatabase, 'x');
+        clearstatcache();
+
+        self::assertTrue(
+            (new Bootstrapper())->isMigrated(),
+            'the same marker is trusted once the missing database file exists and is non-empty',
         );
     }
 

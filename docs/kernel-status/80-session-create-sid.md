@@ -16,12 +16,18 @@ now carries the method.
   stored file path stays inside the session directory.
 - `tests/Support/Fakes/InMemorySessionHandler.php`: the fake implements
   `create_sid()` too, so the test double matches the interface.
-- `tests/Boot/SessionHandlerTest.php`: one focused test checks that two calls
-  return different valid IDs.
+- `tests/Boot/SessionHandlerTest.php`: focused tests check that two calls
+  return different valid IDs, that the 5-bit and 6-bit alphabets produce IDs
+  of the configured length, and that an out-of-range `session.sid_length` or
+  unknown `session.sid_bits_per_character` falls back to 32 hex characters.
+  PHP's INI layer rejects `session.sid_length` outside 22..256 and
+  `session.sid_bits_per_character` outside 4..6, so the fallback case runs in
+  a child process with a namespaced `ini_get()` fake; the same child first
+  proves a valid override reaches the handler.
 
 ## Measured shape
 
-- Focused test: 9 tests, 35 assertions, OK.
+- Focused test: 12 tests, 69 assertions, OK.
 - `composer phpstan` and `composer cs-fix-dry`: each exit 0.
 - `make kernel-size`: 571 383 B / 120 files, +991 B from Boot 113; Core
   types stay 20 interface / 72 concrete and `MAX_APPROVED` 69.
