@@ -107,7 +107,7 @@ final readonly class FormSubmitAction
 
         $payload = $this->payload($request, $form);
         $hash = self::payloadHash($payload);
-        $spamReason = $this->spamReason($request, $slug);
+        $spamReason = $this->spamReason($request, $slug, $form, $payload);
 
         // A spam verdict is stored, never dropped: autofill can submit a real
         // reader's form in under a second, and an organizer can restore the row
@@ -190,8 +190,10 @@ final readonly class FormSubmitAction
      * The value is compared with the session copy, so a bot cannot invent an
      * old timestamp: the session is the verifier and no new secret exists. This
      * is a speed bump against fetch-and-blast scripts, not a proof of humanity.
+     *
+     * @param array<string, string> $payload
      */
-    private function spamReason(Request $request, string $slug): ?string
+    private function spamReason(Request $request, string $slug, Form $form, array $payload): ?string
     {
         $submitted = $request->bodyString('form_issued');
         $issued = $_SESSION['form_issued'][$slug] ?? null;
@@ -214,7 +216,59 @@ final readonly class FormSubmitAction
             return 'form was open too long';
         }
 
+        if (self::answersLookRandom($form, $payload)) {
+            return 'answers look like random tokens';
+        }
+
         return null;
+    }
+
+    /**
+     * Answers that are single random-looking tokens are the shape a script
+     * fills; a reader writes a word or a sentence. Deliberately conservative:
+     * every filled text answer must be one token, with at least one that looks
+     * random (12 or more ASCII letters or digits, three or more case changes,
+     * or no vowels). A real one-word message beside a normal name still passes,
+     * and a flagged row stays in the inbox for restore.
+     *
+     * @param array<string, string> $payload
+     */
+    private static function answersLookRandom(Form $form, array $payload): bool
+    {
+        $values = [];
+
+        foreach ($form->schema->fields() as $field) {
+            if (FormFieldType::TEXT !== $field->type && FormFieldType::TEXTAREA !== $field->type) {
+                continue;
+            }
+
+            $value = trim($payload[$field->key] ?? '');
+
+            if ('' !== $value) {
+                $values[] = $value;
+            }
+        }
+
+        if ([] === $values) {
+            return false;
+        }
+
+        $random = false;
+
+        foreach ($values as $value) {
+            if (1 === preg_match('/\s/u', $value)) {
+                return false;
+            }
+
+            if (1 === preg_match('/^[A-Za-z0-9]{12,}$/', $value)
+                && ((int) preg_match_all('/(?=[a-z][A-Z]|[A-Z][a-z])/', $value) >= 3
+                    || 0 === preg_match('/[aeiouAEIOU]/', $value))
+            ) {
+                $random = true;
+            }
+        }
+
+        return $random;
     }
 
     /**

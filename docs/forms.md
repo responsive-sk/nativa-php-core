@@ -101,6 +101,11 @@ answers a single string, and the result bars average one value per submission.
   under two seconds, or over two hours is stored with status `spam` and
   derivation `skipped`. Nothing is dropped and no handler runs, so no
   reservation is created; the inbox shows the badge and a Restore action.
+- **Answers that look like random tokens.** When every filled `text` and
+  `textarea` answer is a single word with no whitespace, and at least one has
+  12 or more ASCII letters or digits with three case changes or no vowels, the
+  row gets status `spam` and derivation `skipped`, and no mail is queued. A
+  sentence beside a normal or random-looking name is still accepted.
 - **A redirect on a refusal.** A refusal carries no `Location` header, because
   `Response::send()` rewrites any 302 that has one and the message would be
   lost behind the unchanged page.

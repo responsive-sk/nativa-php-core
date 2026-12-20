@@ -100,6 +100,7 @@ final class FormSpamGuardTest extends TestCase
             FormSchema::fromRows([
                 ['key' => 'name', 'label' => 'Your name', 'type' => 'text', 'required' => '', 'max' => '120'],
                 ['key' => 'email', 'label' => 'E-mail', 'type' => 'email', 'required' => '', 'max' => '200'],
+                ['key' => 'message', 'label' => 'Message', 'type' => 'textarea', 'required' => '', 'max' => '1000'],
             ]),
             true,
         );
@@ -209,6 +210,62 @@ final class FormSpamGuardTest extends TestCase
 
         self::assertCount(2, $submissions);
         self::assertSame(FormSubmission::STATUS_SPAM, $submissions[1]->status);
+        self::assertSame(FormSubmission::STATUS_NEW, $submissions[0]->status);
+        self::assertSame(FormSubmission::DERIVATION_DONE, $submissions[0]->derivation);
+    }
+
+    #[Test]
+    public function randomTokenAnswersAreStoredAsSpam(): void
+    {
+        $seen = new class implements FormSubmissionHandler {
+            public int $calls = 0;
+
+            public function handle(Form $form, FormSubmission $submission): void
+            {
+                ++$this->calls;
+            }
+        };
+
+        FormsServices::setSubmissionHandlers(FormSubmissionHandlerRegistry::fromHandlers([$seen]));
+
+        $form = self::form();
+        $issued = time() - 5;
+        $_SESSION['form_issued']['contact'] = $issued;
+
+        $response = (new FormSubmitAction())->handle(self::submit([
+            'name' => 'fYwsWsQqhjnXmnhcRcvDTR',
+            'email' => 'patrickdreier@yahoo.com',
+            'message' => 'tgsTJEPHQEDAmAcoG',
+            'form_issued' => (string) $issued,
+        ]));
+
+        self::assertSame(302, $response->getStatusCode());
+
+        $submissions = FormsServices::submissions()->listForForm($form->id);
+
+        self::assertCount(1, $submissions);
+        self::assertSame(FormSubmission::STATUS_SPAM, $submissions[0]->status);
+        self::assertSame(FormSubmission::DERIVATION_SKIPPED, $submissions[0]->derivation);
+        self::assertSame(0, $seen->calls, 'A random-token row must not reach a handler.');
+    }
+
+    #[Test]
+    public function aSentenceBesideARandomLookingNameIsAccepted(): void
+    {
+        $form = self::form();
+        $issued = time() - 5;
+        $_SESSION['form_issued']['contact'] = $issued;
+
+        (new FormSubmitAction())->handle(self::submit([
+            'name' => 'fYwsWsQqhjnXmnhcRcvDTR',
+            'email' => 'eva@example.test',
+            'message' => 'Dobrý deň, prosím o cenovú ponuku.',
+            'form_issued' => (string) $issued,
+        ]));
+
+        $submissions = FormsServices::submissions()->listForForm($form->id);
+
+        self::assertCount(1, $submissions);
         self::assertSame(FormSubmission::STATUS_NEW, $submissions[0]->status);
         self::assertSame(FormSubmission::DERIVATION_DONE, $submissions[0]->derivation);
     }

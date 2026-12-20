@@ -474,6 +474,30 @@ hours SHALL be stored with status `spam` and SHALL NOT run any handler.
 - AND no handler runs for it
 - PINS: modules/Forms/tests/FormSpamGuardTest.php::aFormOlderThanTwoHoursIsStoredAsSpam
 
+### Requirement: Answers that look like random tokens are stored as spam
+
+When every filled `text` and `textarea` answer is one word with no whitespace
+and at least one is 12 or more ASCII letters or digits with three case changes
+or no vowels, the submission SHALL be stored with status `spam` and derivation
+`skipped`, and SHALL NOT run any handler or queue a mail. A sentence beside a
+random-looking name SHALL be accepted.
+
+#### Scenario: Random token answers are stored as spam
+
+- GIVEN a rendered contact form
+- WHEN the name and message are single mixed-case tokens of 12 or more characters
+- THEN one row is stored with status `spam`
+- AND no handler runs for it
+- PINS: modules/Forms/tests/FormSpamGuardTest.php::randomTokenAnswersAreStoredAsSpam
+
+#### Scenario: A sentence beside a random-looking name is accepted
+
+- GIVEN a rendered contact form
+- WHEN the name is a random-looking token and the message is a sentence
+- THEN one row is stored with status `new`
+- AND its derivation is `done`
+- PINS: modules/Forms/tests/FormSpamGuardTest.php::aSentenceBesideARandomLookingNameIsAccepted
+
 ### Requirement: An organizer restores a spam submission
 
 The inbox SHALL show a distinct badge for a spam row and SHALL offer restoring
