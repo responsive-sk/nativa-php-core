@@ -29,4 +29,6 @@ submission passed as a normal reader and the organizer mail was queued.
   and `make mago-lint`: each exit 0.
 - `make kernel-size` was not run: no kernel file changed; Forms is a module and
   the installed copy was reinstalled with `php bin/nativa module:reinstall Forms`.
-- The full `composer test` and the exports were not run for this round.
+- Full `composer test`: 2500 tests, 16 710 assertions, 19 skipped, OK.
+- `make core-export-check` (1799 tests) and `make resp-export-check`
+  (1857 tests): both green at commit `0eee729e`.
