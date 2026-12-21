@@ -23,7 +23,7 @@ use Modules\Validation\Validation\Validator;
  */
 final readonly class AuthService
 {
-    private const string REMEMBER_COOKIE = 'nativa_remember';
+    public const string REMEMBER_COOKIE = 'nativa_remember';
 
     private const int REMEMBER_TTL = 2_592_000; // 30 days
 
@@ -180,7 +180,15 @@ final readonly class AuthService
     /**
      * Attempt a login (rate-limited per IP+email).
      *
-     * @return array{user: ?User, errors: list<string>}
+     * The remember-me cookie is returned for the HTTP action to attach to its
+     * response, the same way the kernel attaches the session cookie; this
+     * service never emits a header itself.
+     *
+     * @return array{
+     *     user: ?User,
+     *     errors: list<string>,
+     *     rememberCookie: ?array{name: string, value: string, options: array{expires: int, path: string, domain: string, secure: bool, httponly: bool}}
+     * }
      */
     public function login(string $email, #[\SensitiveParameter] string $password, bool $remember, string $ip): array
     {
@@ -188,7 +196,7 @@ final readonly class AuthService
         $key = 'login:' . $ip . ':' . $email;
 
         if (!$this->limiter->isLoginAllowed($key)) {
-            return ['user' => null, 'errors' => ['Too many failed attempts. Try again later.']];
+            return ['user' => null, 'errors' => ['Too many failed attempts. Try again later.'], 'rememberCookie' => null];
         }
 
         $user = $this->users->findByEmail($email);
@@ -200,13 +208,13 @@ final readonly class AuthService
             $this->hasher->verify($password, self::DUMMY_PASSWORD_HASH);
             $this->limiter->recordLoginAttempt($email, $ip);
 
-            return ['user' => null, 'errors' => ['Invalid credentials.']];
+            return ['user' => null, 'errors' => ['Invalid credentials.'], 'rememberCookie' => null];
         }
 
         if (!$this->hasher->verify($password, $user->password())) {
             $this->limiter->recordLoginAttempt($email, $ip);
 
-            return ['user' => null, 'errors' => ['Invalid credentials.']];
+            return ['user' => null, 'errors' => ['Invalid credentials.'], 'rememberCookie' => null];
         }
 
         $this->limiter->reset($key);
@@ -215,11 +223,9 @@ final readonly class AuthService
             $this->users->updatePassword($user->id(), $this->hasher->hash($password));
         }
 
-        if ($remember) {
-            $this->issueRememberToken($user->id());
-        }
+        $rememberCookie = $remember ? $this->issueRememberToken($user->id()) : null;
 
-        return ['user' => $user, 'errors' => []];
+        return ['user' => $user, 'errors' => [], 'rememberCookie' => $rememberCookie];
     }
 
     /**
@@ -254,7 +260,13 @@ final readonly class AuthService
         $this->persistSessionRow($user->id(), $ip, is_string($userAgent) ? $userAgent : null);
     }
 
-    public function logout(): void
+    /**
+     * Log out and return the remember-me cookie clear descriptor for the
+     * HTTP action to attach to its response.
+     *
+     * @return array{name: string, value: string, options: array{expires: int, path: string, domain: string, secure: bool, httponly: bool}}
+     */
+    public function logout(): array
     {
         if (PHP_SESSION_NONE === session_status()) {
             session_start();
@@ -274,8 +286,9 @@ final readonly class AuthService
             $stmt = Statement::prepare($this->db, 'DELETE FROM remember_tokens WHERE token_hash = :hash');
             $stmt->execute([':hash' => hash('sha256', $token)]);
         }
+
         // Same Secure flag as when the cookie was issued — audit finding F-5.
-        setcookie(self::REMEMBER_COOKIE, '', ['expires' => time() - 42_000, 'path' => '/', 'domain' => '', 'secure' => Env::isHttps(), 'httponly' => true]);
+        return self::rememberCookie('', time() - 42_000);
     }
 
     /**
@@ -386,7 +399,10 @@ final readonly class AuthService
         return $session['auth']['user_id'];
     }
 
-    private function issueRememberToken(string $userId): void
+    /**
+     * @return array{name: string, value: string, options: array{expires: int, path: string, domain: string, secure: bool, httponly: bool}}
+     */
+    private function issueRememberToken(string $userId): array
     {
         $token = bin2hex(random_bytes(32));
 
@@ -401,7 +417,25 @@ final readonly class AuthService
         ]);
 
         // Secure flag auto-detected from HTTPS — audit finding F-5.
-        setcookie(self::REMEMBER_COOKIE, $token, ['expires' => time() + self::REMEMBER_TTL, 'path' => '/', 'domain' => '', 'secure' => Env::isHttps(), 'httponly' => true]);
+        return self::rememberCookie($token, time() + self::REMEMBER_TTL);
+    }
+
+    /**
+     * @return array{name: string, value: string, options: array{expires: int, path: string, domain: string, secure: bool, httponly: bool}}
+     */
+    private static function rememberCookie(string $value, int $expires): array
+    {
+        return [
+            'name'    => self::REMEMBER_COOKIE,
+            'value'   => $value,
+            'options' => [
+                'expires'  => $expires,
+                'path'     => '/',
+                'domain'   => '',
+                'secure'   => Env::isHttps(),
+                'httponly' => true,
+            ],
+        ];
     }
 
     /**

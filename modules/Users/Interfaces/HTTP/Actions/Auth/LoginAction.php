@@ -88,6 +88,13 @@ final class LoginAction
 
         $auth->establishSession($result['user'], $request->getClientIp());
 
-        return Response::redirect(AuthTemplate::returnTo($request) ?? MarkRoutePolicy::prefix());
+        $response = Response::redirect(AuthTemplate::returnTo($request) ?? MarkRoutePolicy::prefix());
+        $cookie = $result['rememberCookie'];
+
+        if (null !== $cookie) {
+            $response->setCookie($cookie['name'], $cookie['value'], $cookie['options']);
+        }
+
+        return $response;
     }
 }

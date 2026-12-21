@@ -23,7 +23,7 @@ final class LogoutAction
         // Read BEFORE logout(): afterwards the session no longer knows who
         // signed out, and an unattributed logout is worth much less.
         $actor = $auth->currentUser()?->email() ?? 'anonymous';
-        $auth->logout();
+        $cleared = $auth->logout();
 
         // Same class_exists guard as LoginAction: no Outbox, no audit event,
         // still a working logout.
@@ -35,6 +35,9 @@ final class LogoutAction
             );
         }
 
-        return Response::redirect('/login');
+        $response = Response::redirect('/login');
+        $response->setCookie($cleared['name'], $cleared['value'], $cleared['options']);
+
+        return $response;
     }
 }

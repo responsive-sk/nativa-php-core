@@ -464,7 +464,12 @@ final class NameOwnershipContractTest extends TestCase
     // words. The owners live in optional modules (Comments, Questions, Forms,
     // Events), so a shared fake in tests/ cannot import them without making a
     // kernel test depend on a module. Measured surface, not a second name.
-    private const int MAX_LITERAL_PLACES = 728;
+    // 729 with the remember-me cookie test (2026-12-22): RememberCookieTest
+    // spells the login form's `remember` field word once. The only constant
+    // holding that word is `SecurityEvents::OUTCOME_REMEMBER`, which names a
+    // different fact, the auth outcome; importing it would make a form field
+    // claim to be an event outcome. Measured surface, not a second name.
+    private const int MAX_LITERAL_PLACES = 729;
 
     /**
      * Rule 3 — measured 2026-10-17 on the tracked scope.

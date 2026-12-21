@@ -105,7 +105,7 @@ tree already had the idiom in `Cardboard\Domain\Model\Period` and
 rule 1 does not see enum cases, so two cases with one backing value is a review
 question and not a gate failure.
 
-## Rule 2 > a value spelled as a literal outside its owner · ratchet at 728
+## Rule 2 > a value spelled as a literal outside its owner · ratchet at 729
 
 A **ceiling, not a list.** 65 owned string values appear as raw literals on
 **698 places** across the tree (measured 2026-12-12). An absolute rule here
@@ -155,6 +155,14 @@ assert those same two words. Their owners live in optional modules
 (Comments, Questions, Forms, Events), so a shared fake under `tests/` cannot
 import them without making a kernel test depend on a module. The eight places
 are the measured surface, not a second name for an existing value.
+
+The literal ceiling moved 728 → 729 with the remember-me cookie test
+(2026-12-22): `RememberCookieTest` spells the login form's `remember` field
+word once. The only constant holding that word is
+`SecurityEvents::OUTCOME_REMEMBER`, which names a different fact, the auth
+outcome; importing it would make a form field claim to be an event outcome.
+The cookie name is read from `AuthService::REMEMBER_COOKIE`, so only the form
+field is measured.
 
 | filter | values | places | files |
 |---|---|---|---|
