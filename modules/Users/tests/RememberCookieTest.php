@@ -67,7 +67,13 @@ final class RememberCookieTest extends TestCase
     {
         $this->restoreDatabaseEnvironment();
 
-        if ('' !== $this->tmpDir && is_dir($this->tmpDir)) {
+        if ('' === $this->tmpDir) {
+            parent::tearDown();
+
+            return;
+        }
+
+        if (is_dir($this->tmpDir)) {
             putenv('DB_USERS');
             putenv('DB_OUTBOX');
             DatabaseConnectionManager::resetInstance();
