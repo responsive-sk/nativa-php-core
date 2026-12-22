@@ -101,7 +101,7 @@ final class BlogArticleAction
     ): Response {
         $resolver = BlogServices::authorResolver();
         $articles = BlogServices::articles();
-        $metaLine = BlogArticleHelper::metaLine($meta, BlogArticleHelper::authorHtml($meta, $resolver, BlogServices::avatar()));
+        $metaLine = BlogArticleHelper::metaLine($meta, BlogArticleHelper::authorHtml($meta, $resolver, BlogServices::avatar()), $locale);
         $coverUrl = $articles->resolveCover($slug, $meta, $locale);
 
         $renderer = new MarkdownRenderer();
@@ -328,7 +328,7 @@ final class BlogArticleAction
             $meta,
             BlogServices::authorResolver(),
             BlogServices::avatar(),
-        ));
+        ), $locale);
         $coverImage = BlogArticleHelper::coverImage($slug, $meta, $articles, $locale);
         $coverUrl = $articles->resolveCover($slug, $meta, $locale);
 

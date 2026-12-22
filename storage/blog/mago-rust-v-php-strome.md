@@ -1,6 +1,7 @@
 ---
 title: "Mago: jediný nástroj, ktorý spĺňa podmienku „Rust“ : a čo z toho naozaj vyhrá"
 date: "2026-10-23"
+updated: "2026-12-22"
 tags: ["nativa", "php", "mago", "rust", "tooling", "guard", "lint", "phpstan"]
 excerpt: "Mago je napísaný v Ruste, beží ako samostatný binárny súbor a Composer je pri ňom voliteľný. Zmerané s 1.60.2: 0,40 s proti ~4 s PHPStanu, 2966 nálezov analyzátora a nula v kurátorovanom linte. Rýchlosť však nie je verdikt : článok ukazuje, čo Mago naozaj nahradilo, čo pridalo a čo zostalo na PHP nástrojoch."
 author: "Nativa Dev"

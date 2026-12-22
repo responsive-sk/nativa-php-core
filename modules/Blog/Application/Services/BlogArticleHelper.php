@@ -154,10 +154,18 @@ final readonly class BlogArticleHelper
      *
      * @param array<string, mixed> $meta
      */
-    public static function metaLine(array $meta, string $authorHtml): string
+    public static function metaLine(array $meta, string $authorHtml, string $locale = 'sk'): string
     {
+        $date = is_string($meta['date'] ?? null) ? $meta['date'] : '';
+        $updated = is_string($meta['updated'] ?? null) ? $meta['updated'] : '';
+        $english = ContentLocaleServices::mapper()->languageCode('en_US')
+            === ContentLocaleServices::mapper()->languageCode($locale);
+        $updatedBit = '' !== $updated && $updated !== $date
+            ? FrontendLayout::e(($english ? 'Updated' : 'Aktualizované') . ' ' . $updated)
+            : '';
         $bits = array_values(array_filter([
-            is_string($meta['date'] ?? null) ? FrontendLayout::e($meta['date']) : '',
+            '' !== $date ? FrontendLayout::e($date) : '',
+            $updatedBit,
             is_string($meta['category'] ?? null) ? FrontendLayout::e($meta['category']) : '',
             $authorHtml,
         ], static fn (string $bit): bool => '' !== $bit));
