@@ -273,8 +273,8 @@ final class ArticlesIndexAction
      */
     private function renderSearchInput(string $search, string $locale, string $period, string $sort = 'date', string $dir = 'desc'): string
     {
-        $periodInclude = '' !== $period ? ', [name="period"]' : '';
-        $sortInclude = 'date' !== $sort || 'desc' !== $dir ? ', [name="sort"], [name="dir"]' : '';
+        $periodInclude = '' !== $period ? ", [name='period']" : '';
+        $sortInclude = 'date' !== $sort || 'desc' !== $dir ? ", [name='sort'], [name='dir']" : '';
         $periodHidden = '' !== $period
             ? '<input type="hidden" name="period" value="' . CardboardLayout::e($period) . '">'
             : '';
@@ -283,20 +283,20 @@ final class ArticlesIndexAction
                 . '<input type="hidden" name="dir" value="' . CardboardLayout::e($dir) . '">'
             : '';
 
-        return '<div class="m-filter-bar m-filter-bar--search m-filter-row__search">'
+        return '<form class="m-filter-bar m-filter-bar--search m-filter-row__search" method="GET" action="' . $this->url('articles.index') . '">'
             . '<input type="search" name="q" value="' . CardboardLayout::e($search) . '"'
             . ' hx-get="' . $this->url('articles.index') . '"'
             . ' hx-trigger="keyup changed delay:300ms, search"'
             . ' hx-target="#articles-content"'
             . ' hx-swap="outerHTML"'
-            . ' hx-include="[name=\"locale\"]' . $periodInclude . $sortInclude . '"'
+            . ' hx-include="[name=\'locale\']' . $periodInclude . $sortInclude . '"'
             . ' hx-indicator="#articles-skeleton"'
             . ' placeholder="Search articles..."'
             . ' class="m-input--search">'
             . '<input type="hidden" name="locale" value="' . CardboardLayout::e($locale) . '">'
             . $periodHidden
             . $sortHidden
-            . '</div>';
+            . '</form>';
     }
 
     /**

@@ -219,25 +219,25 @@ final class PagesIndexAction
     private function renderSearchInput(string $search, string $locale, string $sort = 'date', string $dir = 'desc'): string
     {
         $escapedSearch = CardboardLayout::e($search);
-        $sortInclude = 'date' !== $sort || 'desc' !== $dir ? ', [name="sort"], [name="dir"]' : '';
+        $sortInclude = 'date' !== $sort || 'desc' !== $dir ? ", [name='sort'], [name='dir']" : '';
         $sortHidden = 'date' !== $sort || 'desc' !== $dir
             ? '<input type="hidden" name="sort" value="' . CardboardLayout::e($sort) . '">'
                 . '<input type="hidden" name="dir" value="' . CardboardLayout::e($dir) . '">'
             : '';
 
-        return '<div class="m-filter-bar" style="margin-bottom:16px;">'
+        return '<form class="m-filter-bar" style="margin-bottom:16px;" method="GET" action="' . $this->url('pages.index') . '">'
             . '<input type="search" name="q" value="' . $escapedSearch . '"'
             . ' hx-get="' . $this->url('pages.index') . '"'
             . ' hx-trigger="keyup changed delay:300ms, search"'
             . ' hx-target="#pages-content"'
             . ' hx-swap="outerHTML"'
-            . ' hx-include="[name=\"locale\"]' . $sortInclude . '"'
+            . ' hx-include="[name=\'locale\']' . $sortInclude . '"'
             . ' hx-indicator="#pages-skeleton"'
             . ' placeholder="Search pages..."'
             . ' style="flex:1;padding:8px 12px;border:1px solid var(--m-border);border-radius:var(--m-r-md);background:var(--m-surface);color:var(--m-ink);font-size:14px;">'
             . '<input type="hidden" name="locale" value="' . CardboardLayout::e($locale) . '">'
             . $sortHidden
-            . '</div>';
+            . '</form>';
     }
 
     /**
