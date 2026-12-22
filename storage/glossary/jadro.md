@@ -10,3 +10,18 @@ Jeho súbory nájdeš v `src/Modules/Core` a `src/Modules/Database`.
 
 Jadro nemá žiadnu závislosť z Composeru a nesmie pomenovať modul.
 Keď potrebuje niečo, čo vlastní modul, pýta si to cez port.
+
+## Príklad
+
+`Kernel::handle()` v `src/Modules/Core/Interfaces/HTTP/Kernel.php` postaví
+pipeline middleware a pošle ňou požiadavku:
+
+```php
+    public function handle(Request $request): Response
+    {
+        $pipeline = $this->buildPipeline();
+        $response = $pipeline($request);
+
+        return $this->attachSessionCookie($response);
+    }
+```

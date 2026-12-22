@@ -11,3 +11,27 @@ Autorom je strom `modules/Themes/<Nazov>/`, inštalovaná kópia je
 
 Téma nesmie importovať obsahový modul, napríklad Blog.
 Inak by sa Blog dal odstrániť až po téme, ktorá ho už nepotrebuje.
+
+## Príklad
+
+`ErikTheme` v `modules/Themes/Erik/Theme/ErikTheme.php` implementuje
+`ThemeModule` a menuje svoj slug:
+
+```php
+final class ErikTheme implements ThemeModule
+{
+    public function name(): string
+    {
+        return 'erik';
+    }
+
+    public function bundle(): string
+    {
+        return 'erik';
+    }
+
+    public function jsKey(): string
+    {
+        return 'erik';
+    }
+```

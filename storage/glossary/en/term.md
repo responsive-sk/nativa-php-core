@@ -11,3 +11,22 @@ its own address at `/en/glossary/<slug>`.
 A term is not a tag.
 A tag groups articles; a term explains a concept and can be linked from
 prose.
+
+## Example
+
+The `Term` type in `modules/Glossary/Domain/Term.php` carries the slug, the
+text and the aliases:
+
+```php
+final readonly class Term
+{
+    public function __construct(
+        public string $slug,
+        public string $term,
+        public string $body,
+        public string $definition,
+        public array $aliases = [],
+        public ?string $translation = null,
+    ) {
+    }
+```

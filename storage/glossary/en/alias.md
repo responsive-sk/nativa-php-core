@@ -13,3 +13,25 @@ In the glossary the alternate spellings live in the front matter under
 An alias address does not answer with its own page; it redirects to the
 canonical slug of the entry, so a search engine sees one definition at one
 address.
+
+## Example
+
+`Term::answersTo()` in `modules/Glossary/Domain/Term.php` compares the slug and
+every alias through `Slug::of()`:
+
+```php
+    public function answersTo(string $segment): bool
+    {
+        if (Slug::of($segment) === Slug::of($this->slug)) {
+            return true;
+        }
+
+        foreach ($this->aliases as $alias) {
+            if (Slug::of($segment) === Slug::of($alias)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+```

@@ -11,3 +11,17 @@ The catalogue is not an installation.
 `src/Modules/<Name>` is operator state, written by `module:add`,
 while the catalogue is the source it installs from and the measure it is
 checked against.
+
+## Example
+
+The `Erik` theme entry in `modules/catalogue.json` carries its source and its
+dependency list:
+
+```json
+        "Erik": {
+            "source": "modules/Themes/Erik",
+            "requires": [
+                "ContentLocale"
+            ]
+        }
+```
