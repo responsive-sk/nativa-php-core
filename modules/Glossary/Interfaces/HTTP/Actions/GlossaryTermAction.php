@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Modules\Glossary\Interfaces\HTTP\Actions;
 
+use Modules\Core\Domain\PageSurface;
 use Modules\Core\Domain\Slug;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
@@ -95,6 +96,7 @@ final readonly class GlossaryTermAction
                 $request->absoluteUrl(GlossaryUrl::index($language)),
             ),
             theme: $theme,
+            surface: PageSurface::ARTICLE,
         ));
     }
 
