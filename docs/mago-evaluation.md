@@ -24,7 +24,9 @@ The scope grew on 2026-10-27 — the table below is the kernel-scope measurement
 [Scope extension](#scope-extension-2026-10-27) records what changed. The pin
 moved to `1.60.2` on 2026-11-18, and
 [Re-measured on 1.60.2](#re-measured-on-1602-2026-11-18) holds the numbers for
-the binary this tree runs today.
+the binary this tree runs today; the tree grew since, and
+[Re-measured on 1.60.2, 2026-12-22](#re-measured-on-1602-2026-12-22) is the
+latest reading over the current tree.
 
 ## Verdict at a glance
 
@@ -82,6 +84,25 @@ bin/build/mago-spike.sh --only=analyze
 
 Reports land in `storage/cache/mago-spike/` (gitignored): `<tool>.txt` and
 `summary.tsv`.
+
+### Re-measured on 1.60.2, 2026-12-22
+
+Same binary, same `mago.toml` scope, measured on PHP 8.5.13 after the tree grew
+again: the catalogue now holds 840 `.php` files against the 360 of 2026-10-27.
+The counts moved with the tree, not with the tool.
+
+| reading | 2026-11-18 | 2026-12-22 |
+|---|---|---|
+| `analyze`, config scope (kernel + `modules/`) | 1806 issues (803 error / 634 warning / 369 help) | **2966 (1417 / 1002 / 547)**, 397 ms |
+| `analyze`, `modules/` alone | 1484 (663 / 523 / 298) | **2180 (1087 / 681 / 412)**, 326 ms |
+| `lint`, curated rule set | 0 findings | **0 findings**, 58 ms |
+| `format --dry-run` | 158 files | **274 files**, 112 ms |
+| `guard` | 0 issues | **0 issues**, 65 ms |
+
+`make mago-lint` and `make mago-guard` stay at zero findings, so the two gates
+still hold with no exception list. `composer phpstan` (level 9) ran the same
+day in about 4 s with no errors, which keeps the analyzer comparison in the
+same order of magnitude as before.
 
 ### Scope extension, 2026-10-27
 

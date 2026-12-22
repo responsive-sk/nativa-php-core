@@ -2,7 +2,7 @@
 title: "Mago: jediný nástroj, ktorý spĺňa podmienku „Rust“ : a čo z toho naozaj vyhrá"
 date: "2026-10-23"
 tags: ["nativa", "php", "mago", "rust", "tooling", "guard", "lint", "phpstan"]
-excerpt: "Mago je napísaný v Ruste, beží ako samostatný binárny súbor a Composer je pri ňom voliteľný. Zmerané na 123 PHP súboroch: 0,19 s proti ~3 s PHPStanu. Rýchlosť však nie je verdikt : článok ukazuje, čo Mago naozaj nahradilo, čo pridalo a čo zostalo na PHP nástrojoch."
+excerpt: "Mago je napísaný v Ruste, beží ako samostatný binárny súbor a Composer je pri ňom voliteľný. Zmerané s 1.60.2: 0,40 s proti ~4 s PHPStanu, 2966 nálezov analyzátora a nula v kurátorovanom linte. Rýchlosť však nie je verdikt : článok ukazuje, čo Mago naozaj nahradilo, čo pridalo a čo zostalo na PHP nástrojoch."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Nástroje"
@@ -37,7 +37,7 @@ Rozdiel je v tom, **kde beží kontrola**:
 | samostatný binary | žiadny `vendor/`, žiadny autoload, žiadny bootstrap | jeden súbor, ktorý sa spustí priamo |
 | bez runtime PHP závislostí | nástroj sa dá spustiť aj tam, kde PHP aplikácia ešte nebeží | Mago nepotrebuje PHP rozšírenia ani Composer |
 | Composer voliteľne | inštalácia nesmie byť podmienkou používania | existuje Composer wrapper aj archivovaný release |
-| rýchlosť | kontrola sa dá pustiť pri každej zmene, nie raz za večer | na tomto strome ~16× rýchlejšie než PHPStan |
+| rýchlosť | kontrola sa dá pustiť pri každej zmene, nie raz za večer | na tomto strome ~10× rýchlejšie než PHPStan |
 
 Posledný riadok je dôvod, prečo to nie je akademická otázka.
 Keď analýza trvá tri sekundy, človek si ju nechá na koniec práce.
@@ -51,10 +51,11 @@ a každý z nich má inú mieru pravdy.
 
 ## Časť II > Štyri nástroje, jeden parser
 
-Meranie prebehlo 22. októbra 2026 s `mago 1.58.2` na PHP 8.5.11.
-Scope bol presne ten istý ako pri `phpstan.neon`
-123 `.php` súborov plus `bin/nativa`, deväť ciest
-ktoré strom naozaj analyzuje.
+Meranie prebehlo 22. decembra 2026 s `mago 1.60.2` na PHP 8.5.13.
+Scope je `mago.toml`, čiže cesty `phpstan.neon` plus `modules/`,
+deväť ciest ktoré strom naozaj analyzuje.
+Prvé meranie z 22. októbra 2026 s `1.58.2` bolo len nad jadrom
+a `Časť IV` hovorí, čo sa odvtedy zmenilo.
 Dokumentácia
 je na [mago.carthage.software](https:
 //mago.carthage.software)
@@ -63,9 +64,9 @@ zdrojový kód na [GitHube](https:
 
 | nástroj | čo tvrdí | verdikt v tomto strome |
 |---|---|---|
-| `mago analyze` | typová a sémantická analýza | **nie je náhrada** : 189 errorov, z toho 2 skutočné |
-| `mago lint` | pravidlá štýlu, bezpečnosti a čitateľnosti | **brána** : 570 nálezov v default prese, 0 v kurátorovanom |
-| `mago format` | formátovanie | **nie je náhrada** : 124 z 124 súborov by sa zmenilo |
+| `mago analyze` | typová a sémantická analýza | **nie je náhrada** : 2966 nálezov, z toho 2 skutočné v jadre |
+| `mago lint` | pravidlá štýlu, bezpečnosti a čitateľnosti | **brána** : 0 nálezov v kurátorovanom prese |
+| `mago format` | formátovanie | **nie je náhrada** : 274 z 274 súborov by sa zmenilo |
 | `mago guard` | architektonické hranice | **brána** : pridaná hodnota, ktorú strom dovtedy nemal |
 
 To je celý článok v jednej tabuľke.
@@ -93,12 +94,12 @@ a to je presne dôvod, prečo tu Composer nie je povinný.
 Druhá cesta je archivovaný release s pevne daným `sha256`:
 
 ```bash
-MAGO_VERSION="1.58.2"
-MAGO_ARCHIVE_SHA256="80b6e6ed3cd2fe2da348f9cd83d23e638f2ccd44988d48bebd766c20ccd30dc2"
+MAGO_VERSION="1.60.2"
+MAGO_ARCHIVE_SHA256="9e764665f66bf0a190070dd0de3b67a5e989049d63979ef008a15c57723d3acc"
 ```
 
 `bin/build/mago-spike.sh` stiahne
-`mago-1.58.2-x86_64-unknown-linux-gnu.tar.gz`
+`mago-1.60.2-x86_64-unknown-linux-gnu.tar.gz`
 overí checksum a binary uloží do `storage/cache/mago-spike/`.
 Druhý beh je offline, CI nepotrebuje token a žiadny PHP balík sa nemení.
 Rovnaký vzor ako pri Lekalo.
@@ -111,21 +112,51 @@ potrebuje len PHP súbory, ktoré má parsovať.
 
 ---
 
-## Časť IV > Rýchlosť: 0,19 s proti trom sekundám
+## Časť IV > Po prvom meraní: čo sa odvtedy zmenilo
+
+Prvé meranie z 22. októbra 2026 bolo nad jadrom
+s `mago 1.58.2`.
+Odvtedy sa zmenili tri veci a každá z nich je v tomto strome zapísaná.
+
+Pin v `toolchain.json` je dnes `1.60.2`.
+Skok cez štyri vydania našiel jedno nové lint pravidlo
+`no-unused-return-value` na `MarkdownBlockRegistry::loadAndRegister()`.
+Metóda bola `private static` a vracala `bool`
+ktorý jej jediný volajúci zahodil
+a dnes je `void`, bez pragmy.
+
+Druhá zmena je scope.
+`mago.toml` od 27. októbra 2026 číta aj `modules/`
+katalóg, ktorý `bin/nativa module:add` kopíruje do inštalácie.
+Katalóg má dnes 840 `.php` súborov
+a dostal vlastný článok
+[`Mago nad modulovým katalógom`](/blog/mago-nad-modulovym-katalogom).
+
+Tretia zmena je verdikt nad katalógom.
+Z dvoch statických brán nad stromom,
+(`make mago-guard` a `make mago-lint`),
+je nad katalógom len jedna.
+Jej meno je `make mago-lint` a má nulový strop nálezov.
+Guard hovorí pravidlo o jadre
+a katalóg je druhá strana tej hranice.
+
+---
+
+## Časť V > Rýchlosť: 0,40 s proti štyrom sekundám
 
 Namerané wall time na tom istom checkoute:
 
 | príkaz | wall time | poznámka |
 |---|---|---|
-| `mago analyze` | **~0,19 s** | 189 errorov / 96 warningov / 87 help |
-| `mago lint` | **~0,03 s** | default preset, 570 nálezov |
-| `mago format --dry-run` | **~0,03 s** | 124 súborov na prepis |
-| `mago guard` | **~53 ms** | prázdny report, dnes |
-| `composer phpstan` (level 9) | **~3 s** | 0 nálezov, zelené |
+| `mago analyze` | **~0,40 s** | 2966 issues (1417 errorov / 1002 warningov / 547 help) |
+| `mago lint` | **~0,06 s** | kurátorovaný preset, 0 nálezov |
+| `mago format --dry-run` | **~0,11 s** | 274 súborov na prepis |
+| `mago guard` | **~65 ms** | prázdny report, dnes |
+| `composer phpstan` (level 9) | **~4 s** | 0 nálezov, zelené |
 
-Pomer je približne **16×**.
+Pomer je približne **10×**.
 To je „o rád“, nie zázrak a nie dôvod na prepis všetkého.
-Tento strom má 123 súborov; pri tisícoch súborov by sa rozdiel zväčšil
+Tento strom má 274 súborov v scope formátu; pri tisícoch súborov by sa rozdiel zväčšil
 ale ani dnes nie je PHPStan bottlenecks.
 Rýchlosť je dôvod vyskúšať Mago, nie dôvod mu veriť.
 
@@ -138,12 +169,13 @@ Rozhodujúce je porovnanie s tým, čo je v CI.
 
 ---
 
-## Časť V > Analyzátor: 189 errorov, dva skutočné
+## Časť VI > Analyzátor: 2966 nálezov, dva skutočné v jadre
 
 Prvý pohľad vyzerá ako katastrofa
-PHPStan level 9 je zelený na nule a Mago hlási 189 errorov.
+PHPStan level 9 je zelený na nule a Mago hlási 2966 issues, z toho 1417 errorov.
 Druhý pohľad ukáže, že väčšina z nich nie je nález v kóde
 ale medzera v konfigurácii alebo v inferencii.
+Rozbor jadra z 22. októbra 2026 s `1.58.2` našiel v 189 erroroch dva skutočné:
 
 | príčina | počet | príklad |
 |---|---|---|
@@ -174,13 +206,15 @@ Preto analyzer nie je brána.
 Aby bol, potreboval by baseline alebo široký ignore list; baseline
 ktorý rastie, schová ďalší nález.
 Menšia verzia pravdy je lepšia než väčšia verzia šumu.
+Na aktuálnom strome je to 2966 issues (1417 errorov) v celom scope
+a 2180 issues (1087 errorov) v `modules/` samotnom.
 
 ---
 
-## Časť VI > Linter: 570 návrhov, nula po kurátorovaní
+## Časť VII > Linter: 570 návrhov, nula po kurátorovaní
 
 Default preset Mago je názorový.
-Na tomto strome hlási **570** nálezov:
+Pri prvom meraní 22. októbra 2026 hlásil v jadre **570** nálezov:
 
 - 241 × `literal-named-argument` : prepis volaní na named arguments,
 - 51 × `no-error-control-operator` : proti `@`, ktoré strom používa vedome
@@ -224,12 +258,13 @@ Prázdna množina je tvrdenie; jeden nález job zhodí.
 A pragma, ktorá prežije svoj kód
 sa počíta ako nález cez `unfulfilled-expect`
 takže ani výnimky nemôžu zhrdzavieť.
+Na aktuálnom strome je `make mago-lint` stále 0 nálezov po celej šírke scope.
 
 ---
 
-## Časť VII > Formátovač: 124 z 124 súborov
+## Časť VIII > Formátovač: 274 z 274 súborov
 
-`mago format --dry-run` by prepísal **všetkých 124** súborov v scope.
+`mago format --dry-run` by prepísal **všetkých 274** súborov v scope.
 To nie je „rýchlejší `php-cs-fixer`“, to je iný štýl.
 
 | pravidlo v `.php-cs-fixer.dist.php` | ekvivalent v Mago |
@@ -242,8 +277,8 @@ To nie je „rýchlejší `php-cs-fixer`“, to je iný štýl.
 | `declare_equal_normalize` | **áno**, cez `space-around-assignment-in-declare` |
 | `concat_space`, `single_quote`, `trailing_comma_in_multiline` | **áno** |
 
-Z 124 súborov sa 28 líši len v `declare(strict_types = 1)`
-proti `declare(strict_types=1)`; zvyšných 96 má väčší diff
+Pri prvom meraní sa z 124 súborov 28 líši len v `declare(strict_types = 1)`
+proti `declare(strict_types=1)`; zvyšných 96 malo väčší diff
 najmä zbalené prázdne konštruktory a prelomené argumenty.
 Prejsť
 na Mago formát znamená preformátovať celý strom **a** vzdať sa pravidiel
@@ -252,7 +287,7 @@ To je samostatný plán s vlastným diffom, nie prepínač.
 
 ---
 
-## Časť VIII > Guard: jediná vec, ktorá naozaj pridala hodnotu
+## Časť IX > Guard: jediná vec, ktorá naozaj pridala hodnotu
 
 `mago guard` tvrdí vetu, ktorú už drží `KernelCouplingTest`
 **súbor v kernelu nesmie menovať modul.**
@@ -280,7 +315,7 @@ Merané po refaktore:
 - guard: **8 errorov → 0**, bez baseline a bez ignore listu;
 - `KernelCouplingTest` má stále prázdny ledger : kernel nepridal `use
   Modules\…`, pridal kontrakt, na ktorom modul závisí;
-- `make mago-guard` dnes: **0 issues, 53 ms**;
+- `make mago-guard` dnes: **0 issues, 65 ms**;
 - v CI beží job `kernel-dependency` bez PHP setupu a bez `composer install`
 
     checkout, ktorý dokazuje bránu, je zároveň checkout bez `vendor/`.
@@ -293,14 +328,14 @@ To je dôvod, prečo sú v strome obe veci a prečo to nie je duplicita.
 
 ---
 
-## Časť IX > Verdikt: čo znamená „Rust“ v praxi
+## Časť X > Verdikt: čo znamená „Rust“ v praxi
 
 | vrstva | Mago | prečo |
 |---|---|---|
 | architektonické hranice | **áno, brána** | guard videl inline FQCN, ktoré PHPUnit test nevidel |
-| kurátorovaný lint | **áno, brána** | 570 → 0 bez vypnutia security pravidiel |
-| typová analýza | **nie, doplnok** | 189 errorov, 2 skutočné; PHPStan level 9 zostáva |
-| formátovanie | **nie** | 124/124 prepis a strata nosných pravidiel |
+| kurátorovaný lint | **áno, brána** | 0 nálezov v kurátorovanom prese, bez vypnutia security pravidiel |
+| typová analýza | **nie, doplnok** | 2966 nálezov, 2 skutočné v jadre; PHPStan level 9 zostáva |
+| formátovanie | **nie** | 274/274 prepis a strata nosných pravidiel |
 
 Ak je podmienka „chcem PHP kvalitatívnu kontrolu pod Rust toolchainom“, Mago je správna voľba
 ale len na tie vrstvy, ktoré vie pomenovať.
@@ -317,13 +352,14 @@ a to Mago v tomto strome ešte nevidí.
 
 ---
 
-## Časť X > Ako si to zopakovať
+## Časť XI > Ako si to zopakovať
 
 ```bash
 make mago-spike                     # štyri nástroje, vždy exit 0
 make mago-spike MAGO_ARGS=--strict  # exit non-zero, keď niečo nájde
 make mago-guard                     # brána: guard, --strict
 make mago-lint                      # brána: lint, --max-issues=0
+make mago-modules                   # katalóg: lint + analyze, vždy exit 0
 bin/build/mago-spike.sh --only=analyze
 ```
 
@@ -335,10 +371,9 @@ tento článok je jeho naratívna verzia, nie druhý zdroj pravdy.
 
 ---
 
-*Merané 22. októbra 2026 s `mago 1.58.2` na PHP 8.5.11
-scope 123 `.php` súborov + `bin/nativa`.
-Pri písaní článku 23. októbra:
-`composer test` 714 testov / 5889 asertí
-`make mago-guard` 0 issues (53 ms), `make mago-lint` 0 issues (30 ms).
+*Merané 22. decembra 2026 s `mago 1.60.2` na PHP 8.5.13
+scope 274 súborov v `mago.toml` plus `modules/` s 840 `.php` súbormi.
+`make mago-guard` 0 issues (65 ms), `make mago-lint` 0 issues (58 ms).
+Prvé meranie z 22. októbra 2026 bolo nad jadrom s `1.58.2`.
 Ak niektoré číslo už neplatí, je to dôvod na nové meranie
 nie na vymazanie odseku.*
