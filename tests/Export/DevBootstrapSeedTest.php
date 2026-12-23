@@ -11,12 +11,12 @@ use PHPUnit\Framework\TestCase;
 /**
  * DevBootstrapSeedTest: the bootstrap decides from the seed it was given.
  *
- * The client profile ships one database, the decks, and no `config` snapshot.
- * The marker used to look only for `config`, fall out of its loop and answer
- * "seeded", so a fresh checkout of that tree was never imported and its landing
- * came up without a hero. Measured 2026-12-14 on the export of `1b82a1d3`: the
- * imported site carried three tables and 75 rows only after the fallback named
- * the first database the seed actually has.
+ * A seed can ship other databases and no `config` snapshot. The marker used to
+ * look only for `config`, fall out of its loop and answer "seeded", so a fresh
+ * checkout of such a tree was never imported and its landing came up without a
+ * hero. Measured 2026-12-14 on the export of `1b82a1d3`: the imported site
+ * carried three tables and 75 rows only after the fallback named the first
+ * database the seed actually has.
  *
  * The decision is a shell script, so the test builds the tree it runs in: a
  * copy of the script, a seed with one named database and a front end that

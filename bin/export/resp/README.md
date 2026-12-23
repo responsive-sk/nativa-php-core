@@ -29,22 +29,29 @@ module may import the kernel. `make mago-guard` fails on the other direction.
 
 ```sh
 php bin/nativa migrate
+php bin/nativa db:import config/seed --force
 php bin/nativa settings:profile
 php -S 127.0.0.1:8000 -t public bin/dev/dev-server-router.php
 ```
 
-`migrate` seeds the kernel defaults. `settings:profile` applies
-`config/deploy.php` once, so a fresh clone boots as `responsive.sk` with Boson
-and the `Europe/Bratislava` timezone. Do not run it on an update: it would
-overwrite the settings an operator changed in `/mark`.
+`migrate` seeds the kernel defaults. `db:import config/seed --force` writes
+the responsive.sk header menu (Domov, Články, Nativa PHP and Kontakt), the
+contact form in both locales and the presentation decks from the portable
+snapshot in `config/seed`. `settings:profile` applies `config/deploy.php` once,
+so a fresh clone boots as `responsive.sk` with Boson and the
+`Europe/Bratislava` timezone. Do not run `db:import --force` or
+`settings:profile` on an update: they would overwrite the menu, forms and
+settings an operator changed in `/mark`.
 
-`config/seed` carries the presentations: five decks and 53 slides, read from
-the live site on 2026-12-04. Six of the slides were laid out as a grid of
-sections on 2026-12-05 (`2x2`, `2x1` and `1x2`, in both locales), and one more
-on 2026-12-06 as a single heading covering a whole `2x2`, so a fresh import
-shows a grid, a span and a split side by side. Import it once after the first
-migrate.
-Re-running it replaces the decks an editor changed in `/mark`.
+The snapshots keep only the tables the site seed owns: `menu_items` in
+`config`, `forms` in `forms` and all three presentation tables. A forced
+import therefore leaves settings, design tokens and form submissions alone.
+The presentation seed is five decks and 53 slides, read from the live site on
+2026-12-04. Six of the slides were laid out as a grid of sections on
+2026-12-05 (`2x2`, `2x1` and `1x2`, in both locales), and one more on
+2026-12-06 as a single heading covering a whole `2x2`, so a fresh import shows
+a grid, a span and a split side by side. Re-running it replaces the decks an
+editor changed in `/mark`.
 
 `vendor/` is not needed. The runtime has zero Composer packages: `src/init.php`
 installs a PSR-4 fallback loader, and `composer install` is development tooling
