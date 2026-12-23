@@ -601,3 +601,41 @@ modes export nothing.
 - AND the printed overlay carries the identity the flags named
 
 - PINS: tests/Export/SampleInstallerTest.php::aPrintModeDrawsNoForm
+
+### Requirement: A profile covers the modules its content needs
+
+For a profile with `install_modules: true`, the profile contract SHALL require
+the module that owns each carried content family, each database named by its
+database seed manifest and any catalogue route matched by an internal link in
+carried markdown content. A missing owner SHALL fail naming the module. A
+profile with `install_modules: false` SHALL skip this contract. An unmatched
+internal link SHALL NOT fail.
+
+#### Scenario: A carried content family requires its module
+
+- GIVEN a profile that installs modules and carries `storage/glossary`
+- WHEN the profile contract checks carried content families
+- THEN the profile requires `Glossary` in its `modules` list
+- AND removing `Glossary` fails the contract naming `Glossary`
+
+- PINS: tests/Export/ExportProfileContractTest.php::everyCarriedContentFamilyHasItsModule
+
+#### Scenario: A seed database requires its module
+
+- GIVEN a profile whose database seed manifest names the `config` database
+- WHEN the profile contract checks seeded databases
+- THEN the profile requires `Settings` in its `modules` list
+- AND removing `Settings` fails the contract naming `Settings`
+
+- PINS: tests/Export/ExportProfileContractTest.php::everySeedDatabaseHasItsModule
+
+#### Scenario: An internal content link requires its module
+
+- GIVEN carried markdown content with an internal link to `/slovnik/adr`
+- WHEN the profile contract resolves the link against the catalogue routes
+- THEN the link is owned by `Glossary`
+- AND the profile requires `Glossary` in its `modules` list
+- AND an internal link that matches no catalogue module route imposes no
+  module
+
+- PINS: tests/Export/ExportProfileContractTest.php::everyInternalContentLinkHasItsModule

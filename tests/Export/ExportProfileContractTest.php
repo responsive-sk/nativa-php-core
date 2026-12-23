@@ -4,6 +4,10 @@ declare(strict_types = 1);
 
 namespace Tests\Export;
 
+use Modules\Core\Infrastructure\Http\Request;
+use Modules\Core\Interfaces\HTTP\Attributes\Route;
+use Modules\Core\Interfaces\HTTP\Router;
+use Modules\Tooling\ModuleCatalog;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -51,6 +55,31 @@ final class ExportProfileContractTest extends TestCase
         'storage/pages',
         'storage/blog',
         'storage/blog-images',
+    ];
+
+    /** @var list<string> */
+    private const array RUNTIME_STORAGE_DIRS = [
+        'data',
+        'logs',
+        'cache',
+        'sessions',
+        'uploads',
+    ];
+
+    /** @var array<string, string> */
+    private const array CONTENT_FAMILY_MODULES = [
+        'pages' => 'Pages',
+        'blog' => 'Blog',
+        'blog-images' => 'Blog',
+        'glossary' => 'Glossary',
+    ];
+
+    /** @var array<string, string> */
+    private const array SEED_DATABASE_MODULES = [
+        'config' => 'Settings',
+        'forms' => 'Forms',
+        'presentations' => 'Presentations',
+        'media' => 'Media',
     ];
 
     protected function setUp(): void
@@ -183,6 +212,159 @@ final class ExportProfileContractTest extends TestCase
                         $allowed,
                         sprintf('%s requires %s, which %s does not carry.', $module, $dependency, $slug),
                     );
+                }
+            }
+        }
+    }
+
+    #[Test]
+    public function everyCarriedContentFamilyHasItsModule(): void
+    {
+        foreach (self::profiles() as $slug => $profile) {
+            $data = $profile['data'];
+
+            if (true !== ($data['install_modules'] ?? false)) {
+                continue;
+            }
+
+            $modules = array_fill_keys(self::moduleSet($data, $profile['path']), true);
+
+            foreach (self::carriedContentFamilies($data, dirname($profile['path']), $slug) as $family) {
+                self::assertArrayHasKey(
+                    $family,
+                    self::CONTENT_FAMILY_MODULES,
+                    sprintf(
+                        '%s carries storage/%s, which has no module owner in the export contract.',
+                        $slug,
+                        $family,
+                    ),
+                );
+
+                $module = self::CONTENT_FAMILY_MODULES[$family];
+
+                self::assertArrayHasKey(
+                    $module,
+                    $modules,
+                    sprintf('%s carries storage/%s, which needs %s in its modules list.', $slug, $family, $module),
+                );
+            }
+        }
+    }
+
+    #[Test]
+    public function everySeedDatabaseHasItsModule(): void
+    {
+        foreach (self::profiles() as $slug => $profile) {
+            $data = $profile['data'];
+
+            if (true !== ($data['install_modules'] ?? false)) {
+                continue;
+            }
+
+            $seed = $data['database_seed'] ?? null;
+
+            if (null === $seed) {
+                continue;
+            }
+
+            self::assertIsString($seed, sprintf('%s database_seed must be a string.', $slug));
+            self::assertNotSame('', $seed, sprintf('%s database_seed must not be empty.', $slug));
+
+            $manifestPath = $seed . '/manifest.json';
+            self::assertSame(
+                0,
+                self::headStatus($manifestPath),
+                sprintf('%s database_seed names %s, but HEAD has no such path.', $slug, $manifestPath),
+            );
+
+            $manifest = json_decode(self::headFile($manifestPath), true, 512, JSON_THROW_ON_ERROR);
+            self::assertIsArray($manifest, sprintf('%s database seed manifest is not an object.', $slug));
+
+            $databases = $manifest['databases'] ?? null;
+            self::assertIsArray($databases, sprintf('%s database seed names no databases.', $slug));
+
+            $modules = array_fill_keys(self::moduleSet($data, $profile['path']), true);
+
+            foreach ($databases as $database) {
+                self::assertIsArray($database, sprintf('%s database seed has an invalid entry.', $slug));
+
+                $name = $database['name'] ?? null;
+                self::assertIsString($name, sprintf('%s database seed has an entry without a name.', $slug));
+                self::assertNotSame('', $name, sprintf('%s database seed has an entry without a name.', $slug));
+                self::assertArrayHasKey(
+                    $name,
+                    self::SEED_DATABASE_MODULES,
+                    sprintf(
+                        '%s seeds the %s database, which has no module owner in the export contract.',
+                        $slug,
+                        $name,
+                    ),
+                );
+
+                $module = self::SEED_DATABASE_MODULES[$name];
+
+                self::assertArrayHasKey(
+                    $module,
+                    $modules,
+                    sprintf('%s seeds the %s database, which needs %s in its modules list.', $slug, $name, $module),
+                );
+            }
+        }
+    }
+
+    #[Test]
+    public function everyInternalContentLinkHasItsModule(): void
+    {
+        $routes = self::catalogueRoutes();
+
+        foreach (self::profiles() as $slug => $profile) {
+            $data = $profile['data'];
+
+            if (true !== ($data['install_modules'] ?? false)) {
+                continue;
+            }
+
+            $modules = array_fill_keys(self::moduleSet($data, $profile['path']), true);
+            $seed = $data['content_seed'] ?? null;
+
+            if (null !== $seed) {
+                self::assertIsString($seed, sprintf('%s content_seed must be a string.', $slug));
+            }
+
+            foreach (self::carriedContentFamilies($data, dirname($profile['path']), $slug) as $family) {
+                $directory = 'storage/' . $family;
+
+                if (is_string($seed) && '' !== $seed && 0 === self::headStatus($seed . '/' . $family)) {
+                    $directory = $seed . '/' . $family;
+                }
+
+                foreach (self::headPaths($directory, false) as $path) {
+                    if (!str_ends_with($path, '.md')) {
+                        continue;
+                    }
+
+                    $content = self::withoutFencedCodeBlocks(self::headFile($path));
+
+                    foreach (self::internalLinks($content) as $link) {
+                        $owner = self::routeOwner($routes['router'], $routes['owners'], $link);
+
+                        if (null === $owner) {
+                            continue;
+                        }
+
+                        self::assertArrayHasKey(
+                            $owner,
+                            $modules,
+                            sprintf(
+                                '%s carries %s with link %s, which is a route of %s; %s must be in modules.',
+                                $slug,
+                                $path,
+                                $link,
+                                $owner,
+                                $owner,
+                            ),
+                        );
+                    }
                 }
             }
         }
@@ -435,6 +617,108 @@ final class ExportProfileContractTest extends TestCase
     }
 
     /**
+     * Carried content families the way export-core.sh computes them, from HEAD.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return list<string>
+     */
+    private static function carriedContentFamilies(array $data, string $directory, string $slug): array
+    {
+        $families = [];
+
+        foreach (self::headPaths('storage', true) as $path) {
+            $family = basename($path);
+
+            if (!in_array($family, self::RUNTIME_STORAGE_DIRS, true)) {
+                $families[$family] = true;
+            }
+        }
+
+        foreach (self::effectivePruneEntries($directory, $data, $slug) as $entry) {
+            foreach (array_keys($families) as $family) {
+                if ('storage' === $entry || 'storage/' . $family === $entry) {
+                    unset($families[$family]);
+                }
+            }
+        }
+
+        $seed = $data['content_seed'] ?? null;
+
+        if (is_string($seed) && '' !== $seed) {
+            foreach (self::CONTENT_PATHS as $contentPath) {
+                unset($families[basename($contentPath)]);
+            }
+
+            foreach (self::headPaths($seed, true) as $path) {
+                $families[basename($path)] = true;
+            }
+        }
+
+        ksort($families);
+
+        return array_keys($families);
+    }
+
+    /**
+     * The prune file the exporter uses for a profile, with trailing slashes
+     * normalized.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return list<string>
+     */
+    private static function effectivePruneEntries(string $directory, array $data, string $slug): array
+    {
+        $path = $directory . '/prune.installed.txt';
+
+        if (true !== ($data['install_modules'] ?? false) || !is_file($path)) {
+            $path = $directory . '/prune.txt';
+        }
+
+        self::assertFileExists($path, sprintf('%s carries no prune list.', $slug));
+
+        $entries = [];
+
+        foreach (file($path, FILE_IGNORE_NEW_LINES) ?: [] as $line) {
+            $entry = trim(explode('#', $line, 2)[0]);
+
+            if ('' !== $entry) {
+                $entries[] = rtrim($entry, '/');
+            }
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Entries under one directory path in HEAD.
+     *
+     * @return list<string>
+     */
+    private static function headPaths(string $path, bool $directoriesOnly): array
+    {
+        $output = [];
+        $status = 0;
+        $tree = rtrim($path, '/') . '/';
+
+        exec(
+            sprintf(
+                'git -C %s ls-tree %s--name-only HEAD -- %s 2>/dev/null',
+                escapeshellarg(self::root()),
+                $directoriesOnly ? '-d ' : '-r ',
+                escapeshellarg($tree),
+            ),
+            $output,
+            $status,
+        );
+
+        self::assertSame(0, $status, sprintf('HEAD has no path %s.', $path));
+
+        return array_values(array_filter(array_map('trim', $output), static fn (string $line): bool => '' !== $line));
+    }
+
+    /**
      * @return array<string, array{path: string, data: array<string, mixed>}>
      */
     private static function profiles(): array
@@ -524,6 +808,155 @@ final class ExportProfileContractTest extends TestCase
         }
 
         return $strings;
+    }
+
+    /**
+     * @return array{router: Router, owners: array<string, string>}
+     */
+    private static function catalogueRoutes(): array
+    {
+        $router = new Router([], false, '', false);
+        $owners = [];
+        $catalog = new ModuleCatalog(self::root() . '/modules', self::root() . '/src/Modules');
+
+        foreach ($catalog->catalogued() as $module) {
+            foreach ($catalog->manifest($module)->routes as $route) {
+                /** @var class-string $action */
+                $action = 'Modules\\' . $module . '\\Action';
+                $owners[$action] = $module;
+                $router->register(new Route($route['path'], $route['method'], $route['name']), $action);
+            }
+        }
+
+        return ['router' => $router, 'owners' => $owners];
+    }
+
+    /**
+     * @param array<string, string> $owners
+     */
+    private static function routeOwner(Router $router, array $owners, string $path): ?string
+    {
+        $candidates = [$path];
+
+        if (str_ends_with($path, '.md')) {
+            $candidates[] = substr($path, 0, -3);
+        }
+
+        if (1 === preg_match('#^/[a-z]{2}(/.*)$#', $path, $match)) {
+            $candidates[] = $match[1];
+        }
+
+        foreach ($candidates as $candidate) {
+            $matched = $router->match(Request::create('GET', $candidate));
+
+            if (null === $matched || ($matched['methodNotAllowed'] ?? false)) {
+                continue;
+            }
+
+            $action = $matched['action'];
+
+            if (isset($owners[$action])) {
+                return $owners[$action];
+            }
+        }
+
+        return null;
+    }
+
+    private static function withoutFencedCodeBlocks(string $content): string
+    {
+        $lines = preg_split('/\R/', $content);
+
+        if (false === $lines) {
+            return $content;
+        }
+
+        $kept = [];
+        $fence = null;
+
+        foreach ($lines as $line) {
+            if (1 === preg_match('/^\s*(`{3,}|~{3,})/', $line, $match)) {
+                $mark = $match[1][0];
+
+                if (null === $fence) {
+                    $fence = $mark;
+                } elseif ($fence === $mark) {
+                    $fence = null;
+                }
+
+                continue;
+            }
+
+            if (null === $fence) {
+                $kept[] = $line;
+            }
+        }
+
+        return implode("\n", $kept);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function internalLinks(string $content): array
+    {
+        $destinations = [];
+
+        if (false !== preg_match_all('/\]\(\s*(<[^>]+>|[^\s)]+)/', $content, $matches)) {
+            foreach ($matches[1] as $destination) {
+                $destinations[] = $destination;
+            }
+        }
+
+        if (false !== preg_match_all('/href\s*=\s*(?:"([^"]+)"|\'([^\']+)\')/i', $content, $matches)) {
+            foreach ($matches[1] as $index => $destination) {
+                if ('' === $destination) {
+                    $destination = $matches[2][$index] ?? '';
+                }
+
+                if ('' !== $destination) {
+                    $destinations[] = $destination;
+                }
+            }
+        }
+
+        $paths = [];
+
+        foreach ($destinations as $destination) {
+            $destination = trim($destination, '<>');
+
+            if (!str_starts_with($destination, '/') || str_starts_with($destination, '//')) {
+                continue;
+            }
+
+            $path = parse_url($destination, PHP_URL_PATH);
+
+            if (is_string($path) && '' !== $path) {
+                $paths[$path] = true;
+            }
+        }
+
+        return array_keys($paths);
+    }
+
+    private static function headFile(string $path): string
+    {
+        $output = [];
+        $status = 0;
+
+        exec(
+            sprintf(
+                'git -C %s show %s 2>/dev/null',
+                escapeshellarg(self::root()),
+                escapeshellarg('HEAD:' . $path),
+            ),
+            $output,
+            $status,
+        );
+
+        self::assertSame(0, $status, sprintf('HEAD has no file %s.', $path));
+
+        return implode("\n", $output);
     }
 
     private static function headStatus(string $path): int

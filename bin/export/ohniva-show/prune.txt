@@ -18,6 +18,11 @@ docs
 # its own guides; this archive is source-repository provenance.
 archive
 
+# The source site's glossary tree. The client profile ships no Glossary module
+# and its seed carries no glossary terms, so the tree would be copied with no
+# route to render it.
+storage/glossary
+
 # The canonical specs and the local plan tree.
 openspec
 
