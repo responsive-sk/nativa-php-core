@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Tests\Export;
 
+use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -85,39 +86,92 @@ final class RespSeedContentTest extends TestCase
     #[Test]
     public function theManifestRowCountsMatchTheSnapshots(): void
     {
-        $databases = self::manifest()['databases'] ?? null;
+        self::assertManifestMatches(self::manifest());
+    }
+
+    #[Test]
+    public function aManifestMissingTheFormsTableFailsTheManifestCheck(): void
+    {
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('The forms manifest entry lists no forms table.');
+
+        self::assertManifestMatches([
+            'databases' => [
+                [
+                    'name' => 'config',
+                    'tables' => [
+                        ['name' => 'menu_items', 'rows' => 4],
+                    ],
+                ],
+                [
+                    'name' => 'forms',
+                    'tables' => [
+                        ['name' => 'other_table', 'rows' => 0],
+                    ],
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed> $manifest
+     */
+    private static function assertManifestMatches(array $manifest): void
+    {
+        $databases = $manifest['databases'] ?? null;
 
         self::assertIsArray($databases, 'The seed manifest names no databases.');
+
+        $byDatabase = [];
+
+        foreach ($databases as $database) {
+            self::assertIsArray($database);
+            $databaseName = $database['name'] ?? null;
+
+            if (!is_string($databaseName)) {
+                continue;
+            }
+
+            $tables = $database['tables'] ?? null;
+
+            self::assertIsArray($tables, sprintf('The %s manifest entry lists no tables.', $databaseName));
+
+            $byTable = [];
+
+            foreach ($tables as $table) {
+                self::assertIsArray($table);
+                $tableName = $table['name'] ?? null;
+
+                if (is_string($tableName)) {
+                    $byTable[$tableName] = $table;
+                }
+            }
+
+            $byDatabase[$databaseName] = $byTable;
+        }
 
         $expected = [
             'config' => ['menu_items' => 4],
             'forms' => ['forms' => 2],
         ];
 
-        foreach ($databases as $database) {
-            self::assertIsArray($database);
-            $name = $database['name'] ?? null;
+        foreach ($expected as $databaseName => $tables) {
+            self::assertArrayHasKey(
+                $databaseName,
+                $byDatabase,
+                sprintf('The seed manifest names no %s database.', $databaseName),
+            );
 
-            if (!is_string($name) || !array_key_exists($name, $expected)) {
-                continue;
-            }
-
-            $tables = $database['tables'] ?? null;
-
-            self::assertIsArray($tables, sprintf('The %s manifest entry lists no tables.', $name));
-
-            foreach ($tables as $table) {
-                self::assertIsArray($table);
-                $tableName = $table['name'] ?? null;
-
-                if (!is_string($tableName) || !array_key_exists($tableName, $expected[$name])) {
-                    continue;
-                }
-
+            foreach ($tables as $tableName => $rows) {
+                self::assertArrayHasKey(
+                    $tableName,
+                    $byDatabase[$databaseName],
+                    sprintf('The %s manifest entry lists no %s table.', $databaseName, $tableName),
+                );
                 self::assertSame(
-                    $expected[$name][$tableName],
-                    $table['rows'] ?? null,
-                    sprintf('The %s manifest row count for %s is stale.', $name, $tableName),
+                    $rows,
+                    $byDatabase[$databaseName][$tableName]['rows'] ?? null,
+                    sprintf('The %s manifest row count for %s is stale.', $databaseName, $tableName),
                 );
             }
         }
