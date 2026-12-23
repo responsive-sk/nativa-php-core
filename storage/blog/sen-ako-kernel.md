@@ -1,14 +1,13 @@
 ---
 title: "Sen ako kernel ... abstrakcia, ktorá sa zatiaľ láme na meranej realite"
-date: "2026-12-03"
-version: "1.0.0"
+date: "2026-12-22"
 tags: ["dsh-series", "vision", "cordis", "p2p", "sny", "entropia"]
 excerpt: "Kernel je miesto, kde sa sen musí zmenšiť. DSH drží jadro malé a sieť chce veľkú. To je dilema, ktorú Cordis nerieši za nás."
-author: "Nativa Dev"
-author_email: "nativa.dev@example.test"
+author: "evanmcdan@yandex.com"
+author_email: "evanmcdan@yandex.com"
 category: "Vision"
 translation: "a-dream-as-a-kernel"
-published: false
+published: true
 ---
 
 > Video: [Cooperation, Entropy-Driven Altruism and Systemic Fragility](https://www.youtube.com/watch?v=Vbiu_i3Dt30),
