@@ -595,7 +595,7 @@ final readonly class ModuleCatalog
             }
 
             $found = $this->constantsIn($content);
-            $fileConstants[$index] = $found['self'];
+            $fileConstants[$index] = $found;
 
             foreach ($found['map'] as $key => $value) {
                 $constants[$key] = $value;
@@ -611,7 +611,7 @@ final readonly class ModuleCatalog
 
             $relative = str_starts_with($file, $prefix) ? substr($file, strlen($prefix)) : $file;
 
-            foreach ($this->parseRoutes($content, $constants, $fileConstants[$index] ?? []) as $route) {
+            foreach ($this->parseRoutes($content, $constants, $fileConstants[$index] ?? ['map' => [], 'self' => [], 'classes' => []]) as $route) {
                 $routes[] = ['file' => $relative, ...$route];
             }
 
@@ -674,32 +674,322 @@ final readonly class ModuleCatalog
     }
 
     /**
-     * String constants declared in one PHP file, keyed by `Class::NAME` and by
-     * the bare constant name for a `self::NAME` reference in the same file.
+     * String constants declared in one PHP file, keyed by `Class::NAME` and
+     * per class for `self::NAME` references, plus each class's byte range.
      *
-     * @return array{map: array<string, string>, self: array<string, string>}
+     * Tokenised rather than matched as text: a `class` or `const` word inside
+     * a comment or string is not a declaration, and a file with more than one
+     * class attributes every constant to the class body that declares it.
+     *
+     * @return array{
+     *     map: array<string, string>,
+     *     self: array<string, array<string, string>>,
+     *     classes: list<array{name: string, declaration: int, start: int, end: int}>
+     * }
      */
     private function constantsIn(string $content): array
     {
-        if (false === preg_match_all('/\bconst\s+(?:[A-Za-z?\\\\|]+\s+)?([A-Za-z_]\w*)\s*=\s*([\'"])(.*?)\2\s*;/s', $content, $matches, PREG_SET_ORDER)) {
-            return ['map' => [], 'self' => []];
+        /** @var array<int, array{0: int, 1: string, 2: int}|string> $tokens */
+        $tokens = token_get_all($content);
+        $offsets = [];
+        $offset = 0;
+
+        foreach ($tokens as $index => $element) {
+            $offsets[$index] = $offset;
+            $offset += strlen(is_array($element) ? $element[1] : $element);
         }
 
-        $class = 1 === preg_match('/\bclass\s+([A-Za-z_]\w*)/', $content, $classMatch) ? $classMatch[1] : '';
         $map = [];
         $self = [];
+        $classes = [];
 
-        foreach ($matches as $match) {
-            $name = $match[1];
-            $value = $match[3];
-            $self[$name] = $value;
+        foreach ($tokens as $index => $element) {
+            if (!is_array($element) || !in_array($element[0], [T_CLASS, T_INTERFACE, T_TRAIT, T_ENUM], true)) {
+                continue;
+            }
 
-            if ('' !== $class) {
-                $map[$class . '::' . $name] = $value;
+            if (T_CLASS === $element[0] && $this->isAnonymousOrClassConstant($tokens, $index)) {
+                continue;
+            }
+
+            $nameIndex = $this->nextSignificantIndex($tokens, $index + 1);
+
+            if (null === $nameIndex) {
+                continue;
+            }
+
+            $nameToken = $tokens[$nameIndex];
+
+            if (!is_array($nameToken) || T_STRING !== $nameToken[0]) {
+                continue;
+            }
+
+            $bodyStart = $this->nextSignificantIndex($tokens, $nameIndex + 1);
+
+            while (null !== $bodyStart && '{' !== $tokens[$bodyStart]) {
+                $bodyStart = $this->nextSignificantIndex($tokens, $bodyStart + 1);
+            }
+
+            if (null === $bodyStart) {
+                continue;
+            }
+
+            $bodyEnd = $this->matchingBrace($tokens, $bodyStart);
+
+            if (null === $bodyEnd) {
+                continue;
+            }
+
+            $name = $nameToken[1];
+            $classes[] = [
+                'name'        => $name,
+                'declaration' => $offsets[$index],
+                'start'       => $offsets[$bodyStart],
+                'end'         => $offsets[$bodyEnd] + 1,
+            ];
+
+            foreach ($this->classConstants($tokens, $bodyStart + 1, $bodyEnd) as $constant => $value) {
+                $self[$name][$constant] = $value;
+                $map[$name . '::' . $constant] = $value;
             }
         }
 
-        return ['map' => $map, 'self' => $self];
+        return ['map' => $map, 'self' => $self, 'classes' => $classes];
+    }
+
+    /**
+     * A `::class` constant expression or a `new class` declaration carries the
+     * `class` keyword without introducing a named class.
+     *
+     * @param array<int, array{0: int, 1: string, 2: int}|string> $tokens
+     */
+    private function isAnonymousOrClassConstant(array $tokens, int $classIndex): bool
+    {
+        $previous = $this->previousSignificantIndex($tokens, $classIndex);
+
+        while (null !== $previous) {
+            $element = $tokens[$previous];
+
+            if (is_array($element) && T_READONLY === $element[0]) {
+                $previous = $this->previousSignificantIndex($tokens, $previous);
+
+                continue;
+            }
+
+            return is_array($element)
+                && (T_NEW === $element[0] || T_DOUBLE_COLON === $element[0]);
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array<int, array{0: int, 1: string, 2: int}|string> $tokens
+     */
+    private function nextSignificantIndex(array $tokens, int $from): ?int
+    {
+        $count = count($tokens);
+
+        for ($index = $from; $index < $count; $index++) {
+            $element = $tokens[$index];
+
+            if (is_array($element) && in_array($element[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+
+            return $index;
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<int, array{0: int, 1: string, 2: int}|string> $tokens
+     */
+    private function previousSignificantIndex(array $tokens, int $before): ?int
+    {
+        for ($index = $before - 1; $index >= 0; $index--) {
+            $element = $tokens[$index];
+
+            if (is_array($element) && in_array($element[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+
+            return $index;
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<int, array{0: int, 1: string, 2: int}|string> $tokens
+     */
+    private function matchingBrace(array $tokens, int $openIndex): ?int
+    {
+        $count = count($tokens);
+        $depth = 0;
+
+        for ($index = $openIndex; $index < $count; $index++) {
+            $element = $tokens[$index];
+
+            if (is_array($element)) {
+                if (T_CURLY_OPEN === $element[0] || T_DOLLAR_OPEN_CURLY_BRACES === $element[0]) {
+                    $depth++;
+                }
+
+                continue;
+            }
+
+            if ('{' === $element) {
+                $depth++;
+            } elseif ('}' === $element) {
+                $depth--;
+
+                if (0 === $depth) {
+                    return $index;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * String constants declared directly in one class body.
+     *
+     * @param array<int, array{0: int, 1: string, 2: int}|string> $tokens
+     *
+     * @return array<string, string>
+     */
+    private function classConstants(array $tokens, int $start, int $end): array
+    {
+        $constants = [];
+        $depth = 0;
+
+        for ($index = $start; $index < $end; $index++) {
+            $element = $tokens[$index];
+
+            if (is_array($element)) {
+                if (T_CURLY_OPEN === $element[0] || T_DOLLAR_OPEN_CURLY_BRACES === $element[0]) {
+                    $depth++;
+
+                    continue;
+                }
+
+                if (0 === $depth && T_CONST === $element[0]) {
+                    foreach ($this->constantDeclarations($tokens, $index, $end) as $name => $value) {
+                        $constants[$name] = $value;
+                    }
+                }
+
+                continue;
+            }
+
+            if ('{' === $element) {
+                $depth++;
+            } elseif ('}' === $element) {
+                $depth--;
+            }
+        }
+
+        return $constants;
+    }
+
+    /**
+     * @param array<int, array{0: int, 1: string, 2: int}|string> $tokens
+     *
+     * @return array<string, string>
+     */
+    private function constantDeclarations(array $tokens, int $constIndex, int $end): array
+    {
+        $constants = [];
+        $segment = [];
+        $depth = 0;
+
+        for ($index = $constIndex + 1; $index < $end; $index++) {
+            $element = $tokens[$index];
+
+            if (is_array($element)) {
+                if (in_array($element[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+                    continue;
+                }
+
+                if (T_CURLY_OPEN === $element[0] || T_DOLLAR_OPEN_CURLY_BRACES === $element[0]) {
+                    $depth++;
+                }
+
+                $segment[] = $element;
+
+                continue;
+            }
+
+            if ('(' === $element || '[' === $element || '{' === $element) {
+                $depth++;
+            } elseif (')' === $element || ']' === $element || '}' === $element) {
+                $depth--;
+            }
+
+            if (0 === $depth && (',' === $element || ';' === $element)) {
+                $declaration = $this->constantFromSegment($segment);
+
+                if (null !== $declaration) {
+                    $constants[$declaration['name']] = $declaration['value'];
+                }
+
+                $segment = [];
+
+                if (';' === $element) {
+                    break;
+                }
+
+                continue;
+            }
+
+            $segment[] = $element;
+        }
+
+        return $constants;
+    }
+
+    /**
+     * @param list<string|array{0: int, 1: string, 2: int}> $segment
+     *
+     * @return array{name: string, value: string}|null
+     */
+    private function constantFromSegment(array $segment): ?array
+    {
+        $equal = null;
+
+        foreach ($segment as $index => $element) {
+            if ('=' === $element) {
+                $equal = $index;
+
+                break;
+            }
+        }
+
+        if (null === $equal || count($segment) !== $equal + 2) {
+            return null;
+        }
+
+        $nameToken = $segment[$equal - 1] ?? null;
+        $valueToken = $segment[$equal + 1];
+
+        if (!is_array($nameToken) || T_STRING !== $nameToken[0]) {
+            return null;
+        }
+
+        if (!is_array($valueToken) || T_CONSTANT_ENCAPSED_STRING !== $valueToken[0]) {
+            return null;
+        }
+
+        $value = $this->stringLiteralValue($valueToken[1]);
+
+        if (null === $value) {
+            return null;
+        }
+
+        return ['name' => $nameToken[1], 'value' => $value];
     }
 
     /**
@@ -714,21 +1004,26 @@ final readonly class ModuleCatalog
      * resolved is skipped, so a method word is never recorded as a path.
      *
      * @param array<string, string> $constants
-     * @param array<string, string> $selfConstants
+     * @param array{
+     *     map: array<string, string>,
+     *     self: array<string, array<string, string>>,
+     *     classes: list<array{name: string, declaration: int, start: int, end: int}>
+     * } $fileConstants
      *
      * @return list<array{path: string, method: string, name: string|null}>
      */
-    private function parseRoutes(string $content, array $constants, array $selfConstants): array
+    private function parseRoutes(string $content, array $constants, array $fileConstants): array
     {
-        if (false === preg_match_all('/#\[Route\((.*?)\)\]/s', $content, $matches)) {
+        if (false === preg_match_all('/#\[Route\((.*?)\)\]/s', $content, $matches, PREG_OFFSET_CAPTURE)) {
             return [];
         }
 
         $routes = [];
 
-        foreach ($matches[1] as $args) {
-            $arguments = $this->routeArguments($args);
+        foreach ($matches[1] as $index => $match) {
+            $arguments = $this->routeArguments($match[0]);
             $pathExpression = $arguments['named']['path'] ?? $arguments['positional'][0] ?? null;
+            $selfConstants = $this->selfConstantsFor($matches[0][$index][1], $fileConstants);
             $path = $this->resolveExpression($pathExpression, $constants, $selfConstants);
 
             if (null === $path) {
@@ -743,6 +1038,36 @@ final readonly class ModuleCatalog
         }
 
         return $routes;
+    }
+
+    /**
+     * The `self::` constants of the class a `#[Route]` attribute belongs to:
+     * the innermost class body that contains the attribute for a method, or
+     * the next class declaration for an attribute on a class.
+     *
+     * @param array{
+     *     map: array<string, string>,
+     *     self: array<string, array<string, string>>,
+     *     classes: list<array{name: string, declaration: int, start: int, end: int}>
+     * } $fileConstants
+     *
+     * @return array<string, string>
+     */
+    private function selfConstantsFor(int $offset, array $fileConstants): array
+    {
+        foreach (array_reverse($fileConstants['classes']) as $class) {
+            if ($offset > $class['start'] && $offset < $class['end']) {
+                return $fileConstants['self'][$class['name']] ?? [];
+            }
+        }
+
+        foreach ($fileConstants['classes'] as $class) {
+            if ($class['declaration'] > $offset) {
+                return $fileConstants['self'][$class['name']] ?? [];
+            }
+        }
+
+        return [];
     }
 
     /**
@@ -910,14 +1235,10 @@ final readonly class ModuleCatalog
      */
     private function resolvePart(string $part, array $constants, array $selfConstants): ?string
     {
-        $length = strlen($part);
+        $literal = $this->stringLiteralValue($part);
 
-        if ($length >= 2 && ("'" === $part[0] || '"' === $part[0]) && $part[$length - 1] === $part[0]) {
-            $inner = substr($part, 1, -1);
-
-            return "'" === $part[0]
-                ? str_replace(['\\\\', "\\'"], ['\\', "'"], $inner)
-                : stripcslashes($inner);
+        if (null !== $literal) {
+            return $literal;
         }
 
         if (1 === preg_match('/^self::([A-Za-z_]\w*)$/', $part, $match)) {
@@ -929,6 +1250,21 @@ final readonly class ModuleCatalog
         }
 
         return null;
+    }
+
+    private function stringLiteralValue(string $raw): ?string
+    {
+        $length = strlen($raw);
+
+        if ($length < 2 || ("'" !== $raw[0] && '"' !== $raw[0]) || $raw[$length - 1] !== $raw[0]) {
+            return null;
+        }
+
+        $inner = substr($raw, 1, -1);
+
+        return "'" === $raw[0]
+            ? str_replace(['\\\\', "\\'"], ['\\', "'"], $inner)
+            : stripcslashes($inner);
     }
 
     /**

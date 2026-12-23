@@ -57,6 +57,34 @@ final class ModuleRouteScanTest extends TestCase
             "<?php\n\ndeclare(strict_types = 1);\n\nnamespace Modules\\Probe\\Zeta;\n\nfinal class LatePaths\n{\n    public const string PATH = '/probe-late';\n}\n",
         );
         $this->write(
+            'modules/Probe/Application/CommentedUrl.php',
+            "<?php\n\ndeclare(strict_types = 1);\n\nnamespace Modules\\Probe\\Application;\n\n/**\n * Prose mentioning class ShadowUrl and const REMOVED = '/shadow'.\n */\nfinal class CommentedUrl\n{\n    public const string PATH = '/probe-commented';\n}\n",
+        );
+        $this->write(
+            'modules/Probe/Interfaces/HTTP/Actions/CommentedAction.php',
+            "<?php\n\ndeclare(strict_types = 1);\n\nnamespace Modules\\Probe\\Interfaces\\HTTP\\Actions;\n\nuse Modules\\Core\\Interfaces\\HTTP\\Attributes\\Route;\nuse Modules\\Probe\\Application\\CommentedUrl;\n\n#[Route(path: CommentedUrl::PATH, method: 'GET', name: 'probe.commented')]\nfinal readonly class CommentedAction\n{\n}\n",
+        );
+        $this->write(
+            'modules/Probe/Zeta/SplitPaths.php',
+            "<?php\n\ndeclare(strict_types = 1);\n\nnamespace Modules\\Probe\\Zeta;\n\nfinal class FirstPaths extends BasePaths\n{\n    public const string PATH = '/probe-first';\n}\n\nfinal class SecondPaths\n{\n    public const string PATH = '/probe-second';\n}\n",
+        );
+        $this->write(
+            'modules/Probe/Interfaces/HTTP/Actions/FirstAction.php',
+            "<?php\n\ndeclare(strict_types = 1);\n\nnamespace Modules\\Probe\\Interfaces\\HTTP\\Actions;\n\nuse Modules\\Core\\Interfaces\\HTTP\\Attributes\\Route;\nuse Modules\\Probe\\Zeta\\FirstPaths;\n\n#[Route(path: FirstPaths::PATH, method: 'GET', name: 'probe.first')]\nfinal readonly class FirstAction\n{\n}\n",
+        );
+        $this->write(
+            'modules/Probe/Interfaces/HTTP/Actions/SecondAction.php',
+            "<?php\n\ndeclare(strict_types = 1);\n\nnamespace Modules\\Probe\\Interfaces\\HTTP\\Actions;\n\nuse Modules\\Core\\Interfaces\\HTTP\\Attributes\\Route;\nuse Modules\\Probe\\Zeta\\SecondPaths;\n\n#[Route(path: SecondPaths::PATH, method: 'GET', name: 'probe.second')]\nfinal readonly class SecondAction\n{\n}\n",
+        );
+        $this->write(
+            'modules/Probe/Interfaces/HTTP/Actions/TwinAction.php',
+            "<?php\n\ndeclare(strict_types = 1);\n\nnamespace Modules\\Probe\\Interfaces\\HTTP\\Actions;\n\nuse Modules\\Core\\Interfaces\\HTTP\\Attributes\\Route;\n\n#[Route(path: self::PATH, method: 'GET', name: 'probe.alpha')]\nfinal readonly class AlphaAction\n{\n    private const string PATH = '/probe-alpha';\n}\n\n#[Route(path: self::PATH, method: 'GET', name: 'probe.beta')]\nfinal readonly class BetaAction\n{\n    private const string PATH = '/probe-beta';\n}\n",
+        );
+        $this->write(
+            'modules/Probe/Interfaces/HTTP/Actions/MethodRouteAction.php',
+            "<?php\n\ndeclare(strict_types = 1);\n\nnamespace Modules\\Probe\\Interfaces\\HTTP\\Actions;\n\nuse Modules\\Core\\Interfaces\\HTTP\\Attributes\\Route;\n\n#[Route(path: self::INDEX_PATH, method: 'GET', name: 'probe.method.index')]\nfinal readonly class MethodIndexAction\n{\n    private const string INDEX_PATH = '/probe-method-index';\n}\n\nfinal readonly class MethodHandlerAction\n{\n    private const string RUN_PATH = '/probe-method-run';\n\n    #[Route(path: self::RUN_PATH, method: 'POST', name: 'probe.method.run')]\n    public function run(): void\n    {\n    }\n}\n",
+        );
+        $this->write(
             'modules/Probe/Interfaces/HTTP/Actions/BrokenAction.php',
             "<?php\n\ndeclare(strict_types = 1);\n\nnamespace Modules\\Probe\\Interfaces\\HTTP\\Actions;\n\nuse Modules\\Core\\Interfaces\\HTTP\\Attributes\\Route;\n\n#[Route(path: MissingPaths::UNKNOWN, method: 'GET', name: 'probe.broken')]\nfinal readonly class BrokenAction\n{\n}\n",
         );
@@ -148,6 +176,52 @@ final class ModuleRouteScanTest extends TestCase
     }
 
     #[Test]
+    public function aCommentMentioningAnotherClassDoesNotMiskeyConstants(): void
+    {
+        self::assertSame(
+            [['Interfaces/HTTP/Actions/CommentedAction.php', '/probe-commented', 'GET', 'probe.commented']],
+            self::rowsFor('Interfaces/HTTP/Actions/CommentedAction.php'),
+        );
+    }
+
+    #[Test]
+    public function aFileWithTwoClassesKeysEachConstantUnderItsOwnClass(): void
+    {
+        self::assertSame(
+            [['Interfaces/HTTP/Actions/FirstAction.php', '/probe-first', 'GET', 'probe.first']],
+            self::rowsFor('Interfaces/HTTP/Actions/FirstAction.php'),
+        );
+        self::assertSame(
+            [['Interfaces/HTTP/Actions/SecondAction.php', '/probe-second', 'GET', 'probe.second']],
+            self::rowsFor('Interfaces/HTTP/Actions/SecondAction.php'),
+        );
+    }
+
+    #[Test]
+    public function eachClassResolvesItsOwnSelfConstant(): void
+    {
+        self::assertSame(
+            [
+                ['Interfaces/HTTP/Actions/TwinAction.php', '/probe-alpha', 'GET', 'probe.alpha'],
+                ['Interfaces/HTTP/Actions/TwinAction.php', '/probe-beta', 'GET', 'probe.beta'],
+            ],
+            self::rowsFor('Interfaces/HTTP/Actions/TwinAction.php'),
+        );
+    }
+
+    #[Test]
+    public function aMethodAttributeInsideAMultiClassFileUsesItsOwnClassConstants(): void
+    {
+        self::assertSame(
+            [
+                ['Interfaces/HTTP/Actions/MethodRouteAction.php', '/probe-method-index', 'GET', 'probe.method.index'],
+                ['Interfaces/HTTP/Actions/MethodRouteAction.php', '/probe-method-run', 'POST', 'probe.method.run'],
+            ],
+            self::rowsFor('Interfaces/HTTP/Actions/MethodRouteAction.php'),
+        );
+    }
+
+    #[Test]
     public function anUnresolvablePathIsSkippedAndAFileWithoutARouteAddsNothing(): void
     {
         $routes = self::routes();
@@ -162,7 +236,7 @@ final class ModuleRouteScanTest extends TestCase
                 static fn (string $path): bool => 'GET' === $path,
             ),
         );
-        self::assertCount(4, $routes);
+        self::assertCount(11, $routes);
     }
 
     private function manifest(): ModuleManifest
