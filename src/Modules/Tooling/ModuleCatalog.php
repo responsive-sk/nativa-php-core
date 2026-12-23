@@ -583,8 +583,26 @@ final readonly class ModuleCatalog
         $dependencies = [];
 
         $prefix = rtrim($dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        $phpFiles = $this->phpFiles($dir);
+        $constants = [];
+        $fileConstants = [];
 
-        foreach ($this->phpFiles($dir) as $file) {
+        foreach ($phpFiles as $index => $file) {
+            $content = file_get_contents($file);
+
+            if (!is_string($content)) {
+                continue;
+            }
+
+            $found = $this->constantsIn($content);
+            $fileConstants[$index] = $found['self'];
+
+            foreach ($found['map'] as $key => $value) {
+                $constants[$key] = $value;
+            }
+        }
+
+        foreach ($phpFiles as $index => $file) {
             $content = file_get_contents($file);
 
             if (!is_string($content)) {
@@ -593,8 +611,7 @@ final readonly class ModuleCatalog
 
             $relative = str_starts_with($file, $prefix) ? substr($file, strlen($prefix)) : $file;
 
-            $route = $this->parseRoute($content);
-            if (null !== $route) {
+            foreach ($this->parseRoutes($content, $constants, $fileConstants[$index] ?? []) as $route) {
                 $routes[] = ['file' => $relative, ...$route];
             }
 
@@ -657,45 +674,258 @@ final readonly class ModuleCatalog
     }
 
     /**
-     * The `#[Route]` a file declares, or null when it declares none.
+     * String constants declared in one PHP file, keyed by `Class::NAME` and by
+     * the bare constant name for a `self::NAME` reference in the same file.
      *
-     * Named arguments first (`path:`, `method:`, `name:` — the shape every
-     * action in this tree uses); a first positional string is the fallback for
-     * a module written before the convention settled. A file with several
-     * `#[Route]` attributes reports the first — one action, one route is the
-     * shape the router's own scan assumes (it registers every attribute it
-     * finds, and a second route on one file is the module's business to keep).
-     *
-     * @return array{path: string, method: string, name: string|null}|null
+     * @return array{map: array<string, string>, self: array<string, string>}
      */
-    private function parseRoute(string $content): ?array
+    private function constantsIn(string $content): array
     {
-        if (1 !== preg_match('/#\[Route\((.*?)\)\]/s', $content, $match)) {
-            return null;
+        if (false === preg_match_all('/\bconst\s+(?:[A-Za-z?\\\\|]+\s+)?([A-Za-z_]\w*)\s*=\s*([\'"])(.*?)\2\s*;/s', $content, $matches, PREG_SET_ORDER)) {
+            return ['map' => [], 'self' => []];
         }
 
-        $args = $match[1];
-        $path = $this->stringArg($args, 'path');
+        $class = 1 === preg_match('/\bclass\s+([A-Za-z_]\w*)/', $content, $classMatch) ? $classMatch[1] : '';
+        $map = [];
+        $self = [];
 
-        if (null === $path && 1 === preg_match("/'([^']+)'/", $args, $positional)) {
-            $path = $positional[1];
+        foreach ($matches as $match) {
+            $name = $match[1];
+            $value = $match[3];
+            $self[$name] = $value;
+
+            if ('' !== $class) {
+                $map[$class . '::' . $name] = $value;
+            }
         }
 
-        if (null === $path) {
-            return null;
-        }
-
-        return [
-            'path'   => $path,
-            'method' => $this->stringArg($args, 'method') ?? 'GET',
-            'name'   => $this->stringArg($args, 'name'),
-        ];
+        return ['map' => $map, 'self' => $self];
     }
 
-    private function stringArg(string $args, string $name): ?string
+    /**
+     * Every `#[Route]` attribute a file declares.
+     *
+     * Named arguments first (`path:`, `method:`, `name:` — the shape every
+     * action in this tree uses); a first positional expression is the fallback
+     * for a module written before the convention settled. Every attribute is
+     * reported because `Route` is repeatable, and a path expression resolves
+     * literals, `self::CONST`, `Class::CONST` and `.` concatenation without
+     * splitting a dot inside a quoted string. An expression that cannot be
+     * resolved is skipped, so a method word is never recorded as a path.
+     *
+     * @param array<string, string> $constants
+     * @param array<string, string> $selfConstants
+     *
+     * @return list<array{path: string, method: string, name: string|null}>
+     */
+    private function parseRoutes(string $content, array $constants, array $selfConstants): array
     {
-        if (1 === preg_match('/' . $name . ':\s*\'([^\']*)\'/', $args, $match)) {
-            return $match[1];
+        if (false === preg_match_all('/#\[Route\((.*?)\)\]/s', $content, $matches)) {
+            return [];
+        }
+
+        $routes = [];
+
+        foreach ($matches[1] as $args) {
+            $arguments = $this->routeArguments($args);
+            $pathExpression = $arguments['named']['path'] ?? $arguments['positional'][0] ?? null;
+            $path = $this->resolveExpression($pathExpression, $constants, $selfConstants);
+
+            if (null === $path) {
+                continue;
+            }
+
+            $routes[] = [
+                'path'   => $path,
+                'method' => $this->resolveExpression($arguments['named']['method'] ?? null, $constants, $selfConstants) ?? 'GET',
+                'name'   => $this->resolveExpression($arguments['named']['name'] ?? null, $constants, $selfConstants),
+            ];
+        }
+
+        return $routes;
+    }
+
+    /**
+     * Split a `#[Route(...)]` argument list into named and positional values,
+     * respecting quoted strings and nested brackets.
+     *
+     * @return array{named: array<string, string>, positional: list<string>}
+     */
+    private function routeArguments(string $args): array
+    {
+        $pieces = [];
+        $current = '';
+        $quote = null;
+        $depth = 0;
+        $length = strlen($args);
+
+        for ($index = 0; $index < $length; $index++) {
+            $char = $args[$index];
+
+            if (null !== $quote) {
+                $current .= $char;
+
+                if ('\\' === $char && $index + 1 < $length) {
+                    $current .= $args[++$index];
+
+                    continue;
+                }
+
+                if ($char === $quote) {
+                    $quote = null;
+                }
+
+                continue;
+            }
+
+            if ("'" === $char || '"' === $char) {
+                $quote = $char;
+                $current .= $char;
+
+                continue;
+            }
+
+            if ('(' === $char || '[' === $char) {
+                $depth++;
+            } elseif (')' === $char || ']' === $char) {
+                $depth--;
+            }
+
+            if (',' === $char && 0 === $depth) {
+                $pieces[] = trim($current);
+                $current = '';
+
+                continue;
+            }
+
+            $current .= $char;
+        }
+
+        $pieces[] = trim($current);
+
+        $named = [];
+        $positional = [];
+
+        foreach ($pieces as $piece) {
+            if ('' === $piece) {
+                continue;
+            }
+
+            if (1 === preg_match('/^([A-Za-z_]\w*)\s*:\s*(.*)$/s', $piece, $match)) {
+                $named[$match[1]] = $match[2];
+
+                continue;
+            }
+
+            $positional[] = $piece;
+        }
+
+        return ['named' => $named, 'positional' => $positional];
+    }
+
+    /**
+     * Resolve one route argument expression: string literals, module constants,
+     * `self::NAME` and `.` concatenation. A dot inside a quoted literal stays
+     * part of that literal.
+     *
+     * @param array<string, string> $constants
+     * @param array<string, string> $selfConstants
+     */
+    private function resolveExpression(?string $expression, array $constants, array $selfConstants): ?string
+    {
+        if (null === $expression) {
+            return null;
+        }
+
+        $expression = trim($expression);
+
+        if ('' === $expression) {
+            return null;
+        }
+
+        $parts = [];
+        $current = '';
+        $quote = null;
+        $length = strlen($expression);
+
+        for ($index = 0; $index < $length; $index++) {
+            $char = $expression[$index];
+
+            if (null !== $quote) {
+                $current .= $char;
+
+                if ('\\' === $char && $index + 1 < $length) {
+                    $current .= $expression[++$index];
+
+                    continue;
+                }
+
+                if ($char === $quote) {
+                    $quote = null;
+                }
+
+                continue;
+            }
+
+            if ("'" === $char || '"' === $char) {
+                $quote = $char;
+                $current .= $char;
+
+                continue;
+            }
+
+            if ('.' === $char) {
+                $parts[] = trim($current);
+                $current = '';
+
+                continue;
+            }
+
+            $current .= $char;
+        }
+
+        if (null !== $quote) {
+            return null;
+        }
+
+        $parts[] = trim($current);
+        $resolved = '';
+
+        foreach ($parts as $part) {
+            $value = $this->resolvePart($part, $constants, $selfConstants);
+
+            if (null === $value) {
+                return null;
+            }
+
+            $resolved .= $value;
+        }
+
+        return $resolved;
+    }
+
+    /**
+     * @param array<string, string> $constants
+     * @param array<string, string> $selfConstants
+     */
+    private function resolvePart(string $part, array $constants, array $selfConstants): ?string
+    {
+        $length = strlen($part);
+
+        if ($length >= 2 && ("'" === $part[0] || '"' === $part[0]) && $part[$length - 1] === $part[0]) {
+            $inner = substr($part, 1, -1);
+
+            return "'" === $part[0]
+                ? str_replace(['\\\\', "\\'"], ['\\', "'"], $inner)
+                : stripcslashes($inner);
+        }
+
+        if (1 === preg_match('/^self::([A-Za-z_]\w*)$/', $part, $match)) {
+            return $selfConstants[$match[1]] ?? null;
+        }
+
+        if (1 === preg_match('/^([A-Za-z_]\w*)::([A-Za-z_]\w*)$/', $part, $match)) {
+            return $constants[$match[1] . '::' . $match[2]] ?? null;
         }
 
         return null;
