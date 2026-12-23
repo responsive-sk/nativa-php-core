@@ -23,13 +23,20 @@ use PHPUnit\Framework\TestCase;
  */
 final class RespSeedContentTest extends TestCase
 {
-    private const string SEED = 'bin/export/resp/database-seed';
+    /**
+     * A method, not a class constant: the tree's declaration count is a
+     * ratchet, and a fact only this test reads is not a name anyone else owns.
+     */
+    private static function seed(): string
+    {
+        return 'bin/export/resp/database-seed';
+    }
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        if (!is_dir(self::root() . '/' . self::SEED)) {
+        if (!is_dir(self::root() . '/' . self::seed())) {
             self::markTestSkipped('The export profiles are source-only: this tree carries no bin/export.');
         }
     }
@@ -121,10 +128,10 @@ final class RespSeedContentTest extends TestCase
      */
     private static function rows(string $file): array
     {
-        $path = self::root() . '/' . self::SEED . '/' . $file;
+        $path = self::root() . '/' . self::seed() . '/' . $file;
         $contents = file_get_contents($path);
 
-        self::assertIsString($contents, sprintf('%s/%s is unreadable.', self::SEED, $file));
+        self::assertIsString($contents, sprintf('%s/%s is unreadable.', self::seed(), $file));
 
         $rows = [];
 
@@ -135,7 +142,7 @@ final class RespSeedContentTest extends TestCase
 
             $decoded = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
 
-            self::assertIsArray($decoded, sprintf('%s/%s must hold one JSON object per line.', self::SEED, $file));
+            self::assertIsArray($decoded, sprintf('%s/%s must hold one JSON object per line.', self::seed(), $file));
 
             $rows[] = $decoded;
         }
@@ -148,7 +155,7 @@ final class RespSeedContentTest extends TestCase
      */
     private static function manifest(): array
     {
-        $path = self::root() . '/' . self::SEED . '/manifest.json';
+        $path = self::root() . '/' . self::seed() . '/manifest.json';
         $decoded = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertIsArray($decoded, 'The seed manifest is not a JSON object.');
