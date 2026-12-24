@@ -7,6 +7,7 @@ namespace Tests\Modules;
 use Modules\Core\Infrastructure\Bootstrap\Bootstrapper;
 use Modules\Core\Infrastructure\Paths\AppPaths;
 use Modules\Core\Interfaces\CLI\Support\DatabaseMigrator;
+use Modules\Core\Kernel\Contracts\KernelException;
 use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
 use Modules\Database\Infrastructure\Persistence\Driver;
 use PHPUnit\Framework\Attributes\Test;
@@ -85,12 +86,23 @@ final class BootstrapperMarkerTest extends TestCase
             rmdir($this->dir);
         }
 
+        $path = self::markerPath();
+        @chmod(\dirname($path), 0o775);
+
+        if (is_dir($path)) {
+            @rmdir($path);
+        }
+
+        if (is_file($path)) {
+            @chmod($path, 0o644);
+        }
+
         if (null === $this->savedMarker) {
-            if (is_file(self::markerPath())) {
-                unlink(self::markerPath());
+            if (is_file($path)) {
+                unlink($path);
             }
         } else {
-            file_put_contents(self::markerPath(), $this->savedMarker);
+            file_put_contents($path, $this->savedMarker);
         }
 
         AppPaths::resetInstance();
@@ -253,6 +265,184 @@ final class BootstrapperMarkerTest extends TestCase
             $this->markerModules(),
             'the marker must be rewritten with the modules that actually ran',
         );
+    }
+
+    #[Test]
+    public function ensureStorageAcceptsTheTreesStorageDirectories(): void
+    {
+        (new Bootstrapper())->ensureStorage();
+
+        foreach (['data', 'logs', 'cache', 'sessions', 'uploads'] as $directory) {
+            self::assertDirectoryExists(AppPaths::instance()->storage($directory));
+        }
+    }
+
+    #[Test]
+    public function anUnwritableStorageDirectoryIsRefusedWithItsPath(): void
+    {
+        if (function_exists('posix_geteuid') && 0 === posix_geteuid()) {
+            self::markTestSkipped('Directory permissions do not stop root from writing.');
+        }
+
+        $directory = AppPaths::instance()->storage('sessions');
+        AppPaths::instance()->ensureDir($directory);
+        $previous = fileperms($directory) & 0o7777;
+        self::assertTrue(chmod($directory, 0o500));
+        clearstatcache();
+
+        try {
+            (new Bootstrapper())->ensureStorage();
+            self::fail('an unwritable storage directory must stop the boot with a KernelException.');
+        } catch (KernelException $exception) {
+            self::assertStringContainsString('storage/sessions is not writable', $exception->getMessage());
+            self::assertStringContainsString($directory, $exception->getMessage());
+        } finally {
+            chmod($directory, $previous);
+            clearstatcache();
+        }
+    }
+
+    #[Test]
+    public function aTreeWithoutItsMarkerIsNotMigrated(): void
+    {
+        $path = self::markerPath();
+
+        if (is_file($path)) {
+            unlink($path);
+        }
+
+        self::assertFalse((new Bootstrapper())->isMigrated());
+    }
+
+    #[Test]
+    public function aServerBackedDatabaseTrustsTheMarkerWithoutFiles(): void
+    {
+        $modules = (new DatabaseMigrator())->databases();
+
+        if ([] === $modules) {
+            self::markTestSkipped('No module in this tree ships a migrator.');
+        }
+
+        $this->writeMarker($modules);
+        putenv('DB_DRIVER=' . Driver::Pgsql->value);
+        DatabaseConnectionManager::resetInstance();
+
+        self::assertTrue(
+            (new Bootstrapper())->isMigrated(),
+            'a server-backed database outlives the tree, so the marker stands without local files',
+        );
+    }
+
+    #[Test]
+    public function migrateSkipsWorkWhenTheMarkerIsTrusted(): void
+    {
+        $modules = (new DatabaseMigrator())->databases();
+
+        if ([] === $modules) {
+            self::markTestSkipped('No module in this tree ships a migrator.');
+        }
+
+        foreach ($modules as $module) {
+            $database = $this->dir . '/' . $module . '.db';
+            file_put_contents($database, 'x');
+            $this->setDatabase($module, $database);
+        }
+
+        $this->writeMarker($modules);
+
+        self::assertSame([], (new Bootstrapper())->migrate());
+    }
+
+    #[Test]
+    public function bootChecksStorageAndReturnsAnEmptyMigrationWhenTrusted(): void
+    {
+        $modules = (new DatabaseMigrator())->databases();
+
+        if ([] === $modules) {
+            self::markTestSkipped('No module in this tree ships a migrator.');
+        }
+
+        foreach ($modules as $module) {
+            $database = $this->dir . '/' . $module . '.db';
+            file_put_contents($database, 'x');
+            $this->setDatabase($module, $database);
+        }
+
+        $this->writeMarker($modules);
+
+        self::assertSame([], (new Bootstrapper())->boot());
+    }
+
+    #[Test]
+    public function migrateFailsWhenTheMarkerCannotBeWritten(): void
+    {
+        $modules = (new DatabaseMigrator())->databases();
+
+        if ([] === $modules) {
+            self::markTestSkipped('No module in this tree ships a migrator.');
+        }
+
+        foreach ($modules as $module) {
+            $this->setDatabase($module, $this->dir . '/' . $module . '.db');
+        }
+
+        $path = self::markerPath();
+
+        if (is_file($path)) {
+            unlink($path);
+        }
+
+        self::assertTrue(mkdir($path, 0o775), 'a directory at the marker path makes the write fail.');
+
+        try {
+            (new Bootstrapper())->migrate();
+            self::fail('a failed marker write must raise a KernelException.');
+        } catch (KernelException $exception) {
+            self::assertStringContainsString('Cannot write the migration marker', $exception->getMessage());
+            self::assertStringContainsString($path, $exception->getMessage());
+        }
+    }
+
+    #[Test]
+    public function anUnreadableMarkerIsTreatedAsUntrusted(): void
+    {
+        if (function_exists('posix_geteuid') && 0 === posix_geteuid()) {
+            self::markTestSkipped('Root can read a file with mode 000.');
+        }
+
+        $path = self::markerPath();
+        $this->writeMarker(['users']);
+        self::assertTrue(chmod($path, 0o000));
+
+        try {
+            self::assertFalse((new Bootstrapper())->isMigrated());
+        } finally {
+            chmod($path, 0o644);
+        }
+    }
+
+    #[Test]
+    public function invalidateMigrationsFailsWhenTheMarkerCannotBeRemoved(): void
+    {
+        if (function_exists('posix_geteuid') && 0 === posix_geteuid()) {
+            self::markTestSkipped('Directory permissions do not stop root from unlinking.');
+        }
+
+        $this->writeMarker(['users']);
+        $cache = \dirname(self::markerPath());
+        $previous = fileperms($cache) & 0o7777;
+        self::assertTrue(chmod($cache, 0o555));
+        clearstatcache();
+
+        try {
+            Bootstrapper::invalidateMigrations();
+            self::fail('an unremovable marker must raise a KernelException.');
+        } catch (KernelException $exception) {
+            self::assertStringContainsString('Cannot remove the migration marker', $exception->getMessage());
+        } finally {
+            chmod($cache, $previous);
+            clearstatcache();
+        }
     }
 
     /**

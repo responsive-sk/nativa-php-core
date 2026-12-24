@@ -59,7 +59,37 @@ Re-measured without `.env` after the tests:
 - Methods: 317 of 432 covered, 73.38%, floor 7337 bp.
 - Fully covered classes: 31 of 69, 44.93%, floor 4492 bp.
 
-Floors are the integer truncations of that clean-tree run.
+Those floors were the integer truncations of that clean-tree run.
+
+## Bootstrap and process edge paths
+
+The second milestone covers the bootstrap and migrator failure paths with no
+temporary storage outside the install:
+
+- `tests/Modules/BootstrapperMarkerTest.php`: nine new tests cover
+  `ensureStorage()` on writable and unwritable storage, a tree without a
+  marker, a server-backed database trusting the marker, `migrate()` and
+  `boot()` skipping trusted work, a marker path that cannot be written, an
+  unreadable marker and `invalidateMigrations()` failing to remove a marker.
+  The test restores directory modes and the saved marker in `tearDown()`.
+- `tests/Boot/DatabaseMigratorTest.php`: five tests write temporary probe
+  slices under `src/Modules`, then remove them: a class that cannot be
+  autoloaded, an unannotated file, an annotated class without
+  `MigratorInterface`, a duplicate `#[AsMigrator]` module and a migrator whose
+  `run()` throws (reported through the error line and re-thrown).
+
+Re-measured on 2026-12-24 with the suite run without `.env`:
+
+- Lines: 2390 of 2724 covered, 87.74%, floor 8773 bp.
+- Methods: 325 of 432 covered, 75.23%, floor 7523 bp.
+- Fully covered classes: 32 of 69, 46.38%, floor 4637 bp.
+
+`Bootstrapper` is at 66/66 lines and 8/8 methods. `DatabaseMigrator` is at
+55/56 lines and 7/7 methods; the remaining line is the "No migrators found"
+message, reachable only in a tree with no migrator, which the full suite
+always has.
+
+The floors are the integer truncations of this clean-tree run.
 
 ## Verification
 
