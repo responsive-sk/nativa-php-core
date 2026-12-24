@@ -197,6 +197,9 @@ final readonly class AaaProbeFailDatabaseMigrator implements MigratorInterface
 }
 PHP);
 
+        // The probe keeps a SQLite file whatever driver the suite was run on;
+        // a server job's DB_DRIVER would make the connection, not run(), fail.
+        $this->setProcessVariable('DB_DRIVER', 'sqlite');
         $this->setProcessVariable('DB_AAA_PROBE_FAIL', $this->tmpDir . '/probe.db');
         DatabaseConnectionManager::resetInstance();
 
