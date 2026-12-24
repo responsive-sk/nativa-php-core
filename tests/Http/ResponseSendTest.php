@@ -65,6 +65,7 @@ final class ResponseSendTest extends TestCase
             [
                 'first=a%20b%2Fc; Expires=Tue, 01 Jan 2030 00:00:00 GMT; Path=/; Domain=example.test; Secure; HttpOnly; SameSite=Lax',
                 'second=v2; Path=/mark; HttpOnly',
+                'third=v3',
             ],
             $headers['set-cookie'] ?? [],
             'Each cookie must be a separate Set-Cookie header with its options formatted.',
@@ -112,6 +113,7 @@ $response->setCookie('first', 'a b/c', [
     'samesite' => 'Lax',
 ]);
 $response->setCookie('second', 'v2', ['path' => '/mark', 'httponly' => true]);
+$response->setCookie('third', 'v3', ['domain' => '', 'samesite' => '']);
 $response->send();
 PHP;
         file_put_contents($router, str_replace('__RESPONSE__', var_export($responseFile, true), $script));

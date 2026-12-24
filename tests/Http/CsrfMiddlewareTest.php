@@ -121,6 +121,29 @@ final class CsrfMiddlewareTest extends TestCase
     }
 
     /**
+     * The same refusal stays quiet when debug logging is off, so the log
+     * branch is pinned whatever LOG_LEVEL the checkout or a .env carries.
+     */
+    #[Test]
+    public function aRefusedCrossSitePostIsQuietWithoutDebug(): void
+    {
+        AppEnvironment::set('LOG_LEVEL', 'info');
+        $log = new CapturedErrorLog();
+
+        try {
+            $response = $this->dispatch($this->post(
+                ['host' => 'example.test', 'origin' => 'https://evil.test'],
+            ));
+            $logged = $log->contains('csrf origin mismatch');
+        } finally {
+            $log->restore();
+        }
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertFalse($logged, 'a refused cross-site post must log its Origin only at DEBUG');
+    }
+
+    /**
      * The token is decided first, so the tokenless shape is byte-identical to
      * what it was before the origin check existed, and a cross-site request
      * without a token still fails on the token, not on its origin.
