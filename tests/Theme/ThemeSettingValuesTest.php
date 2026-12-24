@@ -10,6 +10,7 @@ use Modules\Core\Domain\ThemeSettingValues;
 use Modules\Core\Interfaces\HTTP\ThemeResolver;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\Fakes\CapturedErrorLog;
 
 /**
  * ThemeSettingValuesTest — the rule that turns stored rows into the values a
@@ -157,6 +158,37 @@ final class ThemeSettingValuesTest extends TestCase
             ThemeSettingValues::resolve($theme, []),
             'Two fields writing one key would render the second choice and store the first.',
         );
+    }
+
+    #[Test]
+    public function anUnacceptableDefaultIsLoggedAndReplacedByTheFirstOption(): void
+    {
+        $theme = self::theme(
+            ThemeSetting::select(
+                'nav_toggle_icon',
+                'Menu icon',
+                ['auto' => 'Auto', 'burger' => 'Burger'],
+                'unknown-default',
+            ),
+        );
+        $log = new CapturedErrorLog();
+
+        try {
+            $resolved = ThemeSettingValues::resolve($theme, []);
+            $messages = $log->messages();
+        } finally {
+            $log->restore();
+        }
+
+        self::assertSame(['nav_toggle_icon' => 'auto'], $resolved);
+
+        $fallbackLines = array_values(array_filter(
+            $messages,
+            static fn (string $message): bool => str_contains($message, 'is not an accepted value'),
+        ));
+
+        self::assertCount(1, $fallbackLines);
+        self::assertStringContainsString('unknown-default', $fallbackLines[0]);
     }
 
     private static function iconField(): ThemeSetting

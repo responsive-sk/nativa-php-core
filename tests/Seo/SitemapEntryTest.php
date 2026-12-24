@@ -71,4 +71,46 @@ final class SitemapEntryTest extends TestCase
         self::assertSame(SitemapEntry::DEFAULT_CHANGEFREQ, $entry->changefreq);
         self::assertSame(SitemapEntry::DEFAULT_PRIORITY, $entry->priority);
     }
+
+    #[Test]
+    public function imagesAcceptRootRelativePathsWithQueryStringsAndHttpUrls(): void
+    {
+        $images = [
+            '/blog-images/cover.jpg?v=2',
+            'https://example.test/cover.jpg',
+            'http://example.test/cover.jpg',
+        ];
+        $entry = new SitemapEntry('/blog', images: $images);
+
+        self::assertSame($images, $entry->images);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function unsafeImages(): iterable
+    {
+        yield 'empty' => [''];
+
+        yield 'missing leading slash' => ['cover.jpg'];
+
+        yield 'protocol relative' => ['//example.test/cover.jpg'];
+
+        yield 'traversal' => ['/images/../secret.jpg'];
+
+        yield 'fragment' => ['/cover.jpg#top'];
+
+        yield 'raw space' => ['/cover image.jpg'];
+
+        yield 'control byte' => ["/cover\n.jpg"];
+    }
+
+    #[Test]
+    #[DataProvider('unsafeImages')]
+    public function anUnsafeImageIsRejected(string $image): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new SitemapEntry('/blog', images: [$image]);
+    }
 }

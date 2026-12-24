@@ -50,4 +50,21 @@ final class MarkRoutePolicyTest extends TestCase
             MarkRoutePolicy::requiredPermission('/mark/presentations/import'),
         );
     }
+
+    #[Test]
+    public function permitsRefusesUnmappedPathsAndUsersWithoutThePermission(): void
+    {
+        $editor = new class () {
+            public function hasPermission(string $permission): bool
+            {
+                return Permissions::CONTENT === $permission;
+            }
+        };
+
+        self::assertTrue(MarkRoutePolicy::permits('/mark/glossary', $editor));
+        self::assertFalse(MarkRoutePolicy::permits('/mark/users', $editor));
+        self::assertFalse(MarkRoutePolicy::permits('/not-an-admin-path', $editor));
+        self::assertFalse(MarkRoutePolicy::permits('/mark/glossary', new class () {
+        }));
+    }
 }
