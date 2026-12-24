@@ -104,6 +104,7 @@ same headings, same numbers, nothing rewritten in the move.
 | [`kernel-status/85-remember-cookie-teardown-export.md`](kernel-status/85-remember-cookie-teardown-export.md) | **Boot 120** | RememberCookieTest returns from tearDown when its module is absent, fixing the 3 core export errors: core export 1804 tests green, resp export 1862 tests green, full suite 2505 tests |
 | [`kernel-status/86-core-coverage-baseline.md`](kernel-status/86-core-coverage-baseline.md) | **Boot 121** | Core coverage gate added and raised to floors 87.73% lines, 75.23% methods and 46.37% classes: clean-tree gate run 2390/2724 lines, 325/432 methods, 32/69 classes with Bootstrapper at 66/66 lines; full suite 2535 tests, both exports green |
 | [`kernel-status/87-core-http-coverage.md`](kernel-status/87-core-http-coverage.md) | **Boot 122** | HTTP request, response, router, kernel, error page and rate-limit tests raise Core coverage to 92.18% lines, 81.48% methods and 50.72% classes: clean-tree gate run 2511/2724 lines, 352/432 methods, 35/69 classes; full suite 2576 tests |
+| [`kernel-status/88-core-application-coverage.md`](kernel-status/88-core-application-coverage.md) | **Boot 123** | Application services and registry tests raise Core coverage to 96.18% lines, 86.81% methods and 63.77% classes: clean-tree gate run 2620/2724 lines, 375/432 methods, 44/69 classes; full suite 2599 tests |
 
 Section names are stable and that is how the code refers to them: "Boot 23" is
 the discovery round whose prose trap is described in part 03, "§6" is part 04.
