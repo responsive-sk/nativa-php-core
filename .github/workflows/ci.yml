@@ -651,7 +651,7 @@ jobs:
           php-version: ${{ env.PHP_VERSION }}
           extensions: json, mbstring, pdo, pdo_sqlite, sqlite3, gd  # gd is optional at runtime; the media squares are proven here
           tools: composer:v2
-          coverage: none
+          coverage: xdebug
 
       - name: Cache Composer dependencies
         uses: actions/cache@v5
@@ -739,9 +739,9 @@ jobs:
       # DB_DRIVER=pgsql / DB_DRIVER=mariadb and skip without a server, while
       # this job's rule is that a skip is a red job. Their dedicated jobs run
       # them with --fail-on-skipped instead. Everything else, `openspec/`
-      # included, still runs and is held to the same no-skips rule.
+      # included, still runs; core-coverage owns the exclusions and passes the log.
       - name: Run the full suite (kernel + catalogue)
-        run: composer test -- --log-junit /tmp/modules-junit.xml --exclude-group postgres --exclude-group mariadb
+        run: make core-coverage CORE_COVERAGE_ARGS="--log-junit /tmp/modules-junit.xml"
 
       # The assertion this job exists for. "OK, but some tests were skipped" is
       # how a deleted guard looks from here, so the JUnit log is read instead of

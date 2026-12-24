@@ -50,6 +50,13 @@ lint: ## Lint all PHP files (php -l) — non-zero on a real syntax error
 test: ## Run PHPUnit tests
 	$(COMPOSER) test
 
+CORE_COVERAGE_ARGS ?=
+
+# Core coverage is a ratchet: the script owns the live floors and fails closed
+# when the Clover scope is missing or a metric falls below its recorded floor.
+core-coverage: ## Gate: Core coverage does not fall below its recorded floor
+	@$(PHP) bin/build/core-coverage.php $(CORE_COVERAGE_ARGS)
+
 # A theme serves the Vite bundle when a manifest resolves and its authored
 # `criticalCss()` files when none does, so which sheet a gate measured used to
 # depend on whether `make assets` had run. The frozen bundles are committed,

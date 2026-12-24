@@ -86,6 +86,18 @@
       ]
     },
     {
+      "target": "core-coverage",
+      "tier": "kernel",
+      "can_fail": true,
+      "answers": "does Modules\\Core stay at or above its recorded Clover line, method and fully covered class floors",
+      "ci": [
+        {
+          "job": "modules",
+          "note": "the full suite with Xdebug coverage, with the existing JUnit assertion still reading the same log"
+        }
+      ]
+    },
+    {
       "target": "theme-gates-no-build",
       "tier": "kernel",
       "can_fail": true,
