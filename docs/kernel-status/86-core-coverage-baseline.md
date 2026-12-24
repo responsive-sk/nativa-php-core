@@ -33,6 +33,34 @@ The floors are integer truncations of the first gate run.
 avoids new `const` declarations because `NameOwnershipContractTest` holds the
 declaration ceiling at 397.
 
+## Clean-tree rerun and ratchet
+
+The first CI run of the gate on a clean tree, with no `.env`, measured lines
+2283 of 2724 (83.81%), methods 313 of 432 (72.45%) and classes 31 of 69
+(44.93%) and failed the 8443 bp line floor. The local 2300 came from 17 lines
+covered only when a checkout carries `.env`: the `Env::loadImmutable()` file
+parser, the trusted-proxy branch of `Request::getClientIp()` and the DEBUG log
+in `CsrfMiddleware::logMismatch()`.
+
+Three tests now hold those paths without a `.env` file:
+
+- `tests/Boot/EnvTest.php`: writes a temporary `.env` with comments, malformed
+  lines, quoted values and an existing process value; asserts parsing,
+  quote stripping and immutable precedence.
+- `tests/Http/RequestClientIpTest.php`: sets `TRUSTED_PROXIES` itself and
+  covers the ignore, exact-proxy, untrusted-peer, CIDR and malformed-CIDR
+  branches.
+- `tests/Http/CsrfMiddlewareTest.php`: one test at `LOG_LEVEL=debug` captures
+  the cross-origin refusal line.
+
+Re-measured without `.env` after the tests:
+
+- Lines: 2337 of 2724 covered, 85.79%, floor 8579 bp.
+- Methods: 317 of 432 covered, 73.38%, floor 7337 bp.
+- Fully covered classes: 31 of 69, 44.93%, floor 4492 bp.
+
+Floors are the integer truncations of that clean-tree run.
+
 ## Verification
 
 - `make core-coverage`: exit 0 in 170s, 2513 tests, 18769 assertions, 2

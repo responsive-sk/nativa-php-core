@@ -11,8 +11,9 @@ declare(strict_types = 1);
  * The `--clover <file>` path evaluates an existing report without running the
  * suite, so focused tests and negative controls need no coverage driver.
  *
- * The floor constants are integer basis points: 8443 is 84.43%. They are set
- * from the first gate run on this tree and never rewritten by the gate.
+ * The floor constants are integer basis points: 8579 is 85.79%. They are set
+ * from the measured gate run on a clean tree without .env and never rewritten
+ * by the gate.
  */
 
 final class CoreCoverageError extends \RuntimeException
@@ -31,8 +32,8 @@ final readonly class CoreCoverageGate
     private static function floorBasisPoints(): array
     {
         return [
-            'lines' => 8443,
-            'methods' => 7222,
+            'lines' => 8579,
+            'methods' => 7337,
             'classes' => 4492,
         ];
     }

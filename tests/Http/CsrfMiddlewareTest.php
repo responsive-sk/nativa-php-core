@@ -11,6 +11,7 @@ use Modules\Core\Interfaces\HTTP\Middleware\CsrfMiddleware;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\AppEnvironment;
+use Tests\Support\Fakes\CapturedErrorLog;
 
 /**
  * CsrfMiddlewareTest — audit finding #7: the gate validated the token and
@@ -97,8 +98,31 @@ final class CsrfMiddlewareTest extends TestCase
     }
 
     /**
+     * A refused cross-site post names its Origin at DEBUG, so an operator can
+     * tell a real cross-site post from a misconfigured public host.
+     */
+    #[Test]
+    public function aRefusedCrossSitePostNamesItsOriginAtDebug(): void
+    {
+        AppEnvironment::set('LOG_LEVEL', 'debug');
+        $log = new CapturedErrorLog();
+
+        try {
+            $response = $this->dispatch($this->post(
+                ['host' => 'example.test', 'origin' => 'https://evil.test'],
+            ));
+            $logged = $log->contains('[security] csrf origin mismatch: https://evil.test');
+        } finally {
+            $log->restore();
+        }
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertTrue($logged, 'a refused cross-site post must name its Origin at DEBUG');
+    }
+
+    /**
      * The token is decided first, so the tokenless shape is byte-identical to
-     * what it was before the origin check existed — and a cross-site request
+     * what it was before the origin check existed, and a cross-site request
      * without a token still fails on the token, not on its origin.
      */
     #[Test]
