@@ -198,6 +198,54 @@ final class HomepageSurfaceRegistryTest extends TestCase
      * counts `const` declarations and refuses a rise, and a test does not get to
      * raise it.
      */
+    #[Test]
+    public function candidatesWithoutAMarkerOrAClassAreSkipped(): void
+    {
+        try {
+            self::createFixture();
+            $dir = APP_BASE_PATH . '/src/Modules/TempHome/Interfaces/HTTP';
+
+            file_put_contents($dir . '/PlainNoMarkerHomepageSurface.php', <<<'PHP'
+                <?php
+
+                declare(strict_types = 1);
+
+                namespace Modules\TempHome\Interfaces\HTTP;
+
+                // no marker here
+                PHP);
+            file_put_contents(
+                $dir . '/BrokenNoClassHomepageSurface.php',
+                "<?php\n\n// AsHomepageSurface mentioned without a declaration.\n",
+            );
+            file_put_contents($dir . '/BrokenGhostHomepageSurface.php', <<<'PHP'
+                <?php
+
+                declare(strict_types = 1);
+
+                namespace Modules\TempHome\Interfaces\HTTP;
+
+                /*
+                AsHomepageSurface
+                class TempHomeGhostHomepageSurface
+                */
+                PHP);
+
+            HomepageSurfaceRegistry::reset();
+            $classes = array_map(
+                static fn (array $row): string => $row[1]::class,
+                HomepageSurfaceRegistry::allWithPriority(),
+            );
+        } finally {
+            self::deleteFixture();
+            HomepageSurfaceRegistry::reset();
+        }
+
+        self::assertNotContains('Modules\\TempHome\\Interfaces\\HTTP\\PlainNoMarkerHomepageSurface', $classes);
+        self::assertNotContains('Modules\\TempHome\\Interfaces\\HTTP\\TempHomeGhostHomepageSurface', $classes);
+        self::assertContains(self::fqcn('Low'), $classes, 'A usable surface in the same slice must still be found.');
+    }
+
     private static function fqcn(string $short): string
     {
         return 'Modules\\TempHome\\Interfaces\\HTTP\\' . self::className($short);

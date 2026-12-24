@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Tests\Http;
 
+use Modules\Core\Application\Services\WebsiteStructuredData;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Interfaces\HTTP\Actions\HomepageAction;
 use PHPUnit\Framework\Attributes\Test;
@@ -86,6 +87,31 @@ final class HomepageJsonLdTest extends TestCase
             $head,
             'Inline scripts are CSP-guarded, so the block needs the nonce placeholder.',
         );
+    }
+
+    #[Test]
+    public function theOrganizationLogoIsIncludedOnlyWhenProvided(): void
+    {
+        $withLogo = json_decode(
+            WebsiteStructuredData::website('Probe Site', 'https://example.test/', orgLogo: '/probe-logo.png'),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $withoutLogo = json_decode(
+            WebsiteStructuredData::website('Probe Site', 'https://example.test/', orgLogo: ''),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+
+        self::assertIsArray($withLogo);
+        self::assertIsArray($withLogo[0]);
+        self::assertSame('/probe-logo.png', $withLogo[0]['logo'] ?? null);
+
+        self::assertIsArray($withoutLogo);
+        self::assertIsArray($withoutLogo[0]);
+        self::assertArrayNotHasKey('logo', $withoutLogo[0]);
     }
 
     private static function homepage(): string

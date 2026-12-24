@@ -272,6 +272,116 @@ final class LayoutSlotTest extends TestCase
         $this->assertStringContainsString('unknown surface', $lines[0]);
     }
 
+    #[Test]
+    public function aCandidateWithoutTheMarkerIsSkippedAndBadDeclarationsAreLogged(): void
+    {
+        file_put_contents($this->fixtureDir . '/PlainLayoutSlot.php', "<?php\n\n// no marker here\n");
+        file_put_contents(
+            $this->fixtureDir . '/NoClassLayoutSlot.php',
+            "<?php\n\n// AsLayoutSlot mentioned without a declaration.\n",
+        );
+        file_put_contents($this->fixtureDir . '/GhostLayoutSlot.php', <<<'PHP'
+            <?php
+
+            declare(strict_types = 1);
+
+            namespace TempSlot\Interfaces\HTTP;
+
+            /*
+            AsLayoutSlot
+            class TempSlotGhostLayoutSlot
+            */
+            PHP);
+
+        $log = $this->captureLog(static function (): void {
+            $html = FrontendLayout::render('Test', '<p>x</p>', theme: ThemeResolver::KERNEL_THEME);
+            self::assertStringContainsString('<main', $html);
+            self::assertStringNotContainsString('GhostLayoutSlot', $html);
+        });
+
+        $lines = array_values(array_filter(
+            explode("\n", trim($log)),
+            static fn (string $line): bool => str_contains($line, 'layout slot provider skipped'),
+        ));
+
+        $this->assertCount(2, $lines);
+        $this->assertStringContainsString('no class declaration', $log);
+        $this->assertStringContainsString('class could not be loaded', $log);
+    }
+
+    #[Test]
+    public function aProviderFileNotPreloadedIsLoadedByTheScan(): void
+    {
+        $this->writeClass(
+            'DeferredLayoutSlot',
+            '#[AsLayoutSlot(slot: LayoutSlot::BodyStart)]',
+            self::providerBody('<i id="deferred-slot"></i>'),
+            true,
+            false,
+        );
+
+        $html = FrontendLayout::render('Test', '<p>x</p>', theme: ThemeResolver::KERNEL_THEME);
+
+        $this->assertStringContainsString('id="deferred-slot"', $html);
+    }
+
+    #[Test]
+    public function aProviderWithoutTheAttributeOrWithRequiredConstructorArgumentsIsSkipped(): void
+    {
+        $this->writeClass('MissingAttributeLayoutSlot', '', self::providerBody('<i id="missing-attr"></i>'));
+        $this->writeClass(
+            'NeedsArgumentLayoutSlot',
+            '#[AsLayoutSlot(slot: LayoutSlot::BodyStart)]',
+            "    public function __construct(private string \$required)\n    {\n    }\n\n"
+                . self::providerBody('<i id="needs-arg"></i>'),
+        );
+
+        $log = $this->captureLog(static function (): void {
+            $html = FrontendLayout::render('Test', '<p>x</p>', theme: ThemeResolver::KERNEL_THEME);
+            self::assertStringNotContainsString('id="missing-attr"', $html);
+            self::assertStringNotContainsString('id="needs-arg"', $html);
+        });
+
+        $this->assertStringContainsString('missing AsLayoutSlot attribute', $log);
+        $this->assertStringContainsString('constructor requires arguments', $log);
+    }
+
+    #[Test]
+    public function anInvalidPathIsSkippedAndRootPathMatchesOnlyTheRoot(): void
+    {
+        $this->writeProvider('RelativePathLayoutSlot', 'BodyStart', '<i id="relative-path-slot"></i>', path: 'relative/path');
+        $this->writeProvider('RootPathLayoutSlot', 'BodyStart', '<i id="root-path-slot"></i>', path: '/');
+
+        $log = $this->captureLog(static function (): void {
+            $root = FrontendLayout::render('Test', '<p>x</p>', currentPath: '/', theme: ThemeResolver::KERNEL_THEME);
+            self::assertStringContainsString('id="root-path-slot"', $root);
+            self::assertStringNotContainsString('id="relative-path-slot"', $root);
+        });
+
+        $other = FrontendLayout::render('Test', '<p>x</p>', currentPath: '/probe', theme: ThemeResolver::KERNEL_THEME);
+
+        $this->assertStringContainsString('invalid path relative/path', $log);
+        $this->assertStringNotContainsString('id="root-path-slot"', $other);
+    }
+
+    #[Test]
+    public function anAttributeThatCannotBeInstantiatedIsLoggedAndSkipped(): void
+    {
+        $this->writeClass(
+            'ThrowingAttributeLayoutSlot',
+            "#[AsLayoutSlot(slot: 'not-a-slot')]",
+            self::providerBody('<i id="bad-attribute-slot"></i>'),
+        );
+
+        $log = $this->captureLog(static function (): void {
+            $html = FrontendLayout::render('Test', '<p>x</p>', theme: ThemeResolver::KERNEL_THEME);
+            self::assertStringNotContainsString('id="bad-attribute-slot"', $html);
+        });
+
+        $this->assertStringContainsString('ThrowingAttributeLayoutSlot', $log);
+        $this->assertStringContainsString('LayoutSlot', $log);
+    }
+
     private function writeProvider(
         string $class,
         string $slotCase,
@@ -301,8 +411,13 @@ final class LayoutSlotTest extends TestCase
         );
     }
 
-    private function writeClass(string $class, string $attribute, string $body, bool $implementsProvider = true): void
-    {
+    private function writeClass(
+        string $class,
+        string $attribute,
+        string $body,
+        bool $implementsProvider = true,
+        bool $load = true,
+    ): void {
         $imports = "use Modules\\Core\\Domain\\LayoutSlot;\n"
             . "use Modules\\Core\\Domain\\PageSurface;\n"
             . "use Modules\\Core\\Infrastructure\\Attributes\\AsLayoutSlot;\n"
@@ -326,7 +441,9 @@ final class LayoutSlotTest extends TestCase
 
         file_put_contents($this->fixtureDir . '/' . $class . '.php', $content);
 
-        require_once $this->fixtureDir . '/' . $class . '.php';
+        if ($load) {
+            require_once $this->fixtureDir . '/' . $class . '.php';
+        }
     }
 
     private static function providerBody(string $output): string

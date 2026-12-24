@@ -170,6 +170,53 @@ final class HomepageSectionRegistryTest extends TestCase
         );
     }
 
+    #[Test]
+    public function candidatesWithoutAClassOrANameAreSkipped(): void
+    {
+        try {
+            self::createFixture();
+            $dir = APP_BASE_PATH . '/src/Modules/TempSection/Interfaces/HTTP';
+
+            file_put_contents(
+                $dir . '/BrokenNoClassSection.php',
+                "<?php\n\n// AsHomepageSection mentioned without a declaration.\n",
+            );
+            file_put_contents($dir . '/BrokenGhostSection.php', <<<'PHP'
+                <?php
+
+                declare(strict_types = 1);
+
+                namespace Modules\TempSection\Interfaces\HTTP;
+
+                /*
+                AsHomepageSection
+                class TempSectionGhostSection
+                */
+                PHP);
+            file_put_contents($dir . '/TempSectionBlankSection.php', self::sectionSource(
+                class: self::className('Blank'),
+                attribute: "#[AsHomepageSection(name: '   ')]",
+            ));
+
+            HomepageSectionRegistry::reset();
+            $classes = array_map(
+                static fn (array $row): string => $row['section']::class,
+                HomepageSectionRegistry::all(),
+            );
+        } finally {
+            self::deleteFixture();
+            HomepageSectionRegistry::reset();
+        }
+
+        self::assertNotContains(self::fqcn('Blank'), $classes, 'A blank section name must not answer a band.');
+        self::assertNotContains(
+            'Modules\\TempSection\\Interfaces\\HTTP\\TempSectionGhostSection',
+            $classes,
+            'A class the tree cannot load must not answer a band.',
+        );
+        self::assertContains(self::fqcn('Low'), $classes, 'A usable section in the same slice must still be found.');
+    }
+
     private static function fqcn(string $short): string
     {
         return 'Modules\\TempSection\\Interfaces\\HTTP\\' . self::className($short);

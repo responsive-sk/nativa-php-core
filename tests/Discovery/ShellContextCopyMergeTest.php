@@ -153,6 +153,210 @@ final class ShellContextCopyMergeTest extends TestCase
         );
     }
 
+    #[Test]
+    public function themeSettingsMergePerKeyAndABlankDoesNotMask(): void
+    {
+        try {
+            self::writeProbeProvider(
+                'ProbeLowShellContextProvider',
+                '#[AsShellContextProvider(priority: 0)]',
+                [
+                    'probe.setting_a' => 'first',
+                    'probe.setting_b' => 'first-b',
+                    'probe.setting_d' => '',
+                ],
+            );
+            self::writeProbeProvider(
+                'ProbeHighShellContextProvider',
+                '#[AsShellContextProvider(priority: 10)]',
+                [
+                    'probe.setting_b' => 'second-b',
+                    'probe.setting_c' => 'second-c',
+                    'probe.setting_d' => 'real',
+                ],
+            );
+            ShellContextProviderRegistry::reset();
+
+            $settings = ShellContextProviderRegistry::themeSettings();
+        } finally {
+            self::deleteFixture();
+            ShellContextProviderRegistry::reset();
+        }
+
+        $this->assertSame('first', $settings['probe.setting_a'] ?? null);
+        $this->assertSame('first-b', $settings['probe.setting_b'] ?? null);
+        $this->assertSame('second-c', $settings['probe.setting_c'] ?? null);
+        $this->assertSame('real', $settings['probe.setting_d'] ?? null);
+    }
+
+    #[Test]
+    public function unusableProviderCandidatesAreSkipped(): void
+    {
+        try {
+            self::writeRawCandidate(
+                'PlainNoMarkerShellContextProvider',
+                "<?php\n\ndeclare(strict_types = 1);\n\nnamespace TempCopy\\Interfaces\\HTTP;\n\n// no marker here\n",
+            );
+            self::writeRawCandidate(
+                'BrokenNoClassShellContextProvider',
+                "<?php\n\n// AsShellContextProvider mentioned without a declaration.\n",
+            );
+            self::writeRawCandidate('BrokenGhostShellContextProvider', <<<'PHP'
+                <?php
+
+                declare(strict_types = 1);
+
+                namespace TempShellProbe\Interfaces\HTTP;
+
+                /*
+                AsShellContextProvider
+                class TempShellProbeGhost
+                */
+                PHP);
+            self::writeRawCandidate('ProbeNotAProviderShellContextProvider', <<<'PHP'
+                <?php
+
+                declare(strict_types = 1);
+
+                namespace TempShellProbe\Interfaces\HTTP;
+
+                use Modules\Core\Infrastructure\Attributes\AsShellContextProvider;
+
+                #[AsShellContextProvider]
+                final class ProbeNotAProviderShellContextProvider
+                {
+                }
+                PHP);
+            self::writeProbeProvider(
+                'ProbeNoAttributeShellContextProvider',
+                '',
+                [],
+            );
+            self::writeProbeProvider(
+                'ProbeNeedsArgumentShellContextProvider',
+                '#[AsShellContextProvider]',
+                [],
+                "    public function __construct(private string \$required)\n    {\n    }\n",
+            );
+            ShellContextProviderRegistry::reset();
+
+            $classes = array_map(
+                static fn (array $row): string => $row[1]::class,
+                ShellContextProviderRegistry::allWithPriority(),
+            );
+        } finally {
+            self::deleteFixture();
+            ShellContextProviderRegistry::reset();
+        }
+
+        $probeClasses = array_values(array_filter(
+            $classes,
+            static fn (string $class): bool => str_starts_with($class, 'TempShellProbe\\'),
+        ));
+
+        $this->assertSame([], $probeClasses, 'Every unusable provider candidate must be skipped.');
+    }
+
+    /**
+     * @param array<string, string> $themeSettings
+     */
+    private static function writeProbeProvider(
+        string $class,
+        string $attribute,
+        array $themeSettings,
+        string $constructor = '',
+    ): void {
+        $attributeLine = '' === $attribute ? '' : $attribute . "\n";
+        $settings = var_export($themeSettings, true);
+        $content = <<<PHP
+            <?php
+
+            declare(strict_types = 1);
+
+            namespace TempShellProbe\Interfaces\HTTP;
+
+            use Modules\Core\Domain\Contracts\ShellContextProvider;
+            use Modules\Core\Infrastructure\Attributes\AsShellContextProvider;
+
+            {$attributeLine}final class {$class} implements ShellContextProvider
+            {
+                {$constructor}
+                public function siteName(): ?string
+                {
+                    return null;
+                }
+
+                public function siteDescription(): ?string
+                {
+                    return null;
+                }
+
+                public function theme(): ?string
+                {
+                    return null;
+                }
+
+                public function defaultLocale(): ?string
+                {
+                    return null;
+                }
+
+                public function activeLocale(): ?string
+                {
+                    return null;
+                }
+
+                public function htmlLang(): ?string
+                {
+                    return null;
+                }
+
+                public function localePrefix(): ?string
+                {
+                    return null;
+                }
+
+                /** @return list<string> */
+                public function languages(): array
+                {
+                    return [];
+                }
+
+                /** @return array<string, string> */
+                public function copy(string \$group, string \$locale): array
+                {
+                    return [];
+                }
+
+                /** @return list<ShellNavItem> */
+                public function navigation(string \$slot, string \$currentPath): array
+                {
+                    return [];
+                }
+
+                /** @return array<string, string> */
+                public function themeSettings(): array
+                {
+                    return {$settings};
+                }
+            }
+
+            PHP;
+
+        self::writeRawCandidate($class, $content);
+    }
+
+    private static function writeRawCandidate(string $class, string $content): void
+    {
+        $dir = APP_BASE_PATH . '/src/Modules/' . self::MODULE . '/Interfaces/HTTP';
+
+        if (!is_dir($dir) && !mkdir($dir, 0o775, true) && !is_dir($dir)) {
+            throw new RuntimeException('Cannot create provider fixture dir: ' . $dir);
+        }
+
+        file_put_contents($dir . '/' . $class . '.php', $content);
+    }
+
     private static function createFixture(): void
     {
         $dir = APP_BASE_PATH . '/src/Modules/' . self::MODULE . '/Interfaces/HTTP';
