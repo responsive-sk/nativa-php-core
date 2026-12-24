@@ -236,7 +236,9 @@ jobs:
           # ran, and the job needs no Rust toolchain. The version and checksum
           # are owned by toolchain.json and asserted against CI's install step
           # by the toolchain registry test.
-          curl -fsSL -o "/tmp/${archive}" \
+          # A transient reset from the release host is retried here; the
+          # checksum below stays the identity check that fails a bad asset.
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o "/tmp/${archive}" \
             "https://github.com/ichinya/lekalo/releases/download/${version}/${archive}"
           echo "d5a3441287d2bb180bcc0f5d03ec1ba6eadc1aeef2d5bdc8549941726c41fdc3  /tmp/${archive}" | sha256sum -c -
           mkdir -p "$HOME/.local/bin"
