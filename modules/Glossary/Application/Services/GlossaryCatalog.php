@@ -135,7 +135,7 @@ final readonly class GlossaryCatalog
             glob($directory . DIRECTORY_SEPARATOR . '*.md') ?: [],
         ), static fn (int|false $time): bool => is_int($time));
 
-        return [] === $times ? null : max($times);
+        return [] === $times ? null : (int) max($times);
     }
 
     /** Absolute path of one term's file, whether or not it exists yet. */

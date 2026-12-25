@@ -59,11 +59,12 @@ final class NavBadgeRegistry
             }
         }
 
-        usort($found, static fn (array $a, array $b): int => $b[0] <=> $a[0]);
+        $entries = $found;
+        usort($entries, static fn (array $a, array $b): int => $b[0] <=> $a[0]);
 
         return self::$providers = array_map(
             static fn (array $entry): NavBadgeContract => $entry[1],
-            $found,
+            $entries,
         );
     }
 

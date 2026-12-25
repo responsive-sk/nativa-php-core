@@ -68,6 +68,15 @@ final class FormSchemaTest extends TestCase
     }
 
     #[Test]
+    public function aRowThatIsNotAnObjectIsRefused(): void
+    {
+        $schema = FormSchema::fromRows(['not-a-row']);
+
+        self::assertFalse($schema->isValid());
+        self::assertSame(['fields.0' => 'A field row must be an object.'], $schema->errors());
+    }
+
+    #[Test]
     public function aFormNeedsAtLeastOneField(): void
     {
         $schema = FormSchema::fromRows([]);

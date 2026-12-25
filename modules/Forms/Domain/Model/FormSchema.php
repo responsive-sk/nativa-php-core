@@ -100,7 +100,7 @@ final readonly class FormSchema
 
         foreach (array_values($rows) as $index => $row) {
             if (!is_array($row)) {
-                $rowErrors['fields.' . $index] = 'A field row must be an object.';
+                $errors['fields.' . $index] = 'A field row must be an object.';
 
                 continue;
             }

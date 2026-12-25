@@ -52,11 +52,12 @@ final class MetricRegistry
             }
         }
 
-        usort($metrics, static fn (array $a, array $b): int => $b[0] <=> $a[0]);
+        $entries = $metrics;
+        usort($entries, static fn (array $a, array $b): int => $b[0] <=> $a[0]);
 
         self::$metrics = array_map(
             static fn (array $entry): MetricContract => $entry[1],
-            $metrics,
+            $entries,
         );
 
         return self::$metrics;

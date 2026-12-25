@@ -7,8 +7,11 @@ namespace Modules\Forms\Infrastructure\Persistence\Migrations;
 use Modules\Core\Infrastructure\Attributes\AsMigrator;
 use Modules\Core\Interfaces\CLI\CliOutput;
 use Modules\Core\Interfaces\CLI\MigratorInterface;
+use Modules\Database\Contracts\ConnectionInterface;
+use Modules\Database\Infrastructure\Persistence\PdoConnection;
 use Modules\Database\Infrastructure\Persistence\SqlDialect;
 use Modules\Forms\Domain\Model\FormSchema;
+use Modules\Forms\Infrastructure\Persistence\Statement;
 
 /**
  * Forms Database Migrator — creates the forms.db schema.
@@ -44,12 +47,15 @@ use Modules\Forms\Domain\Model\FormSchema;
 #[AsMigrator(module: 'forms', table: 'forms')]
 final readonly class FormsDatabaseMigrator implements MigratorInterface
 {
+    private ConnectionInterface $connection;
+
     private SqlDialect $dialect;
 
     private string $timestamp;
 
     public function __construct(private \PDO $pdo)
     {
+        $this->connection = new PdoConnection($pdo, 'forms');
         $this->dialect = SqlDialect::forPdo($pdo);
         $this->timestamp = $this->dialect->timestampType();
     }
@@ -188,7 +194,7 @@ final readonly class FormsDatabaseMigrator implements MigratorInterface
     private function tableExists(string $table): bool
     {
         try {
-            $this->pdo->query('SELECT 1 FROM ' . $table . ' WHERE 1 = 0')->execute();
+            Statement::query($this->connection, 'SELECT 1 FROM ' . $table . ' WHERE 1 = 0')->execute();
 
             return true;
         } catch (\Throwable) {
@@ -205,7 +211,7 @@ final readonly class FormsDatabaseMigrator implements MigratorInterface
 
         try {
             if ('sqlite' === $this->driver()) {
-                $rows = $this->pdo->query('PRAGMA table_info(' . $table . ')')->fetchAll();
+                $rows = Statement::query($this->connection, 'PRAGMA table_info(' . $table . ')')->fetchAll();
 
                 foreach ($rows as $row) {
                     if (is_array($row) && is_string($row['name'] ?? null)) {
@@ -216,7 +222,7 @@ final readonly class FormsDatabaseMigrator implements MigratorInterface
                 return $columns;
             }
 
-            $stmt = $this->pdo->prepare(
+            $stmt = Statement::prepare($this->connection,
                 'SELECT column_name FROM information_schema.columns WHERE table_name = ?'
                 . (('pgsql' === $this->driver()) ? ' AND table_schema = current_schema()' : ' AND table_schema = DATABASE()'),
             );
@@ -259,15 +265,15 @@ final readonly class FormsDatabaseMigrator implements MigratorInterface
     {
         try {
             $sql = match ($this->driver()) {
-                'sqlite' => (string) $this->pdo->query(
+                'sqlite' => (string) Statement::query($this->connection,
                     "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'form_submissions'",
                 )->fetchColumn(),
-                'pgsql' => (string) $this->pdo->query(
+                'pgsql' => (string) Statement::query($this->connection,
                     "SELECT COALESCE(string_agg(pg_get_constraintdef(c.oid), ' '), '')"
                     . ' FROM pg_constraint c JOIN pg_class t ON c.conrelid = t.oid'
                     . " WHERE t.relname = 'form_submissions'",
                 )->fetchColumn(),
-                default => (string) ($this->pdo->query('SHOW CREATE TABLE form_submissions')->fetchAll()[0]['Create Table'] ?? ''),
+                default => (string) (Statement::query($this->connection, 'SHOW CREATE TABLE form_submissions')->fetchAll()[0]['Create Table'] ?? ''),
             };
         } catch (\Throwable) {
             return false;

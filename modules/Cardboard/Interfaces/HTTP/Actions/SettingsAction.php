@@ -837,7 +837,7 @@ final class SettingsAction
      * like selected without migrating a tree.
      *
      * @param array<string, string>                               $stored field => stored value
-     * @param \Closure(string, array<string, string|int>): string $url    route-name resolver
+     * @param \Closure(string, array<string, string|int>=): string $url    route-name resolver
      */
     public static function renderThemeSettingsCard(
         string $theme,

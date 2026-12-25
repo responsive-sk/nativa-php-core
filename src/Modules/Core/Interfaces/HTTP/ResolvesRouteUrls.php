@@ -75,7 +75,7 @@ trait ResolvesRouteUrls
     /**
      * The renderer's copy of the same seam: templates call `$url('mark.x')`.
      *
-     * @return \Closure(string, array<string, string|int>): string
+     * @return \Closure(string, array<string, string|int>=): string
      */
     protected function urlBuilder(): \Closure
     {

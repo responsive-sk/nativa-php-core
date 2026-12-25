@@ -71,9 +71,6 @@ final readonly class GalleryBlock implements MarkdownBlockInterface
         );
     }
 
-    /**
-     * @param array<int|string, string> $match
-     */
     private function render(string $slug, MarkdownBlockContext $context): string
     {
         try {

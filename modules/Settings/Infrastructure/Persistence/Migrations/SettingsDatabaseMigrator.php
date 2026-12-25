@@ -60,7 +60,7 @@ final readonly class SettingsDatabaseMigrator implements MigratorInterface
      * ordering is therefore load-bearing for that pairing, which is why the
      * order numbers below are the ones the attributes use.
      *
-     * @var list<array{0: string, 1: string, 2: string, 3: int, 4?: string}>
+     * @var list<array{label: string, href: string, location: string, sort: int, key: string}>
      */
     private const array DEFAULT_MENU_ITEMS = [
         ['label' => 'Domov', 'href' => '/', 'location' => 'header', 'sort' => 10, 'key' => 'nav.home'],
@@ -372,7 +372,7 @@ final readonly class SettingsDatabaseMigrator implements MigratorInterface
      */
     private function seedDefaultMenu(): int
     {
-        $count = (int) $this->pdo->query('SELECT COUNT(*) FROM menu_items')->fetchColumn();
+        $count = (int) Statement::query($this->connection, 'SELECT COUNT(*) FROM menu_items')->fetchColumn();
 
         if ($count > 0) {
             return 0;

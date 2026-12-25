@@ -52,9 +52,6 @@ final readonly class FormBlock implements MarkdownBlockInterface
         );
     }
 
-    /**
-     * @param array<int|string, string> $match
-     */
     private function render(string $slug, MarkdownBlockContext $context): string
     {
         try {

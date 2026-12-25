@@ -113,7 +113,7 @@ final class CardboardLayout
      * `$url('mark.settings')` now, and a layout rendered without a router
      * fails loudly instead of shipping a wrong link.
      *
-     * @return \Closure(string, array<string, string|int>): string
+     * @return \Closure(string, array<string, string|int>=): string
      */
     public static function urlBuilder(?RouterInterface $router): \Closure
     {
@@ -346,7 +346,7 @@ final class CardboardLayout
      *
      * Labels live here once, so the two bars cannot drift apart.
      *
-     * @param \Closure(string, array<string, string|int>): string $url
+     * @param \Closure(string, array<string, string|int>=): string $url
      */
     public static function settingsTabs(\Closure $url, string $active): string
     {
@@ -793,20 +793,51 @@ final class CardboardLayout
      * dropped what the session may not reach, exactly like a
      * leaf badge. A group with no waiting work renders nothing.
      *
-     * @param array{id: string, label: string, href: string, children: list<array{href: string, children: array}>} $item
+     * @param array{id: string, label: string, href: string, children?: list<mixed>} $item
      */
     private static function navGroupBadgeHtml(array $item): string
     {
         $counts = [];
-        $collect = function (array $node) use (&$collect, &$counts): void {
-            foreach ($node['children'] ?? [] as $child) {
-                $counts[] = NavBadgeRegistry::for($child['href']);
-                $collect($child);
-            }
-        };
-        $collect($item);
+
+        foreach (self::navGroupDescendants($item) as $child) {
+            $counts[] = NavBadgeRegistry::for($child['href']);
+        }
 
         return self::badgeSpan(NavBadgeRegistry::sumBadges($counts));
+    }
+
+    /**
+     * Every descendant of a group, depth first.
+     *
+     * @param array<mixed> $item
+     *
+     * @return iterable<array{href: string}>
+     */
+    private static function navGroupDescendants(array $item): iterable
+    {
+        $children = $item['children'] ?? null;
+
+        if (!is_array($children)) {
+            return;
+        }
+
+        foreach ($children as $child) {
+            if (!is_array($child)) {
+                continue;
+            }
+
+            $href = $child['href'] ?? null;
+
+            if (!is_string($href)) {
+                continue;
+            }
+
+            yield ['href' => $href];
+
+            foreach (self::navGroupDescendants($child) as $descendant) {
+                yield $descendant;
+            }
+        }
     }
 
     private static function badgeSpan(?int $count): string
@@ -852,7 +883,8 @@ final class CardboardLayout
             // in. Recursing is what makes the tree in `CardboardNavService`
             // reachable: before this, a nested group rendered as its own href
             // and its children were dropped without a word.
-            $html .= [] !== $child['children']
+            $nested = $child['children'] ?? null;
+            $html .= is_array($nested) && [] !== $nested
                 ? self::navGroupHtml($child, $activeSection)
                 : self::navChildHtml($child, $activeSection);
         }

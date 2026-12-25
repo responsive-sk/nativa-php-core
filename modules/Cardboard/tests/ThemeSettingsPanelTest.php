@@ -327,7 +327,7 @@ final class ThemeSettingsPanelTest extends TestCase
     }
 
     /**
-     * @return \Closure(string, array<string, string|int>): string
+     * @return \Closure(string): string
      */
     private static function url(): \Closure
     {

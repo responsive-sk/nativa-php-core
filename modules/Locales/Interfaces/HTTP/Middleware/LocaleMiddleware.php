@@ -137,7 +137,9 @@ final readonly class LocaleMiddleware implements MiddlewareInterface
         // Start it lazily ONLY when the browser already sent a session cookie
         // — visitors without one never pay the session-file I/O cost.
         if (PHP_SESSION_NONE === session_status()) {
-            if (!isset($_COOKIE[session_name()])) {
+            $name = session_name();
+
+            if (!is_string($name) || !isset($_COOKIE[$name])) {
                 return null;
             }
 

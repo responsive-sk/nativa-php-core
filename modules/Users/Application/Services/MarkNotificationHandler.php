@@ -107,7 +107,7 @@ final readonly class MarkNotificationHandler
                 . "From: {$author}\n\n"
                 . $excerpt,
             ],
-            default => [null, null],
+            default => [null, ''],
         };
 
         if (null === $subject) {

@@ -20,7 +20,7 @@ final class EventsPanelHtml
 {
     /**
      * @param list<Event>                          $events
-     * @param \Closure(string, array<string, string|int>): string $url
+     * @param \Closure(string, array<string, string|int>=): string $url
      */
     public static function index(array $events, string $language, \Closure $url, int $pending): string
     {
@@ -93,7 +93,7 @@ final class EventsPanelHtml
     /**
      * @param list<Reservation> $reservations
      * @param array<string, int> $counts
-     * @param \Closure(string, array<string, string|int>): string $url
+     * @param \Closure(string, array<string, string|int>=): string $url
      */
     public static function reservations(Event $event, array $reservations, array $counts, \Closure $url): string
     {
@@ -118,7 +118,7 @@ final class EventsPanelHtml
     }
 
     /**
-     * @param \Closure(string, array<string, string|int>): string $url
+     * @param \Closure(string, array<string, string|int>=): string $url
      */
     private static function indexRow(Event $event, string $language, \Closure $url): string
     {
@@ -138,7 +138,7 @@ final class EventsPanelHtml
     }
 
     /**
-     * @param \Closure(string, array<string, string|int>): string $url
+     * @param \Closure(string, array<string, string|int>=): string $url
      */
     private static function reservationRow(Event $event, Reservation $reservation, \Closure $url): string
     {

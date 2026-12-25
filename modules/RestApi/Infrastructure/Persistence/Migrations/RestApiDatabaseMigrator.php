@@ -7,7 +7,10 @@ namespace Modules\RestApi\Infrastructure\Persistence\Migrations;
 use Modules\Core\Infrastructure\Attributes\AsMigrator;
 use Modules\Core\Interfaces\CLI\CliOutput;
 use Modules\Core\Interfaces\CLI\MigratorInterface;
+use Modules\Database\Contracts\ConnectionInterface;
+use Modules\Database\Infrastructure\Persistence\PdoConnection;
 use Modules\Database\Infrastructure\Persistence\SqlDialect;
+use Modules\RestApi\Infrastructure\Persistence\Statement;
 
 /**
  * RestApi Database Migrator — the spec store's schema.
@@ -34,12 +37,15 @@ use Modules\Database\Infrastructure\Persistence\SqlDialect;
 #[AsMigrator(module: 'restapi', table: 'services')]
 final readonly class RestApiDatabaseMigrator implements MigratorInterface
 {
+    private ConnectionInterface $connection;
+
     private SqlDialect $dialect;
 
     private string $timestamp;
 
     public function __construct(private \PDO $pdo)
     {
+        $this->connection = new PdoConnection($pdo, 'restapi');
         $this->dialect = SqlDialect::forPdo($pdo);
         $this->timestamp = $this->dialect->timestampType();
     }
@@ -139,7 +145,7 @@ final readonly class RestApiDatabaseMigrator implements MigratorInterface
             return false;
         }
 
-        return (int) $this->pdo->query('SELECT COUNT(*) FROM services')->fetchColumn() > 0;
+        return (int) Statement::query($this->connection, 'SELECT COUNT(*) FROM services')->fetchColumn() > 0;
     }
 
     /**
@@ -154,7 +160,7 @@ final readonly class RestApiDatabaseMigrator implements MigratorInterface
             return false;
         }
 
-        $statement = $this->pdo->prepare(
+        $statement = Statement::prepare($this->connection,
             'SELECT 1 FROM ' . $schema . ".sqlite_master WHERE type = 'table' AND name = ?",
         );
 
@@ -168,11 +174,7 @@ final readonly class RestApiDatabaseMigrator implements MigratorInterface
      */
     private function mainDatabasePath(): string
     {
-        $statement = $this->pdo->query('PRAGMA database_list');
-
-        if (false === $statement) {
-            return '';
-        }
+        $statement = Statement::query($this->connection, 'PRAGMA database_list');
 
         foreach ($statement->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             /** @var array<string, mixed> $row */
