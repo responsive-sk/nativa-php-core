@@ -123,7 +123,14 @@ final readonly class FormBlockRenderer
         // nothing to compare the submitted value against.
         $csrf = CsrfMiddleware::field();
         $issued = time();
-        $_SESSION['form_issued'][$form->slug] = $issued;
+        $formIssued = $_SESSION['form_issued'] ?? null;
+
+        if (!is_array($formIssued)) {
+            $formIssued = [];
+        }
+
+        $formIssued[$form->slug] = $issued;
+        $_SESSION['form_issued'] = $formIssued;
 
         $html = '<form class="' . $prefix . '-form__form" method="post" action="' . FrontendLayout::e($action) . '">'
             . $csrf

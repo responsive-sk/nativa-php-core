@@ -173,6 +173,8 @@ final readonly class CardboardNavService
      * the router's business, and a missing external page is not this panel's
      * answer. The rule lives here once so the renderer that hides a link and
      * the editor that reports it cannot disagree about what hidden means.
+     *
+     * @param \Closure(string): bool $reachable
      */
     private static function isServed(string $href, \Closure $reachable): bool
     {

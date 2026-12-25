@@ -87,6 +87,14 @@ final class MappingTest extends TestCase
     }
 
     #[Test]
+    public function aRowThatIsNotAnObjectIsRefused(): void
+    {
+        $this->expectException(MappingException::class);
+
+        (new Envelope())->items(['data' => [['nested']]]);
+    }
+
+    #[Test]
     public function aDetailObjectIsUnwrappedFromData(): void
     {
         self::assertSame(['id' => 1, 'title' => 'Hello'], (new Envelope())->item(['data' => ['id' => 1, 'title' => 'Hello']]));

@@ -56,7 +56,12 @@ final class ServiceFormAction
         }
 
         $id = $this->uniqueId(self::slug($values['name']));
-        $document['service']['id'] = $id;
+        $service = $document['service'] ?? null;
+
+        if (is_array($service)) {
+            $service['id'] = $id;
+            $document['service'] = $service;
+        }
 
         try {
             $spec = RestApiServices::validator()->validate($document);

@@ -293,7 +293,7 @@ readonly class CloudinaryApi
             $result = $this->executeGet($url);
 
             if (429 === $result['httpCode'] && $attempt < self::MAX_RETRIES) {
-                usleep($this->retryDelay($result['response'], $attempt) * 1000);
+                usleep(max(0, $this->retryDelay($result['response'], $attempt)) * 1000);
                 continue;
             }
 
@@ -470,7 +470,7 @@ readonly class CloudinaryApi
             }
         }
 
-        return self::BASE_DELAY_MS * (2 ** ($attempt - 1));
+        return max(0, (int) (self::BASE_DELAY_MS * (2 ** ($attempt - 1))));
     }
 
     private static function errorMessage(int $httpCode, string $body): string

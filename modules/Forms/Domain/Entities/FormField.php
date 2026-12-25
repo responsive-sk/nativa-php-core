@@ -61,7 +61,7 @@ final readonly class FormField
     }
 
     /**
-     * @return array{key: string, label: string, type: string, required: bool, max: int, options?: list<string>, show_results?: bool}
+     * @return array{key: string, label: string, type: string, required: bool, max?: int, options?: list<string>, show_results?: bool}
      */
     public function toArray(): array
     {

@@ -197,9 +197,6 @@ final class QuestionsAction
     }
 
     /**
-     * @param array<string, int> $counts
-     */
-    /**
      * The zeroed counters both headers start from, keyed by the OWNER of the
      * status vocabulary. A hand-written key here is how a renamed status
      * becomes a silently empty counter, and how a status added to `Question`
@@ -216,6 +213,9 @@ final class QuestionsAction
         ];
     }
 
+    /**
+     * @param array<string, int> $counts
+     */
     private function counts(array $counts): string
     {
         $parts = [];

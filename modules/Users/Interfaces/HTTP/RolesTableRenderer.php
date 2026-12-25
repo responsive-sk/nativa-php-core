@@ -18,7 +18,7 @@ final class RolesTableRenderer
     /**
      * Render the complete roles table with bulk actions.
      *
-     * @param list<array{id: int|string, name: string, description: string}> $roles
+     * @param list<array{id: int|string, name: string, description: string, created_at?: string}> $roles
      */
     public static function render(array $roles, RouterInterface $router): string
     {
@@ -45,7 +45,7 @@ final class RolesTableRenderer
     }
 
     /**
-     * @param array{id: int|string, name: string, description: string} $role
+     * @param array{id: int|string, name: string, description: string, created_at?: string} $role
      */
     private static function row(array $role, RouterInterface $router): string
     {

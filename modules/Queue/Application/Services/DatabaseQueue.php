@@ -61,10 +61,14 @@ final class DatabaseQueue implements JobQueue
      */
     private const int RETRY_MAX_SECONDS = 3600;
 
+    /** @var \Closure(): int */
     private readonly Closure $now;
 
     private readonly SqlDialect $dialect;
 
+    /**
+     * @param (\Closure(): int)|null $now
+     */
     public function __construct(
         private readonly ConnectionInterface $connection,
         private readonly HandlerRegistry $handlers,

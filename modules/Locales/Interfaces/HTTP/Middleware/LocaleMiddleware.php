@@ -58,6 +58,9 @@ final readonly class LocaleMiddleware implements MiddlewareInterface
     {
     }
 
+    /**
+     * @param callable(Request): Response $next
+     */
     public function handle(Request $request, callable $next): Response
     {
         // explicitLocale() is resolved ONCE: detectFromUrl() rewrites the

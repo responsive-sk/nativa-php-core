@@ -82,7 +82,7 @@ final class EventValidator
      *
      * @param array<string, mixed> $data
      *
-     * @return array<string, mixed>
+     * @return array{slug: string, title: string, summary: string, body: string, starts_at: string, ends_at: ?string, venue: string, address: string, capacity: int, reservations_enabled: bool, published: bool}
      */
     public static function normalize(array $data): array
     {

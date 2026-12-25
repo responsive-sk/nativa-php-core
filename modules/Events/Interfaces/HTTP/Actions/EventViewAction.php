@@ -50,6 +50,15 @@ final readonly class EventViewAction
         $sent = null !== $request->query('reservation-sent');
         $errors = $request->getAttribute('events_errors');
         $old = $request->getAttribute('events_old');
+        $oldValues = [];
+
+        if (is_array($old)) {
+            foreach ($old as $name => $value) {
+                if (is_string($name)) {
+                    $oldValues[$name] = is_scalar($value) ? (string) $value : '';
+                }
+            }
+        }
 
         $content = EventsRenderer::detail(
             $event,
@@ -60,7 +69,7 @@ final readonly class EventViewAction
             $sent,
             !$event->isUpcoming(),
             is_array($errors) ? array_values(array_filter($errors, 'is_string')) : [],
-            is_array($old) ? array_map(static fn (mixed $value): string => is_scalar($value) ? (string) $value : '', $old) : [],
+            $oldValues,
         );
 
         $links = [];

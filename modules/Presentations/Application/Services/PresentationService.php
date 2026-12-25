@@ -874,10 +874,10 @@ final class PresentationService
 
         $statement->execute([':id' => $presentationId]);
 
-        return array_map(
+        return array_values(array_map(
             static fn (mixed $id): int => is_numeric($id) ? (int) $id : 0,
             $statement->fetchAll(\PDO::FETCH_COLUMN),
-        );
+        ));
     }
 
     private function touch(int $presentationId): void

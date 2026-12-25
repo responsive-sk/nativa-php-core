@@ -20,8 +20,8 @@ final class PagesTableRenderer
     /**
      * Render the table HTML (without wrapper div or bulk bar).
      *
-     * @param list<array{slug: string, title: string, published: bool}> $pages
-     * @param array<string, string>                                     $baseParams Query params preserved by the sort links (locale, q)
+     * @param list<array{slug: string, title: string, published: bool, seo_title?: string, seo_description?: string, translation?: ?string, aliases?: list<string>}> $pages
+     * @param array<string, string> $baseParams Query params preserved by the sort links (locale, q)
      * @param string                                                    $sort       Active sort column
      * @param string                                                    $dir        Active sort direction
      */
@@ -50,7 +50,7 @@ final class PagesTableRenderer
     /**
      * Render the complete table with bulk bar wrapper — for BulkDeleteAction re-render.
      *
-     * @param list<array{slug: string, title: string, published: bool}> $pages
+     * @param list<array{slug: string, title: string, published: bool, seo_title?: string, seo_description?: string, translation?: ?string, aliases?: list<string>}> $pages
      */
     public static function render(array $pages, string $locale, RouterInterface $router): string
     {
@@ -71,7 +71,7 @@ final class PagesTableRenderer
      * Render a single table row — public so the publish-toggle action can
      * return the updated row for an HTMX swap.
      *
-     * @param array{slug: string, title: string, published: bool, translation?: ?string} $page
+     * @param array{slug: string, title: string, published: bool, seo_title?: string, seo_description?: string, translation?: ?string, aliases?: list<string>} $page
      */
     public static function row(array $page, string $locale, ?RouterInterface $router = null): string
     {

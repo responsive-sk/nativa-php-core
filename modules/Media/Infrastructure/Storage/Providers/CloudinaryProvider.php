@@ -235,7 +235,7 @@ final readonly class CloudinaryProvider implements MediaProviderInterface
                 $delayMs = null !== $retryAfter && $retryAfter > 0
                     ? $retryAfter * 1000
                     : self::BASE_DELAY_MS * (2 ** ($attempt - 1));
-                usleep($delayMs * 1000);
+                usleep(max(0, $delayMs) * 1000);
                 $lastError = 'Cloudinary API rate limit exceeded';
                 continue;
             }

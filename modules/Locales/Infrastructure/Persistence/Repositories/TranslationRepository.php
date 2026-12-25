@@ -104,8 +104,13 @@ final readonly class TranslationRepository
     {
         $stmt = Statement::query($this->connection, 'SELECT DISTINCT translation_key FROM translations ORDER BY translation_key ASC');
 
+        $keys = array_map(
+            static fn (mixed $key): string => (string) $key,
+            $stmt->fetchAll(\PDO::FETCH_COLUMN, 0),
+        );
+
         // array_values guarantees a list (FETCH_COLUMN may not be proven a list by PHPStan).
-        return array_values($stmt->fetchAll(\PDO::FETCH_COLUMN, 0));
+        return array_values($keys);
     }
 
     /**

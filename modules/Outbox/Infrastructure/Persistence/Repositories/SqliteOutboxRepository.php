@@ -53,7 +53,9 @@ final readonly class SqliteOutboxRepository
 
         $dialect = SqlDialect::forDriver(Driver::fromName($this->connection->driverName()));
 
-        for ($attempt = 1; ; $attempt++) {
+        $attempt = 1;
+
+        while (true) {
             $this->connection->execute($dialect->beginSerializable());
 
             try {
@@ -76,6 +78,8 @@ final readonly class SqliteOutboxRepository
 
                 usleep(random_int(0, min(500, 10 * 2 ** ($attempt - 1))) * 1000);
             }
+
+            $attempt++;
         }
     }
 

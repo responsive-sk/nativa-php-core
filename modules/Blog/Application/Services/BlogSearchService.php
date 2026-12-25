@@ -100,7 +100,11 @@ final readonly class BlogSearchService
 
         $slugs = [];
         foreach ($stmt->fetchAll() as $row) {
-            $slugs[] = (string) $row['slug'];
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $slugs[] = (string) ($row['slug'] ?? '');
         }
 
         return new SearchResult($slugs, $total, $page, $perPage);

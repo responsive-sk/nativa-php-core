@@ -73,7 +73,7 @@ final readonly class ClickHouseHttpClient implements ClickHouseTransport
                     : self::BASE_DELAY_MS * (2 ** ($attempt - 1));
 
                 error_log(sprintf('[CLICKHOUSE] retry %d/%d after HTTP %d', $attempt, self::MAX_ATTEMPTS, $response['status']));
-                usleep($delay);
+                usleep(max(0, $delay));
                 continue;
             }
 

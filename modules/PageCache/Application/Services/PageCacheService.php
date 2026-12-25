@@ -126,24 +126,41 @@ final readonly class PageCacheService implements PageCacheReader
         /** @var mixed $entry */
         $entry = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
 
-        if (!is_array($entry) || !isset($entry['cachedAt'], $entry['ttl'])) {
+        if (!is_array($entry)) {
             return null;
         }
 
-        if ($entry['cachedAt'] + $entry['ttl'] < time()) {
+        $cachedAt = $entry['cachedAt'] ?? null;
+        $ttl = $entry['ttl'] ?? null;
+        $statusCode = $entry['statusCode'] ?? null;
+        $headers = $entry['headers'] ?? null;
+
+        if (!is_int($cachedAt) || !is_int($ttl) || !is_int($statusCode) || !is_array($headers)) {
+            return null;
+        }
+
+        if ($cachedAt + $ttl < time()) {
             @unlink($file);
 
             return null;
+        }
+
+        $normalizedHeaders = [];
+
+        foreach ($headers as $name => $value) {
+            if (is_string($name) && is_string($value)) {
+                $normalizedHeaders[$name] = $value;
+            }
         }
 
         return [
             // Heal on read: an entry written before the placeholder contract
             // (or through any path that stored a post-replacement body) would
             // otherwise pin this response to a stale nonce while the CSP
-            // header carries a fresh one — every inline script blocked.
-            'content' => self::normalizeNonces((string) $entry['content']),
-            'statusCode' => $entry['statusCode'],
-            'headers' => $entry['headers'],
+            // header carries a fresh one, blocking every inline script.
+            'content' => self::normalizeNonces((string) ($entry['content'] ?? '')),
+            'statusCode' => $statusCode,
+            'headers' => $normalizedHeaders,
         ];
     }
 

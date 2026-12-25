@@ -48,8 +48,9 @@ final class EventsPanelHtml
     }
 
     /**
-     * @param array<string, mixed> $data
-     * @param list<string>         $errors
+     * @param array<string, mixed>                                 $data
+     * @param list<string>                                         $errors
+     * @param \Closure(string, array<string, string|int>=): string $url
      */
     public static function editor(?Event $event, array $data, string $language, \Closure $url, array $errors = []): string
     {

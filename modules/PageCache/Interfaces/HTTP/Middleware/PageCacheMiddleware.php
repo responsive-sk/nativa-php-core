@@ -61,6 +61,9 @@ final readonly class PageCacheMiddleware implements MiddlewareInterface
     ) {
     }
 
+    /**
+     * @param callable(Request): Response $next
+     */
     public function handle(Request $request, callable $next): Response
     {
         if ($this->cache->isCacheableRequest($request)) {

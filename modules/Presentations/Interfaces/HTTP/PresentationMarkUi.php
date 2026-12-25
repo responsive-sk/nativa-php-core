@@ -293,7 +293,7 @@ final class PresentationMarkUi
                     }
                 }
 
-                if (null !== $overlap) {
+                if (is_string($overlap)) {
                     $errors[] = $overlap;
 
                     continue;

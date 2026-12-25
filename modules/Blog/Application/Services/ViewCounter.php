@@ -88,7 +88,11 @@ final class ViewCounter
 
         $counts = [];
         foreach ($stmt->fetchAll() as $row) {
-            $counts[(string) $row['article_slug']] = (int) $row['cnt'];
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $counts[(string) ($row['article_slug'] ?? '')] = (int) ($row['cnt'] ?? 0);
         }
 
         // Ensure all slugs have an entry (even if 0)

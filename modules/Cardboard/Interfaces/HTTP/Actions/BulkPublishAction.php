@@ -109,10 +109,15 @@ final class BulkPublishAction
             return [];
         }
 
-        return array_values(array_filter(
-            $raw,
-            static fn (mixed $id): bool => is_string($id) || is_int($id),
-        ));
+        $ids = [];
+
+        foreach ($raw as $id) {
+            if (is_string($id) || is_int($id)) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
     }
 
     /**

@@ -218,7 +218,13 @@ final readonly class UserRepository
              WHERE ur.user_id = :id ORDER BY r.name',
         );
         $roleStmt->execute([':id' => $row['id']]);
-        $roles = array_map(static fn ($r): string => (string) $r['name'], $roleStmt->fetchAll());
+        $roles = [];
+
+        foreach ($roleStmt->fetchAll() as $roleRow) {
+            if (is_array($roleRow)) {
+                $roles[] = (string) ($roleRow['name'] ?? '');
+            }
+        }
 
         // Permissions (via roles)
         $permStmt = Statement::prepare($this->db,
@@ -228,7 +234,13 @@ final readonly class UserRepository
              WHERE ur.user_id = :id ORDER BY p.name',
         );
         $permStmt->execute([':id' => $row['id']]);
-        $permissions = array_map(static fn ($p): string => (string) $p['name'], $permStmt->fetchAll());
+        $permissions = [];
+
+        foreach ($permStmt->fetchAll() as $permissionRow) {
+            if (is_array($permissionRow)) {
+                $permissions[] = (string) ($permissionRow['name'] ?? '');
+            }
+        }
 
         $user->setRoles(array_values($roles));
         $user->setPermissions(array_values($permissions));

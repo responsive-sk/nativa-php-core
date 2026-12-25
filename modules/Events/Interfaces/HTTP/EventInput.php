@@ -14,7 +14,7 @@ use Modules\Events\Domain\Entities\Event;
 final class EventInput
 {
     /**
-     * @return array<string, mixed>
+     * @return array{slug: string, title: string, summary: string, body: string, starts_at: string, ends_at: string, venue: string, address: string, capacity: mixed, reservations_enabled: bool, published: bool}
      */
     public static function fromRequest(Request $request): array
     {
@@ -34,7 +34,7 @@ final class EventInput
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{slug: string, title: string, summary: string, body: string, starts_at: string, ends_at: string, venue: string, address: string, capacity: mixed, reservations_enabled: bool, published: bool}
      */
     public static function fromEvent(Event $event): array
     {

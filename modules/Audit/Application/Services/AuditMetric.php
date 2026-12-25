@@ -111,9 +111,13 @@ final readonly class AuditMetric implements MetricContract
         $bars = [];
         $i = 0;
         foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
             $bars[] = [
-                'label' => (string) $row['action'],
-                'value' => (int) $row['cnt'],
+                'label' => (string) ($row['action'] ?? ''),
+                'value' => (int) ($row['cnt'] ?? 0),
                 'color' => $colors[$i % count($colors)],
             ];
             $i++;

@@ -93,7 +93,7 @@ final class PagesIndexAction
     /**
      * Build recent items for the command palette.
      *
-     * @param list<array{slug: string, title: string, published: bool, seo_title: string, seo_description: string}> $pages
+     * @param list<array{slug: string, title: string, published: bool, seo_title: string, seo_description: string, translation: ?string, aliases: list<string>}> $pages
      *
      * @return list<array{label: string, href: string, icon: string}>
      */
@@ -112,7 +112,7 @@ final class PagesIndexAction
     }
 
     /**
-     * @param list<array{slug: string, title: string, published: bool, seo_title: string, seo_description: string}> $pages
+     * @param list<array{slug: string, title: string, published: bool, seo_title: string, seo_description: string, translation: ?string, aliases: list<string>}> $pages
      */
     /**
      * Resolve the requested sort state from the query string. Both params
@@ -135,11 +135,9 @@ final class PagesIndexAction
      * is the primary key when requested; title is the tie-breaker inside
      * each group.
      *
-     * @template T of array{slug: string, title: string, published: bool}
+     * @param list<array{slug: string, title: string, published: bool, seo_title: string, seo_description: string, translation: ?string, aliases: list<string>}> $pages
      *
-     * @param list<T> $pages
-     *
-     * @return list<T> $pages
+     * @return list<array{slug: string, title: string, published: bool, seo_title: string, seo_description: string, translation: ?string, aliases: list<string>}> $pages
      */
     private function sortPages(array $pages, string $sort, string $dir): array
     {
@@ -162,7 +160,7 @@ final class PagesIndexAction
     }
 
     /**
-     * @param list<array{slug: string, title: string, published: bool, seo_title: string, seo_description: string}> $pages
+     * @param list<array{slug: string, title: string, published: bool, seo_title: string, seo_description: string, translation: ?string, aliases: list<string>}> $pages
      */
     private function renderGrid(array $pages, string $locale, string $search, int $currentPage, int $totalPages, int $total, string $sort = 'date', string $dir = 'desc'): string
     {
@@ -193,7 +191,7 @@ final class PagesIndexAction
      * div (rendered by renderGrid) so HTMX search/pagination swaps never
      * duplicate it.
      *
-     * @param list<array{slug: string, title: string, published: bool, seo_title: string, seo_description: string}> $pages
+     * @param list<array{slug: string, title: string, published: bool, seo_title: string, seo_description: string, translation: ?string, aliases: list<string>}> $pages
      */
     private function renderContent(array $pages, string $locale, string $search, int $currentPage, int $totalPages, int $total, string $sort = 'date', string $dir = 'desc'): string
     {
@@ -317,7 +315,7 @@ final class PagesIndexAction
     /**
      * Load, filter and sort the page list for one request.
      *
-     * @return list<array{slug: string, title: string, published: bool, seo_title: string, seo_description: string}>
+     * @return list<array{slug: string, title: string, published: bool, seo_title: string, seo_description: string, translation: ?string, aliases: list<string>}>
      */
     private function loadPages(string $locale, string $search, Request $request): array
     {
@@ -336,9 +334,9 @@ final class PagesIndexAction
     /**
      * Filter pages by search query (title or slug).
      *
-     * @param list<array{slug: string, title: string, published: bool, seo_title: string, seo_description: string}> $pages
+     * @param list<array{slug: string, title: string, published: bool, seo_title: string, seo_description: string, translation: ?string, aliases: list<string>}> $pages
      *
-     * @return list<array{slug: string, title: string, published: bool, seo_title: string, seo_description: string}>
+     * @return list<array{slug: string, title: string, published: bool, seo_title: string, seo_description: string, translation: ?string, aliases: list<string>}>
      */
     private function filterPages(array $pages, string $search): array
     {

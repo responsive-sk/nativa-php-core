@@ -1002,6 +1002,8 @@ final class DeckMarkdown
      */
     private function prose(int $indent, string $name, string $value): array
     {
+        $indent = max(0, $indent);
+
         // A Markdown file is LF. The panel stores what a browser posted, and a
         // textarea on Windows posts CRLF, so a body written verbatim would put
         // a carriage return inside a line and read back as something else.

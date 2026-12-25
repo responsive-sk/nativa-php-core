@@ -47,6 +47,9 @@ final readonly class AuthMiddleware implements MiddlewareInterface
     ) {
     }
 
+    /**
+     * @param callable(Request): Response $next
+     */
     public function handle(Request $request, callable $next): Response
     {
         $path = $request->getPathInfo();

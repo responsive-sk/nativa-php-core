@@ -37,7 +37,7 @@ final readonly class Envelope
     }
 
     /**
-     * @param array<string, mixed> $payload
+     * @param array<array-key, mixed> $payload
      *
      * @return list<array<string, mixed>>
      *
@@ -63,7 +63,7 @@ final readonly class Envelope
     }
 
     /**
-     * @param array<string, mixed> $payload
+     * @param array<array-key, mixed> $payload
      *
      * @return array<string, mixed>
      *
@@ -79,11 +79,11 @@ final readonly class Envelope
             $candidate = $payload[$key] ?? null;
 
             if (is_array($candidate) && !array_is_list($candidate)) {
-                return $candidate;
+                return self::objectRow($candidate, sprintf('"%s" is not an object', $key));
             }
         }
 
-        return $payload;
+        return self::objectRow($payload, 'the answer must be an object');
     }
 
     /**
@@ -104,9 +104,35 @@ final readonly class Envelope
                 ));
             }
 
-            $items[] = $row;
+            $items[] = self::objectRow($row, $where);
         }
 
         return $items;
+    }
+
+    /**
+     * @param array<array-key, mixed> $value
+     *
+     * @return array<string, mixed>
+     *
+     * @throws MappingException when the value carries a non-string key
+     */
+    private static function objectRow(array $value, string $where): array
+    {
+        $row = [];
+
+        foreach ($value as $key => $item) {
+            if (!is_string($key)) {
+                throw new MappingException(sprintf(
+                    'Expected a row object, got a value with the key %s (%s).',
+                    (string) $key,
+                    $where,
+                ));
+            }
+
+            $row[$key] = $item;
+        }
+
+        return $row;
     }
 }

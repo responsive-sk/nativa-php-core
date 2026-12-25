@@ -113,9 +113,13 @@ final readonly class CommentsMetric implements MetricContract
         ];
 
         foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
-            $status = (string) $row['status'];
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $status = (string) ($row['status'] ?? '');
             if (isset($counts[$status])) {
-                $counts[$status] = (int) $row['cnt'];
+                $counts[$status] = (int) ($row['cnt'] ?? 0);
             }
         }
 

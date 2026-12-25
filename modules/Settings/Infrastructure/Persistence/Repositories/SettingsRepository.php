@@ -93,7 +93,14 @@ final class SettingsRepository
         $result = [];
 
         foreach ($rows as $row) {
-            $result[(string) $row['setting_key']] = $this->cast((string) $row['setting_value'], (string) $row['value_type']);
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $result[(string) ($row['setting_key'] ?? '')] = $this->cast(
+                (string) ($row['setting_value'] ?? ''),
+                (string) ($row['value_type'] ?? ''),
+            );
         }
 
         return $this->cache = $result;
@@ -113,7 +120,14 @@ final class SettingsRepository
         $result = [];
 
         foreach ($rows as $row) {
-            $result[(string) $row['setting_key']] = $this->cast((string) $row['setting_value'], (string) $row['value_type']);
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $result[(string) ($row['setting_key'] ?? '')] = $this->cast(
+                (string) ($row['setting_value'] ?? ''),
+                (string) ($row['value_type'] ?? ''),
+            );
         }
 
         return $result;
@@ -131,8 +145,13 @@ final class SettingsRepository
         $result = [];
 
         foreach ($rows as $row) {
-            $decoded = json_decode((string) $row['token_value'], true);
-            $result[(string) $row['token_key']] = is_array($decoded) ? $decoded : (string) $row['token_value'];
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $value = (string) ($row['token_value'] ?? '');
+            $decoded = json_decode($value, true);
+            $result[(string) ($row['token_key'] ?? '')] = is_array($decoded) ? $decoded : $value;
         }
 
         return $result;

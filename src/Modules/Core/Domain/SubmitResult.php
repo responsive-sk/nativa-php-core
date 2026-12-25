@@ -35,7 +35,7 @@ namespace Modules\Core\Domain;
  * boundary is the vocabulary (`Comment::STATUS_*`, `HandlerRegistry`, the
  * `value_type` of a setting), never this object.
  *
- * @template TContext of array<string, mixed>
+ * @template-covariant TContext of array<string, mixed>
  */
 final readonly class SubmitResult
 {
