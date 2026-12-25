@@ -31,7 +31,7 @@ final readonly class MenuService
         $byId = [];
         foreach ($rows as $row) {
             $parent = is_string($row['parent_item_id']) && '' !== $row['parent_item_id']
-                ? (string) $row['parent_item_id']
+                ? $row['parent_item_id']
                 : null;
             $flat[] = new NavItem(
                 id: $row['id'],

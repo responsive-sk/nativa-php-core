@@ -293,7 +293,7 @@ final class MailerTest extends TestCase
         self::assertContains('Content-Type: application/json', $seen['headers'] ?? []);
 
         /** @var array{from: string, to: string, subject: string, text: string} $payload */
-        $payload = json_decode((string) ($seen['body'] ?? ''), true, 512, JSON_THROW_ON_ERROR);
+        $payload = json_decode($seen['body'] ?? '', true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame('no-reply@example.test', $payload['from']);
         self::assertSame('owner@example.test', $payload['to']);

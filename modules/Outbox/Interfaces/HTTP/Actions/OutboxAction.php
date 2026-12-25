@@ -32,7 +32,7 @@ final class OutboxAction
 
     public function detail(Request $request): Response
     {
-        $id = (string) ($request->routeParam('id') ?? '');
+        $id = ($request->routeParam('id') ?? '');
         $message = '' !== $id ? OutboxServices::repository()->findById($id) : null;
 
         if (null === $message) {

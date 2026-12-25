@@ -265,9 +265,9 @@ final readonly class DocsCatalog
         return (string) preg_replace_callback(
             '/\]\(\s*([^)\s]+)\s*\)/',
             function (array $matches) use ($sourceKey): string {
-                $target = $this->rewriteTarget($sourceKey, (string) $matches[1]);
+                $target = $this->rewriteTarget($sourceKey, $matches[1]);
 
-                return '](' . ($target ?? (string) $matches[1]) . ')';
+                return '](' . ($target ?? $matches[1]) . ')';
             },
             $markdown,
         );
@@ -364,17 +364,18 @@ final readonly class DocsCatalog
      */
     private function split(string $markdown): array
     {
+        $matches = [];
         $matched = preg_match('/^#\s+(.+?)\s*$/m', $markdown, $matches, PREG_OFFSET_CAPTURE);
 
         if (1 !== $matched) {
             return ['', $markdown];
         }
 
-        $heading = (string) $matches[0][0];
+        $heading = $matches[0][0];
         $offset = (int) $matches[0][1];
         $body = substr($markdown, 0, $offset) . substr($markdown, $offset + \strlen($heading));
 
-        return [trim((string) $matches[1][0]), ltrim($body, "\n")];
+        return [trim($matches[1][0]), ltrim($body, "\n")];
     }
 
     /** One plain line of prose from the body, for the index card. */

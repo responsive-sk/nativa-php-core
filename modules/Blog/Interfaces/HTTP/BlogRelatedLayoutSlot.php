@@ -48,6 +48,8 @@ final class BlogRelatedLayoutSlot implements LayoutSlotProvider
 {
     public function render(LayoutSlotContext $context): string
     {
+        $matched = [];
+
         if (1 !== preg_match('#^/blog/([a-z0-9][a-z0-9_-]*)$#i', $context->currentPath, $matched)) {
             return '';
         }

@@ -49,7 +49,7 @@ final class BlogArticleAction
 
     public function handle(Request $request): Response
     {
-        $slug = (string) ($request->routeParam('slug') ?? '');
+        $slug = ($request->routeParam('slug') ?? '');
         $resolved = $this->resolveArticle($slug, BlogArticlesService::requestLocale($request));
 
         if (null === $resolved) {
@@ -611,7 +611,7 @@ final class BlogArticleAction
         // page has no translation for it (or it IS the default), fall back to
         // the first available link.
         $defaultCode = ContentLocaleServices::mapper()->defaultLocale();
-        $fallback = $links[$defaultCode] ?? (string) reset($links);
+        $fallback = $links[$defaultCode] ?? reset($links);
 
         if ('' !== $fallback) {
             $hreflang['x-default'] = $baseUrl . $fallback;

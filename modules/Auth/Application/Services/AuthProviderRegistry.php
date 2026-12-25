@@ -227,7 +227,7 @@ final class AuthProviderRegistry
             return null;
         }
 
-        if ($reflection->getConstructor()?->getNumberOfRequiredParameters() > 0) {
+        if (($reflection->getConstructor()?->getNumberOfRequiredParameters() ?? 0) > 0) {
             return null;
         }
 
@@ -263,6 +263,8 @@ final class AuthProviderRegistry
     {
         $namespace = '';
         $className = '';
+        $namespaceMatch = [];
+        $classNameMatch = [];
 
         if (preg_match('/(?:^|;)\s*namespace\s+([\w\\\\]+)\s*;/m', $content, $namespaceMatch)) {
             $namespace = $namespaceMatch[1];
@@ -286,7 +288,7 @@ final class AuthProviderRegistry
      */
     private static function debug(string $line): void
     {
-        if ('debug' !== strtolower((string) (getenv('LOG_LEVEL') ?: 'info'))) {
+        if ('debug' !== strtolower(getenv('LOG_LEVEL') ?: 'info')) {
             return;
         }
 

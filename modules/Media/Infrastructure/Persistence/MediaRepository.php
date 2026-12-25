@@ -47,7 +47,6 @@ final readonly class MediaRepository
     {
         $stmt = Statement::prepare($this->connection, 'SELECT * FROM assets WHERE id = :id LIMIT 1');
         $stmt->execute([':id' => $id]);
-        /** @var array<string, mixed>|false $row */
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return is_array($row) ? MediaAsset::fromRow($row) : null;
@@ -64,7 +63,6 @@ final readonly class MediaRepository
     {
         $stmt = Statement::prepare($this->connection, 'SELECT * FROM assets WHERE path = :path LIMIT 1');
         $stmt->execute([':path' => $path]);
-        /** @var array<string, mixed>|false $row */
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return is_array($row) ? MediaAsset::fromRow($row) : null;
@@ -231,8 +229,7 @@ final readonly class MediaRepository
 
         $assets = [];
         while (true) {
-            /** @var array<string, mixed>|false $row */
-            $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+                $row = $stmt->fetch(\PDO::FETCH_ASSOC);
             if (false === $row) {
                 break;
             }
@@ -287,8 +284,7 @@ final readonly class MediaRepository
 
         $assets = [];
         while (true) {
-            /** @var array<string, mixed>|false $row */
-            $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+                $row = $stmt->fetch(\PDO::FETCH_ASSOC);
             if (false === $row) {
                 break;
             }
@@ -550,8 +546,7 @@ final readonly class MediaRepository
     {
         $assets = [];
         while (true) {
-            /** @var array<string, mixed>|false $row */
-            $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+                $row = $stmt->fetch(\PDO::FETCH_ASSOC);
             if (false === $row) {
                 break;
             }

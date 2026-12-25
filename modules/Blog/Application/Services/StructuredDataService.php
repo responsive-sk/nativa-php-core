@@ -56,7 +56,7 @@ final class StructuredDataService
         // Article URLs always end with /{slug}, so the blog index is the
         // URL up to the last slash (https://host/blog/slug → https://host/blog,
         // https://host/en/blog/slug → https://host/en/blog).
-        $blogUrl = (string) substr($url, 0, (int) strrpos($url, '/'));
+        $blogUrl = substr($url, 0, (int) strrpos($url, '/'));
 
         return self::encode([
             $article,
@@ -169,7 +169,7 @@ final class StructuredDataService
      */
     private static function encode(array $data): string
     {
-        return (string) json_encode(
+        return json_encode(
             $data,
             JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR,
         );

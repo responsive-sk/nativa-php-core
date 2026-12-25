@@ -177,6 +177,8 @@ final class NavBadgeRegistry
     {
         $namespace = '';
         $className = '';
+        $namespaceMatch = [];
+        $classNameMatch = [];
 
         if (preg_match('/(?:^|;)\s*namespace\s+([\w\\\\]+)\s*;/m', $content, $namespaceMatch)) {
             $namespace = $namespaceMatch[1];
@@ -220,11 +222,11 @@ final class NavBadgeRegistry
             return null;
         }
 
-        if ($reflection->getConstructor()?->getNumberOfRequiredParameters() > 0) {
+        if (($reflection->getConstructor()?->getNumberOfRequiredParameters() ?? 0) > 0) {
             return null;
         }
 
-        /** @var AsNavBadge $attr */
+        
         $attr = $attributes[0]->newInstance();
 
         /** @var NavBadgeContract $badge */

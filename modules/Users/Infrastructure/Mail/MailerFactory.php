@@ -113,6 +113,6 @@ final class MailerFactory
             $stored = [];
         }
 
-        return MailConfiguration::fromStored(is_array($stored) ? $stored : []);
+        return MailConfiguration::fromStored($stored);
     }
 }

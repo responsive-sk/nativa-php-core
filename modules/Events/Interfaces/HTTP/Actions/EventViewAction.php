@@ -29,7 +29,7 @@ final readonly class EventViewAction
 {
     public function handle(Request $request): Response
     {
-        $slug = (string) ($request->routeParam('slug') ?? '');
+        $slug = ($request->routeParam('slug') ?? '');
         $locale = self::locale($request);
         $event = EventsServices::events()->findPublished($slug, $locale);
 

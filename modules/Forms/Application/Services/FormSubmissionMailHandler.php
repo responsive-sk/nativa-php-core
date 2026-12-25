@@ -49,7 +49,6 @@ final readonly class FormSubmissionMailHandler
     public function __construct(
         private Mailer $mailer,
         private string $organizer,
-        private string $baseUrl = '',
         private bool $transportConfigured = true,
     ) {
     }
@@ -77,7 +76,6 @@ final readonly class FormSubmissionMailHandler
         return new self(
             MailerFactory::createFor($configuration),
             is_string($stored) ? trim($stored) : '',
-            rtrim(trim((string) (Env::get('APP_URL') ?? '')), '/'),
             MailTransport::Disabled !== $configuration->resolved,
         );
     }
@@ -91,7 +89,7 @@ final readonly class FormSubmissionMailHandler
      */
     public static function enqueue(Form $form, FormSubmission $submission): bool
     {
-        $baseUrl = rtrim(trim((string) (Env::get('APP_URL') ?? '')), '/');
+        $baseUrl = rtrim(trim(Env::get('APP_URL') ?? ''), '/');
 
         try {
             OutboxServices::repository()->save(OutboxMessage::create(
@@ -130,7 +128,7 @@ final readonly class FormSubmissionMailHandler
         }
 
         $customer = $submission->payload['email'] ?? '';
-        $customer = is_string($customer) && false !== filter_var($customer, FILTER_VALIDATE_EMAIL)
+        $customer = false !== filter_var($customer, FILTER_VALIDATE_EMAIL)
             ? $customer
             : '';
 

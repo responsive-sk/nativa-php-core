@@ -43,8 +43,7 @@ final readonly class MediaGalleryRepository
 
         $galleries = [];
         while (false !== ($row = $stmt->fetch(\PDO::FETCH_ASSOC))) {
-            /** @var array<string, mixed> $row */
-            $galleries[] = MediaGallery::fromRow($row);
+                $galleries[] = MediaGallery::fromRow($row);
         }
 
         return $galleries;
@@ -128,8 +127,7 @@ final readonly class MediaGalleryRepository
 
         $items = [];
         while (false !== ($row = $stmt->fetch(\PDO::FETCH_ASSOC))) {
-            /** @var array<string, mixed> $row */
-            $items[] = MediaGalleryItem::fromRow($row);
+                $items[] = MediaGalleryItem::fromRow($row);
         }
 
         return $items;
@@ -143,7 +141,6 @@ final readonly class MediaGalleryRepository
         );
         $stmt->execute([':id' => $id]);
 
-        /** @var array<string, mixed>|false $row */
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return is_array($row) ? MediaGalleryItem::fromRow($row) : null;
@@ -237,7 +234,6 @@ final readonly class MediaGalleryRepository
         );
         $stmt->execute([':value' => $value]);
 
-        /** @var array<string, mixed>|false $row */
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return is_array($row) ? MediaGallery::fromRow($row) : null;

@@ -357,7 +357,7 @@ final class BulkDeleteAction
 
         // Prevent deleting the operator role.
         $operatorRole = $roles->findByName('operator');
-        $operatorId = is_string($operatorRole['id'] ?? null) ? (string) $operatorRole['id'] : '';
+        $operatorId = is_string($operatorRole['id'] ?? null) ? $operatorRole['id'] : '';
 
         if ('' !== $operatorId && $operatorId === $id) {
             return false;

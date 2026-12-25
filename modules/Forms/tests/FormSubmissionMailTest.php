@@ -223,7 +223,7 @@ final class FormSubmissionMailTest extends TestCase
             }
         };
 
-        $handler = new FormSubmissionMailHandler($mailer, 'organizer@example.test', '', false);
+        $handler = new FormSubmissionMailHandler($mailer, 'organizer@example.test', false);
 
         try {
             $handler->handle(OutboxMessage::create(
@@ -289,7 +289,7 @@ final class FormSubmissionMailTest extends TestCase
             }
         };
 
-        (new FormSubmissionMailHandler($mailer, '', '', false))->handle(OutboxMessage::create(
+        (new FormSubmissionMailHandler($mailer, '', false))->handle(OutboxMessage::create(
             FormSubmissionMailHandler::TYPE,
             FormSubmissionMailHandler::payload($form, $submission),
         ));
@@ -334,7 +334,7 @@ final class FormSubmissionMailTest extends TestCase
             }
         };
 
-        $handler = new FormSubmissionMailHandler($mailer, 'organizer@example.test', 'https://ohniva.test');
+        $handler = new FormSubmissionMailHandler($mailer, 'organizer@example.test');
         $handler->handle(OutboxMessage::create(
             FormSubmissionMailHandler::TYPE,
             FormSubmissionMailHandler::payload($form, $submission, 'https://ohniva.test'),

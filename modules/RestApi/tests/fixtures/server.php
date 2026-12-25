@@ -12,8 +12,8 @@ declare(strict_types = 1);
  * 127.0.0.1 explicitly, which is the only way SsrfGuard lets it through.
  */
 
-$path = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
-$method = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
+$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+$method = ($_SERVER['REQUEST_METHOD'] ?? 'GET');
 
 header('X-Test: restapi');
 

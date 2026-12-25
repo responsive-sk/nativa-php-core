@@ -379,11 +379,11 @@ final class MediaIndexAction
             . '<form class="m-folder-row__rename" method="post" action="' . CardboardLayout::e($this->url('media.folder-rename')) . '">'
             . $csrf
             . '<input type="hidden" name="from" value="' . $escaped . '">'
-            . '<label class="m-folder-row__name" for="' . CardboardLayout::e((string) $id) . '">'
+            . '<label class="m-folder-row__name" for="' . CardboardLayout::e($id) . '">'
             . '<span class="m-folder-row__icon">' . MediaIcons::folder() . '</span>'
             . '<span class="m-folder-row__path">' . $escaped . '</span>'
             . '</label>'
-            . '<input class="m-input m-folder-row__input" id="' . CardboardLayout::e((string) $id) . '" type="text" name="to" placeholder="New path" required>'
+            . '<input class="m-input m-folder-row__input" id="' . CardboardLayout::e($id) . '" type="text" name="to" placeholder="New path" required>'
             . '<button class="m-btn m-btn-sm" type="submit">Rename</button>'
             . '</form>'
             . '<form class="m-folder-row__delete" method="post" action="' . CardboardLayout::e($this->url('media.folder-delete')) . '">'

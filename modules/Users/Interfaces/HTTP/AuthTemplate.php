@@ -105,7 +105,7 @@ final class AuthTemplate
 
             $fieldHtml .= '<div class="auth-field"><label for="' . $e($name) . '">' . $e($label)
                 . '</label><input type="' . $e($type) . '" id="' . $e($name) . '" name="' . $e($name)
-                . '" value="' . $e((string) $value) . '"' . $required . $autofocus . '></div>';
+                . '" value="' . $e($value) . '"' . $required . $autofocus . '></div>';
         }
 
         return $fieldHtml;

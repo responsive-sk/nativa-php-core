@@ -7,7 +7,6 @@ namespace Modules\Users\Interfaces\HTTP\Actions\Auth;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
-use Modules\Users\Application\Services\PasswordResetService;
 use Modules\Users\Infrastructure\Mail\PasswordResetMessage;
 use Modules\Users\Interfaces\HTTP\AuthServices;
 use Modules\Users\Interfaces\HTTP\AuthTemplate;
@@ -41,7 +40,6 @@ final class PasswordResetAction
             return Response::redirect('/forgot-password');
         }
 
-        /** @var PasswordResetService $resets */
         $resets = AuthServices::resets();
         $errors = $resets->reset(
             $token,

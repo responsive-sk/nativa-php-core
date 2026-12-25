@@ -50,6 +50,7 @@ final class ClickHouseError extends RuntimeException
         $trimmed = trim($body);
         $firstLine = '' === $trimmed ? '' : explode("\n", $trimmed, 2)[0];
         $firstLine = trim($firstLine);
+        $matches = [];
 
         if (1 === preg_match('/^Code:\s*(\d+)\.\s*([A-Za-z0-9_:]+):\s*(.+)$/', $firstLine, $matches)) {
             return new self((int) $matches[1], trim($matches[3]), $matches[2]);

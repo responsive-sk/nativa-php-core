@@ -31,7 +31,7 @@ final class PagesEditAction
 
     public function handle(Request $request): Response
     {
-        $slug = (string) ($request->routeParam('slug') ?? '');
+        $slug = ($request->routeParam('slug') ?? '');
         $locale = $this->resolveLocale($request);
         $service = new PageCrudService();
         $page = $service->find($slug, $locale);

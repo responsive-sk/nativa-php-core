@@ -52,7 +52,7 @@ final readonly class MarkNotifier
         return new self(
             MailerFactory::create(),
             is_string($stored) ? trim($stored) : '',
-            rtrim(trim((string) (Env::get('APP_URL') ?? '')), '/'),
+            rtrim(trim(Env::get('APP_URL') ?? ''), '/'),
         );
     }
 

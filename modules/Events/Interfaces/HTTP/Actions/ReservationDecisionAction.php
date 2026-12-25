@@ -42,8 +42,8 @@ final readonly class ReservationDecisionAction
     {
         $locale = EventInput::locale($request);
         $language = EventInput::language($locale);
-        $slug = (string) ($request->routeParam('slug') ?? '');
-        $id = (string) ($request->routeParam('id') ?? '');
+        $slug = ($request->routeParam('slug') ?? '');
+        $id = ($request->routeParam('id') ?? '');
         $event = EventsServices::events()->findBySlug($slug, $locale);
         $reservation = EventsServices::reservations()->findById($id);
 

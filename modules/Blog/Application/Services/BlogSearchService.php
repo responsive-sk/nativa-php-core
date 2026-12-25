@@ -146,8 +146,8 @@ final readonly class BlogSearchService
         }
 
         $tokens = [];
-        foreach (preg_split('/[^\p{L}\p{N}_]+/u', $query) ?: [] as $part) {
-            if ('' !== $part && mb_strlen($part) >= 2) {
+        foreach (preg_split('/[^\p{L}\p{N}_]+/u', $query, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $part) {
+            if (mb_strlen($part) >= 2) {
                 $tokens[] = $part;
             }
         }
@@ -220,10 +220,8 @@ final readonly class BlogSearchService
         }
 
         $tokens = [];
-        foreach (preg_split('/[^\p{L}\p{N}_]+/u', $query) ?: [] as $part) {
-            if ('' !== $part) {
-                $tokens[] = $part;
-            }
+        foreach (preg_split('/[^\p{L}\p{N}_]+/u', $query, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $part) {
+            $tokens[] = $part;
 
             if (count($tokens) >= self::MAX_TOKENS) {
                 break;

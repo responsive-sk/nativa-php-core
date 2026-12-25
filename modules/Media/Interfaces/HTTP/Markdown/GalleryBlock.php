@@ -157,12 +157,15 @@ final readonly class GalleryBlock implements MarkdownBlockInterface
                 && !str_contains(rawurldecode($url), '..');
         }
 
-        $scheme = parse_url($url, PHP_URL_SCHEME);
-        $host = parse_url($url, PHP_URL_HOST);
+        $parts = parse_url($url);
 
-        return is_string($scheme)
-            && in_array(strtolower($scheme), ['http', 'https'], true)
-            && is_string($host)
-            && '' !== $host;
+        if (!is_array($parts)) {
+            return false;
+        }
+
+        $scheme = strtolower($parts['scheme'] ?? '');
+        $host = $parts['host'] ?? '';
+
+        return in_array($scheme, ['http', 'https'], true) && '' !== $host;
     }
 }

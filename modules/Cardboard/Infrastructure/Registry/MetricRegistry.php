@@ -94,6 +94,8 @@ final class MetricRegistry
     {
         $namespace = '';
         $className = '';
+        $nsMatch = [];
+        $cnMatch = [];
 
         if (preg_match('/^\s*namespace\s+([\w\\\\]+)\s*;/m', $content, $nsMatch)) {
             $namespace = $nsMatch[1];
@@ -145,11 +147,11 @@ final class MetricRegistry
             return false;
         }
 
-        if ($reflection->getConstructor()?->getNumberOfRequiredParameters() > 0) {
+        if (($reflection->getConstructor()?->getNumberOfRequiredParameters() ?? 0) > 0) {
             return false;
         }
 
-        /** @var AsMetricProvider $attr */
+        
         $attr = $attributes[0]->newInstance();
 
         /** @var MetricContract $instance */

@@ -720,7 +720,7 @@ final class SettingsAction
             return 'settings';
         }
 
-        if ('' !== $envKey && '' !== trim((string) (Env::get($envKey) ?? ''))) {
+        if ('' !== $envKey && '' !== trim(Env::get($envKey) ?? '')) {
             return 'environment';
         }
 
@@ -898,8 +898,8 @@ final class SettingsAction
         $options = '';
 
         foreach ($field->options as $value => $label) {
-            $selected = (string) $value === $current ? ' selected' : '';
-            $options .= '<option value="' . CardboardLayout::e((string) $value) . '"' . $selected . '>'
+            $selected = strval($value) === $current ? ' selected' : '';
+            $options .= '<option value="' . CardboardLayout::e($value) . '"' . $selected . '>'
                 . CardboardLayout::e($label) . '</option>';
         }
 
@@ -936,7 +936,7 @@ final class SettingsAction
         $rows = '';
 
         foreach ($tokens as $key => $value) {
-            $tokenKey = CardboardLayout::e((string) $key);
+            $tokenKey = CardboardLayout::e($key);
             $json = json_encode($value);
             $tokenValue = CardboardLayout::e(is_string($value) ? $value : (false === $json ? '' : $json));
             $rows .= "<tr><td><code>{$tokenKey}</code></td><td>{$tokenValue}</td></tr>";
@@ -1023,10 +1023,6 @@ final class SettingsAction
             $guard[$id] = true;
             $parent = $parentOf[$id];
 
-            if (null === $parent) {
-                return false;
-            }
-
             if ($parent === $ancestor) {
                 return true;
             }
@@ -1049,7 +1045,7 @@ final class SettingsAction
         // A declaration has no row to write, so only a stored item carries an
         // editable key. The check is by id: the merged set keeps the row's id
         // and a declaration keeps the id it was registered under.
-        $storedIds = array_map(static fn (array $row): string => (string) $row['id'], $stored);
+        $storedIds = array_map(static fn (array $row): string => $row['id'], $stored);
         $rows = '';
 
         foreach ($items as $item) {
@@ -1073,8 +1069,8 @@ final class SettingsAction
                 . $this->moveParentOptions($stored, $item['id'], $item['parent_id'] ?? null) . '</select>';
             $indent = $isChild ? ' class="m-nav-row--child"' : '';
             $prefix = $isChild ? '<span class="m-nav-row__branch">└</span> ' : '';
-            $keyCell = in_array((string) $item['id'], $storedIds, true)
-                ? $this->navKeyForm((string) $item['id'], (string) ($item['label_key'] ?? ''), $csrf)
+            $keyCell = in_array($item['id'], $storedIds, true)
+                ? $this->navKeyForm($item['id'], $item['label_key'] ?? '', $csrf)
                 : '';
             $rows .= "<tr data-nav-id=\"{$itemId}\" draggable=\"true\"{$indent}>
                 <td class=\"m-drag-handle\" title=\"Drag to reorder\">⋮⋮</td>
@@ -1241,13 +1237,13 @@ final class SettingsAction
     {
         $rows = '';
         foreach (CardboardServices::menu()->findByLocation('header') as $item) {
-            $itemId = CardboardLayout::e((string) $item['id']);
-            $label = CardboardLayout::e((string) $item['label']);
-            $href = CardboardLayout::e((string) $item['href']);
-            $labelKey = (string) ($item['label_key'] ?? '');
+            $itemId = CardboardLayout::e($item['id']);
+            $label = CardboardLayout::e($item['label']);
+            $href = CardboardLayout::e($item['href']);
+            $labelKey = $item['label_key'];
             $iconDelete = CardboardLayout::iconDelete();
             $deleteUrl = $this->url('mark.settings.nav.delete', ['id' => $itemId]);
-            $keyForm = $this->navKeyForm((string) $item['id'], $labelKey, $csrf);
+            $keyForm = $this->navKeyForm($item['id'], $labelKey, $csrf);
             $rows .= "<tr data-nav-id=\"{$itemId}\" draggable=\"true\">"
                 . '<td class="m-drag-handle" title="Drag to reorder">⋮⋮</td>'
                 . "<td>{$label}</td>"

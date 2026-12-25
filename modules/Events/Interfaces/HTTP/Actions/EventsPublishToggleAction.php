@@ -26,7 +26,7 @@ final readonly class EventsPublishToggleAction
     {
         $locale = EventInput::locale($request);
         $language = EventInput::language($locale);
-        $slug = (string) ($request->routeParam('slug') ?? '');
+        $slug = ($request->routeParam('slug') ?? '');
         $event = EventsServices::events()->findBySlug($slug, $locale);
 
         if (null === $event) {

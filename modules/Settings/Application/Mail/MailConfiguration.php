@@ -256,6 +256,6 @@ final readonly class MailConfiguration
 
     private static function environment(string $key, string $default = ''): string
     {
-        return (string) (Env::get($key, $default) ?? $default);
+        return (Env::get($key, $default) ?? $default);
     }
 }

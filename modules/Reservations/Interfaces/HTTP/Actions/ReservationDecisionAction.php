@@ -47,7 +47,7 @@ final readonly class ReservationDecisionAction
 
     private function decide(Request $request, ReservationStatus $target): Response
     {
-        $id = (string) ($request->routeParam('id') ?? '');
+        $id = ($request->routeParam('id') ?? '');
         $result = ReservationsServices::service()->decide($id, $target, $this->actor());
 
         if ($result['changed'] && null !== $result['reservation']) {

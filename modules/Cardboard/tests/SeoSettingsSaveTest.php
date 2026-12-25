@@ -109,7 +109,7 @@ final class SeoSettingsSaveTest extends TestCase
         ]);
 
         self::assertSame(200, $response->getStatusCode());
-        self::assertStringContainsString('seo_og_image', (string) $response->getContent());
+        self::assertStringContainsString('seo_og_image', $response->getContent());
     }
 
     private function save(array $body): \Modules\Core\Infrastructure\Http\Response

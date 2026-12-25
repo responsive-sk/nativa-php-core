@@ -30,7 +30,7 @@ final readonly class SubmissionsIndexAction
     {
         $locale = $this->locale($request);
         $language = ContentLocaleServices::mapper()->languageCode($locale);
-        $slug = (string) ($request->routeParam('slug') ?? '');
+        $slug = ($request->routeParam('slug') ?? '');
         $form = FormsServices::forms()->findBySlug($slug, $locale);
 
         if (null === $form) {

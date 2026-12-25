@@ -120,7 +120,7 @@ final class PasswordResetMailerFactory
      */
     private static function appUrl(): ?string
     {
-        $appUrl = trim((string) (Env::get('APP_URL') ?? ''));
+        $appUrl = trim(Env::get('APP_URL') ?? '');
 
         if ('' !== $appUrl) {
             return $appUrl;

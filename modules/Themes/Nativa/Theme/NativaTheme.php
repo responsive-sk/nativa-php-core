@@ -722,14 +722,14 @@ final class NativaTheme implements AuthPageTheme, DocsPageTheme, ThemeModule, Th
         $items = '';
 
         foreach ($headings as $heading) {
-            $anchor = $heading['anchor'] ?? '';
-            $text = $heading['text'] ?? '';
+            $anchor = $heading['anchor'];
+            $text = $heading['text'];
 
-            if (!is_string($anchor) || '' === $anchor || !is_string($text) || '' === trim($text)) {
+            if ('' === $anchor || '' === trim($text)) {
                 continue;
             }
 
-            $itemClass = 3 === ($heading['level'] ?? 0) ? ' na-toc__item--sub' : '';
+            $itemClass = 3 === $heading['level'] ? ' na-toc__item--sub' : '';
             $items .= '<li class="na-toc__item' . $itemClass . '">'
                 . '<a class="na-toc__link" data-toc-link data-heading="' . self::e($anchor) . '"'
                 . ' href="#' . self::e($anchor) . '">' . self::e($text) . '</a></li>';

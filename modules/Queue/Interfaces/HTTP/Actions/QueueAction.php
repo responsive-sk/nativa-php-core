@@ -56,7 +56,7 @@ final class QueueAction
 
     public function detail(Request $request): Response
     {
-        $id = (string) ($request->routeParam('id') ?? '');
+        $id = ($request->routeParam('id') ?? '');
         $job = '' !== $id ? QueueServices::queue()->findJob($id) : null;
 
         if (null === $job) {

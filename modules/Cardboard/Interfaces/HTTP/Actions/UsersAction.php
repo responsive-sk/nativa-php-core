@@ -312,9 +312,9 @@ final class UsersAction
         $roleOptions = '';
 
         foreach ($roles as $role) {
-            $roleId = CardboardLayout::e((string) $role['id']);
-            $roleName = CardboardLayout::e((string) $role['name']);
-            $selected = in_array((string) $role['id'], $selectedRoleIds, true) ? ' selected' : '';
+            $roleId = CardboardLayout::e($role['id']);
+            $roleName = CardboardLayout::e($role['name']);
+            $selected = in_array($role['id'], $selectedRoleIds, true) ? ' selected' : '';
             $roleOptions .= "<option value=\"{$roleId}\"{$selected}>{$roleName}</option>";
         }
 

@@ -50,7 +50,7 @@ final class RolesTableRenderer
     private static function row(array $role, RouterInterface $router): string
     {
         $id = CardboardLayout::e((string) $role['id']);
-        $name = CardboardLayout::e((string) $role['name']);
+        $name = CardboardLayout::e($role['name']);
         $description = CardboardLayout::e($role['description']);
         $checkbox = BulkActions::checkboxCell((string) $role['id']);
         $iconPerms = CardboardLayout::iconPermissions();

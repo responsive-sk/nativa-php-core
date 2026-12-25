@@ -55,7 +55,7 @@ final class AuditAction
         $action = '<span class="m-badge m-badge-success">' . CardboardLayout::e($entry->action()) . '</span>';
         $target = CardboardLayout::e($entry->target());
         $detail = CardboardLayout::e($entry->detail());
-        $ip = CardboardLayout::e((string) ($entry->ipAddress() ?? ''));
+        $ip = CardboardLayout::e($entry->ipAddress() ?? '');
 
         return '<tr>'
             . '<td>' . $time . '</td>'

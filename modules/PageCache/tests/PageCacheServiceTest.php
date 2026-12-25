@@ -171,7 +171,7 @@ final class PageCacheServiceTest extends TestCase
 
         $this->assertSame(0, $rendersAfterSecond, 'The second request rendered the page the cache was supposed to answer.');
         $this->assertSame('HIT', $second->getHeader('X-Cache'));
-        $this->assertSame('<html>rendered</html>', (string) $second->getContent());
+        $this->assertSame('<html>rendered</html>', $second->getContent());
     }
 
     /**
@@ -201,15 +201,15 @@ final class PageCacheServiceTest extends TestCase
         [$served, $renders] = $this->serveThroughMiddleware($other, '<html>other locale</html>');
 
         $this->assertSame(1, $renders, 'The prefixed path was answered from the entry the bare path wrote.');
-        $this->assertSame('<html>other locale</html>', (string) $served->getContent());
+        $this->assertSame('<html>other locale</html>', $served->getContent());
 
         [$defaultAgain, $defaultRenders] = $this->serveThroughMiddleware($default);
         $this->assertSame(0, $defaultRenders);
-        $this->assertSame('<html>default locale</html>', (string) $defaultAgain->getContent());
+        $this->assertSame('<html>default locale</html>', $defaultAgain->getContent());
 
         [$otherAgain, $otherRenders] = $this->serveThroughMiddleware($other);
         $this->assertSame(0, $otherRenders);
-        $this->assertSame('<html>other locale</html>', (string) $otherAgain->getContent());
+        $this->assertSame('<html>other locale</html>', $otherAgain->getContent());
     }
 
     /**
@@ -231,10 +231,10 @@ final class PageCacheServiceTest extends TestCase
         $this->assertSame(0, $renders, 'Precondition: the entry must answer the second request without a render.');
         $this->assertStringContainsString(
             SecurityHeadersMiddleware::NONCE_PLACEHOLDER,
-            (string) $served->getContent(),
+            $served->getContent(),
             'A served entry must keep the placeholder for SecurityHeadersMiddleware to replace.',
         );
-        $this->assertStringNotContainsString('rendered again', (string) $served->getContent());
+        $this->assertStringNotContainsString('rendered again', $served->getContent());
     }
 
     /**
@@ -259,10 +259,10 @@ final class PageCacheServiceTest extends TestCase
         $this->assertSame(0, $renders, 'Precondition: the entry must answer the second request without a render.');
         $this->assertStringContainsString(
             SecurityHeadersMiddleware::NONCE_PLACEHOLDER,
-            (string) $served->getContent(),
+            $served->getContent(),
             'A stale nonce entered the shared cache instead of the placeholder.',
         );
-        $this->assertStringNotContainsString($stale, (string) $served->getContent());
+        $this->assertStringNotContainsString($stale, $served->getContent());
     }
 
     /**
@@ -319,7 +319,7 @@ final class PageCacheServiceTest extends TestCase
 
         $this->assertSame(1, $renders, sprintf('%s %s was answered from the page cache.', $method, $path));
         $this->assertNull($served->getHeader('X-Cache'), sprintf('%s %s must not report a cache hit.', $method, $path));
-        $this->assertSame('<html>rendered</html>', (string) $served->getContent());
+        $this->assertSame('<html>rendered</html>', $served->getContent());
     }
 
     /**
@@ -341,7 +341,7 @@ final class PageCacheServiceTest extends TestCase
 
         $this->assertSame(1, $renders, 'The editor was served the anonymously rendered page from the cache.');
         $this->assertNull($served->getHeader('X-Cache'));
-        $this->assertSame('<html>rendered</html>', (string) $served->getContent());
+        $this->assertSame('<html>rendered</html>', $served->getContent());
     }
 
     /**

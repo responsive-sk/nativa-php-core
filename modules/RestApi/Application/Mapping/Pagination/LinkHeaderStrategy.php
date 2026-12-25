@@ -26,7 +26,7 @@ final readonly class LinkHeaderStrategy implements PaginationStrategy
 {
     public function state(array $payload, array $headers): PageState
     {
-        $links = $this->parse((string) ($headers['link'] ?? ''));
+        $links = $this->parse($headers['link'] ?? '');
 
         $nextUrl = $links['next'] ?? $this->stringOrNull($payload['next'] ?? null);
         $previousUrl = $links['prev'] ?? $this->stringOrNull($payload['previous'] ?? null);
@@ -61,6 +61,7 @@ final readonly class LinkHeaderStrategy implements PaginationStrategy
             return $links;
         }
 
+        $matches = [];
         preg_match_all('/<([^>]+)>\s*;\s*rel="?([^";,]+)"?/', $header, $matches, PREG_SET_ORDER);
 
         foreach ($matches as $match) {
@@ -88,6 +89,7 @@ final readonly class LinkHeaderStrategy implements PaginationStrategy
             return null;
         }
 
+        $params = [];
         parse_str($query, $params);
         $page = $params['page'] ?? null;
 

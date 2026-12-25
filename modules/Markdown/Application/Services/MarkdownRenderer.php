@@ -73,11 +73,15 @@ final class MarkdownRenderer
         }
 
         // Fenced code block ``` / ~~~
+        $fenceMatch = [];
+
         if (1 === preg_match('/^\s*(```|~~~)/', $line, $fenceMatch)) {
             return $this->renderFence($lines, $count, $i, $fenceMatch[1]);
         }
 
         // Heading ###### → #.
+        $headingMatch = [];
+
         if (1 === preg_match('/^(#{1,6})\s+(.*)$/', $line, $headingMatch)) {
             return $this->renderHeading($headingMatch, $i);
         }
@@ -117,6 +121,8 @@ final class MarkdownRenderer
     {
         // Extract language from info string: ```php → 'php'
         $lang = '';
+        $langMatch = [];
+
         if (1 === preg_match('/^\s*`{3,}\s*(\S+)/', $lines[$i], $langMatch)) {
             $lang = htmlspecialchars(strtolower($langMatch[1]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         }
@@ -191,6 +197,8 @@ final class MarkdownRenderer
      */
     public function extractHeadings(string $html): array
     {
+        $matches = [];
+
         if (false === preg_match_all('/<h([23])\s+id="([^"]+)"[^>]*>(.*?)<\/h\1>/is', $html, $matches, PREG_SET_ORDER)) {
             return [];
         }
@@ -225,8 +233,8 @@ final class MarkdownRenderer
         // Fold diacritics FIRST (strtolower is not multibyte-safe), then
         // lowercase the now-ASCII slug.
         $slug = Slug::fold($text);
-        $slug = (string) (preg_replace('/[^a-z0-9\s-]/', '', $slug) ?? '');
-        $slug = (string) (preg_replace('/[\s-]+/', '-', $slug) ?? '');
+        $slug = (preg_replace('/[^a-z0-9\s-]/', '', $slug) ?? '');
+        $slug = (preg_replace('/[\s-]+/', '-', $slug) ?? '');
 
         return trim($slug, '-');
     }
@@ -414,6 +422,8 @@ final class MarkdownRenderer
      */
     private static function listMarker(string $line): ?array
     {
+        $match = [];
+
         if (1 !== preg_match('/^(\s*)([-*+]|\d+\.)\s+(.*)$/', $line, $match)) {
             return null;
         }
@@ -619,7 +629,7 @@ final class MarkdownRenderer
         $text = htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
         // Code spans — keep content verbatim (already escaped above).
-        $text = (string) (preg_replace_callback(
+        $text = (preg_replace_callback(
             '/`([^`]+)`/',
             static fn (array $m): string => '<code>' . $m[1] . '</code>',
             $text,
@@ -634,7 +644,7 @@ final class MarkdownRenderer
         // same contract the gallery block uses: without JavaScript the click
         // opens the full file, and the shared lightbox upgrades it to an
         // overlay. The renderer owns the markup, so no theme repeats the rule.
-        $text = (string) (preg_replace_callback(
+        $text = (preg_replace_callback(
             '/!\[([^\]]*)\]\(([^)\s]+)\)/',
             function (array $m): string {
                 $url = html_entity_decode($m[2], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -653,18 +663,18 @@ final class MarkdownRenderer
         ) ?? $text);
 
         // Bold **text** / __text__.
-        $text = (string) (preg_replace('/\*\*([^*]+)\*\*/', '<strong>$1</strong>', $text) ?? $text);
-        $text = (string) (preg_replace('/__([^_]+)__/', '<strong>$1</strong>', $text) ?? $text);
+        $text = (preg_replace('/\*\*([^*]+)\*\*/', '<strong>$1</strong>', $text) ?? $text);
+        $text = (preg_replace('/__([^_]+)__/', '<strong>$1</strong>', $text) ?? $text);
 
         // Italic *text* / _text_ — never inside a word.
-        $text = (string) (preg_replace(
+        $text = (preg_replace(
             '/(^|\s|&gt;|\()\*([^*\s][^*]*)\*(?=\s|$|<|[.,;:!?)])/',
             '$1<em>$2</em>',
             $text,
         ) ?? $text);
 
         // Links [label](url) — http(s), root-relative and anchor only.
-        $text = (string) (preg_replace_callback(
+        $text = (preg_replace_callback(
             '/\[([^\]]+)\]\(([^)\s]+)\)/',
             function (array $m): string {
                 $url = $m[2];

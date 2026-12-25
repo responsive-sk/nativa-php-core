@@ -149,7 +149,7 @@ final class SecurityEventServices
         foreach (['actor_id', 'actor_name', 'target'] as $key) {
             $value = $context[$key] ?? '';
 
-            if (is_string($value) && '' !== $value) {
+            if ('' !== $value) {
                 $metadata[$key] = $value;
             }
         }

@@ -7,7 +7,6 @@ namespace Modules\Users\Interfaces\HTTP\Actions\Auth;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
-use Modules\Users\Application\Services\AuthService;
 use Modules\Users\Interfaces\HTTP\AuthServices;
 
 /**
@@ -18,7 +17,6 @@ final class LogoutAction
 {
     public function handle(Request $request): Response
     {
-        /** @var AuthService $auth */
         $auth = AuthServices::auth();
         // Read BEFORE logout(): afterwards the session no longer knows who
         // signed out, and an unattributed logout is worth much less.

@@ -303,6 +303,7 @@ final class SpecValidator
         }
 
         $withoutId = str_replace('{id}', '', $path);
+        $matches = [];
 
         if (1 === preg_match('/\{([^}]*)\}/', $withoutId, $matches)) {
             throw new SpecValidationException($field, sprintf(

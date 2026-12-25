@@ -55,7 +55,6 @@ final readonly class MenuRepository
 
         $normalized = [];
         foreach ($rows as $row) {
-            /** @var array<string, string|null> $row */
             $normalized[] = [
                 'id'             => (string) ($row['id'] ?? ''),
                 'label'          => (string) ($row['label'] ?? ''),

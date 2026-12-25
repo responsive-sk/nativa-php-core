@@ -99,7 +99,8 @@ final class MediaUploadLimits
             return 0;
         }
 
-        $number = is_numeric($value) ? (float) $value : (float) preg_replace('/[^0-9.]/', '', $value);
+        $clean = preg_replace('/[^0-9.]/', '', $value) ?? '';
+        $number = is_numeric($clean) ? (float) $clean : 0.0;
 
         if ($number <= 0) {
             return 0;

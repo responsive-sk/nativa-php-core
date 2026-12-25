@@ -767,17 +767,17 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
         $items = '';
 
         foreach ($entries as $entry) {
-            $key = $entry['key'] ?? null;
-            $title = $entry['title'] ?? null;
-            $description = $entry['description'] ?? null;
+            $key = $entry['key'];
+            $title = $entry['title'];
+            $description = $entry['description'];
 
-            if (!is_string($key) || '' === $key || !is_string($title) || '' === $title) {
+            if ('' === $key || '' === $title) {
                 continue;
             }
 
             $items .= '<li class="bo-docs__item">'
                 . '<a class="bo-docs__link" href="/docs/' . self::e($key) . '">' . self::e($title) . '</a>'
-                . (is_string($description) && '' !== $description
+                . ('' !== $description
                     ? '<p class="bo-docs__text">' . self::e($description) . '</p>'
                     : '')
                 . '</li>';
@@ -884,7 +884,7 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
                     ? ''
                     : '<img class="bo-card__cover" src="' . self::e($pair['image']) . '" alt="' . self::e($pair['title']) . '"'
                         . ' loading="' . $loading . '"' . $priority . ' decoding="async"'
-                        . ' width="720" height="360"' . ($pair['imageSrcset'] ?? '') . '>')
+                        . ' width="720" height="360">')
                 . ('' === $meta ? '' : '<p class="bo-card__meta">' . $meta . '</p>')
                 . '<h2 class="bo-card__title"><a href="' . $prefix . '/blog/' . self::e($pair['slug']) . '">'
                 . self::e($pair['title']) . '</a></h2>'
@@ -1031,20 +1031,16 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
         $groups = [];
 
         foreach ($headings as $heading) {
-            if (!is_array($heading)) {
-                continue;
-            }
+            $anchor = $heading['anchor'];
+            $text = $heading['text'];
 
-            $anchor = $heading['anchor'] ?? '';
-            $text = $heading['text'] ?? '';
-
-            if (!is_string($anchor) || '' === $anchor || !is_string($text) || '' === trim($text)) {
+            if ('' === $anchor || '' === trim($text)) {
                 continue;
             }
 
             $link = ['anchor' => $anchor, 'text' => trim($text)];
 
-            if (3 === ($heading['level'] ?? 0) && [] !== $groups) {
+            if (3 === $heading['level'] && [] !== $groups) {
                 $groups[count($groups) - 1]['subs'][] = $link;
 
                 continue;
@@ -1083,8 +1079,8 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
      */
     private static function tocLink(array $heading, bool $split): string
     {
-        $anchor = (string) $heading['anchor'];
-        $text = (string) $heading['text'];
+        $anchor = $heading['anchor'];
+        $text = $heading['text'];
         $inner = '<span class="bo-toc__text">' . self::e($text) . '</span>';
 
         if ($split) {

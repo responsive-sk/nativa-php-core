@@ -27,7 +27,6 @@ final readonly class QuestionRepository
     {
         $stmt = Statement::prepare($this->connection, 'SELECT * FROM questions WHERE id = :id');
         $stmt->execute(['id' => $id]);
-        /** @var array<string, mixed>|false $row */
         $row = $stmt->fetch();
 
         return is_array($row) ? Question::fromArray($row) : null;

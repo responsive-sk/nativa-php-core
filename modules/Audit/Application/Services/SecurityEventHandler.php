@@ -103,7 +103,7 @@ final readonly class SecurityEventHandler
             throw $e;
         }
 
-        if ('debug' === strtolower((string) (\getenv('LOG_LEVEL') ?: 'info'))) {
+        if ('debug' === strtolower(\getenv('LOG_LEVEL') ?: 'info')) {
             error_log(sprintf(
                 '[outbox] security handler wrote audit=%s for %s',
                 $message->id(),

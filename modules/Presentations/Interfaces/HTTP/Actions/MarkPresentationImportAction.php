@@ -44,9 +44,15 @@ final class MarkPresentationImportAction
         $service = new PresentationService();
         $codec = new DeckMarkdown();
         $file = $_FILES['deck'] ?? null;
-        $name = is_array($file) && is_string($file['name'] ?? null) && '' !== $file['name']
-            ? basename($file['name'])
-            : 'deck.md';
+        $name = 'deck.md';
+
+        if (is_array($file) && is_string($file['name'] ?? null)) {
+            $candidate = basename($file['name']);
+
+            if (strlen($candidate) > 0) {
+                $name = $candidate;
+            }
+        }
 
         [$markdown, $refusal] = $this->bytes($file);
 

@@ -246,7 +246,7 @@ final class GenerateImagesCommand
         $failed = 0;
 
         foreach ($files as $file) {
-            $results = $this->generateForArticle((string) $file, $slug, $template, $color, $format, $quality, $codeLines, $outputPath);
+            $results = $this->generateForArticle($file, $slug, $template, $color, $format, $quality, $codeLines, $outputPath);
 
             foreach ($results as $result) {
                 $output->writeln($result);
@@ -355,7 +355,7 @@ final class GenerateImagesCommand
         foreach (ContentLocaleServices::mapper()->locales() as $locale) {
             $dir = AppPaths::instance()->storage(BlogArticlesService::directoryFor($locale));
             foreach (glob($dir . DIRECTORY_SEPARATOR . '*.md') ?: [] as $file) {
-                $files[] = (string) $file;
+                $files[] = $file;
             }
         }
 
@@ -404,6 +404,7 @@ final class GenerateImagesCommand
         }
 
         $output = [];
+        $exitCode = 0;
         exec('which rsvg-convert 2>/dev/null', $output, $exitCode);
 
         return 0 === $exitCode;
@@ -427,6 +428,8 @@ final class GenerateImagesCommand
             escapeshellarg($outputFile),
         );
 
+        $output = [];
+        $exitCode = 0;
         exec($cmd, $output, $exitCode);
         @unlink($tempPng);
 
@@ -466,6 +469,8 @@ final class GenerateImagesCommand
             escapeshellarg($outputFile),
         );
 
+        $output = [];
+        $exitCode = 0;
         exec($cmd, $output, $exitCode);
         @unlink($tempSvg);
 

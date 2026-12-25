@@ -185,7 +185,7 @@ final class MonoTheme implements ThemeModule, ThemeSettings
         $title = $copy['home.kernel_title'] ?? 'Themes are modules';
         $text = $copy['home.kernel_text'] ?? 'Every theme sits on one kernel, and every theme is a module too. The kernel ships four slices that travel whole and answers HTTP with no Composer package installed, while a theme adds presentation and never a route of its own.';
 
-        if (!is_string($title) || !is_string($text) || '' === $title || '' === $text) {
+        if ('' === $title || '' === $text) {
             return '';
         }
 
@@ -501,18 +501,14 @@ final class MonoTheme implements ThemeModule, ThemeSettings
         $items = '';
 
         foreach ($headings as $heading) {
-            if (!is_array($heading)) {
+            $anchor = $heading['anchor'];
+            $text = $heading['text'];
+
+            if ('' === $anchor || '' === trim($text)) {
                 continue;
             }
 
-            $anchor = $heading['anchor'] ?? '';
-            $text = $heading['text'] ?? '';
-
-            if (!is_string($anchor) || '' === $anchor || !is_string($text) || '' === trim($text)) {
-                continue;
-            }
-
-            $itemClass = (3 === ($heading['level'] ?? 0)) ? ' mo-toc__item--sub' : '';
+            $itemClass = (3 === $heading['level']) ? ' mo-toc__item--sub' : '';
             $items .= '<li class="mo-toc__item' . $itemClass . '">'
                 . '<a class="mo-toc__link" data-toc-link data-heading="' . self::e($anchor) . '"'
                 . ' href="#' . self::e($anchor) . '">' . self::e($text) . '</a></li>';
@@ -909,7 +905,7 @@ final class MonoTheme implements ThemeModule, ThemeSettings
     /** `sk_SK` → `sk` — the kernel's locale convention, and a valid `hreflang`. */
     private static function languageTag(string $code): string
     {
-        return strtolower((string) explode('_', $code)[0]);
+        return strtolower(explode('_', $code)[0]);
     }
 
     /**

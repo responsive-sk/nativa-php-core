@@ -107,20 +107,16 @@ final class HealthServices
             }
         }
 
-        $environment = getenv();
-
-        if (is_array($environment)) {
-            foreach ($environment as $key => $value) {
-                if (!str_starts_with($key, 'DB_') || 'DB_' === $key) {
-                    continue;
-                }
-
-                if (!str_ends_with($value, '.db')) {
-                    continue;
-                }
-
-                $names[strtolower(substr($key, 3))] = true;
+        foreach (getenv() as $key => $value) {
+            if (!str_starts_with($key, 'DB_') || 'DB_' === $key) {
+                continue;
             }
+
+            if (!str_ends_with($value, '.db')) {
+                continue;
+            }
+
+            $names[strtolower(substr($key, 3))] = true;
         }
 
         $existing = array_values(array_filter(

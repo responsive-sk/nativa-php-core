@@ -189,7 +189,7 @@ final readonly class TermLinker
 
             foreach ($matches[0] as $match) {
                 $offset = (int) $match[1];
-                $length = \strlen((string) $match[0]);
+                $length = \strlen($match[0]);
 
                 if (!$this->overlaps($index, $offset, $length, $edits)) {
                     return [$index, $offset, $length];

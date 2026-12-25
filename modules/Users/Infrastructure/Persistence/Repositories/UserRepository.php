@@ -29,7 +29,6 @@ final readonly class UserRepository
             'SELECT * FROM users WHERE ' . $this->dialect->noCaseEquals('email', ':email') . ' LIMIT 1',
         );
         $stmt->execute([':email' => $email]);
-        /** @var array<string, mixed>|false $row */
         $row = $stmt->fetch();
 
         if (false === $row) {
@@ -43,7 +42,6 @@ final readonly class UserRepository
     {
         $stmt = Statement::prepare($this->db, 'SELECT * FROM users WHERE id = :id LIMIT 1');
         $stmt->execute([':id' => $id]);
-        /** @var array<string, mixed>|false $row */
         $row = $stmt->fetch();
 
         if (false === $row) {

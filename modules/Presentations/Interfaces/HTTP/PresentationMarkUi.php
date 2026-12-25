@@ -116,7 +116,7 @@ final class PresentationMarkUi
 
         if ('' === trim($data['title'])) {
             $errors[] = 'The slide needs a title.';
-            $stage ??= 'slide';
+            $stage = 'slide';
         }
 
         if (null === SlideTone::tryFrom($data['tone'])) {
@@ -590,7 +590,7 @@ final class PresentationMarkUi
         }
 
         $layout = SlideLayout::tryFrom(
-            (string) ($data['layout'] ?? ($slide['layout'] ?? SlideLayout::Auto->value)),
+            $data['layout'] ?? $slide['layout'] ?? SlideLayout::Auto->value,
         ) ?? SlideLayout::Auto;
         $open = [] !== $errors;
         $cellsTitle = 'Cells · ' . count($sections) . ' of '

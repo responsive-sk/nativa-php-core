@@ -99,9 +99,9 @@ final class LocalThumbnailTest extends TestCase
         $square = LocalThumbnail::write($relative);
 
         self::assertSame(LocalThumbnail::relativePath($relative), $square);
-        self::assertStringStartsWith('thumbs/tests/', (string) $square);
+        self::assertStringStartsWith('thumbs/tests/', $square);
 
-        $size = $this->imageSize((string) $square);
+        $size = $this->imageSize($square);
         self::assertSame([300, 300], $size);
     }
 

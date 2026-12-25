@@ -108,6 +108,8 @@ final readonly class ClickHouseHttpClient implements ClickHouseTransport
                 'X-ClickHouse-Key: ' . $this->password,
             ],
             CURLOPT_HEADERFUNCTION => static function ($handle, string $header) use (&$retryAfter): int {
+                $matches = [];
+
                 if (1 === preg_match('/^Retry-After:\s*(\d+)/i', trim($header), $matches)) {
                     $retryAfter = (int) $matches[1];
                 }

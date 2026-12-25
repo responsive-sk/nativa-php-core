@@ -71,7 +71,6 @@ final readonly class Article
      */
     public function toArray(): array
     {
-        /** @var list<string> $tags */
         $tags = $this->tags;
 
         return [

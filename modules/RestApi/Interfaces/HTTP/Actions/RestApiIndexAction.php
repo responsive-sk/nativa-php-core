@@ -37,7 +37,7 @@ final class RestApiIndexAction
 
         foreach ($services as $service) {
             $href = $this->url('mark.rest.service', ['id' => $service['id']]);
-            $updatedAt = (string) $service['updated_at'];
+            $updatedAt = $service['updated_at'];
             $rows[] = [
                 ['html' => '<a href="' . CardboardLayout::e($href) . '">' . CardboardLayout::e($service['name']) . '</a>'],
                 $service['base_url'],

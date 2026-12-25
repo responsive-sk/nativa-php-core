@@ -66,7 +66,7 @@ final class BlogTagsAction
 
     public function show(Request $request): Response
     {
-        $tag = (string) ($request->routeParam('tag') ?? '');
+        $tag = ($request->routeParam('tag') ?? '');
         $locale = $this->syncLocale($request);
         $theme = (new ThemeResolver())->resolve($request);
 

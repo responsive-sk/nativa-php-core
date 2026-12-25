@@ -480,7 +480,6 @@ final readonly class CardboardNavService
 
         $items = [];
         foreach ($rows as $row) {
-            /** @var array<string, string|null> $row */
             $items[] = [
                 'id'         => (string) ($row['id'] ?? ''),
                 'label'      => (string) ($row['label'] ?? ''),

@@ -50,7 +50,7 @@ final class CommentSubmitAction
 
     public function handle(Request $request): Response
     {
-        $slug = (string) ($request->routeParam('slug') ?? '');
+        $slug = ($request->routeParam('slug') ?? '');
 
         if ('' === $slug || 1 !== preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $slug)) {
             return Response::redirect('/blog');

@@ -69,7 +69,7 @@ final class BlogCategoriesAction
 
     public function show(Request $request): Response
     {
-        $category = (string) ($request->routeParam('category') ?? '');
+        $category = ($request->routeParam('category') ?? '');
         $locale = $this->syncLocale($request);
         $theme = (new ThemeResolver())->resolve($request);
 

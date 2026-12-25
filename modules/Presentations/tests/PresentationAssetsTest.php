@@ -131,8 +131,8 @@ final class PresentationAssetsTest extends TestCase
     public function theLandingCarriesTheCompiledHeroBytes(): void
     {
         $manifest = $this->manifest();
-        $css = $this->builtFile((string) ($manifest['src/hero.ts']['css'][0] ?? ''));
-        $js = $this->builtScript((string) ($manifest['src/hero.ts']['file'] ?? ''));
+        $css = $this->builtFile($manifest['src/hero.ts']['css'][0] ?? '');
+        $js = $this->builtScript($manifest['src/hero.ts']['file'] ?? '');
 
         $html = $this->html('/');
 
@@ -164,8 +164,8 @@ final class PresentationAssetsTest extends TestCase
     public function theDeckLinksAndScriptsTheHashedFiles(): void
     {
         $manifest = $this->manifest();
-        $cssUrl = '/dist/' . self::bundle() . '/' . (string) ($manifest['src/deck.ts']['css'][0] ?? '');
-        $jsUrl = '/dist/' . self::bundle() . '/' . (string) ($manifest['src/deck.ts']['file'] ?? '');
+        $cssUrl = '/dist/' . self::bundle() . '/' . ($manifest['src/deck.ts']['css'][0] ?? '');
+        $jsUrl = '/dist/' . self::bundle() . '/' . ($manifest['src/deck.ts']['file'] ?? '');
 
         self::assertNotSame('/dist/' . self::bundle() . '/', $cssUrl, 'The deck row names no CSS file.');
         self::assertNotSame('/dist/' . self::bundle() . '/', $jsUrl, 'The deck row names no script file.');
@@ -193,8 +193,8 @@ final class PresentationAssetsTest extends TestCase
     public function theIndexHeadLinksTheHashedSheetAndTagsNoScript(): void
     {
         $manifest = $this->manifest();
-        $cssUrl = '/dist/' . self::bundle() . '/' . (string) ($manifest['src/index.ts']['css'][0] ?? '');
-        $scriptUrl = '/dist/' . self::bundle() . '/' . (string) ($manifest['src/index.ts']['file'] ?? '');
+        $cssUrl = '/dist/' . self::bundle() . '/' . ($manifest['src/index.ts']['css'][0] ?? '');
+        $scriptUrl = '/dist/' . self::bundle() . '/' . ($manifest['src/index.ts']['file'] ?? '');
 
         self::assertNotSame('/dist/' . self::bundle() . '/', $cssUrl, 'The index row names no CSS file.');
 

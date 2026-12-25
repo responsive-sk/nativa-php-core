@@ -113,11 +113,10 @@ final readonly class SqliteOutboxRepository
         $stmt->execute([$id]);
         $row = $stmt->fetch();
 
-        if (false === $row || !is_array($row)) {
+        if (false === $row) {
             return null;
         }
 
-        /** @var array<string, mixed> $row */
         return OutboxMessage::fromArray($row);
     }
 
@@ -243,7 +242,7 @@ final readonly class SqliteOutboxRepository
         $stmt->execute(['pending', 'processing', 'processed', 'failed']);
         $row = $stmt->fetch();
 
-        if (false === $row || !is_array($row)) {
+        if (false === $row) {
             return ['pending' => 0, 'processing' => 0, 'processed' => 0, 'failed' => 0];
         }
 

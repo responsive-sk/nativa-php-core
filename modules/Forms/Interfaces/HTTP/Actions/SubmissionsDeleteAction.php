@@ -35,8 +35,8 @@ final readonly class SubmissionsDeleteAction
     {
         $locale = ContentLocaleServices::mapper()->code($request->queryString('locale', 'sk'));
         $language = ContentLocaleServices::mapper()->languageCode($locale);
-        $slug = (string) ($request->routeParam('slug') ?? '');
-        $id = (string) ($request->routeParam('id') ?? '');
+        $slug = ($request->routeParam('slug') ?? '');
+        $id = ($request->routeParam('id') ?? '');
         $form = FormsServices::forms()->findBySlug($slug, $locale);
         $submission = FormsServices::submissions()->findById($id);
 

@@ -160,7 +160,7 @@ final class SettingsShellContextProvider implements ShellContextProvider
         $values = [];
 
         foreach (SettingsServices::settings()->all() as $key => $value) {
-            if (!is_string($key) || !is_string($value)) {
+            if (!is_string($value)) {
                 continue;
             }
 

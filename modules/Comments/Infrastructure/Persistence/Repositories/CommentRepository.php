@@ -25,7 +25,6 @@ final readonly class CommentRepository
     {
         $stmt = Statement::prepare($this->db, 'SELECT * FROM comments WHERE id = :id');
         $stmt->execute(['id' => $id]);
-        /** @var array<string, mixed>|false $row */
         $row = $stmt->fetch();
 
         return is_array($row) ? Comment::fromArray($row) : null;

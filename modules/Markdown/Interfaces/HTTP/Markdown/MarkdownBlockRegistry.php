@@ -139,6 +139,8 @@ final class MarkdownBlockRegistry
     {
         $namespace = '';
         $className = '';
+        $namespaceMatch = [];
+        $classNameMatch = [];
 
         if (preg_match('/(?:^|;)\s*namespace\s+([\w\\\\]+)\s*;/m', $content, $namespaceMatch)) {
             $namespace = $namespaceMatch[1];
@@ -176,11 +178,11 @@ final class MarkdownBlockRegistry
 
         $attributes = $reflection->getAttributes(AsMarkdownBlock::class);
 
-        if ([] === $attributes || $reflection->getConstructor()?->getNumberOfRequiredParameters() > 0) {
+        if ([] === $attributes || ($reflection->getConstructor()?->getNumberOfRequiredParameters() ?? 0) > 0) {
             return;
         }
 
-        /** @var AsMarkdownBlock $attr */
+        
         $attr = $attributes[0]->newInstance();
 
         /** @var MarkdownBlockInterface $instance */

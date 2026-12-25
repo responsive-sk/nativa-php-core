@@ -198,7 +198,7 @@ final readonly class Card
      */
     private function renderSubtitle(): string
     {
-        $subtitleText = (string) ($this->subtitle ?? '');
+        $subtitleText = ($this->subtitle ?? '');
         if ('' === $subtitleText) {
             return '';
         }

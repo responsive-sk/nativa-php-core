@@ -50,7 +50,7 @@ final readonly class GlossaryCatalog
      */
     public function __construct(?string $root = null)
     {
-        $this->root = $root ?? (string) AppPaths::instance()->storage(GlossaryUrl::FAMILY);
+        $this->root = $root ?? AppPaths::instance()->storage(GlossaryUrl::FAMILY);
         $this->renderer = new MarkdownRenderer();
     }
 

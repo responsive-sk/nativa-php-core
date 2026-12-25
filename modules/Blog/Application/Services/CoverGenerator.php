@@ -175,6 +175,8 @@ final class CoverGenerator
             return ['source' => 'override', 'lines' => $this->clip($override, $maxLines)];
         }
 
+        $match = [];
+
         if (1 === preg_match('/```diff\s*\n(.*?)```/s', $body, $match)) {
             return ['source' => 'diff', 'lines' => $this->clip($match[1], $maxLines)];
         }
@@ -262,7 +264,7 @@ final class CoverGenerator
             ? $this->renderBadge(trim($series), trim($part), $locale, $accent)
             : '';
         $versionStamp = $this->renderVersionStamp(
-            is_string($meta['version'] ?? null) ? trim((string) $meta['version']) : '',
+            is_string($meta['version'] ?? null) ? trim($meta['version']) : '',
             $accent,
         );
         $ghost = '' !== trim($part)
@@ -400,6 +402,8 @@ SVG;
      */
     private function isLtsVersion(string $version): bool
     {
+        $match = [];
+
         if (1 !== preg_match('/^(\d+)\.(\d+)\.(\d+)$/', $version, $match)) {
             return false;
         }

@@ -1662,7 +1662,7 @@ final class PresentationMarkTest extends TestCase
         $response = (new MarkPresentationEditAction($this->router))->handle($request);
 
         self::assertSame(400, $response->getStatusCode(), 'A refused save answers the form.');
-        self::assertStringContainsString('none, fade or rise', (string) $response->getContent());
+        self::assertStringContainsString('none, fade or rise', $response->getContent());
 
         $unchanged = $service->find($id);
         self::assertNotNull($unchanged);

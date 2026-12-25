@@ -31,7 +31,7 @@ final class PagePublishToggleAction
 
     public function handle(Request $request): Response
     {
-        $slug = (string) ($request->routeParam('slug') ?? '');
+        $slug = ($request->routeParam('slug') ?? '');
         $localeRaw = $request->queryString('locale', 'sk');
         $localeParam = CardboardLocale::raw($localeRaw);
         $locale = CardboardLocale::canonical($localeRaw);

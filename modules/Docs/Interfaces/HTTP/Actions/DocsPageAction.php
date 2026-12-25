@@ -52,7 +52,7 @@ final readonly class DocsPageAction
 
     public function handle(Request $request): Response
     {
-        $key = (string) ($request->routeParam('path') ?? '');
+        $key = ($request->routeParam('path') ?? '');
         $guide = $this->catalog->read($key);
 
         if (null === $guide) {

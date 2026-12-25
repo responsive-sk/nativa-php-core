@@ -53,11 +53,7 @@ final class RuleParser
             return $this->applyNumericMode($this->parseString($rules));
         }
 
-        if (is_array($rules)) {
-            return $this->applyNumericMode($this->parseArray($rules));
-        }
-
-        return [];
+        return $this->applyNumericMode($this->parseArray($rules));
     }
 
     /**
@@ -86,7 +82,7 @@ final class RuleParser
             Date::class       => 'date',
             Url::class        => 'url',
             Regex::class      => 'regex',
-            default           => strtolower((string) (new \ReflectionClass($rule))->getShortName()),
+            default           => strtolower((new \ReflectionClass($rule))->getShortName()),
         };
     }
 
@@ -140,7 +136,7 @@ final class RuleParser
         foreach ($rules as $rule) {
             if ($rule instanceof RuleInterface) {
                 $parsed[] = $rule;
-            } elseif (is_string($rule)) {
+            } else {
                 foreach ($this->split($rule) as $token) {
                     $parsed[] = $this->parseToken($token);
                 }

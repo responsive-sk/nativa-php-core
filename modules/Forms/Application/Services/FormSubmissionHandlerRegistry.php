@@ -193,7 +193,7 @@ final class FormSubmissionHandlerRegistry
             return null;
         }
 
-        if ($reflection->getConstructor()?->getNumberOfRequiredParameters() > 0) {
+        if (($reflection->getConstructor()?->getNumberOfRequiredParameters() ?? 0) > 0) {
             return null;
         }
 
@@ -212,6 +212,8 @@ final class FormSubmissionHandlerRegistry
     {
         $namespace = '';
         $className = '';
+        $namespaceMatch = [];
+        $classNameMatch = [];
 
         if (preg_match('/(?:^|;)\s*namespace\s+([\w\\\\]+)\s*;/m', $content, $namespaceMatch)) {
             $namespace = $namespaceMatch[1];

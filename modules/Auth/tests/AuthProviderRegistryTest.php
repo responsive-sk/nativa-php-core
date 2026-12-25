@@ -72,7 +72,7 @@ final class AuthProviderRegistryTest extends TestCase
             // Routing `error_log()` to a probe file is the only way to assert
             // what the registry wrote; the ini value is restored here.
             // @mago-expect lint:no-ini-set
-            ini_set('error_log', (string) $this->logBefore);
+            ini_set('error_log', $this->logBefore);
             $this->logBefore = false;
         }
 

@@ -40,7 +40,6 @@ final class MediaUploadJsonAction
             return Response::json(['error' => 'No file provided.'], 400);
         }
 
-        /** @var array<string, mixed> $file */
         $file = $rawFile;
 
         try {

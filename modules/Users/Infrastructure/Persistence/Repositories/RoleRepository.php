@@ -29,7 +29,6 @@ final readonly class RoleRepository
     {
         $stmt = Statement::prepare($this->db, 'SELECT * FROM roles WHERE name = :name LIMIT 1');
         $stmt->execute([':name' => $name]);
-        /** @var array<string, mixed>|false $row */
         $row = $stmt->fetch();
 
         return false === $row ? null : $row;
@@ -66,7 +65,6 @@ final readonly class RoleRepository
     {
         $stmt = Statement::prepare($this->db, 'SELECT id FROM permissions WHERE name = :name LIMIT 1');
         $stmt->execute([':name' => $name]);
-        /** @var array<string, mixed>|false $existing */
         $existing = $stmt->fetch();
 
         if (false !== $existing) {
@@ -111,10 +109,10 @@ final readonly class RoleRepository
         foreach ($rows as $row) {
             /** @var array<string, string|null> $row */
             $normalized[] = [
-                'id'          => (string) ($row['id'] ?? ''),
-                'name'        => (string) ($row['name'] ?? ''),
-                'description' => (string) ($row['description'] ?? ''),
-                'created_at'  => (string) ($row['created_at'] ?? ''),
+                'id'          => ($row['id'] ?? ''),
+                'name'        => ($row['name'] ?? ''),
+                'description' => ($row['description'] ?? ''),
+                'created_at'  => ($row['created_at'] ?? ''),
             ];
         }
 
@@ -138,11 +136,11 @@ final readonly class RoleRepository
         foreach ($rows as $row) {
             /** @var array<string, string|null> $row */
             $normalized[] = [
-                'id'          => (string) ($row['id'] ?? ''),
-                'name'        => (string) ($row['name'] ?? ''),
-                'description' => (string) ($row['description'] ?? ''),
-                'group_name'  => (string) ($row['group_name'] ?? 'general'),
-                'created_at'  => (string) ($row['created_at'] ?? ''),
+                'id'          => ($row['id'] ?? ''),
+                'name'        => ($row['name'] ?? ''),
+                'description' => ($row['description'] ?? ''),
+                'group_name'  => ($row['group_name'] ?? 'general'),
+                'created_at'  => ($row['created_at'] ?? ''),
             ];
         }
 
@@ -171,8 +169,7 @@ final readonly class RoleRepository
 
         $ids = [];
         foreach ($rows as $r) {
-            /** @var array<string, mixed> $r */
-            $raw = $r['permission_id'];
+                $raw = $r['permission_id'];
             $ids[] = is_string($raw) ? $raw : '';
         }
 
@@ -198,8 +195,7 @@ final readonly class RoleRepository
 
         $ids = [];
         foreach ($rows as $r) {
-            /** @var array<string, mixed> $r */
-            $raw = $r['role_id'];
+                $raw = $r['role_id'];
             $ids[] = is_string($raw) ? $raw : '';
         }
 

@@ -55,7 +55,7 @@ final readonly class GlossaryTermAction
     private function render(Request $request, string $surfacePath): Response
     {
         $language = GlossaryUrl::language($surfacePath);
-        $segment = (string) ($request->routeParam('term') ?? '');
+        $segment = ($request->routeParam('term') ?? '');
         $locale = GlossaryUrl::localeCode($language);
         $term = $this->catalog->find($locale, $segment);
 
@@ -142,7 +142,7 @@ final readonly class GlossaryTermAction
         }
 
         $defaultCode = ContentLocaleServices::mapper()->defaultLocale();
-        $fallback = $links[$defaultCode] ?? (string) reset($links);
+        $fallback = $links[$defaultCode] ?? reset($links);
 
         if ('' !== $fallback) {
             $hreflang['x-default'] = $baseUrl . $fallback;

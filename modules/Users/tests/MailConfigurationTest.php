@@ -177,7 +177,7 @@ final class MailConfigurationTest extends TestCase
 
         self::assertSame(MailTransport::Disabled, $configuration->resolved);
         self::assertNotNull($configuration->problem);
-        self::assertStringContainsString(MailConfiguration::ENV_FROM, (string) $configuration->problem);
+        self::assertStringContainsString(MailConfiguration::ENV_FROM, $configuration->problem);
     }
 
     #[Test]
@@ -192,7 +192,7 @@ final class MailConfigurationTest extends TestCase
 
         self::assertSame(MailTransport::Disabled, $configuration->resolved);
         self::assertNotNull($configuration->problem);
-        self::assertStringContainsString(MailConfiguration::ENV_FROM, (string) $configuration->problem);
+        self::assertStringContainsString(MailConfiguration::ENV_FROM, $configuration->problem);
     }
 
     #[Test]

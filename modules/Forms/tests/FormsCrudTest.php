@@ -236,6 +236,6 @@ final class FormsCrudTest extends TestCase
         (new FormsEditAction($this->router))->handle($request);
 
         self::assertFileDoesNotExist($probe);
-        self::assertSame('Your full name', FormsServices::forms()->findBySlug('contact', 'sk_SK')?->schema->fields()[0]->label);
+        self::assertSame('Your full name', FormsServices::forms()->findBySlug('contact', 'sk_SK')?->schema->fields()[0]?->label);
     }
 }

@@ -53,7 +53,7 @@ final class SendmailMailerTest extends TestCase
             $seen['command'] ?? null,
         );
 
-        $message = (string) ($seen['message'] ?? '');
+        $message = ($seen['message'] ?? '');
 
         self::assertStringContainsString('From: no-reply@example.test', $message);
         self::assertStringContainsString('To: owner@example.test', $message);

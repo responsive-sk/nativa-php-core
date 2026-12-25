@@ -232,7 +232,6 @@ final class DatabaseQueue implements JobQueue
         );
         $statement->execute([':id' => $id]);
 
-        /** @var array<string, mixed>|false $row */
         $row = $statement->fetch(PDO::FETCH_ASSOC);
 
         if (false === $row) {
@@ -329,7 +328,6 @@ final class DatabaseQueue implements JobQueue
         );
         $statement->execute([':id' => $id]);
 
-        /** @var array<string, mixed>|false $row */
         $row = $statement->fetch(PDO::FETCH_ASSOC);
 
         if (false === $row) {
@@ -560,7 +558,6 @@ final class DatabaseQueue implements JobQueue
             $statement->execute([':queue' => $queue, ':now' => $this->stamp()]);
         }
 
-        /** @var array<string, mixed>|false $row */
         $row = $statement->fetch(PDO::FETCH_ASSOC);
 
         return false === $row ? null : $row;

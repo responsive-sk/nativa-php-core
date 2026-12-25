@@ -28,7 +28,6 @@ final readonly class TranslationRepository
     {
         $stmt = Statement::prepare($this->connection, 'SELECT * FROM translations WHERE id = :id');
         $stmt->execute(['id' => $id]);
-        /** @var array<string, mixed>|false $row */
         $row = $stmt->fetch();
 
         return is_array($row) ? Translation::fromArray($row) : null;
@@ -43,7 +42,6 @@ final readonly class TranslationRepository
             'SELECT * FROM translations WHERE translation_key = :key AND locale = :locale',
         );
         $stmt->execute(['key' => $key, 'locale' => $locale]);
-        /** @var array<string, mixed>|false $row */
         $row = $stmt->fetch();
 
         return is_array($row) ? Translation::fromArray($row) : null;

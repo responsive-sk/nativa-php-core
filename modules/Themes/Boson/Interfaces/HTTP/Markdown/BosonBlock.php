@@ -68,9 +68,9 @@ final readonly class BosonBlock implements MarkdownBlockInterface
         $expanded = preg_replace_callback(
             '/\{\{boson:([a-z][a-z0-9-]*)(?:\|([^{}]*))?\}\}/',
             function (array $match): string {
-                $kind = (string) $match[1];
+                $kind = $match[1];
                 $payload = html_entity_decode(
-                    (string) ($match[2] ?? ''),
+                    $match[2] ?? '',
                     ENT_QUOTES | ENT_SUBSTITUTE,
                     'UTF-8',
                 );
@@ -79,7 +79,7 @@ final readonly class BosonBlock implements MarkdownBlockInterface
                 if (null === $block) {
                     $this->log(sprintf('[boson] unknown block "%s".', $kind));
 
-                    return (string) $match[0];
+                    return $match[0];
                 }
 
                 return $block;
@@ -438,7 +438,7 @@ final readonly class BosonBlock implements MarkdownBlockInterface
         $label = '';
 
         if ([] !== $segments && !str_contains($segments[0], '=')) {
-            $label = (string) array_shift($segments);
+            $label = array_shift($segments);
         }
 
         $items = array_values(array_filter(
@@ -489,10 +489,16 @@ final readonly class BosonBlock implements MarkdownBlockInterface
                 : $url;
         }
 
-        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
-        $host = parse_url($url, PHP_URL_HOST);
+        $parts = parse_url($url);
 
-        return in_array($scheme, ['http', 'https'], true) && is_string($host) && '' !== $host
+        if (!is_array($parts)) {
+            return null;
+        }
+
+        $scheme = strtolower($parts['scheme'] ?? '');
+        $host = $parts['host'] ?? '';
+
+        return in_array($scheme, ['http', 'https'], true) && '' !== $host
             ? $url
             : null;
     }

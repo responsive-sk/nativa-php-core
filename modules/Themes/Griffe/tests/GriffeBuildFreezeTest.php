@@ -185,7 +185,7 @@ final class GriffeBuildFreezeTest extends TestCase
 
             $path = AppPaths::instance()->public('dist/' . self::bundle() . '/' . $file);
 
-            $this->assertFileExists($path, sprintf('The manifest entry `%s` names a script that is not committed: %s.', (string) $key, $file));
+            $this->assertFileExists($path, sprintf('The manifest entry `%s` names a script that is not committed: %s.', $key, $file));
 
             $js = (string) file_get_contents($path);
             $entries++;

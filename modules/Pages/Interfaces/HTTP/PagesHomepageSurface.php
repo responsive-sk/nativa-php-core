@@ -195,15 +195,16 @@ final class PagesHomepageSurface implements HomepageSurface
      */
     private static function sectionClose(string $body, int $start): ?int
     {
-        if (0 === preg_match_all('#<section\b|</section\s*>#i', $body, $matches, PREG_OFFSET_CAPTURE, $start)
-            || !is_array($matches[0] ?? null)) {
+        $matches = [];
+
+        if (0 === preg_match_all('#<section\b|</section\s*>#i', $body, $matches, PREG_OFFSET_CAPTURE, $start)) {
             return null;
         }
 
         $depth = 0;
 
         foreach ($matches[0] as $match) {
-            $tag = (string) $match[0];
+            $tag = $match[0];
             $offset = (int) $match[1];
             $depth += str_starts_with($tag, '</') ? -1 : 1;
 

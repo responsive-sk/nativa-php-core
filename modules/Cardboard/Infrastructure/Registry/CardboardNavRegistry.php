@@ -169,7 +169,6 @@ final class CardboardNavRegistry
         $reflection = new \ReflectionClass($fqcn);
 
         foreach ($reflection->getAttributes(AsCardboardNavItem::class, \ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
-            /** @var AsCardboardNavItem $item */
             $item = $attribute->newInstance();
             $declared[] = $item;
         }
@@ -186,6 +185,8 @@ final class CardboardNavRegistry
     {
         $namespace = '';
         $className = '';
+        $nsMatch = [];
+        $cnMatch = [];
 
         if (1 === preg_match('/^\s*namespace\s+([\w\\\\]+)\s*;/m', $content, $nsMatch)) {
             $namespace = $nsMatch[1];

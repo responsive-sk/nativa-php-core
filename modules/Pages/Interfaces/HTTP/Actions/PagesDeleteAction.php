@@ -27,7 +27,7 @@ final class PagesDeleteAction
 
     public function handle(Request $request): Response
     {
-        $slug = (string) ($request->routeParam('slug') ?? '');
+        $slug = ($request->routeParam('slug') ?? '');
         $localeParam = $request->queryString('locale', 'sk');
         $locale = ContentLocaleServices::mapper()->code($localeParam);
 

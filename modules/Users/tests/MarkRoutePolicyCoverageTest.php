@@ -186,7 +186,7 @@ final class MarkRoutePolicyCoverageTest extends TestCase
         $entries = (new Router([APP_BASE_PATH . '/src/Modules']))->toEntries();
 
         $paths = array_values(array_unique(array_map(
-            static fn (array $entry): string => (string) $entry['path'],
+            static fn (array $entry): string => $entry['path'],
             $entries,
         )));
 

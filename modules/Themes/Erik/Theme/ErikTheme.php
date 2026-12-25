@@ -499,14 +499,10 @@ final class ErikTheme implements ThemeModule
         $listed = 0;
 
         foreach ($headings as $heading) {
-            if (!is_array($heading)) {
-                continue;
-            }
-
             $anchor = $heading['anchor'] ?? '';
             $text = $heading['text'] ?? '';
 
-            if (!is_string($anchor) || '' === $anchor || !is_string($text) || '' === trim($text)) {
+            if ('' === $anchor || '' === trim($text)) {
                 continue;
             }
 

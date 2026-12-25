@@ -39,7 +39,6 @@ final class Validator implements ValidatorInterface
         $errors = new ValidationErrors();
 
         foreach ($rules as $key => $fieldRules) {
-            $key = (string) $key;
             $parsed = $this->parser->parse($fieldRules);
 
             if (!str_contains($key, '*')) {

@@ -73,10 +73,10 @@ final readonly class SendmailMailer implements Mailer
             return false;
         }
 
-        $exit = $result['exit'] ?? -1;
+        $exit = $result['exit'];
 
         if (0 !== $exit) {
-            $stderr = trim((string) ($result['stderr'] ?? ''));
+            $stderr = trim($result['stderr'] ?? '');
             $suffix = '' === $stderr ? '' : ' (' . substr($stderr, 0, 200) . ')';
             $this->logFailure($subject, $to, sprintf('%s exited %d%s', $binary, $exit, $suffix));
 
@@ -131,14 +131,21 @@ final readonly class SendmailMailer implements Mailer
                 2 => ['pipe', 'w'],
             ];
 
+            $pipes = [];
             $process = @proc_open($command, $descriptors, $pipes);
 
             if (!is_resource($process)) {
                 return ['exit' => -1, 'stderr' => 'proc_open failed'];
             }
 
-            foreach ($pipes as $pipe) {
-                stream_set_blocking($pipe, false);
+            $stdin = $pipes[0] ?? null;
+            $stdout = $pipes[1] ?? null;
+            $stderrPipe = $pipes[2] ?? null;
+
+            foreach ([$stdin, $stdout, $stderrPipe] as $pipe) {
+                if (is_resource($pipe)) {
+                    stream_set_blocking($pipe, false);
+                }
             }
 
             $input = $message;
@@ -148,8 +155,8 @@ final readonly class SendmailMailer implements Mailer
             $deadline = microtime(true) + $timeoutSeconds;
 
             while (true) {
-                if (is_resource($pipes[0]) && '' !== $input) {
-                    $written = @fwrite($pipes[0], $input);
+                if (is_resource($stdin) && '' !== $input) {
+                    $written = @fwrite($stdin, $input);
 
                     if (false === $written) {
                         $stderr .= 'the message could not be written to the process';
@@ -159,19 +166,19 @@ final readonly class SendmailMailer implements Mailer
                     }
                 }
 
-                if (is_resource($pipes[0]) && '' === $input) {
-                    fclose($pipes[0]);
-                    $pipes[0] = null;
+                if (is_resource($stdin) && '' === $input) {
+                    fclose($stdin);
+                    $stdin = null;
                 }
 
                 $read = [];
 
-                if (is_resource($pipes[1])) {
-                    $read[] = $pipes[1];
+                if (is_resource($stdout)) {
+                    $read[] = $stdout;
                 }
 
-                if (is_resource($pipes[2])) {
-                    $read[] = $pipes[2];
+                if (is_resource($stderrPipe)) {
+                    $read[] = $stderrPipe;
                 }
 
                 if ([] !== $read) {
@@ -187,7 +194,7 @@ final readonly class SendmailMailer implements Mailer
                                 continue;
                             }
 
-                            if ($pipe === $pipes[2]) {
+                            if ($pipe === $stderrPipe) {
                                 $stderr .= $chunk;
                             }
                         }
@@ -206,7 +213,7 @@ final readonly class SendmailMailer implements Mailer
                     proc_terminate($process, 15);
                     usleep(100_000);
 
-                    if ((bool) proc_get_status($process)['running']) {
+                    if (proc_get_status($process)['running']) {
                         proc_terminate($process, 9);
                     }
 
@@ -216,22 +223,23 @@ final readonly class SendmailMailer implements Mailer
                 usleep(10_000);
             }
 
-            foreach ([1, 2] as $index) {
-                if (!is_resource($pipes[$index])) {
-                    continue;
-                }
+            if (is_resource($stdout)) {
+                stream_get_contents($stdout);
+                fclose($stdout);
+            }
 
-                $chunk = stream_get_contents($pipes[$index]);
+            if (is_resource($stderrPipe)) {
+                $chunk = stream_get_contents($stderrPipe);
 
-                if (2 === $index && is_string($chunk) && '' !== $chunk) {
+                if (is_string($chunk) && '' !== $chunk) {
                     $stderr .= $chunk;
                 }
 
-                fclose($pipes[$index]);
+                fclose($stderrPipe);
             }
 
-            if (is_resource($pipes[0])) {
-                fclose($pipes[0]);
+            if (is_resource($stdin)) {
+                fclose($stdin);
             }
 
             $close = proc_close($process);

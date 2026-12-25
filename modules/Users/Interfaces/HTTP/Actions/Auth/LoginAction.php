@@ -8,7 +8,6 @@ use Modules\Core\Domain\MarkRoutePolicy;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
-use Modules\Users\Application\Services\AuthService;
 use Modules\Users\Interfaces\HTTP\AuthServices;
 use Modules\Users\Interfaces\HTTP\AuthTemplate;
 
@@ -44,7 +43,6 @@ final class LoginAction
         $password = $request->body('password');
         $remember = in_array($request->body('remember'), ['on', '1', 'true', true], true);
 
-        /** @var AuthService $auth */
         $auth = AuthServices::auth();
         $normalized = is_string($email) ? $email : '';
         $result = $auth->login(

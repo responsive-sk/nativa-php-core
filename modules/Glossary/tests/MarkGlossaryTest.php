@@ -117,7 +117,7 @@ final class MarkGlossaryTest extends TestCase
         ]));
 
         self::assertSame(302, $refused->getStatusCode());
-        self::assertStringContainsString('error=', (string) $refused->getHeaders()['Location']);
+        self::assertStringContainsString('error=', $refused->getHeaders()['Location']);
         self::assertSame($before, (string) file_get_contents(APP_BASE_PATH . '/storage/glossary/' . $slug . '.md'));
     }
 

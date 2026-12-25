@@ -64,7 +64,7 @@ final readonly class HttpMailer implements Mailer
             return false;
         }
 
-        $status = $response['status'] ?? 0;
+        $status = $response['status'];
 
         if ($status < 200 || $status >= 300) {
             error_log(sprintf(

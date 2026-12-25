@@ -61,11 +61,10 @@ final readonly class SqliteNotificationRepository
         $stmt->execute([$id]);
         $row = $stmt->fetch();
 
-        if (false === $row || !is_array($row)) {
+        if (false === $row) {
             return null;
         }
 
-        /** @var array<string, mixed> $row */
         return Notification::fromArray($row);
     }
 

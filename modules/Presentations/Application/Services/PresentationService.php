@@ -23,6 +23,7 @@ use Modules\Presentations\Infrastructure\Persistence\PresentationsSchema;
  * @phpstan-type Slide array{id: int, presentation_id: int, position: int, eyebrow: string, title: string, body: string, media: string, media_alt: string, tone: string, notes: string, layout: string}
  * @phpstan-type Section array{id: int, slide_id: int, grid_row: int, grid_column: int, row_span: int, column_span: int, kind: string, body: string, media: string, media_alt: string, background: string, background_image: string}
  * @phpstan-type SectionInput array{grid_row: int, grid_column: int, row_span: int, column_span: int, kind: string, body: string, media: string, media_alt: string, background: string, background_image: string}
+ * @phpstan-type SectionDraft array{grid_row: int, grid_column: int, row_span?: int, column_span?: int, kind: string, body: string, media: string, media_alt: string, background?: string, background_image?: string}
  * @phpstan-type DeckInput array{locale: string, slug: string, title: string, eyebrow: string, summary: string, cta_label: string, hero_media: string, status: string, mono_motion?: string, split?: string, transition?: string, autoplay?: string}
  * @phpstan-type SlideWrite array{eyebrow: string, title: string, body: string, media: string, media_alt: string, tone: string, notes: string, layout?: string, sections?: list<SectionInput>}
  */
@@ -592,7 +593,7 @@ final class PresentationService
      * The method does not touch the deck row. `updateSlide()` already owns
      * that timestamp, and a panel save writes both.
      *
-     * @param list<SectionInput> $sections
+     * @param list<SectionDraft> $sections
      */
     public function replaceSections(int $slideId, array $sections): int
     {
@@ -629,8 +630,8 @@ final class PresentationService
 
             $seen[$cell] = true;
 
-            $rowSpan = (int) ($section['row_span'] ?? 1);
-            $columnSpan = (int) ($section['column_span'] ?? 1);
+            $rowSpan = $section['row_span'] ?? 1;
+            $columnSpan = $section['column_span'] ?? 1;
 
             if ($rowSpan < 1 || $columnSpan < 1) {
                 throw new \InvalidArgumentException('A section covers at least one row and one column.');
@@ -650,7 +651,7 @@ final class PresentationService
                 ));
             }
 
-            $background = SlideSectionBackground::normalize((string) ($section['background'] ?? ''));
+            $background = SlideSectionBackground::normalize($section['background'] ?? '');
 
             if (null === $background) {
                 throw new \InvalidArgumentException('A section background is a #rrggbb colour or empty.');
@@ -659,7 +660,7 @@ final class PresentationService
             // The image path is stored as posted. `DeckRenderer::mediaPath()`
             // owns what can be drawn, and it drops a local file that is gone
             // with the section's log line, so the store is not a second judge.
-            $backgroundImage = trim((string) ($section['background_image'] ?? ''));
+            $backgroundImage = trim($section['background_image'] ?? '');
 
             foreach ($placed as $other) {
                 if ($section['grid_row'] < $other['row'] + $other['row_span']

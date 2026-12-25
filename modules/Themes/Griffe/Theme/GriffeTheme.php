@@ -256,171 +256,6 @@ final class GriffeTheme implements ThemeModule, ThemeSettings
     }
 
     /**
-     * Neutral per-slide tints, cycled (the reference tints every slide via
-     * `data-light`/`data-dark`; no action passes tints, so the theme owns a
-     * quiet rotation — colours stay deprioritised, photography stays optional).
-     *
-     * @var list<array{light: string, dark: string}>
-     */
-    private const array SLIDE_TINTS = [
-        ['light' => '#eef0f4', 'dark' => '#151a24'],
-        ['light' => '#f4efe8', 'dark' => '#1a1611'],
-        ['light' => '#e9f0ef', 'dark' => '#101a18'],
-        ['light' => '#f0eaf0', 'dark' => '#181420'],
-    ];
-
-    /**
-     * @param array<array-key, mixed> $articles
-     */
-    private function caseSlides(PageContext $context, array $articles): string
-    {
-        $service = $context->copy['case_service'] ?? 'Case study';
-        $html = '';
-        $i = 1;
-
-        foreach (self::pairs($articles) as $pair) {
-            $html .= '<li class="gr-slide"' . self::tint($i++) . '>'
-                . self::slideBg($pair['image'], $pair['title'])
-                . '<div class="gr-container">'
-                . '<p class="gr-slide__kicker">' . self::e($service) . '</p>'
-                . '<h2 class="gr-slide__title">' . self::revealLines($pair['title']) . '</h2>'
-                . '<a class="gr-btn gr-btn--link" href="/blog/' . self::e($pair['slug']) . '">Read More →</a>'
-                . '</div>'
-                . '</li>';
-        }
-
-        return $html;
-    }
-
-    /**
-     * Slide 1, the editorial hero in the nativa-minimal Erik hero shape:
-     * eyebrow kicker, display title, lede, two actions, line-art visual.
-     * Text is copy-driven (showcase strings by default); the primary action
-     * goes to the blog, the secondary to the admin surface the kernel owns.
-     * The visual is the inline line-art twin (gradient id gr-glow) — the
-     * same self-contained geometry as the Erik port, no external asset.
-     */
-    private function heroSlide(PageContext $context): string
-    {
-        $eyebrow = $context->copy['hero_eyebrow'] ?? '';
-        $title = $context->copy['title'] ?? 'Home';
-        $lede = $context->copy['lede'] ?? '';
-        $cta = $context->copy['cta'] ?? 'Discover more';
-        $href = $context->blogHref ?? '/blog';
-
-        $html = '<li class="gr-slide gr-slide--active"' . self::tint(0) . '>'
-            . self::slideBg($context->heroSrc, $title, $context->heroSrcset)
-            . self::heroVisual()
-            . '<div class="gr-container">';
-
-        if ('' !== $eyebrow) {
-            $html .= '<p class="gr-slide__kicker">' . self::e($eyebrow) . '</p>';
-        }
-
-        // The branch's composition, master's argument. These are not two answers
-        // to one question: the branch adds the decorative stage (visual +
-        // kicker), while master changed revealLines() to take a second argument
-        // so the hero can pre-paint revealed. Taking the branch's one-argument
-        // call would silently undo master's change, which is the whole reason
-        // the conflict is here.
-        $html .= '<h1 class="gr-slide__title">' . self::revealLines($title, true) . '</h1>';
-
-        if ('' !== $lede) {
-            $html .= '<p class="gr-slide__lede">' . self::e($lede) . '</p>';
-        }
-
-        return $html
-            . '<div class="gr-slide__actions">'
-            . '<a class="gr-btn" href="' . self::e($href) . '">' . self::e($cta) . '</a>'
-            . '<a class="gr-btn gr-btn--link" href="/mark">Open Mark</a>'
-            . '</div>'
-            . '</div>'
-            . '</li>';
-    }
-
-    /**
-     * Full-stage line-art behind the hero copy: glow disc, terrain
-     * polyline, two rails, two nodes. Decorative by contract
-     * (aria-hidden visual container), content stays in `.gr-container`.
-     */
-    private static function heroVisual(): string
-    {
-        return '<div class="gr-slide__visual" aria-hidden="true">'
-            . '<svg class="gr-slide__svg" viewBox="0 0 900 620" focusable="false">'
-            . '<defs><linearGradient id="gr-glow" x1="0" y1="0" x2="1" y2="1">'
-            . '<stop offset="0" stop-color="#d9f99d" stop-opacity=".9"/>'
-            . '<stop offset="1" stop-color="#bef264" stop-opacity=".05"/>'
-            . '</linearGradient></defs>'
-            . '<circle cx="680" cy="170" r="150" fill="url(#gr-glow)" opacity=".35"/>'
-            . '<path d="M80 470 310 240l110 110 180-210 220 240" fill="none" stroke="currentColor" stroke-width="2" opacity=".5"/>'
-            . '<path d="M80 510h720M80 550h560" fill="none" stroke="currentColor" stroke-width="1" opacity=".3"/>'
-            . '<circle cx="310" cy="240" r="7" fill="#d9f99d"/><circle cx="600" cy="140" r="7" fill="#d9f99d"/>'
-            . '</svg></div>';
-    }
-
-    private static function tint(int $index): string
-    {
-        $tint = self::SLIDE_TINTS[$index % count(self::SLIDE_TINTS)];
-
-        return sprintf(
-            ' style="--gr-slide-bg: %s; --gr-slide-bg-dark: %s;"',
-            $tint['light'],
-            $tint['dark'],
-        );
-    }
-
-    /**
-     * Full-bleed slide image + legibility shade, '' when the action provides
-     * no source. `alt` carries the slide headline — a background with no
-     * `<img>` alternative is invisible to assistive tech.
-     */
-    private static function slideBg(?string $src, string $alt, ?string $srcset = null): string
-    {
-        if (null === $src || '' === $src) {
-            return '';
-        }
-
-        $set = null !== $srcset && '' !== $srcset
-            ? ' srcset="' . self::e($srcset) . '"'
-            : '';
-
-        return '<img class="gr-slide__bg" src="' . self::e($src) . '"' . $set
-            . ' alt="' . self::e($alt) . '">' . "\n"
-            . '<div class="gr-slide__shade" aria-hidden="true"></div>';
-    }
-
-    private function sliderPag(int $count): string
-    {
-        if ($count < 2) {
-            return '';
-        }
-
-        $buttons = '';
-
-        for ($i = 0; $i < $count; $i++) {
-            $active = 0 === $i ? ' gr-pag--active' : '';
-            $current = 0 === $i ? ' aria-current="true"' : '';
-            $buttons .= '<button type="button" class="gr-pag' . $active . '"'
-                . ' aria-label="Go to slide ' . ($i + 1) . '"' . $current . '>'
-                . '<span class="gr-pag__fill"></span></button>';
-        }
-
-        return '<div class="gr-slider__pag">' . $buttons . '</div>';
-    }
-
-    private function sliderArrows(int $count): string
-    {
-        if ($count < 2) {
-            return '';
-        }
-
-        return '<button type="button" class="gr-icon-btn gr-slider__arrow gr-slider__arrow--prev"'
-            . ' aria-label="Previous slide">←</button>'
-            . '<button type="button" class="gr-icon-btn gr-slider__arrow gr-slider__arrow--next"'
-            . ' aria-label="Next slide">→</button>';
-    }
-
-    /**
      * Line-mask reveal spans: server-side cannot know the rendered line
      * breaks, so copy is chunked into short masked units that reveal one
      * after another — the reference's line-by-line shape without measuring
@@ -489,16 +324,6 @@ final class GriffeTheme implements ThemeModule, ThemeSettings
         return array_map(static fn (array $card): object => (object) $card, $cards);
     }
 
-    private static function caseImg(?string $src, string $alt): string
-    {
-        if (null === $src || '' === $src) {
-            return '';
-        }
-
-        return '<img class="gr-case__img" loading="lazy" src="' . self::e($src) . '"'
-            . ' alt="' . self::e($alt) . '">';
-    }
-
     /**
      * Slug + title are required; an image is opportunistic (`image`, `cover`
      * or `coverImage` when the producer carries one) — still no import, still
@@ -531,38 +356,6 @@ final class GriffeTheme implements ThemeModule, ThemeSettings
         }
 
         return $pairs;
-    }
-
-    /**
-     * The case-study grid below the slider, reusing the slide mapping.
-     *
-     * @param array<array-key, mixed> $articles
-     */
-    private function caseGrid(PageContext $context, array $articles): string
-    {
-        $pairs = self::pairs($articles);
-        $service = $context->copy['case_service'] ?? 'Case study';
-
-        $html = '<section class="gr-cases"><div class="gr-container">'
-            . '<h2 class="gr-section__title">' . self::e($context->copy['cases_title'] ?? 'Selected work') . '</h2>'
-            . '<p class="gr-section__sub">' . self::e($context->copy['cases_sub'] ?? '') . '</p>';
-
-        if ([] === $pairs) {
-            return $html . '<p class="gr-empty">Nothing published yet.</p></div></section>';
-        }
-
-        $cards = '';
-
-        foreach ($pairs as $pair) {
-            $cards .= '<article class="gr-case">'
-                . self::caseImg($pair['image'], $pair['title'])
-                . '<h3 class="gr-case__client">' . self::e($pair['title']) . '</h3>'
-                . '<p class="gr-case__service">' . self::e($service) . '</p>'
-                . '<a class="gr-case__more" href="/blog/' . self::e($pair['slug']) . '">Read More →</a>'
-                . '</article>';
-        }
-
-        return $html . '<div class="gr-case-grid">' . $cards . '</div></div></section>';
     }
 
     public function blogIndex(PageContext $context): string
@@ -667,18 +460,14 @@ final class GriffeTheme implements ThemeModule, ThemeSettings
         $items = '';
 
         foreach ($headings as $heading) {
-            if (!is_array($heading)) {
+            $anchor = $heading['anchor'];
+            $text = $heading['text'];
+
+            if ('' === $anchor || '' === trim($text)) {
                 continue;
             }
 
-            $anchor = $heading['anchor'] ?? '';
-            $text = $heading['text'] ?? '';
-
-            if (!is_string($anchor) || '' === $anchor || !is_string($text) || '' === trim($text)) {
-                continue;
-            }
-
-            $itemClass = (3 === ($heading['level'] ?? 0)) ? ' gr-toc__item--sub' : '';
+            $itemClass = (3 === $heading['level']) ? ' gr-toc__item--sub' : '';
             $items .= '<li class="gr-toc__item' . $itemClass . '">'
                 . '<a class="gr-toc__link" data-toc-link data-heading="' . self::e($anchor) . '"'
                 . ' href="#' . self::e($anchor) . '">' . self::e($text) . '</a></li>';

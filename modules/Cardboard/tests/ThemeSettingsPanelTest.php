@@ -276,8 +276,8 @@ final class ThemeSettingsPanelTest extends TestCase
         $default = $this->defaultValue();
 
         foreach (array_keys($field->options) as $value) {
-            if ($default !== (string) $value) {
-                return (string) $value;
+            if ($default !== $value) {
+                return $value;
             }
         }
 

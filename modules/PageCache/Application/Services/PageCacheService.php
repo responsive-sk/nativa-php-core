@@ -356,7 +356,7 @@ final readonly class PageCacheService implements PageCacheReader
             return false;
         }
 
-        $contentType = (string) ($response->getHeader('Content-Type') ?? '');
+        $contentType = ($response->getHeader('Content-Type') ?? '');
 
         if (!str_starts_with($contentType, 'text/html')) {
             return false;

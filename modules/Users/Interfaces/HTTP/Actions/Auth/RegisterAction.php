@@ -51,7 +51,6 @@ final class RegisterAction
         $password = $request->body('password');
         $confirmation = $request->body('password_confirmation');
 
-        /** @var AuthService $auth */
         $auth = AuthServices::auth();
         $result = $auth->register(
             is_string($name) ? $name : '',

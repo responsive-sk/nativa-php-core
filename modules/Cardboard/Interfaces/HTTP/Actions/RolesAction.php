@@ -104,8 +104,8 @@ final class RolesAction
 
         return array_values(array_filter(
             $roles,
-            static fn (array $role): bool => str_contains(strtolower((string) $role['name']), $query)
-                || str_contains(strtolower((string) $role['description']), $query),
+            static fn (array $role): bool => str_contains(strtolower($role['name']), $query)
+                || str_contains(strtolower($role['description']), $query),
         ));
     }
 
@@ -153,7 +153,7 @@ final class RolesAction
                 \Modules\Audit\Interfaces\HTTP\AuditServices::log('roles.delete', $role['name'], 'Deleted role ' . $role['name'], $request->getClientIp());
                 if (class_exists('Modules\\Outbox\\Interfaces\\HTTP\\SecurityEventServices')) {
                     $events = \Modules\Outbox\Interfaces\HTTP\SecurityEventServices::class;
-                    $events::roleChanged($id, $events::OP_DELETE, $request->getClientIp(), $this->eventContext((string) $role['name']));
+                    $events::roleChanged($id, $events::OP_DELETE, $request->getClientIp(), $this->eventContext($role['name']));
                 }
             }
         }
@@ -181,7 +181,7 @@ final class RolesAction
 
         $assigned = $roles->permissionIdsForRole($id);
         $csrf = CardboardLayout::csrfField();
-        $groupId = (string) $role['id'];
+        $groupId = $role['id'];
 
         $grouped = [];
         foreach ($roles->allPermissions() as $permission) {
@@ -193,10 +193,10 @@ final class RolesAction
         foreach ($grouped as $group => $permissions) {
             $checks = '';
             foreach ($permissions as $permission) {
-                $pid = CardboardLayout::e((string) $permission['id']);
-                $pname = CardboardLayout::e((string) $permission['name']);
+                $pid = CardboardLayout::e($permission['id']);
+                $pname = CardboardLayout::e($permission['name']);
                 $pdesc = CardboardLayout::e($permission['description']);
-                $checked = in_array((string) $permission['id'], $assigned, true) ? ' checked' : '';
+                $checked = in_array($permission['id'], $assigned, true) ? ' checked' : '';
 
                 $checks .= "<label><input type=\"checkbox\" name=\"permissions[]\" value=\"{$pid}\"{$checked}> {$pname} <span class=\"m-muted\">· {$pdesc}</span></label>";
             }
@@ -207,7 +207,7 @@ final class RolesAction
         $content = ViewRenderer::render('Modules/Cardboard/Interfaces/HTTP/templates/roles-permissions.phtml', ['url' => $this->urlBuilder(), 'csrf' => $csrf, 'groupId' => $groupId, 'sections' => $sections]);
 
         return Response::html(CardboardLayout::render(
-            'Permissions · ' . (string) $role['name'],
+            'Permissions · ' . $role['name'],
             $content,
             'roles',
             router: $this->router(),
@@ -223,7 +223,6 @@ final class RolesAction
         }
 
         $submitted = $request->body('permissions');
-        /** @var list<string> $wanted */
         $wanted = is_array($submitted)
             ? array_values(array_map(static fn (mixed $v): string => is_string($v) ? $v : '', $submitted))
             : [];
@@ -250,7 +249,7 @@ final class RolesAction
                 $id,
                 $events::OP_PERMISSIONS,
                 $request->getClientIp(),
-                $this->eventContext(null === $role ? $id : (string) $role['name']),
+                $this->eventContext(null === $role ? $id : $role['name']),
             );
         }
 
@@ -262,7 +261,7 @@ final class RolesAction
         $rows = '';
 
         foreach (CardboardServices::roles()->allPermissions() as $permission) {
-            $name = CardboardLayout::e((string) $permission['name']);
+            $name = CardboardLayout::e($permission['name']);
             $description = CardboardLayout::e($permission['description']);
             $group = CardboardLayout::e($permission['group_name']);
 
@@ -305,7 +304,7 @@ final class RolesAction
     private function findRole(string $id): ?array
     {
         foreach (CardboardServices::roles()->allRoles() as $role) {
-            if ((string) $role['id'] === $id) {
+            if ($role['id'] === $id) {
                 return $role;
             }
         }

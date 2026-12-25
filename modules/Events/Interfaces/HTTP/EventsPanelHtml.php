@@ -70,7 +70,7 @@ final class EventsPanelHtml
         }
 
         $value = static fn (string $key): string => CardboardLayout::e((string) ($data[$key] ?? ''));
-        $checked = static fn (string $key): string => (bool) ($data[$key] ?? false) ? ' checked' : '';
+        $checked = static fn (string $key): string => true === ($data[$key] ?? false) ? ' checked' : '';
 
         return $errorHtml
             . '<form method="POST" action="' . CardboardLayout::e($action) . '" class="m-form">'

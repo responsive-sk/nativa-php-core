@@ -102,8 +102,16 @@ final readonly class RestApiDatabaseMigrator implements MigratorInterface
             return;
         }
 
+        $quoted = $this->pdo->quote($legacy);
+
+        if (false === $quoted) {
+            $output->writeln('<error>  ! could not adopt ' . $legacy . ': the path cannot be quoted</error>');
+
+            return;
+        }
+
         try {
-            $this->pdo->exec('ATTACH DATABASE ' . $this->pdo->quote($legacy) . ' AS legacy');
+            $this->pdo->exec('ATTACH DATABASE ' . $quoted . ' AS legacy');
 
             try {
                 foreach (['services', 'resources', 'fields', 'relations'] as $table) {

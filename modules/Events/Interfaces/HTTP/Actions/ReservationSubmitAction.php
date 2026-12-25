@@ -29,7 +29,7 @@ final readonly class ReservationSubmitAction
 
     public function handle(Request $request): Response
     {
-        $slug = (string) ($request->routeParam('slug') ?? '');
+        $slug = ($request->routeParam('slug') ?? '');
         $locale = self::locale($request);
         $language = ContentLocaleServices::mapper()->languageCode($locale);
         $path = ContentLocaleServices::mapper()->urlPrefix($locale) . '/events/' . rawurlencode($slug);

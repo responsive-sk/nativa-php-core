@@ -241,7 +241,7 @@ final class MarkAccessControlTest extends TestCase
         );
         self::assertStringContainsString(
             Permissions::MARK_ACCESS,
-            (string) $response->getContent(),
+            $response->getContent(),
             'the 403 must name the missing permission — a silent refusal cannot be acted on',
         );
     }

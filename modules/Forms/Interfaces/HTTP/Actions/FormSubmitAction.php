@@ -71,7 +71,7 @@ final readonly class FormSubmitAction
 
     public function handle(Request $request): Response
     {
-        $slug = (string) ($request->routeParam('slug') ?? '');
+        $slug = ($request->routeParam('slug') ?? '');
 
         if (1 !== preg_match('/^[a-z0-9][a-z0-9_-]{0,79}$/', $slug)) {
             return $this->refusal('Bad request', 'Invalid form address.', 400);

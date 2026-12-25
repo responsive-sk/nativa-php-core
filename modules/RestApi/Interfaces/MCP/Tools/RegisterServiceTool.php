@@ -85,7 +85,7 @@ final class RegisterServiceTool extends AbstractTool
         $normalised = [];
 
         foreach ($headers as $key => $value) {
-            if (!is_string($key) || !is_string($value)) {
+            if (!is_string($value)) {
                 throw new \InvalidArgumentException('Every header needs a name and a string value.');
             }
 

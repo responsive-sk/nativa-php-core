@@ -33,7 +33,7 @@ final class PageViewAction
 {
     public function handle(Request $request): Response
     {
-        $slug = (string) ($request->routeParam('slug') ?? '');
+        $slug = ($request->routeParam('slug') ?? '');
 
         // Skip empty slugs
         if ('' === $slug) {
@@ -293,7 +293,7 @@ final class PageViewAction
         // x-default points at the configured default locale's version; fall
         // back to the first available link when this page is not paired.
         $defaultCode = ContentLocaleServices::mapper()->defaultLocale();
-        $fallback = $links[$defaultCode] ?? (string) reset($links);
+        $fallback = $links[$defaultCode] ?? reset($links);
 
         if ('' !== $fallback) {
             $hreflang['x-default'] = $baseUrl . $fallback;

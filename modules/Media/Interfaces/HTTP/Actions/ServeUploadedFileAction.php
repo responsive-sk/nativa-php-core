@@ -42,7 +42,7 @@ final class ServeUploadedFileAction
 {
     public function handle(Request $request): Response
     {
-        $relative = (string) ($request->routeParam('path') ?? '');
+        $relative = ($request->routeParam('path') ?? '');
 
         if (!$this->isSafePath($relative)) {
             return $this->notFound();
@@ -107,6 +107,7 @@ final class ServeUploadedFileAction
     private function ranged(Request $request, string $real, int $size): ?Response
     {
         $header = $request->header('range');
+        $match = [];
 
         if (!is_string($header) || 1 !== preg_match('/^bytes=(\d*)-(\d*)$/', trim($header), $match)) {
             return null;
@@ -197,7 +198,7 @@ final class ServeUploadedFileAction
 
         $name = basename($relative);
 
-        return '' !== $name && !str_starts_with($name, '.');
+        return !str_starts_with($name, '.') && strlen($name) > 0;
     }
 
     /**

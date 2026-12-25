@@ -178,7 +178,7 @@ final class MailSettingsSaveTest extends TestCase
         ]);
 
         self::assertSame(200, $response->getStatusCode());
-        self::assertStringContainsString('absolute path', (string) $response->getContent());
+        self::assertStringContainsString('absolute path', $response->getContent());
         self::assertSame(MailTransport::Auto->value, $this->repository()->get(MailConfiguration::KEY_TRANSPORT));
     }
 
@@ -191,7 +191,7 @@ final class MailSettingsSaveTest extends TestCase
         ]);
 
         self::assertSame(200, $response->getStatusCode());
-        self::assertStringContainsString('auto, sendmail, http, disabled', (string) $response->getContent());
+        self::assertStringContainsString('auto, sendmail, http, disabled', $response->getContent());
         self::assertSame(MailTransport::Auto->value, $this->repository()->get(MailConfiguration::KEY_TRANSPORT));
     }
 
@@ -205,7 +205,7 @@ final class MailSettingsSaveTest extends TestCase
         ]);
 
         self::assertSame(200, $response->getStatusCode());
-        self::assertStringContainsString('Sendmail needs a sender address', (string) $response->getContent());
+        self::assertStringContainsString('Sendmail needs a sender address', $response->getContent());
     }
 
     #[Test]
@@ -218,7 +218,7 @@ final class MailSettingsSaveTest extends TestCase
         ]);
 
         self::assertSame(200, $response->getStatusCode());
-        self::assertStringContainsString('absolute http or https URL', (string) $response->getContent());
+        self::assertStringContainsString('absolute http or https URL', $response->getContent());
     }
 
     #[Test]
@@ -237,7 +237,7 @@ final class MailSettingsSaveTest extends TestCase
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString(
             'Test message accepted by Sendmail (local MTA) for ops@example.test.',
-            (string) $response->getContent(),
+            $response->getContent(),
         );
         self::assertSame(1, $this->auditRows('settings.mail.test'));
 
@@ -258,7 +258,7 @@ final class MailSettingsSaveTest extends TestCase
         $response = $this->sendTest('not-an-address');
 
         self::assertSame(200, $response->getStatusCode());
-        self::assertStringContainsString('Enter a valid recipient address', (string) $response->getContent());
+        self::assertStringContainsString('Enter a valid recipient address', $response->getContent());
         self::assertSame(0, $this->auditRows('settings.mail.test'));
     }
 
@@ -274,9 +274,9 @@ final class MailSettingsSaveTest extends TestCase
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString(
             'Mail delivery is disabled in the saved settings. The test message was not sent.',
-            (string) $response->getContent(),
+            $response->getContent(),
         );
-        self::assertStringNotContainsString('storage/logs/app.log', (string) $response->getContent());
+        self::assertStringNotContainsString('storage/logs/app.log', $response->getContent());
         self::assertSame(0, $this->auditRows('settings.mail.test'));
     }
 
@@ -288,7 +288,7 @@ final class MailSettingsSaveTest extends TestCase
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString(
             'No mail transport is configured. Choose Sendmail or HTTP in the Mail tab',
-            (string) $response->getContent(),
+            $response->getContent(),
         );
         self::assertSame(0, $this->auditRows('settings.mail.test'));
     }

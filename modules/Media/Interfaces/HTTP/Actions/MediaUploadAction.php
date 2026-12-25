@@ -65,7 +65,6 @@ final class MediaUploadAction
             return Response::html($this->uploadForm(['No file selected.']), 400);
         }
 
-        /** @var array<string, mixed> $file */
         $file = $rawFile;
 
         try {

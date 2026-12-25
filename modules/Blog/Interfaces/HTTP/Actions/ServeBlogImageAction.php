@@ -29,7 +29,7 @@ final class ServeBlogImageAction
 {
     public function handle(Request $request): Response
     {
-        $relative = (string) ($request->routeParam('path') ?? '');
+        $relative = ($request->routeParam('path') ?? '');
 
         if (!$this->isSafePath($relative)) {
             return $this->notFound();
@@ -96,7 +96,7 @@ final class ServeBlogImageAction
 
         $name = basename($relative);
 
-        return '' !== $name && !str_starts_with($name, '.');
+        return !str_starts_with($name, '.') && strlen($name) > 0;
     }
 
     /**

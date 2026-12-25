@@ -161,8 +161,8 @@ final readonly class DeckRenderer
         $cells = '';
 
         foreach ($this->sectionMap[$slide['id']] ?? [] as $section) {
-            $rowSpan = max(1, (int) ($section['row_span'] ?? 1));
-            $columnSpan = max(1, (int) ($section['column_span'] ?? 1));
+            $rowSpan = max(1, $section['row_span']);
+            $columnSpan = max(1, $section['column_span']);
 
             if (!$layout->coversArea(
                 $section['grid_row'],
@@ -181,9 +181,8 @@ final readonly class DeckRenderer
 
             $span = (1 < $rowSpan ? ' pr-span-r' . $rowSpan : '')
                 . (1 < $columnSpan ? ' pr-span-c' . $columnSpan : '');
-            $background = SlideSectionBackground::normalize((string) ($section['background'] ?? ''))
-                ?? '';
-            $image = self::mediaPath((string) ($section['background_image'] ?? ''));
+            $background = SlideSectionBackground::normalize($section['background']) ?? '';
+            $image = self::mediaPath($section['background_image']);
             $surfaceClass = '';
             $rules = [];
 
@@ -255,7 +254,6 @@ final readonly class DeckRenderer
             SlideSectionKind::Heading => '<p class="pr-slide__section-heading">' . self::e($section['body']) . '</p>',
             SlideSectionKind::Text => '<div class="pr-slide__section-body">' . $rendered . '</div>',
             SlideSectionKind::Quote => '<blockquote class="pr-slide__section-quote">' . $rendered . '</blockquote>',
-            SlideSectionKind::Media => '',
         };
     }
 

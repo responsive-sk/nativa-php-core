@@ -399,6 +399,8 @@ readonly class CloudinaryApi
             $handles[$key] = $ch;
         }
 
+        $running = 0;
+
         do {
             $status = curl_multi_exec($multi, $running);
             if ($running > 0) {
@@ -518,7 +520,6 @@ readonly class CloudinaryApi
             throw new \RuntimeException('Cloudinary API returned an unexpected resource payload');
         }
 
-        /** @var list<mixed> $entries */
         $entries = array_values($data['resources']);
 
         /** @var list<array<string, mixed>> $resources */

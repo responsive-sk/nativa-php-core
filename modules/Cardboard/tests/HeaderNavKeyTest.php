@@ -137,7 +137,7 @@ final class HeaderNavKeyTest extends TestCase
         );
 
         self::assertSame(200, $response->getStatusCode());
-        self::assertStringContainsString('value="nav.users"', (string) $response->getContent());
+        self::assertStringContainsString('value="nav.users"', $response->getContent());
     }
 
     #[Test]
@@ -153,7 +153,7 @@ final class HeaderNavKeyTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode());
 
-        $html = (string) $response->getContent();
+        $html = $response->getContent();
 
         self::assertStringContainsString('name="label_key"', $html);
         self::assertStringContainsString('value="nav.contact-us"', $html);

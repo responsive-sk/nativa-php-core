@@ -276,7 +276,7 @@ final class FormsInboxTest extends TestCase
         $restored = FormsServices::submissions()->findById($submission->id);
 
         self::assertSame(FormSubmission::STATUS_NEW, $restored?->status);
-        self::assertSame(FormSubmission::DERIVATION_DONE, $restored?->derivation);
+        self::assertSame(FormSubmission::DERIVATION_DONE, $restored->derivation);
         self::assertSame(1, $seen->calls);
 
         $action->handle($request);

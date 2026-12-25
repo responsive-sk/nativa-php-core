@@ -132,11 +132,9 @@ final readonly class BlogAuthorResolver
             return null;
         }
 
-        if (false === $row || !is_array($row)) {
+        if (false === $row) {
             return null;
         }
-
-        /** @var array<string, mixed> $row */
 
         return [
             'id'         => is_string($row['id'] ?? null) ? $row['id'] : '',

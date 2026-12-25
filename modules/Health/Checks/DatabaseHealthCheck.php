@@ -56,7 +56,6 @@ final class DatabaseHealthCheck implements HealthCheckInterface
             );
         }
 
-        /** @var \Closure(string): \PDO $connect */
         $connect = $this->connect ?? static fn (string $name): \PDO => DatabaseConnectionManager::instance()->connection($name);
 
         try {

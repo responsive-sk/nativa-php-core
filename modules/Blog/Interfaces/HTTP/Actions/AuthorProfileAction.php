@@ -38,7 +38,7 @@ final class AuthorProfileAction
 
     public function handle(Request $request): Response
     {
-        $slug = (string) ($request->routeParam('slug') ?? '');
+        $slug = ($request->routeParam('slug') ?? '');
 
         // Author slugs are lowercase-alphanumeric with dashes, same grammar
         // as tag/category slugs — anything else is not a resolvable author.

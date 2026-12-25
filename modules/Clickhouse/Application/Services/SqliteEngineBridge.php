@@ -206,6 +206,8 @@ final class SqliteEngineBridge
      */
     public static function sqlitePathFrom(string $statement): ?string
     {
+        $matches = [];
+
         if (1 !== preg_match('/ENGINE\s*=\s*SQLite\(\s*\'((?:[^\'\\\\]|\\\\.)*)\'\s*\)/i', $statement, $matches)) {
             return null;
         }
@@ -247,22 +249,18 @@ final class SqliteEngineBridge
             }
         }
 
-        $environment = getenv();
+        foreach (getenv() as $key => $value) {
+            if (!str_starts_with($key, 'DB_') || 'DB_' === $key) {
+                continue;
+            }
 
-        if (is_array($environment)) {
-            foreach ($environment as $key => $value) {
-                if (!str_starts_with($key, 'DB_') || 'DB_' === $key) {
-                    continue;
-                }
+            // The suffix test is the HealthServices rule, re-derived: a
+            // `DB_HOST=db.internal` from an unrelated tool's environment
+            // would otherwise become a database named `host`.
+            $name = strtolower(substr($key, 3));
 
-                // The suffix test is the HealthServices rule, re-derived: a
-                // `DB_HOST=db.internal` from an unrelated tool's environment
-                // would otherwise become a database named `host`.
-                $name = strtolower(substr($key, 3));
-
-                if (is_string($value) && str_ends_with($value, '.db') && 1 === preg_match(self::NAME_PATTERN, $name)) {
-                    $names[$name] = true;
-                }
+            if (str_ends_with($value, '.db') && 1 === preg_match(self::NAME_PATTERN, $name)) {
+                $names[$name] = true;
             }
         }
 

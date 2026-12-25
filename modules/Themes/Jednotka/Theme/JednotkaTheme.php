@@ -516,7 +516,7 @@ HTML;
     public function authorProfile(PageContext $context): string
     {
         $author = $context->author ?? ['name' => '', 'avatar' => null];
-        $name = is_string($author['name'] ?? null) ? $author['name'] : '';
+        $name = $author['name'];
         $avatar = $author['avatar'] ?? null;
         $count = $context->totalArticles;
         $meta = $context->memberSince . ' · ' . $count . ' '
@@ -640,7 +640,7 @@ HTML;
         $cards = '';
 
         foreach ($context->cards[$layer] ?? self::DEFAULT_LAYERS[$layer] ?? [] as $cardKey) {
-            $cards .= self::featureCard($context, (string) $cardKey);
+            $cards .= self::featureCard($context, $cardKey);
         }
 
         return '<section class="je-unit je-section">'
@@ -691,7 +691,7 @@ HTML;
         return '<div class="je-card">'
             . ('' === $title ? '' : '<h3 class="je-card__title">' . self::e($title) . '</h3>')
             . ('' === $text ? '' : '<p class="je-card__text">' . self::e($text) . '</p>')
-            . ('' === $readMore || !is_string($href) || '' === $href
+            . ('' === $readMore || '' === $href
                 ? ''
                 : '<a class="je-card__link" href="' . self::e($href) . '">' . self::e($readMore) . '</a>')
             . '</div>';
@@ -775,8 +775,7 @@ HTML;
         $helper = self::BLOG_HELPER;
 
         try {
-            /** @var array{atom: string, rss: string} $links */
-            $links = $helper::feedLinks($context->locale);
+                $links = $helper::feedLinks($context->locale);
         } catch (\Throwable $e) {
             error_log('[JednotkaTheme] feed links failed: ' . $e->getMessage());
 
@@ -807,7 +806,7 @@ HTML;
                 // Guarded string FQCN: the theme must not name Blog's class, so
                 // the guarded facade call is the boundary the analyser cannot
                 // narrow through is_a().
-                return (string) call_user_func([$facade::articles(), 'renderCards'], $articles, $viewCounts);
+                return call_user_func([$facade::articles(), 'renderCards'], $articles, $viewCounts);
             } catch (\Throwable $e) {
                 error_log('[JednotkaTheme] card grid failed: ' . $e->getMessage());
             }
@@ -1249,8 +1248,7 @@ HTML;
         $helper = self::BLOG_HELPER;
 
         try {
-            /** @var array<string, int> $counts */
-            $counts = call_user_func([$helper, 'viewCounts'], $articles);
+                $counts = call_user_func([$helper, 'viewCounts'], $articles);
 
             return $counts;
         } catch (\Throwable $e) {
@@ -1274,7 +1272,7 @@ HTML;
             $counter = self::VIEW_COUNTER;
 
             try {
-                return (string) $counter::formatCount($views);
+                return $counter::formatCount($views);
             } catch (\Throwable $e) {
                 error_log('[JednotkaTheme] view formatting failed: ' . $e->getMessage());
             }
@@ -1368,7 +1366,7 @@ HTML;
         $links = '';
 
         foreach ($context->availableLocales as $code) {
-            if (!is_string($code) || '' === $code) {
+            if ('' === $code) {
                 continue;
             }
 
@@ -1472,7 +1470,7 @@ HTML;
     /** sk_SK → sk, en_US → en (the same convention as the kernel's locale VO). */
     private static function language(string $code): string
     {
-        return strtolower((string) explode('_', $code)[0]);
+        return strtolower(explode('_', $code)[0]);
     }
 
     /**
@@ -1483,7 +1481,7 @@ HTML;
     {
         $value = $context->copy[$key] ?? self::DEFAULT_COPY[$key] ?? '';
 
-        return is_string($value) ? $value : '';
+        return $value;
     }
 
     /**

@@ -125,9 +125,9 @@ final class DeckMarkdown
         $lines[] = 'summary: ' . self::string((string) ($deck['summary'] ?? ''));
         $lines[] = 'cta_label: ' . self::string((string) ($deck['cta_label'] ?? ''));
         $lines[] = 'hero_media: ' . self::string((string) ($deck['hero_media'] ?? ''));
-        $lines[] = 'is_hero: ' . self::boolean((bool) ($deck['is_hero'] ?? false));
-        $lines[] = 'mono_motion: ' . self::boolean((bool) ($deck['mono_motion'] ?? false));
-        $lines[] = 'split: ' . self::boolean((bool) ($deck['split'] ?? true));
+        $lines[] = 'is_hero: ' . self::boolean(self::boolValue($deck['is_hero'] ?? false));
+        $lines[] = 'mono_motion: ' . self::boolean(self::boolValue($deck['mono_motion'] ?? false));
+        $lines[] = 'split: ' . self::boolean(self::boolValue($deck['split'] ?? true));
         $lines[] = 'transition: ' . self::string((string) ($deck['transition'] ?? DeckTransition::None->value));
         $lines[] = 'autoplay: ' . (int) ($deck['autoplay'] ?? 0);
         $lines[] = 'status: ' . self::string((string) ($deck['status'] ?? DeckStatus::Draft->value));
@@ -409,9 +409,9 @@ final class DeckMarkdown
             'summary' => (string) $deck['summary'],
             'cta_label' => (string) $deck['cta_label'],
             'hero_media' => (string) $deck['hero_media'],
-            'is_hero' => (bool) $deck['is_hero'],
-            'mono_motion' => (bool) $deck['mono_motion'],
-            'split' => (bool) $deck['split'],
+            'is_hero' => self::boolValue($deck['is_hero']),
+            'mono_motion' => self::boolValue($deck['mono_motion']),
+            'split' => self::boolValue($deck['split']),
             'transition' => $transition->value,
             'autoplay' => $autoplay,
             'status' => $status->value,
@@ -1064,6 +1064,23 @@ final class DeckMarkdown
     private static function boolean(bool $value): string
     {
         return $value ? 'true' : 'false';
+    }
+
+    private static function boolValue(mixed $value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        if (is_string($value)) {
+            return '' !== $value && '0' !== $value;
+        }
+
+        if (is_int($value) || is_float($value)) {
+            return 0 !== $value && 0.0 !== $value;
+        }
+
+        return is_array($value) && [] !== $value;
     }
 
     private static function refuse(string $path, int $line, string $message): InvalidArgumentException

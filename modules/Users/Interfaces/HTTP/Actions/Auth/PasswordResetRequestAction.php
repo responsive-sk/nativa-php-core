@@ -54,7 +54,6 @@ final class PasswordResetRequestAction
         // the address they typed. A 429 therefore answers identically for a
         // registered and an unregistered email, so it adds no enumeration
         // oracle to the flow.
-        /** @var PasswordResetService $resets */
         $resets = AuthServices::resets();
         $result = $resets->requestReset(is_string($email) ? $email : '', $request->getClientIp());
 

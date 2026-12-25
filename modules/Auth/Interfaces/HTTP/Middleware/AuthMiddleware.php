@@ -120,7 +120,7 @@ final readonly class AuthMiddleware implements MiddlewareInterface
      */
     private function logDenial(string $path, AuthIdentity $identity, string $required): void
     {
-        if ('debug' !== strtolower((string) (getenv('LOG_LEVEL') ?: 'info'))) {
+        if ('debug' !== strtolower(getenv('LOG_LEVEL') ?: 'info')) {
             return;
         }
 
@@ -162,7 +162,7 @@ final readonly class AuthMiddleware implements MiddlewareInterface
                 $required,
                 $identity->id,
                 [],
-                (string) (getenv('REMOTE_ADDR') ?: ''),
+                getenv('REMOTE_ADDR') ?: '',
             );
         } catch (\Throwable $e) {
             // A record that cannot be written must not turn a 403 into a 500:

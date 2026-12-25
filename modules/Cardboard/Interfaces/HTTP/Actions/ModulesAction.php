@@ -568,8 +568,8 @@ final class ModulesAction
             }
         }
 
-        $messages = CardboardLayout::messages([] === $ok ? [] : [$ok])
-            . CardboardLayout::messages([] === $error ? [] : [$error], 'err');
+        $messages = CardboardLayout::messages([$ok])
+            . CardboardLayout::messages([$error], 'err');
 
         return '<div id="modules-panel">' . $messages
             . '<div class="m-table-scroll"><table class="m-table m-table--wide" id="modules-table">'

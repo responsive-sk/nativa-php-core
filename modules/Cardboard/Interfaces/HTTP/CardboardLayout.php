@@ -885,11 +885,11 @@ final class CardboardLayout
     private static function navChildHtml(array $child, string $activeSection): string
     {
         $state = self::navActiveState($child, $activeSection);
-        $childIcon = self::navIcon((string) $child['id'], (string) $child['icon']);
+        $childIcon = self::navIcon($child['id'], $child['icon']);
 
-        return '<a class="layout-sidebar__link layout-sidebar__link--child' . $state['class'] . '" href="' . self::e((string) $child['href']) . '"' . $state['aria'] . '>'
+        return '<a class="layout-sidebar__link layout-sidebar__link--child' . $state['class'] . '" href="' . self::e($child['href']) . '"' . $state['aria'] . '>'
             . $childIcon
-            . '<span class="layout-sidebar__link-label">' . self::e((string) $child['label']) . '</span>'
+            . '<span class="layout-sidebar__link-label">' . self::e($child['label']) . '</span>'
             . '</a>';
     }
 

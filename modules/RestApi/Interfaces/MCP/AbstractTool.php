@@ -186,7 +186,7 @@ abstract class AbstractTool implements Tool
         $specs = [];
 
         foreach ($fields as $field) {
-            if (!is_array($field) || !isset($field['name'], $field['label'])) {
+            if (!isset($field['name'], $field['label'])) {
                 throw new \InvalidArgumentException('Every field needs at least "name" and "label".');
             }
 

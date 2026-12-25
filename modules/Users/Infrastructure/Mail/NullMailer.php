@@ -23,7 +23,7 @@ final class NullMailer implements Mailer
 {
     public function send(string $to, string $subject, string $text): bool
     {
-        if ('debug' !== strtolower((string) (getenv('LOG_LEVEL') ?: 'info'))) {
+        if ('debug' !== strtolower(getenv('LOG_LEVEL') ?: 'info')) {
             return false;
         }
 
@@ -31,7 +31,7 @@ final class NullMailer implements Mailer
             '[mailer:null] "%s" to %s was dropped — no mail transport is configured (APP_ENV=%s), and nothing was written to disk',
             $subject,
             $to,
-            (string) (getenv('APP_ENV') ?: 'development'),
+            getenv('APP_ENV') ?: 'development',
         ));
 
         return false;

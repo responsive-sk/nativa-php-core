@@ -59,8 +59,8 @@ final class QuestionSubmitAction
 
     public function handle(Request $request): Response
     {
-        $subjectType = (string) ($request->routeParam('subjectType') ?? '');
-        $subjectSlug = (string) ($request->routeParam('subjectSlug') ?? '');
+        $subjectType = ($request->routeParam('subjectType') ?? '');
+        $subjectSlug = ($request->routeParam('subjectSlug') ?? '');
 
         // Untrusted path params: the subject type is matched against the two
         // known constants, never interpolated into a query.

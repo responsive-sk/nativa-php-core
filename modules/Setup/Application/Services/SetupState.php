@@ -78,7 +78,7 @@ final readonly class SetupState
 
         $json = json_encode(
             ['created_at' => (new \DateTimeImmutable())->format(\DateTimeInterface::ATOM), 'engine' => $engine],
-            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES,
+            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
         );
 
         $tmp = $path . '.tmp';

@@ -221,11 +221,11 @@ final class PasswordResetMailerTest extends TestCase
         );
         self::assertStringContainsString(
             'If an account exists for that email, a reset link has been sent.',
-            (string) $response->getContent(),
+            $response->getContent(),
         );
         self::assertStringNotContainsString(
             'storage/logs/app.log',
-            (string) $response->getContent(),
+            $response->getContent(),
             'the success page must not name a log file in an environment where nothing is written to one',
         );
     }
@@ -254,7 +254,7 @@ final class PasswordResetMailerTest extends TestCase
             $added,
             'the dev transport must append the link to storage/logs/app.log (got: ' . $added . ')',
         );
-        self::assertStringContainsString('storage/logs/app.log', (string) $response->getContent());
+        self::assertStringContainsString('storage/logs/app.log', $response->getContent());
     }
 
     /**
@@ -528,7 +528,7 @@ final class PasswordResetMailerTest extends TestCase
         self::assertContains('Content-Type: application/json', $seen['headers'] ?? []);
 
         /** @var array{from: string, to: string, subject: string, text: string} $payload */
-        $payload = json_decode((string) ($seen['body'] ?? ''), true, 512, JSON_THROW_ON_ERROR);
+        $payload = json_decode($seen['body'] ?? '', true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame('no-reply@example.test', $payload['from']);
         self::assertSame(self::EMAIL, $payload['to']);

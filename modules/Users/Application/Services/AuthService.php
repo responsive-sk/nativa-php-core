@@ -500,7 +500,7 @@ final readonly class AuthService
      */
     private function debug(string $line): void
     {
-        if ('debug' !== strtolower((string) (getenv('LOG_LEVEL') ?: 'info'))) {
+        if ('debug' !== strtolower(getenv('LOG_LEVEL') ?: 'info')) {
             return;
         }
 
