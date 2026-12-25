@@ -108,18 +108,18 @@ same order of magnitude as before.
 
 Same binary and scope, measured on PHP 8.5.14 after the Core coverage rounds
 grew the formatter scope from 274 to 302 files (the catalogue stays at 840
-`.php` files). Two passes cleared the real and docblock findings Mago reported
+`.php` files). Three passes cleared the real and docblock findings Mago reported
 in catalogue production code. The tree before them is the second number set,
-and the last column is after the second pass.
+and the last column is after the third pass.
 
-| reading | 2026-12-22 | before passes | first pass | second pass |
-|---|---|---|---|---|
-| `analyze`, config scope (kernel + `modules/`) | 2966 (1417 / 1002 / 547) | 3031 (1449 / 1029 / 553) | 3007 (1421 / 1032 / 554) | **2911 (1318 / 1040 / 553)**, 400 ms |
-| `analyze`, `modules/` alone | 2180 (1087 / 681 / 412) | 2180 (1087 / 681 / 412) | 2156 (1059 / 684 / 413) | **2073 (968 / 694 / 411)**, 333 ms |
-| `analyze` errors in catalogue production code | not split | 219 | 192 | **100** |
-| `lint`, curated rule set | 0 findings | 0 findings | 0 findings | **0 findings**, 57 ms |
-| `format --dry-run` | 274 files | 302 files | 302 files | **302 files**, 133 ms |
-| `guard` | 0 issues | 0 issues | 0 issues | **0 issues**, 65 ms |
+| reading | 2026-12-22 | before passes | first pass | second pass | third pass |
+|---|---|---|---|---|---|
+| `analyze`, config scope (kernel + `modules/`) | 2966 (1417 / 1002 / 547) | 3031 (1449 / 1029 / 553) | 3007 (1421 / 1032 / 554) | 2911 (1318 / 1040 / 553) | **2820 (1224 / 1054 / 542)**, 407 ms |
+| `analyze`, `modules/` alone | 2180 (1087 / 681 / 412) | 2180 (1087 / 681 / 412) | 2156 (1059 / 684 / 413) | 2073 (968 / 694 / 411) | **1982 (874 / 708 / 400)**, 333 ms |
+| `analyze` errors in catalogue production code | not split | 219 | 192 | 100 | **8** |
+| `lint`, curated rule set | 0 findings | 0 findings | 0 findings | 0 findings | **0 findings**, 56 ms |
+| `format --dry-run` | 274 files | 302 files | 302 files | 302 files | **302 files**, 131 ms |
+| `guard` | 0 issues | 0 issues | 0 issues | 0 issues | **0 issues**, 66 ms |
 
 The pass fixed one real defect. `FormSchema::fromRows()` wrote the refusal
 for a non-array row into an undefined `$rowErrors` variable, so the error was
@@ -169,12 +169,37 @@ phpstan`, `composer cs-fix-dry`, `composer rector-dry`, `make mago-lint` and
 `make mago-guard` each exited 0; the full suite ran 2664 tests and 19327
 assertions with 2 skipped.
 
-What stays is the shape work the catalogue already carried: 30
-`possibly-invalid-argument` and 28 `less-specific-argument` findings around
-`array<string, mixed>` producers and JSON decodes (`ListReader`, `ItemReader`,
-`ErrorMapper`, `AtomicJsonFile`, `AbstractTool`, `FormEditorInput`), the
-recursive nav item shape in Cardboard, and 4 `mixed-operand` reports from
-`APP_BASE_PATH` in module code, which Mago cannot type from `define()`.
+The third pass rebuilt the shape facts the remaining errors pointed at. The
+Cardboard nav tree is recursive now: `CardboardNavService` owns
+`NavTreeItem` with `children: list<NavTreeItem>`, and `CardboardLayout`,
+`CompactLayout` and `SettingsAction` import it through
+`@phpstan-import-type`; the dead `is_current` fallback went with it. Forms
+normalises the editor's field rows and `FormSchema::fromJson()` keeps string
+keys before `rowFromArray()`. Presentations states the exact deck and slide
+shapes `deckRequest()` and `slideRequest()` return, and `DeckMarkdown`
+normalises parsed sections before `cells()`. `ListReader` separates the
+stateable object payload from a JSON list body, `ItemReader` and `ErrorMapper`
+state the decoded array keys, `AtomicJsonFile` refuses a non-object document,
+`ActionSet` states that its constructor accepts mixed values and validates
+them, and the MCP tools normalise object keys through
+`AbstractTool::stringKeys()`. Blog and Pages normalise the form block request
+attributes; Boson's TOC stores clean link shapes; Jednotka keeps its guarded
+facade calls through `call_user_func()` so the theme still does not name
+Blog's class; Ohniva states the `get_object_vars()` map. Row guards and
+assertions cover the catalogue repositories, and smaller fixes clear the
+Media URL closure, the Cloudinary cache entry validation, the Markdown
+heading match shape, the Validator field data type, the Queue casts and the
+Setup field closure. `make lint`, `composer phpstan`, `composer cs-fix-dry`,
+`composer rector-dry`, `make mago-lint` and `make mago-guard` each exited 0;
+the full suite ran 2664 tests and 19327 assertions with 2 skipped.
+
+What stays is the 8 production errors all reading `APP_BASE_PATH`: 3
+`DatabaseConfigFile` calls in `SettingsAction`, 4 `mixed-operand` reports in
+`CacheInvalidator`, `CloudinaryPreviewCache`, `CardboardServices` and
+`PageCacheInvalidation`, and the `basePath()` mixed return in `SetupAction`.
+Mago cannot type a constant from `define()`, and `mago.toml` deliberately
+leaves `src/init.php` out because the `non-existent-constant` reading has the
+same cause.
 
 ### Scope extension, 2026-10-27
 
