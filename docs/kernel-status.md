@@ -106,6 +106,7 @@ same headings, same numbers, nothing rewritten in the move.
 | [`kernel-status/87-core-http-coverage.md`](kernel-status/87-core-http-coverage.md) | **Boot 122** | HTTP request, response, router, kernel, error page and rate-limit tests raise Core coverage to 92.18% lines, 81.48% methods and 50.72% classes: clean-tree gate run 2511/2724 lines, 352/432 methods, 35/69 classes; full suite 2576 tests |
 | [`kernel-status/88-core-application-coverage.md`](kernel-status/88-core-application-coverage.md) | **Boot 123** | Application services and registry tests raise Core coverage to 96.18% lines, 86.81% methods and 63.77% classes: clean-tree gate run 2620/2724 lines, 375/432 methods, 44/69 classes; full suite 2599 tests |
 | [`kernel-status/89-core-domain-coverage.md`](kernel-status/89-core-domain-coverage.md) | **Boot 124** | Domain value object tests raise Core coverage to 96.95% lines, 88.43% methods and 73.91% classes: clean-tree gate run 2641/2724 lines, 382/432 methods, 51/69 classes; full suite 2618 tests |
+| [`kernel-status/90-core-interfaces-coverage.md`](kernel-status/90-core-interfaces-coverage.md) | **Boot 125** | Interfaces, CLI and fallback theme tests raise Core coverage to 99.01% lines, 95.37% methods and 84.06% classes: clean-tree gate run 2697/2724 lines, 412/432 methods, 58/69 classes; full suite 2649 tests |
 
 Section names are stable and that is how the code refers to them: "Boot 23" is
 the discovery round whose prose trap is described in part 03, "§6" is part 04.
