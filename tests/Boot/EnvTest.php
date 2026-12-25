@@ -139,4 +139,92 @@ final class EnvTest extends TestCase
 
         self::assertNull(Env::get('ENV_TEST_PLAIN'));
     }
+
+    #[Test]
+    public function aSecondLoadIsIgnoredOnceTheLoaderHasRun(): void
+    {
+        file_put_contents($this->directory . '/.env', "ENV_TEST_PLAIN=first\n");
+        $second = $this->directory . '/.env.second';
+        file_put_contents($second, "ENV_TEST_DOUBLE=second\n");
+
+        try {
+            Env::loadImmutable($this->directory . '/.env');
+            Env::loadImmutable($second);
+
+            self::assertSame('first', Env::get('ENV_TEST_PLAIN'));
+            self::assertNull(Env::get('ENV_TEST_DOUBLE'));
+        } finally {
+            @unlink($second);
+        }
+    }
+
+    #[Test]
+    public function anUnreadableFileLeavesTheEnvironmentAlone(): void
+    {
+        $file = $this->directory . '/.env.unreadable';
+        file_put_contents($file, "ENV_TEST_PLAIN=hidden\n");
+        chmod($file, 0o000);
+        clearstatcache();
+
+        if (is_readable($file)) {
+            chmod($file, 0o600);
+            @unlink($file);
+            self::markTestSkipped('File permissions do not prevent reading here.');
+        }
+
+        set_error_handler(static fn (): bool => true);
+
+        try {
+            Env::loadImmutable($file);
+        } finally {
+            restore_error_handler();
+            chmod($file, 0o600);
+            @unlink($file);
+        }
+
+        self::assertNull(Env::get('ENV_TEST_PLAIN'));
+    }
+
+    #[Test]
+    public function aServerValueIsReadWhenTheEnvironmentHasNoValue(): void
+    {
+        $_SERVER['ENV_TEST_PLAIN'] = 'from-server';
+
+        self::assertSame('from-server', Env::get('ENV_TEST_PLAIN'));
+    }
+
+    #[Test]
+    public function boolReturnsTheDefaultWhenTheKeyIsAbsent(): void
+    {
+        self::assertTrue(Env::bool('ENV_TEST_PLAIN', true));
+        self::assertFalse(Env::bool('ENV_TEST_PLAIN'));
+    }
+
+    #[Test]
+    public function requestSchemeHttpsCountsAsHttps(): void
+    {
+        $keys = ['HTTPS', 'REQUEST_SCHEME', 'SERVER_PORT'];
+        $had = [];
+        $values = [];
+
+        foreach ($keys as $key) {
+            $had[$key] = array_key_exists($key, $_SERVER);
+            $values[$key] = $_SERVER[$key] ?? null;
+            unset($_SERVER[$key]);
+        }
+
+        $_SERVER['REQUEST_SCHEME'] = 'https';
+
+        try {
+            self::assertTrue(Env::isHttps());
+        } finally {
+            foreach ($keys as $key) {
+                if ($had[$key]) {
+                    $_SERVER[$key] = $values[$key];
+                } else {
+                    unset($_SERVER[$key]);
+                }
+            }
+        }
+    }
 }

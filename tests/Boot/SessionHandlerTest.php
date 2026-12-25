@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
+use Tests\Support\Fakes\SessionIni;
 
 /**
  * SessionHandlerTest — the custom handler saves only a modified or resumed
@@ -274,6 +275,73 @@ PHP, $id, 3600);
         self::assertSame(serialize(['sample_marker' => 'kept_value']), file_get_contents($file));
         clearstatcache();
         self::assertGreaterThan($before, filemtime($file));
+    }
+
+    #[Test]
+    public function createSidFollowsTheConfiguredAlphabetsAndLengthFallback(): void
+    {
+        $handler = new FileSessionHandler($this->tmpDir . '/storage/sessions', 120);
+
+        $five = SessionIni::with(
+            ['session.sid_length' => '22', 'session.sid_bits_per_character' => '5'],
+            $handler->create_sid(...),
+        );
+        $six = SessionIni::with(
+            ['session.sid_length' => '22', 'session.sid_bits_per_character' => '6'],
+            $handler->create_sid(...),
+        );
+        $fallback = SessionIni::with(
+            ['session.sid_length' => '10', 'session.sid_bits_per_character' => '4'],
+            $handler->create_sid(...),
+        );
+
+        self::assertSame(22, strlen($five));
+        self::assertMatchesRegularExpression('/^[0-9a-v]{22}$/', $five);
+        self::assertSame(22, strlen($six));
+        self::assertMatchesRegularExpression('/^[0-9a-zA-Z,-]{22}$/', $six);
+        self::assertSame(32, strlen($fallback));
+        self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $fallback);
+    }
+
+    #[Test]
+    public function theConstructorReadsTheDefaultLifetimeFromIni(): void
+    {
+        $dir = $this->tmpDir . '/storage/sessions';
+        $handler = new FileSessionHandler($dir);
+        $id = str_repeat('j', 32);
+        file_put_contents(FileSessionHandler::pathFor($dir, $id), 'a:0:{}');
+
+        self::assertTrue($handler->validateId($id));
+    }
+
+    #[Test]
+    public function openCreatesAMissingSessionDirectory(): void
+    {
+        $dir = $this->tmpDir . '/fresh/sessions';
+        $handler = new FileSessionHandler($dir, 60);
+
+        self::assertTrue($handler->open('', 'sess'));
+        self::assertDirectoryExists($dir);
+    }
+
+    #[Test]
+    public function gcOnAMissingDirectoryRemovesNothing(): void
+    {
+        $handler = new FileSessionHandler($this->tmpDir . '/gone/sessions', 60);
+
+        self::assertSame(0, $handler->gc(60));
+    }
+
+    #[Test]
+    public function updateTimestampWritesWhenNoFileExistsYet(): void
+    {
+        $dir = $this->tmpDir . '/storage/sessions';
+        $handler = new FileSessionHandler($dir, 120);
+        $id = str_repeat('k', 32);
+        $payload = serialize(['sample_marker' => 'created']);
+
+        self::assertTrue($handler->updateTimestamp($id, $payload));
+        self::assertSame($payload, file_get_contents(FileSessionHandler::pathFor($dir, $id)));
     }
 
     private function sessionFile(string $id): string

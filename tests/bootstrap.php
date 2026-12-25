@@ -13,6 +13,13 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 require dirname(__DIR__) . '/src/init.php';
 
 /*
+ * FileSessionHandler calls ini_get() in its namespace. Load the proxy before
+ * the first test so the engine's function cache binds to it from the start;
+ * outside an override it delegates to the real ini_get() unchanged.
+ */
+require_once __DIR__ . '/Support/Fakes/SessionIni.php';
+
+/*
  * The run may not write the install's own storage. The suite gives every test
  * that needs a database a temporary one; a test that skipped that is a write
  * the operator keeps, so the snapshot is taken here and the difference fails
