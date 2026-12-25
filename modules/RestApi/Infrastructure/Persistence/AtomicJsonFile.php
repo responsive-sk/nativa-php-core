@@ -69,6 +69,16 @@ final class AtomicJsonFile
             throw new \RuntimeException(sprintf('%s does not hold a JSON object.', $path));
         }
 
-        return $decoded;
+        $object = [];
+
+        foreach ($decoded as $key => $value) {
+            if (!is_string($key)) {
+                throw new \RuntimeException(sprintf('%s does not hold a JSON object.', $path));
+            }
+
+            $object[$key] = $value;
+        }
+
+        return $object;
     }
 }

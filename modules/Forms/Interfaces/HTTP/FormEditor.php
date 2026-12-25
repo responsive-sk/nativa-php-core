@@ -26,6 +26,7 @@ final readonly class FormEditor
 {
     /**
      * @param array{slug: string, title: string, intro: string, success_message: string, published: bool, fields: list<array<string, mixed>>} $data
+     * @param list<string>          $errors
      * @param array<string, string> $fieldErrors keyed as FormSchema keys them
      */
     public static function render(

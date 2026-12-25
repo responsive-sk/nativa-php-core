@@ -180,6 +180,11 @@ final readonly class TranslationRepository
         $translations = [];
 
         foreach ($stmt->fetchAll() as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            /** @var array<string, mixed> $row */
             $translations[] = Translation::fromArray($row);
         }
 

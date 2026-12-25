@@ -74,9 +74,19 @@ final readonly class FormSchema
         $rows = [];
 
         foreach ($decoded as $row) {
-            if (is_array($row)) {
-                $rows[] = self::rowFromArray($row);
+            if (!is_array($row)) {
+                continue;
             }
+
+            $clean = [];
+
+            foreach ($row as $key => $value) {
+                if (is_string($key)) {
+                    $clean[$key] = $value;
+                }
+            }
+
+            $rows[] = self::rowFromArray($clean);
         }
 
         return self::fromRows($rows);

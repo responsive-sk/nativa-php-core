@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Modules\Cardboard\Interfaces\HTTP\Actions;
 
+use Modules\Cardboard\Application\Services\CardboardNavService;
 use Modules\Cardboard\Application\Services\IconRegistry;
 use Modules\Cardboard\Interfaces\HTTP\CardboardLayout;
 use Modules\Cardboard\Interfaces\HTTP\CardboardServices;
@@ -62,6 +63,9 @@ use Modules\Core\Application\Services\View\ViewRenderer;
 #[Route(path: '/mark/settings/panel-nav/reorder', method: 'POST', name: 'mark.settings.panel-nav.reorder', handlerMethod: 'reorderPanelNav')]
 #[Route(path: '/mark/settings/panel-nav/{id}/icon', method: 'POST', name: 'mark.settings.panel-nav.icon', handlerMethod: 'updatePanelNavIcon')]
 #[Route(path: '/mark/settings/panel-nav/{id}/parent', method: 'POST', name: 'mark.settings.panel-nav.parent', handlerMethod: 'movePanelNav')]
+/**
+ * @phpstan-import-type NavItem from CardboardNavService
+ */
 final class SettingsAction
 {
     use ResolvesRouteUrls;
@@ -459,6 +463,9 @@ final class SettingsAction
             . '</div>';
     }
 
+    /**
+     * @param array<string, mixed> $stored
+     */
     private function mailCard(string $csrf, array $stored): string
     {
         $adminEmail = is_string($stored['admin_email'] ?? null) ? $stored['admin_email'] : '';
@@ -946,7 +953,7 @@ final class SettingsAction
      * Parent options for the panel-nav add form — top-level items only, because
      * a group cannot nest inside a group.
      *
-     * @param list<array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string}> $items
+     * @param list<NavItem> $items
      */
     private function panelParentOptions(array $items): string
     {
@@ -974,7 +981,7 @@ final class SettingsAction
      * but never the row itself or anything beneath it: that is a cycle, and the
      * tree it would build references itself.
      *
-     * @param list<array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string}> $stored
+     * @param list<NavItem> $stored
      */
     private function moveParentOptions(array $stored, string $itemId, ?string $currentParent): string
     {
@@ -1034,8 +1041,8 @@ final class SettingsAction
      * The panel-navigation table: one row per item, plus the drag toolbar and
      * the "Save order" button the shared widget binds to.
      *
-     * @param list<array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string, label_key?: string}> $items
-     * @param list<array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string, label_key?: string}> $stored
+     * @param list<NavItem> $items
+     * @param list<NavItem> $stored
      */
     private function panelNavTable(array $items, array $stored, string $csrf): string
     {
@@ -1154,8 +1161,8 @@ final class SettingsAction
      * Public and static so the listing is testable without the request and
      * auth stack the settings page needs (`selectableThemes()` precedent).
      *
-     * @param list<array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string, permission: ?string}> $declared
-     * @param list<array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string, permission: ?string}> $stored
+     * @param list<NavItem> $declared
+     * @param list<NavItem> $stored
      */
     public static function declaredNavTable(array $declared, array $stored, string $csrf = '', string $addUrl = ''): string
     {

@@ -45,6 +45,7 @@ final class CoverRenderHandler
     public static function register(HandlerRegistry $registry): void
     {
         $registry->register(CoverJobs::HANDLER, static function (array $args): void {
+            /** @var array<string, mixed> $args */
             self::handle($args);
         });
     }

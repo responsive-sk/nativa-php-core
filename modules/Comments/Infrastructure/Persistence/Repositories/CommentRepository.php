@@ -120,6 +120,11 @@ final readonly class CommentRepository
         $comments = [];
 
         foreach ($stmt->fetchAll() as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            /** @var array<string, mixed> $row */
             $comments[] = Comment::fromArray($row);
         }
 

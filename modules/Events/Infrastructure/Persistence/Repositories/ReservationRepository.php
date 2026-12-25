@@ -148,11 +148,16 @@ final readonly class ReservationRepository
 
     private function one(mixed $row): ?Reservation
     {
-        return is_array($row) ? Reservation::fromArray($row) : null;
+        if (!is_array($row)) {
+            return null;
+        }
+
+        /** @var array<string, mixed> $row */
+        return Reservation::fromArray($row);
     }
 
     /**
-     * @param list<array<string, mixed>> $rows
+     * @param array<mixed> $rows
      *
      * @return list<Reservation>
      */
@@ -162,6 +167,7 @@ final readonly class ReservationRepository
 
         foreach ($rows as $row) {
             if (is_array($row)) {
+                /** @var array<string, mixed> $row */
                 $reservations[] = Reservation::fromArray($row);
             }
         }

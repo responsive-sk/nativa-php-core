@@ -30,7 +30,7 @@ final readonly class ActionSet
     public array $actions;
 
     /**
-     * @param list<ResourceAction|string> $actions
+     * @param array<array-key, mixed> $actions actions, each a ResourceAction or its token; anything else is refused
      */
     public function __construct(array $actions = [ResourceAction::List, ResourceAction::Read])
     {

@@ -62,7 +62,7 @@ final readonly class ErrorMapper
     }
 
     /**
-     * @param array<string, mixed>|null $payload
+     * @param array<array-key, mixed>|null $payload
      */
     private function message(HttpResponse $response, ?array $payload): string
     {
@@ -93,7 +93,7 @@ final readonly class ErrorMapper
     }
 
     /**
-     * @param array<string, mixed>|null $payload
+     * @param array<array-key, mixed>|null $payload
      */
     private function upstreamMessage(?array $payload): ?string
     {
@@ -172,7 +172,7 @@ final readonly class ErrorMapper
     }
 
     /**
-     * @return array<string, mixed>|null
+     * @return array<array-key, mixed>|null
      */
     private function decode(string $body): ?array
     {

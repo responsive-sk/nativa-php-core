@@ -100,10 +100,13 @@ final class CreateResourceTool extends AbstractTool
             throw new \InvalidArgumentException('"fields" must be a list of field objects.');
         }
 
-        return array_values(array_map(
-            static fn (mixed $field): array => is_array($field) ? $field : [],
-            $fields,
-        ));
+        $items = [];
+
+        foreach ($fields as $field) {
+            $items[] = is_array($field) ? $this->stringKeys($field) : [];
+        }
+
+        return $items;
     }
 
     private function assertNameIsNew(ServiceSpec $spec, string $name): void

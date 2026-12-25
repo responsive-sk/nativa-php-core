@@ -53,8 +53,15 @@ final readonly class ListReader
 
         $payload = $this->decode($response);
         $items = $this->envelope->items($payload);
+        $body = [];
 
-        return new ListPage($items, $this->state($resource, $payload, $response, count($items)), $payload);
+        foreach ($payload as $key => $value) {
+            if (is_string($key)) {
+                $body[$key] = $value;
+            }
+        }
+
+        return new ListPage($items, $this->state($resource, $body, $response, count($items)), $body);
     }
 
     /**
@@ -71,7 +78,7 @@ final readonly class ListReader
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<array-key, mixed>
      */
     private function decode(HttpResponse $response): array
     {

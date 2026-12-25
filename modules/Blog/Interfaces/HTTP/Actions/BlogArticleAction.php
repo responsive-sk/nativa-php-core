@@ -658,10 +658,43 @@ final class BlogArticleAction
      */
     private function blockState(Request $request): array
     {
+        $errors = [];
+        $rawErrors = $request->getAttribute('form_errors', []);
+
+        if (is_array($rawErrors)) {
+            foreach ($rawErrors as $error) {
+                if (is_string($error)) {
+                    $errors[] = $error;
+                }
+            }
+        }
+
+        $invalid = [];
+        $rawInvalid = $request->getAttribute('form_invalid', []);
+
+        if (is_array($rawInvalid)) {
+            foreach ($rawInvalid as $field) {
+                if (is_string($field)) {
+                    $invalid[] = $field;
+                }
+            }
+        }
+
+        $old = [];
+        $rawOld = $request->getAttribute('form_old', []);
+
+        if (is_array($rawOld)) {
+            foreach ($rawOld as $key => $value) {
+                if (is_string($key) && is_string($value)) {
+                    $old[$key] = $value;
+                }
+            }
+        }
+
         return ['forms' => [
-            'errors'  => $request->getAttribute('form_errors', []),
-            'invalid' => $request->getAttribute('form_invalid', []),
-            'old'     => $request->getAttribute('form_old', []),
+            'errors'  => $errors,
+            'invalid' => $invalid,
+            'old'     => $old,
             'sent'    => '1' === $request->query('form-sent'),
         ]];
     }

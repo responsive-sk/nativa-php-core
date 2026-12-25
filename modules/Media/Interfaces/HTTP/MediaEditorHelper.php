@@ -36,7 +36,17 @@ final class MediaEditorHelper
 
         return ViewRenderer::render('Modules/Media/Interfaces/HTTP/templates/media-picker.phtml', [
             'escapedId' => $escapedId,
-            'url'       => static fn (string $name, array $params = []): string => $router->url($name, $params),
+            'url'       => static function (string $name, array $params = []) use ($router): string {
+                $clean = [];
+
+                foreach ($params as $key => $value) {
+                    if (is_string($key) && (is_string($value) || is_int($value))) {
+                        $clean[$key] = $value;
+                    }
+                }
+
+                return $router->url($name, $clean);
+            },
         ]);
     }
 }

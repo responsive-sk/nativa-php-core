@@ -88,11 +88,18 @@ final readonly class CloudinaryPreviewCache
         $entries = [];
 
         foreach ($this->read() as $folder => $entry) {
-            if (!is_array($entry) || !is_numeric($entry['expires'] ?? null) || (int) $entry['expires'] <= $now) {
+            if (!is_array($entry)) {
                 continue;
             }
 
-            $entries[$folder] = $entry;
+            $url = $entry['url'] ?? null;
+            $expiresAt = $entry['expires'] ?? null;
+
+            if (!is_string($url) || !is_numeric($expiresAt) || (int) $expiresAt <= $now) {
+                continue;
+            }
+
+            $entries[$folder] = ['url' => $url, 'expires' => (int) $expiresAt];
         }
 
         $expires = $now + self::TTL;
@@ -139,7 +146,19 @@ final readonly class CloudinaryPreviewCache
 
         $data = json_decode($raw, true);
 
-        return is_array($data) ? $data : [];
+        if (!is_array($data)) {
+            return [];
+        }
+
+        $map = [];
+
+        foreach ($data as $key => $value) {
+            if (is_string($key)) {
+                $map[$key] = $value;
+            }
+        }
+
+        return $map;
     }
 
     /**

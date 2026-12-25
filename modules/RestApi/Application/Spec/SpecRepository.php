@@ -273,6 +273,11 @@ final readonly class SpecRepository
         $resourceStatement->execute([':sid' => $serviceId]);
 
         foreach ($resourceStatement->fetchAll() as $resourceRow) {
+            if (!is_array($resourceRow)) {
+                continue;
+            }
+
+            /** @var array<string, mixed> $resourceRow */
             $resources[] = $this->hydrateResource($resourceRow);
         }
 

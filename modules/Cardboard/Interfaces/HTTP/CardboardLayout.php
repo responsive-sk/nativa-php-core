@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Modules\Cardboard\Interfaces\HTTP;
 
+use Modules\Cardboard\Application\Services\CardboardNavService;
 use Modules\Cardboard\Application\Services\IconRegistry;
 use Modules\Core\Infrastructure\Env;
 use Modules\Core\Infrastructure\Http\Request;
@@ -25,6 +26,8 @@ use Modules\Core\Application\Services\View\ViewRenderer;
  * navbar (Mark, Users, Roles, Settings, logout) and a content slot.
  * No external CDNs — CSS is inline and self-hosted, mirroring the
  * project asset policy.
+ *
+ * @phpstan-import-type NavTreeItem from CardboardNavService
  */
 final class CardboardLayout
 {
@@ -708,7 +711,7 @@ final class CardboardLayout
     /**
      * Render a single nav item or a group with children.
      *
-     * @param array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string, children: list<array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string}>, is_expanded: bool} $item
+     * @param NavTreeItem $item
      */
     private static function renderNavItem(array $item, string $activeSection): string
     {
@@ -725,18 +728,15 @@ final class CardboardLayout
      * `is_current` is the service's answer, resolved once from the hint where
      * the tree is built. Re-deriving it here from labels marked every row that
      * shares a name at once while the tree expanded none of them — two pages
-     * highlighted, neither open. Items built by hand (tests, other callers)
-     * carry no flag and keep the label comparison.
+     * highlighted, neither open.
      *
-     * @param array{id: string, label: string, is_current?: bool} $item full nav item or child entry
+     * @param NavTreeItem $item full nav item or child entry
      *
      * @return array{class: string, aria: string}
      */
     private static function navActiveState(array $item, string $activeSection): array
     {
-        $isActive = array_key_exists('is_current', $item)
-            ? (bool) $item['is_current']
-            : (strtolower($item['label']) === $activeSection || $item['id'] === $activeSection);
+        $isActive = $item['is_current'];
 
         return [
             'class' => $isActive ? ' layout-sidebar__link--active' : '',
@@ -755,7 +755,7 @@ final class CardboardLayout
      * how many are pending. A badge resolved before the filter would tell a
      * read-only moderator exactly what they are not allowed to read.
      *
-     * @param array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string} $item
+     * @param NavTreeItem $item
      */
     private static function navLinkHtml(array $item, string $activeSection): string
     {
@@ -793,7 +793,7 @@ final class CardboardLayout
      * dropped what the session may not reach, exactly like a
      * leaf badge. A group with no waiting work renders nothing.
      *
-     * @param array{id: string, label: string, href: string, children?: list<mixed>} $item
+     * @param NavTreeItem $item
      */
     private static function navGroupBadgeHtml(array $item): string
     {
@@ -809,30 +809,14 @@ final class CardboardLayout
     /**
      * Every descendant of a group, depth first.
      *
-     * @param array<mixed> $item
+     * @param NavTreeItem $item
      *
      * @return iterable<array{href: string}>
      */
     private static function navGroupDescendants(array $item): iterable
     {
-        $children = $item['children'] ?? null;
-
-        if (!is_array($children)) {
-            return;
-        }
-
-        foreach ($children as $child) {
-            if (!is_array($child)) {
-                continue;
-            }
-
-            $href = $child['href'] ?? null;
-
-            if (!is_string($href)) {
-                continue;
-            }
-
-            yield ['href' => $href];
+        foreach ($item['children'] as $child) {
+            yield ['href' => $child['href']];
 
             foreach (self::navGroupDescendants($child) as $descendant) {
                 yield $descendant;
@@ -858,7 +842,7 @@ final class CardboardLayout
     /**
      * Group nav item — expandable button + nested child links.
      *
-     * @param array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string, children: list<array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string}>, is_expanded: bool} $item
+     * @param NavTreeItem $item
      */
     private static function navGroupHtml(array $item, string $activeSection): string
     {
@@ -883,8 +867,7 @@ final class CardboardLayout
             // in. Recursing is what makes the tree in `CardboardNavService`
             // reachable: before this, a nested group rendered as its own href
             // and its children were dropped without a word.
-            $nested = $child['children'] ?? null;
-            $html .= is_array($nested) && [] !== $nested
+            $html .= [] !== $child['children']
                 ? self::navGroupHtml($child, $activeSection)
                 : self::navChildHtml($child, $activeSection);
         }
@@ -897,7 +880,7 @@ final class CardboardLayout
     /**
      * One leaf child of a group.
      *
-     * @param array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string} $child
+     * @param NavTreeItem $child
      */
     private static function navChildHtml(array $child, string $activeSection): string
     {

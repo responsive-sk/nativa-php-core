@@ -111,6 +111,7 @@ final readonly class FormRepository
 
         foreach ($stmt->fetchAll() as $row) {
             if (is_array($row)) {
+                /** @var array<string, mixed> $row */
                 $forms[] = Form::fromArray($row);
             }
         }

@@ -755,6 +755,7 @@ final class OhnivaTheme implements AuthPageTheme, ThemeModule
         $cards = '';
 
         foreach ($articles as $article) {
+            /** @var array<string, mixed> $data */
             $data = get_object_vars($article);
             $slug = self::field($data, 'slug');
             $title = self::field($data, 'title', 'Bez názvu');

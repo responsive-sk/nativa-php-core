@@ -140,7 +140,7 @@ final class MarkdownRenderer
     }
 
     /**
-     * @param array<int, string> $match
+     * @param array<array-key, string> $match
      *
      * @return array{html: string, next: int}
      */

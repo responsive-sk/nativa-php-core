@@ -154,6 +154,7 @@ final readonly class SubmissionRepository
 
         foreach ($stmt->fetchAll() as $row) {
             if (is_array($row)) {
+                /** @var array<string, mixed> $row */
                 $submissions[] = FormSubmission::fromArray($row);
             }
         }
@@ -199,6 +200,7 @@ final readonly class SubmissionRepository
 
         foreach ($stmt->fetchAll() as $row) {
             if (is_array($row)) {
+                /** @var array<string, mixed> $row */
                 $submissions[] = FormSubmission::fromArray($row);
             }
         }

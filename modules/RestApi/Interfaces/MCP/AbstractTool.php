@@ -133,7 +133,25 @@ abstract class AbstractTool implements Tool
             throw new \InvalidArgumentException(sprintf('"%s" must be an object/array when present.', $key));
         }
 
-        return $value;
+        return $this->stringKeys($value);
+    }
+
+    /**
+     * @param array<array-key, mixed> $value
+     *
+     * @return array<string, mixed>
+     */
+    protected function stringKeys(array $value): array
+    {
+        $map = [];
+
+        foreach ($value as $key => $item) {
+            if (is_string($key)) {
+                $map[$key] = $item;
+            }
+        }
+
+        return $map;
     }
 
     /**
@@ -198,8 +216,6 @@ abstract class AbstractTool implements Tool
     }
 
     /**
-     * @param list<string> $actions
-     *
      * @return list<string>
      */
     protected function actions(mixed $actions): array

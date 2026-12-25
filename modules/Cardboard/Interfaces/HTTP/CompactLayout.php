@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Modules\Cardboard\Interfaces\HTTP;
 
+use Modules\Cardboard\Application\Services\CardboardNavService;
 use Modules\Core\Application\Services\View\InlineJs;
 
 use Modules\Core\Application\Services\View\ViewRenderer;
@@ -18,6 +19,8 @@ use Modules\Core\Kernel\Contracts\RouterInterface;
  * Renders a self-contained HTML page with a horizontal navigation bar
  * at the top instead of a fixed sidebar. Provides more content width
  * for data-heavy pages.
+ *
+ * @phpstan-import-type NavTreeItem from CardboardNavService
  */
 final class CompactLayout
 {
@@ -111,7 +114,7 @@ final class CompactLayout
      * what keeps a nested group reachable instead of dropping
      * its links the way the one-level walk did.
      *
-     * @param array{id: string, label: string, href: string, children: list<array{id: string, label: string, href: string, children: array}>, is_expanded: bool} $item
+     * @param NavTreeItem $item
      */
     private static function navGroupHtml(array $item, string $activeSection): string
     {
@@ -144,16 +147,13 @@ final class CompactLayout
      *
      * `is_current` is the service's answer, resolved once where the tree is
      * built. Comparing labels here instead marked every row that shares a name,
-     * so the top menu pointed at two pages. Hand-built items carry no flag and
-     * keep the old comparison.
+     * so the top menu pointed at two pages.
      *
-     * @param array{id: string, label: string, is_current?: bool} $item
+     * @param NavTreeItem $item
      */
     private static function linkActive(array $item, string $activeSection): string
     {
-        $isActive = array_key_exists('is_current', $item)
-            ? (bool) $item['is_current']
-            : (strtolower($item['label']) === $activeSection || $item['id'] === $activeSection);
+        $isActive = $item['is_current'];
 
         return $isActive ? ' m-nav__link--active' : '';
     }

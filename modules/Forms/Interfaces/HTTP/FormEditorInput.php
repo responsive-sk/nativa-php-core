@@ -28,9 +28,19 @@ final readonly class FormEditorInput
         $rows = [];
 
         foreach (is_array($fields) ? $fields : [] as $row) {
-            if (is_array($row)) {
-                $rows[] = $row;
+            if (!is_array($row)) {
+                continue;
             }
+
+            $clean = [];
+
+            foreach ($row as $key => $value) {
+                if (is_string($key)) {
+                    $clean[$key] = $value;
+                }
+            }
+
+            $rows[] = $clean;
         }
 
         return [
@@ -76,7 +86,7 @@ final readonly class FormEditorInput
     /**
      * The slug to store: what the editor typed, or one derived from the title.
      *
-     * @param array{slug: string, title: string} $data
+     * @param array{slug: string, title: string, intro: string, success_message: string, published: bool, fields: list<array<string, mixed>>} $data
      */
     public static function slug(array $data): string
     {

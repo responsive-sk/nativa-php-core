@@ -49,7 +49,7 @@ final readonly class ItemReader
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<array-key, mixed>
      */
     private function decode(HttpResponse $response): array
     {

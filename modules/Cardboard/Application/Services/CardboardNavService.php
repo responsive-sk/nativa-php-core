@@ -53,7 +53,7 @@ use Modules\Navigation\Infrastructure\NavTreeBuilder;
  * to avoid importing another module's Infrastructure layer.
  *
  * @phpstan-type NavItem array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string, permission: ?string, label_key?: string}
- * @phpstan-type NavTreeItem array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string, permission: ?string, children: list<NavItem>, is_expanded: bool, is_current: bool}
+ * @phpstan-type NavTreeItem array{id: string, label: string, href: string, sort_order: int, is_active: bool, icon: string, parent_id: ?string, permission: ?string, children: list<NavTreeItem>, is_expanded: bool, is_current: bool}
  */
 final readonly class CardboardNavService
 {
@@ -221,7 +221,9 @@ final readonly class CardboardNavService
         $byLabel = [];
         $seen = [];
         foreach ($flat as $item) {
-            $byId[$item['id']] = $item + ['children' => [], 'is_expanded' => false];
+            /** @var NavTreeItem $entry */
+            $entry = $item + ['children' => [], 'is_expanded' => false, 'is_current' => false];
+            $byId[$item['id']] = $entry;
 
             $label = self::labelKey($item['label']);
             if ('' === $label) {

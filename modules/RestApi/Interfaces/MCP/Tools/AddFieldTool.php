@@ -47,7 +47,7 @@ final class AddFieldTool extends AbstractTool
         $spec = $this->service($arguments);
         $resource = $this->resource($spec, $this->requireString($arguments, 'resource'));
         $field = $this->requireArray($arguments, 'field');
-        $newField = $this->fields([$field])[0];
+        $newField = $this->fields([$this->stringKeys($field)])[0];
 
         foreach ($resource->fields as $existing) {
             if ($existing->name === $newField->name) {

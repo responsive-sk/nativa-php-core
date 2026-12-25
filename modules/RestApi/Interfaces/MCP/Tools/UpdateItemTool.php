@@ -73,36 +73,40 @@ final class UpdateItemTool extends AbstractTool
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param array<array-key, mixed> $data
      *
      * @return array<string, mixed>
      */
     private function data(ResourceSpec $resource, array $data): array
     {
-        if ([] === $resource->fields) {
-            return $data;
-        }
-
         $declared = [];
 
         foreach ($resource->fields as $field) {
             $declared[$field->name] = $field;
         }
 
+        $clean = [];
+
         foreach ($data as $key => $value) {
-            if (!is_string($key) || !isset($declared[$key])) {
-                throw new \InvalidArgumentException(sprintf(
-                    'Field "%s" is not declared on resource "%s".',
-                    (string) $key,
-                    $resource->name,
-                ));
+            if ([] !== $resource->fields) {
+                if (!is_string($key) || !isset($declared[$key])) {
+                    throw new \InvalidArgumentException(sprintf(
+                        'Field "%s" is not declared on resource "%s".',
+                        (string) $key,
+                        $resource->name,
+                    ));
+                }
+
+                if ($declared[$key]->readOnly) {
+                    throw new \InvalidArgumentException(sprintf('Field "%s" is read-only and cannot be updated.', $key));
+                }
             }
 
-            if ($declared[$key]->readOnly) {
-                throw new \InvalidArgumentException(sprintf('Field "%s" is read-only and cannot be updated.', $key));
+            if (is_string($key)) {
+                $clean[$key] = $value;
             }
         }
 
-        return $data;
+        return $clean;
     }
 }

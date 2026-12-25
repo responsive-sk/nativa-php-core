@@ -804,7 +804,10 @@ HTML;
             $facade = self::BLOG_FACADE;
 
             try {
-                return (string) $facade::articles()->renderCards($articles, $viewCounts);
+                // Guarded string FQCN: the theme must not name Blog's class, so
+                // the guarded facade call is the boundary the analyser cannot
+                // narrow through is_a().
+                return (string) call_user_func([$facade::articles(), 'renderCards'], $articles, $viewCounts);
             } catch (\Throwable $e) {
                 error_log('[JednotkaTheme] card grid failed: ' . $e->getMessage());
             }
@@ -1247,7 +1250,7 @@ HTML;
 
         try {
             /** @var array<string, int> $counts */
-            $counts = $helper::viewCounts($articles);
+            $counts = call_user_func([$helper, 'viewCounts'], $articles);
 
             return $counts;
         } catch (\Throwable $e) {

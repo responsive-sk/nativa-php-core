@@ -155,6 +155,11 @@ final readonly class QuestionRepository
         $questions = [];
 
         foreach ($stmt->fetchAll() as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            /** @var array<string, mixed> $row */
             $questions[] = Question::fromArray($row);
         }
 

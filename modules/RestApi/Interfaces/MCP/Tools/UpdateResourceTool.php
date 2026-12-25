@@ -66,10 +66,13 @@ final class UpdateResourceTool extends AbstractTool
                 throw new \InvalidArgumentException('"fields" must be a list of field objects.');
             }
 
-            $fields = $this->fields(array_values(array_map(
-                static fn (mixed $field): array => is_array($field) ? $field : [],
-                $input,
-            )));
+            $items = [];
+
+            foreach ($input as $field) {
+                $items[] = is_array($field) ? $this->stringKeys($field) : [];
+            }
+
+            $fields = $this->fields($items);
         }
 
         $updated = new ResourceSpec(

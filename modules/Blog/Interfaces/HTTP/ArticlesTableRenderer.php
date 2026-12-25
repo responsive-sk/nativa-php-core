@@ -159,6 +159,9 @@ final class ArticlesTableRenderer
     /**
      * @param array{members_only: bool, category: string, tags: list<string>} $article
      */
+    /**
+     * @param array{slug: string, title: string, date: string, category: string, author: string, author_email: string, tags: list<string>, members_only: bool, published: bool} $article
+     */
     private static function statusBadges(array $article): string
     {
         $badges = '';

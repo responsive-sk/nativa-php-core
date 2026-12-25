@@ -99,7 +99,8 @@ final class Validator implements ValidatorInterface
     }
 
     /**
-     * @param list<RuleInterface> $parsed
+     * @param array<string, mixed> $data
+     * @param list<RuleInterface>   $parsed
      * @param array<string, string> $messages
      */
     private function validateField(

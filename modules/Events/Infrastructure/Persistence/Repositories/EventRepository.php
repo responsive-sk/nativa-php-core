@@ -173,11 +173,16 @@ final readonly class EventRepository
 
     private function one(mixed $row): ?Event
     {
-        return is_array($row) ? Event::fromArray($row) : null;
+        if (!is_array($row)) {
+            return null;
+        }
+
+        /** @var array<string, mixed> $row */
+        return Event::fromArray($row);
     }
 
     /**
-     * @param list<array<string, mixed>> $rows
+     * @param array<mixed> $rows
      *
      * @return list<Event>
      */
@@ -187,6 +192,7 @@ final readonly class EventRepository
 
         foreach ($rows as $row) {
             if (is_array($row)) {
+                /** @var array<string, mixed> $row */
                 $events[] = Event::fromArray($row);
             }
         }

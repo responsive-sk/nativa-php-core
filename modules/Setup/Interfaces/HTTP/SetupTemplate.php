@@ -66,7 +66,8 @@ final class SetupTemplate
     {
         $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
         $field = static function (string $name, string $label, string $type, array $values) use ($e): string {
-            $value = 'password' === $type ? '' : $e($values[$name] ?? '');
+            $raw = $values[$name] ?? '';
+            $value = 'password' === $type ? '' : $e(is_string($raw) ? $raw : '');
 
             return '<div class="setup-field"><label for="' . $e($name) . '">' . $e($label) . '</label>'
                 . '<input type="' . $e($type) . '" id="' . $e($name) . '" name="' . $e($name) . '"'

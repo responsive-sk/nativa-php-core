@@ -125,8 +125,7 @@ final class SpecValidator
     }
 
     /**
-     * @param array<array-key, mixed> $resource
-     * @param array<string, true>     $names    lower-cased resource names
+     * @param array<string, true> $names lower-cased resource names
      */
     private function resource(mixed $resource, int $index, string $prefix, string $serviceId, array &$names): ResourceSpec
     {

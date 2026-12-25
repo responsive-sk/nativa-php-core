@@ -69,6 +69,11 @@ final readonly class AuditLogRepository
         $entries = [];
 
         foreach ($stmt->fetchAll() as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            /** @var array<string, mixed> $row */
             $entries[] = AuditEntry::fromArray($row);
         }
 

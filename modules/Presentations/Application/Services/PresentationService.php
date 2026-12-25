@@ -172,6 +172,7 @@ final class PresentationService
 
         foreach ($statement->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             if (is_array($row)) {
+                /** @var array<string, mixed> $row */
                 $slides[] = self::slideRow($row);
             }
         }
@@ -196,6 +197,7 @@ final class PresentationService
 
         foreach ($statement->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             if (is_array($row)) {
+                /** @var array<string, mixed> $row */
                 $sections[] = self::sectionRow($row);
             }
         }
@@ -230,6 +232,7 @@ final class PresentationService
                 continue;
             }
 
+            /** @var array<string, mixed> $row */
             $section = self::sectionRow($row);
             $map[$section['slide_id']][] = $section;
         }
@@ -895,6 +898,7 @@ final class PresentationService
 
         foreach ($statement->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             if (is_array($row)) {
+                /** @var array<string, mixed> $row */
                 $rows[] = self::presentationRow($row);
             }
         }
@@ -913,6 +917,7 @@ final class PresentationService
             return null;
         }
 
+        /** @var array<string, mixed> $row */
         return self::presentationRow($row);
     }
 

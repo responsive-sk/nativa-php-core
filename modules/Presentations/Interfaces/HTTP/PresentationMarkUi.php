@@ -33,11 +33,12 @@ use Modules\Presentations\Domain\SlideTone;
  * @phpstan-import-type Slide from PresentationService
  * @phpstan-import-type Section from PresentationService
  * @phpstan-import-type SectionInput from PresentationService
+ * @phpstan-import-type DeckInput from PresentationService
  */
 final class PresentationMarkUi
 {
     /**
-     * @return array{data: array<string, string>, errors: list<string>}
+     * @return array{data: DeckInput, errors: list<string>}
      */
     public static function deckRequest(Request $request): array
     {
@@ -96,7 +97,7 @@ final class PresentationMarkUi
      * The refusal also names the stage it belongs to, so the re-rendered form
      * can open the tab that holds the refused field.
      *
-     * @return array{data: array<string, string>, errors: list<string>, sections: list<SectionInput>, stage: string|null}
+     * @return array{data: array{eyebrow: string, title: string, body: string, media: string, media_alt: string, tone: string, notes: string, layout: string}, errors: list<string>, sections: list<SectionInput>, stage: string|null}
      */
     public static function slideRequest(Request $request): array
     {
@@ -329,6 +330,7 @@ final class PresentationMarkUi
     }
 
     /**
+     * @param Presentation|null     $deck
      * @param array<string, string> $data
      * @param list<string>          $errors
      */
@@ -559,6 +561,7 @@ final class PresentationMarkUi
 
     /**
      * @param Presentation               $presentation
+     * @param Slide|null                 $slide
      * @param array<string, string>      $data
      * @param list<string>               $errors
      * @param list<array<string, mixed>> $sections

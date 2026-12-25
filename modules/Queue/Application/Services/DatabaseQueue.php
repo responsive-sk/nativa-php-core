@@ -141,7 +141,7 @@ final class DatabaseQueue implements JobQueue
                 $this->connection->execute('COMMIT');
 
                 throw new PoisonJobException(
-                    sprintf('Job %s has a corrupt payload and was moved to failed_jobs.', $row['id']),
+                    sprintf('Job %s has a corrupt payload and was moved to failed_jobs.', (string) $row['id']),
                     previous: $e,
                 );
             }
@@ -538,7 +538,7 @@ final class DatabaseQueue implements JobQueue
             ':error' => 'Corrupt payload: ' . $error,
         ]);
 
-        $this->delete($row['id']);
+        $this->delete((string) $row['id']);
     }
 
     /**

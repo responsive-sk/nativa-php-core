@@ -1027,7 +1027,7 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
      */
     private static function toc(array $headings): string
     {
-        /** @var list<array{heading: array{anchor: string, text: string, level?: int}, subs: list<array{anchor: string, text: string, level?: int}>}> $groups */
+        /** @var list<array{heading: array{anchor: string, text: string}, subs: list<array{anchor: string, text: string}>}> $groups */
         $groups = [];
 
         foreach ($headings as $heading) {
@@ -1042,16 +1042,15 @@ final class BosonTheme implements ThemeModule, AuthPageTheme, DocsPageTheme, The
                 continue;
             }
 
-            $heading['anchor'] = $anchor;
-            $heading['text'] = trim($text);
+            $link = ['anchor' => $anchor, 'text' => trim($text)];
 
             if (3 === ($heading['level'] ?? 0) && [] !== $groups) {
-                $groups[count($groups) - 1]['subs'][] = $heading;
+                $groups[count($groups) - 1]['subs'][] = $link;
 
                 continue;
             }
 
-            $groups[] = ['heading' => $heading, 'subs' => []];
+            $groups[] = ['heading' => $link, 'subs' => []];
         }
 
         if ([] === $groups) {

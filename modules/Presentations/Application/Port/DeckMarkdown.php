@@ -452,7 +452,26 @@ final class DeckMarkdown
                 ));
             }
 
-            $sections = is_array($slide['sections'] ?? null) ? $slide['sections'] : [];
+            $sections = [];
+            $rawSections = $slide['sections'] ?? null;
+
+            if (is_array($rawSections)) {
+                foreach ($rawSections as $rawSection) {
+                    if (!is_array($rawSection)) {
+                        continue;
+                    }
+
+                    $section = [];
+
+                    foreach ($rawSection as $key => $value) {
+                        if (is_string($key)) {
+                            $section[$key] = $value;
+                        }
+                    }
+
+                    $sections[] = $section;
+                }
+            }
 
             $file['slides'][] = [
                 'position' => $expected,
