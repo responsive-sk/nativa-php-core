@@ -226,6 +226,69 @@ PHP);
         );
     }
 
+    #[Test]
+    public function aTreeWithNoMigratorsReportsTheEmptyAnswer(): void
+    {
+        $hidden = $this->hideMigrators();
+        $output = new class () implements CliOutput {
+            /** @var list<string> */
+            public array $lines = [];
+
+            public function writeln(string $message): void
+            {
+                $this->lines[] = $message;
+            }
+        };
+
+        try {
+            $migrated = (new DatabaseMigrator())->run($output);
+        } finally {
+            $this->restoreHidden($hidden);
+        }
+
+        self::assertSame([], $migrated);
+        self::assertCount(1, $output->lines);
+        self::assertStringContainsString('<info>No migrators found', $output->lines[0]);
+    }
+
+    /**
+     * @return list<array{from: string, to: string}>
+     */
+    private function hideMigrators(): array
+    {
+        $backup = $this->tmpDir . '/hidden-migrators';
+
+        if (!is_dir($backup) && !mkdir($backup, 0o775, true) && !is_dir($backup)) {
+            throw new \RuntimeException('Cannot create migrator backup dir: ' . $backup);
+        }
+
+        $hidden = [];
+
+        foreach (glob(APP_BASE_PATH . '/src/Modules/*/Infrastructure/Persistence/Migrations/*DatabaseMigrator.php') ?: [] as $index => $file) {
+            $to = $backup . '/' . $index . '-' . basename($file);
+
+            if (!rename($file, $to)) {
+                throw new \RuntimeException('Cannot hide migrator: ' . $file);
+            }
+
+            $hidden[] = ['from' => $file, 'to' => $to];
+        }
+
+        return $hidden;
+    }
+
+    /**
+     * @param list<array{from: string, to: string}> $hidden
+     */
+    private function restoreHidden(array $hidden): void
+    {
+        foreach ($hidden as $pair) {
+            if (!rename($pair['to'], $pair['from'])) {
+                throw new \RuntimeException('Cannot restore migrator: ' . $pair['from']);
+            }
+        }
+    }
+
     /**
      * Write one temporary module slice with a single migrator file.
      */

@@ -251,6 +251,24 @@ final class DiscoveryManifestTest extends TestCase
         );
     }
 
+    #[Test]
+    public function anUnparseableHostFallsBackToLocalhostAsPublisher(): void
+    {
+        $registry = DiscoveryEntryRegistry::fromContributors([self::contributor()]);
+        $response = (new DiscoveryManifestAction($registry))->handle(
+            Request::create('GET', DiscoveryManifestAction::ARD_PATH, headers: ['host' => ':80']),
+        );
+
+        self::assertSame(200, $response->getStatusCode());
+
+        $manifest = self::decode($response->getContent());
+        $entries = $manifest['entries'];
+
+        self::assertIsArray($entries);
+        self::assertIsArray($entries[0] ?? null);
+        self::assertSame('urn:air:localhost:probe', $entries[0]['identifier'] ?? null);
+    }
+
     /**
      * @param list<DiscoveryContributor>|null $contributors
      */
