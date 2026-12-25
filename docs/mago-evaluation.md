@@ -25,7 +25,7 @@ The scope grew on 2026-10-27 — the table below is the kernel-scope measurement
 moved to `1.60.2` on 2026-11-18, and
 [Re-measured on 1.60.2](#re-measured-on-1602-2026-11-18) holds the numbers for
 the binary this tree runs today; the tree grew since, and
-[Re-measured on 1.60.2, 2026-12-22](#re-measured-on-1602-2026-12-22) is the
+[Re-measured on 1.60.2, 2026-12-25](#re-measured-on-1602-2026-12-25) is the
 latest reading over the current tree.
 
 ## Verdict at a glance
@@ -103,6 +103,51 @@ The counts moved with the tree, not with the tool.
 still hold with no exception list. `composer phpstan` (level 9) ran the same
 day in about 4 s with no errors, which keeps the analyzer comparison in the
 same order of magnitude as before.
+
+### Re-measured on 1.60.2, 2026-12-25
+
+Same binary and scope, measured on PHP 8.5.14 after the Core coverage rounds
+grew the formatter scope from 274 to 302 files (the catalogue stays at 840
+`.php` files). The pass below cleared the real and docblock findings Mago
+reported in catalogue production code. The middle column is the tree before
+that pass, the last column is after it.
+
+| reading | 2026-12-22 | 2026-12-25 before | 2026-12-25 after |
+|---|---|---|---|
+| `analyze`, config scope (kernel + `modules/`) | 2966 (1417 / 1002 / 547) | 3031 (1449 / 1029 / 553) | **3007 (1421 / 1032 / 554)**, 427 ms |
+| `analyze`, `modules/` alone | 2180 (1087 / 681 / 412) | 2180 (1087 / 681 / 412) | **2156 (1059 / 684 / 413)**, 353 ms |
+| `analyze` errors in catalogue production code | not split | 219 | **192** |
+| `lint`, curated rule set | 0 findings | 0 findings | **0 findings**, 61 ms |
+| `format --dry-run` | 274 files | 302 files | **302 files**, 132 ms |
+| `guard` | 0 issues | 0 issues | **0 issues**, 71 ms |
+
+The pass fixed one real defect. `FormSchema::fromRows()` wrote the refusal
+for a non-array row into an undefined `$rowErrors` variable, so the error was
+lost; the message now lands in `$errors`, pinned by
+`aRowThatIsNotAnObjectIsRefused`. The three module migrators that still called
+`PDO::query()` directly (`Forms`, `RestApi`, `Settings`) read through the
+module-local `Statement` helper on a `PdoConnection`; that removes the seven
+remaining production `invalid-method-access` findings, and the dead
+`false === $statement` guard in `RestApiDatabaseMigrator` went with them.
+
+Stale docblocks accounted for the rest: the `DEFAULT_MENU_ITEMS` shape in
+`SettingsDatabaseMigrator`, a misplaced `@param $match` in `GalleryBlock` and
+`FormBlock`, and closure annotations that now mark the second `$params`
+argument optional in `ResolvesRouteUrls`, `CardboardLayout`, `SettingsAction`
+and `EventsPanelHtml`. Small type fixes guard
+`session_name()` in `LocaleMiddleware`, cast `max()` in
+`GlossaryCatalog::updatedAt()`, make the default mail body a string in
+`MarkNotificationHandler`, sort copies in `NavBadgeRegistry` and
+`MetricRegistry`, and move the group badge walk into the guarded
+`CardboardLayout::navGroupDescendants()` helper.
+
+What stays is the shape work the catalogue already carried: 19
+`mixed-array-access` findings in `SettingsRepository` and other repositories,
+mixed operands from `APP_BASE_PATH` in module tests, and the type-shape
+classes around `array<string, mixed>` producers. `make lint`, `composer
+phpstan`, `composer cs-fix-dry`, `composer rector-dry`, `make mago-lint` and
+`make mago-guard` each exited 0; the focused suite over the touched modules
+ran 226 tests and 774 assertions green.
 
 ### Scope extension, 2026-10-27
 
