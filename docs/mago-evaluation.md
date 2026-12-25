@@ -109,17 +109,19 @@ same order of magnitude as before.
 Same binary and scope, measured on PHP 8.5.14 after the Core coverage rounds
 grew the formatter scope from 274 to 302 files (the catalogue stays at 840
 `.php` files). Three passes cleared the real and docblock findings Mago reported
-in catalogue production code. The tree before them is the second number set,
-and the last column is after the third pass.
+in catalogue production code. The fourth pass cleared the remaining warning and
+help findings in production code except the 447 `mixed-assignment` warnings. The
+tree before them is the second number set, and the last two columns are after
+the third and fourth passes.
 
-| reading | 2026-12-22 | before passes | first pass | second pass | third pass |
-|---|---|---|---|---|---|
-| `analyze`, config scope (kernel + `modules/`) | 2966 (1417 / 1002 / 547) | 3031 (1449 / 1029 / 553) | 3007 (1421 / 1032 / 554) | 2911 (1318 / 1040 / 553) | **2820 (1224 / 1054 / 542)**, 407 ms |
-| `analyze`, `modules/` alone | 2180 (1087 / 681 / 412) | 2180 (1087 / 681 / 412) | 2156 (1059 / 684 / 413) | 2073 (968 / 694 / 411) | **1982 (874 / 708 / 400)**, 333 ms |
-| `analyze` errors in catalogue production code | not split | 219 | 192 | 100 | **8** |
-| `lint`, curated rule set | 0 findings | 0 findings | 0 findings | 0 findings | **0 findings**, 56 ms |
-| `format --dry-run` | 274 files | 302 files | 302 files | 302 files | **302 files**, 131 ms |
-| `guard` | 0 issues | 0 issues | 0 issues | 0 issues | **0 issues**, 66 ms |
+| reading | 2026-12-22 | before passes | first pass | second pass | third pass | fourth pass |
+|---|---|---|---|---|---|---|
+| `analyze`, config scope (kernel + `modules/`) | 2966 (1417 / 1002 / 547) | 3031 (1449 / 1029 / 553) | 3007 (1421 / 1032 / 554) | 2911 (1318 / 1040 / 553) | 2820 (1224 / 1054 / 542), 407 ms | **2347 (1222 / 937 / 188)**, 453 ms |
+| `analyze`, `modules/` alone | 2180 (1087 / 681 / 412) | 2180 (1087 / 681 / 412) | 2156 (1059 / 684 / 413) | 2073 (968 / 694 / 411) | 1982 (874 / 708 / 400), 333 ms | **1509 (872 / 591 / 46)**, 384 ms |
+| `analyze` errors in catalogue production code | not split | 219 | 192 | 100 | 8 | **8** |
+| `lint`, curated rule set | 0 findings | 0 findings | 0 findings | 0 findings | 0 findings, 56 ms | **0 findings**, 47 ms |
+| `format --dry-run` | 274 files | 302 files | 302 files | 302 files | 302 files, 131 ms | **302 files**, 133 ms |
+| `guard` | 0 issues | 0 issues | 0 issues | 0 issues | 0 issues, 66 ms | **0 issues**, 64 ms |
 
 The pass fixed one real defect. `FormSchema::fromRows()` wrote the refusal
 for a non-array row into an undefined `$rowErrors` variable, so the error was
@@ -190,6 +192,31 @@ assertions cover the catalogue repositories, and smaller fixes clear the
 Media URL closure, the Cloudinary cache entry validation, the Markdown
 heading match shape, the Validator field data type, the Queue casts and the
 Setup field closure. `make lint`, `composer phpstan`, `composer cs-fix-dry`,
+`composer rector-dry`, `make mago-lint` and `make mago-guard` each exited 0; the full suite ran 2664 tests and 19327
+assertions with 2 skipped.
+
+The fourth pass cleared the remaining warning and help findings in catalogue
+production code except the 447 `mixed-assignment` warnings. Production
+findings fell from 675 to 455, and the production help count is zero. The pass
+removed 168 `redundant-cast` findings in production code and 48 in tests
+through `mago analyze --fix`, cleaning the leftover parentheses by hand so
+`make mago-lint` stays at zero. It also cleared 35
+`reference-to-undefined-variable` findings by initialising the variables the
+regex and `exec` calls fill by reference, and removed the old slider methods
+and `SLIDE_TINTS` from `GriffeTheme`. Smaller fixes guard `PDO::quote()` in
+`RestApiDatabaseMigrator`, add `JSON_THROW_ON_ERROR` to `SetupState`, reject a
+non-numeric upload limit in `MediaUploadLimits`, type the `sendmail` pipes in
+`SendmailMailer`, remove the unused `baseUrl` from
+`FormSubmissionMailHandler`, and make `DeckRenderer` drop an unreachable
+`SlideSectionKind::Media` arm.
+
+The auto-fix needed two runtime corrections after the suite caught them:
+`CardboardNavService::storedItems()` and `MenuRepository::findByLocation()`
+keep the casts on SQLite integer columns (`is_active` is an int, so
+`'1' === $row['is_active']` was false and every stored nav row vanished), and
+`PresentationService::replaceSections()` accepts a `SectionDraft` with
+optional spans and background so a caller that omits them still gets the
+defaults. `make lint`, `composer phpstan`, `composer cs-fix-dry`,
 `composer rector-dry`, `make mago-lint` and `make mago-guard` each exited 0;
 the full suite ran 2664 tests and 19327 assertions with 2 skipped.
 
