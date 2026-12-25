@@ -108,18 +108,18 @@ same order of magnitude as before.
 
 Same binary and scope, measured on PHP 8.5.14 after the Core coverage rounds
 grew the formatter scope from 274 to 302 files (the catalogue stays at 840
-`.php` files). The pass below cleared the real and docblock findings Mago
-reported in catalogue production code. The middle column is the tree before
-that pass, the last column is after it.
+`.php` files). Two passes cleared the real and docblock findings Mago reported
+in catalogue production code. The tree before them is the second number set,
+and the last column is after the second pass.
 
-| reading | 2026-12-22 | 2026-12-25 before | 2026-12-25 after |
-|---|---|---|---|
-| `analyze`, config scope (kernel + `modules/`) | 2966 (1417 / 1002 / 547) | 3031 (1449 / 1029 / 553) | **3007 (1421 / 1032 / 554)**, 427 ms |
-| `analyze`, `modules/` alone | 2180 (1087 / 681 / 412) | 2180 (1087 / 681 / 412) | **2156 (1059 / 684 / 413)**, 353 ms |
-| `analyze` errors in catalogue production code | not split | 219 | **192** |
-| `lint`, curated rule set | 0 findings | 0 findings | **0 findings**, 61 ms |
-| `format --dry-run` | 274 files | 302 files | **302 files**, 132 ms |
-| `guard` | 0 issues | 0 issues | **0 issues**, 71 ms |
+| reading | 2026-12-22 | before passes | first pass | second pass |
+|---|---|---|---|---|
+| `analyze`, config scope (kernel + `modules/`) | 2966 (1417 / 1002 / 547) | 3031 (1449 / 1029 / 553) | 3007 (1421 / 1032 / 554) | **2911 (1318 / 1040 / 553)**, 400 ms |
+| `analyze`, `modules/` alone | 2180 (1087 / 681 / 412) | 2180 (1087 / 681 / 412) | 2156 (1059 / 684 / 413) | **2073 (968 / 694 / 411)**, 333 ms |
+| `analyze` errors in catalogue production code | not split | 219 | 192 | **100** |
+| `lint`, curated rule set | 0 findings | 0 findings | 0 findings | **0 findings**, 57 ms |
+| `format --dry-run` | 274 files | 302 files | 302 files | **302 files**, 133 ms |
+| `guard` | 0 issues | 0 issues | 0 issues | **0 issues**, 65 ms |
 
 The pass fixed one real defect. `FormSchema::fromRows()` wrote the refusal
 for a non-array row into an undefined `$rowErrors` variable, so the error was
@@ -141,13 +141,40 @@ and `EventsPanelHtml`. Small type fixes guard
 `MetricRegistry`, and move the group badge walk into the guarded
 `CardboardLayout::navGroupDescendants()` helper.
 
-What stays is the shape work the catalogue already carried: 19
-`mixed-array-access` findings in `SettingsRepository` and other repositories,
-mixed operands from `APP_BASE_PATH` in module tests, and the type-shape
-classes around `array<string, mixed>` producers. `make lint`, `composer
+The second pass continued from the remaining catalogue production errors.
+The kernel gained one type fact: `SubmitResult`'s context template is
+covariant, because the result is immutable and the context is only read; that
+cleared the narrower-shape returns in Media, Users and Presentations.
+`EventInput` and `EventValidator::normalize()` now state the editor's exact
+shape, so `EventsEditAction` reads typed values instead of `mixed`. The Pages
+and Roles table renderers and `PagesIndexAction` carry the page shape
+`PageCrudService::list()` returns. `Envelope` accepts a JSON list or object
+and validates that every row is an object with string keys (`objectRow()`),
+pinned by `aRowThatIsNotAnObjectIsRefused`.
+
+The rest of the pass hardened readers and narrowed types: row guards in
+`SettingsRepository`, `CommentsMetric`, `AuditMetric`, `BlogSearchService`,
+`ViewCounter` and `UserRepository`; a validated cache entry in
+`PageCacheService::get()`; `TranslationRepository::findAllKeys()` maps keys to
+strings; `selectedIds()` in the two bulk actions builds the typed list in a
+loop; `PresentationService::slideIds()` returns a list; `EventViewAction`
+keeps the old-value map keys; a misplaced `@param` in `QuestionsAction` moved
+to its method; `CloudinaryApi::retryDelay()`, the `usleep()` sites and
+`DeckMarkdown::prose()` clamp non-negative arguments; the session map in
+`FormBlockRenderer` and the nested service id in `ServiceFormAction` no longer
+assign into `mixed`; `DatabaseQueue` states the clock closure's signature,
+`MiddlewareInterface` states `$next` as `callable(Request): Response`, and
+`EventsPanelHtml::editor()` states its URL closure. `make lint`, `composer
 phpstan`, `composer cs-fix-dry`, `composer rector-dry`, `make mago-lint` and
-`make mago-guard` each exited 0; the focused suite over the touched modules
-ran 226 tests and 774 assertions green.
+`make mago-guard` each exited 0; the full suite ran 2664 tests and 19327
+assertions with 2 skipped.
+
+What stays is the shape work the catalogue already carried: 30
+`possibly-invalid-argument` and 28 `less-specific-argument` findings around
+`array<string, mixed>` producers and JSON decodes (`ListReader`, `ItemReader`,
+`ErrorMapper`, `AtomicJsonFile`, `AbstractTool`, `FormEditorInput`), the
+recursive nav item shape in Cardboard, and 4 `mixed-operand` reports from
+`APP_BASE_PATH` in module code, which Mago cannot type from `define()`.
 
 ### Scope extension, 2026-10-27
 
