@@ -78,15 +78,20 @@ deployment snapshots them before an update and restores them after a rollback.
 make assets     # pnpm workspace → public/dist/boson
 ```
 
-`make assets` needs pnpm and network access for the first install. A deployment
-does not: the theme's critical CSS and script travel in the module and
-`public/dist/moonshine` is committed for the panel.
+`make assets` needs pnpm and network access for the first install. It builds
+`public/dist/boson` from `Frontend/packages`, and the production artifact ships
+that bundle. A deployment does not build it; `public/dist/moonshine` is
+committed for the panel.
 
 ## Production build
 
 ```sh
-bin/build/build-dist.sh --skip-assets
+bin/build/build-dist.sh
 ```
+
+The build runs `make assets` first and fails when pnpm is missing, so the
+artifact carries `public/dist/boson`. When the bundle is already built,
+`bin/build/build-dist.sh --skip-assets` uses it.
 
 The artifact lands in `dist/`. Its top level is exactly `config/`, `public/`,
 `src/` and `storage/`; provenance is `config/.build-info`, the environment
