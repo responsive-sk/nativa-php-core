@@ -85,10 +85,10 @@ The step sits before the account exists, so it is guarded by the wizard's own
 `isOpen()` answer and answers 404 once the site has an account.
 
 It reads `modules/`, so it can only offer what the tree carries.
-A default `bin/build/build-dist.sh` artifact ships `src/Modules` and no
-catalogue, and the page says so instead of rendering an empty form;
-`--with-catalogue` is the build that makes the choice available on a host
-without a shell.
+A production `bin/build/build-dist.sh` artifact ships `src/Modules` and no
+catalogue, and the page says so instead of rendering an empty form. Installing
+a module is a source or export action followed by a new build; a production
+artifact never carries `modules/`.
 A ticked theme is installed, not activated: the active theme stays a Settings
 choice, which is the rule every other install path already keeps.
 

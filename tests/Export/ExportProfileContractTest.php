@@ -427,7 +427,7 @@ final class ExportProfileContractTest extends TestCase
 
                 $module = ucfirst($theme);
 
-                foreach (['modules/Themes/' . $module, 'public/dist/' . $theme, 'Frontend/packages/' . $theme] as $shipped) {
+                foreach (['modules/Themes/' . $module, 'public/dist/' . $theme, 'public/themes/' . $theme, 'Frontend/packages/' . $theme] as $shipped) {
                     self::assertNotContains(
                         $shipped,
                         $entries,

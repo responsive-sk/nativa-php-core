@@ -178,7 +178,7 @@ is not hypothetical: it is what made a rebuilt site look deleted on 2026-10-17.
 ```sh
 # 1. A release is a directory with a provenance stamp.
 bin/build/build-dist.sh --skip-assets --to releases/2026-11-19
-cat releases/2026-11-19/.build-info     # VERSION, COMMIT, VENDOR=absent
+cat releases/2026-11-19/config/.build-info     # VERSION, COMMIT, VENDOR=absent
 
 # 2. Snapshot first, on the server, before anything moves.
 php bin/nativa db:export storage/backups/2026-11-19
@@ -187,10 +187,10 @@ tar czf storage/backups/2026-11-19-files.tgz \
 
 # 3. Optionally take the site out of service (/mark → Settings → maintenance_mode).
 
-# 4. Code only — rsync with an exclude, never `cp -R`.
-rsync -a --delete --exclude 'storage/' --exclude '.build-info' \
+# 4. Code only — rsync with excludes, never `cp -R`. `storage/` and the
+#    target's `.env` stay; provenance arrives at `config/.build-info`.
+rsync -a --delete --exclude 'storage/' --exclude '.env' \
     releases/2026-11-19/ /var/www/site/
-install -m 644 releases/2026-11-19/.build-info /var/www/site/.build-info
 
 # 5. Schema on the target (idempotent; the first request would run it anyway).
 php bin/nativa migrate

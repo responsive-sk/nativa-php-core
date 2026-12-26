@@ -74,7 +74,7 @@
 #                         vendor/, no locally installed modules, no uncommitted
 #                         edits) and builds the deployable tree there, then
 #                         asserts the build's own HTTP smoke test, the absent
-#                         vendor/ and the .build-info claim. A green local `dist/`
+#                         vendor/ and the config/.build-info claim. A green local `dist/`
 #                         that a fresh clone cannot reproduce is the failure this
 #                         job exists for. The same job runs
 #                         `make dist-profile-test`: kernel-only and `--no-profile`
@@ -1209,7 +1209,7 @@ jobs:
   # no `vendor/`, no `src/Modules/<Name>` slice someone installed, no `storage/`
   # state and no uncommitted edits — runs `bin/build/build-dist.sh` there with
   # its default flags, and asserts what the script itself cannot: the clone
-  # started clean, the artifact carries no `vendor/`, `.build-info` says the
+  # started clean, the artifact carries no `vendor/`, `config/.build-info` says the
   # same, and the build's own HTTP smoke test reached a clean error log. Migrate,
   # the deployment profile and the smoke run INSIDE that build, so a failure
   # prints there rather than here.

@@ -11,16 +11,16 @@ The responsive.sk site, as a runnable client port:
 
 - The kernel slices `Modules\Core`, `Modules\Database`, `Modules\Tooling` and
   `Modules\KernelTheme`, plus the kernel's own presentation in `src/Modules/Core/Interfaces/HTTP/Theme`.
-- The site module set: `Audit`, `Auth`, `Blog`, `Boson`, `Cardboard`,
-  `Comments`, `ContentLocale`, `Docs`, `Forms`, `Health`, `Locales`, `Markdown`,
-  `Media`, `Navigation`, `Notifications`, `Outbox`, `PageCache`, `Pages`,
-  `Pagination`, `Presentations`, `Questions`, `Queue`, `RestApi`, `Security`,
-  `Settings`, `Uploads`, `Users` and `Validation`.
+- The site module set: `Audit`, `Auth`, `Blocks`, `Blog`, `Boson`, `Cardboard`,
+  `Comments`, `ContentLocale`, `Docs`, `Forms`, `Glossary`, `Health`, `Locales`,
+  `Markdown`, `Media`, `Navigation`, `Notifications`, `Outbox`, `PageCache`,
+  `Pages`, `Pagination`, `Presentations`, `Questions`, `Queue`, `RestApi`,
+  `Security`, `Settings`, `Uploads`, `Users` and `Validation`.
 - Installed slices under `src/Modules/`. The catalogue under `modules/` is the
   source the slices were copied from; the two are identical when the export is
   published, and `php bin/nativa module:show` reports the drift.
-- A content seed under `storage/pages`, `storage/blog` and
-  `storage/blog-images`.
+- A content seed under `storage/pages`, `storage/blog`, `storage/blog-images`
+  and `storage/glossary`.
 
 The boundary rule is one sentence: a kernel file may not import a module, and a
 module may import the kernel. `make mago-guard` fails on the other direction.
@@ -65,7 +65,8 @@ runtime state and are never committed.
 
 The repository carries a **seed**, not the live site. `storage/` on a server is
 where the site lives: `storage/pages/`, `storage/blog/`, `storage/blog-images/`,
-`storage/uploads/` and one database file per module under `storage/data/`.
+`storage/glossary/`, `storage/uploads/` and one database file per module under
+`storage/data/`.
 An update replaces the code and never `storage/`.
 
 Uploads are written by the running site and are not in this repository. A
@@ -80,6 +81,19 @@ make assets     # pnpm workspace → public/dist/boson
 `make assets` needs pnpm and network access for the first install. A deployment
 does not: the theme's critical CSS and script travel in the module and
 `public/dist/moonshine` is committed for the panel.
+
+## Production build
+
+```sh
+bin/build/build-dist.sh --skip-assets
+```
+
+The artifact lands in `dist/`. Its top level is exactly `config/`, `public/`,
+`src/` and `storage/`; provenance is `config/.build-info`, the environment
+template is `config/.env.example` and the MIT notice is `config/LICENSE`. The
+build applies `config/seed`, migrates the databases, applies `config/deploy.php`
+and runs the smoke test. `bin/build/dist-check.sh` asserts the four-directory
+shape, the metadata paths and the clean error log.
 
 ## Gates
 

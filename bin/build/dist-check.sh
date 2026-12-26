@@ -16,12 +16,14 @@
 #   3. `build-dist.sh` exits 0 with its default flags. `--skip-assets` is passed
 #      because the bundles are committed and rebuilding them is `make assets`,
 #      a different gate; the migrate, deployment-profile and smoke steps all run;
-#   4. the artifact carries no `vendor/`, its `.build-info` says `VENDOR=absent`,
-#      the build's own smoke test reached a clean error log, and the top level is
-#      the runtime allow-list: `public`, `src`, `config`, `storage`,
-#      `.env.example`, `.build-info` and `LICENSE`, with no `adapters/`,
-#      `deploy/`, `bin/`, `tests/`, root markdown or export marker, and no
-#      module `tests/` directory or `*Test.php` under `src/`;
+#   4. the artifact carries no `vendor/`, `config/.build-info` says
+#      `VENDOR=absent`, `config/.env.example` and `config/LICENSE` travel, the
+#      build's own smoke test reached a clean error log, and the top level is
+#      exactly `config`, `public`, `src` and `storage`; no other file or
+#      directory, no `adapters/`, `deploy/`, `bin/`, `tests/`, `modules/`, root
+#      markdown, root metadata or export marker, and no module `tests/`
+#      directory or `*Test.php` under `src/`; theme-owned `public/themes/`
+#      folders ship only with the installed theme slice that serves them;
 #   5. with `--with-modules`, the clone installs the catalogue before the build
 #      and the artifact must carry the same module count, the real slices, and
 #      no second `modules/` catalogue. The count is read from the artifact's own
@@ -112,29 +114,41 @@ if [ -e "$TREE/dist/storage/config/database.json" ]; then
     fail "the artifact carries storage/config/database.json: the operator's engine choice is runtime state"
 fi
 
-if [ ! -f "$TREE/dist/.build-info" ]; then
-    fail "the artifact carries no .build-info"
+if [ ! -f "$TREE/dist/config/.build-info" ]; then
+    fail "the artifact carries no config/.build-info"
 fi
 
-if ! grep -qx 'VENDOR=absent' "$TREE/dist/.build-info"; then
-    fail ".build-info does not claim VENDOR=absent"
+if ! grep -qx 'VENDOR=absent' "$TREE/dist/config/.build-info"; then
+    fail "config/.build-info does not claim VENDOR=absent"
 fi
+
+for path in .env.example LICENSE; do
+    if [ ! -f "$TREE/dist/config/$path" ]; then
+        fail "the artifact is missing config/$path"
+    fi
+done
 
 if ! grep -q 'error log is clean' "$LOG"; then
     fail "the smoke test did not report a clean error log"
 fi
 
-step "Checking the artifact's top level (runtime only)"
-for path in public src storage config .env.example LICENSE; do
-    if [ ! -e "$TREE/dist/$path" ]; then
-        fail "the artifact is missing $path"
+step "Checking the artifact's top level (exactly four directories)"
+for path in public src storage config; do
+    if [ ! -d "$TREE/dist/$path" ]; then
+        fail "the artifact is missing directory $path"
     fi
 done
+
+expected_top="config public src storage"
+actual_top="$(LC_ALL=C ls -A "$TREE/dist" | sort | tr '\n' ' ' | sed 's/ $//')"
+if [ "$actual_top" != "$expected_top" ]; then
+    fail "the artifact top level is '$actual_top', expected exactly '$expected_top'"
+fi
 
 # The complement: build input that a deny-list used to carry by default. The
 # names are asserted rather than left to the build log, because a build that
 # quietly starts shipping `adapters/` again must fail here, not on a server.
-for path in adapters deploy bin tests modules Frontend vendor README.md AGENTS.md CHANGELOG.md SECURITY.md; do
+for path in adapters deploy bin tests modules Frontend vendor README.md AGENTS.md CHANGELOG.md SECURITY.md .build-info .env.example LICENSE; do
     if [ -e "$TREE/dist/$path" ]; then
         fail "the artifact carries $path, which is build input, not runtime"
     fi
@@ -155,6 +169,33 @@ fi
 marker="$(find "$TREE/dist" -maxdepth 1 -type f -name '.*-export.json' -print -quit)"
 if [ -n "$marker" ]; then
     fail "the artifact carries the export marker ${marker##*/}: provenance belongs to the source tree, not the deployment"
+fi
+
+# Theme-owned public assets ship only with the theme slice that serves them.
+# `public/themes/<name>/` is reachable only while `src/Modules/Themes/<Name>`
+# is installed; an artifact that copied the source folder without the slice
+# carries files no route can reach.
+if [ -d "$TREE/dist/public/themes" ]; then
+    orphan_themes="$(php -r '
+        $root = $argv[1];
+        $installed = [];
+
+        foreach (glob($root . "/src/Modules/Themes/*", GLOB_ONLYDIR) ?: [] as $dir) {
+            $installed[strtolower(basename($dir))] = true;
+        }
+
+        foreach (glob($root . "/public/themes/*", GLOB_ONLYDIR) ?: [] as $dir) {
+            $name = basename($dir);
+
+            if (!isset($installed[$name])) {
+                echo $name, "\n";
+            }
+        }
+    ' "$TREE/dist")"
+
+    if [ -n "$orphan_themes" ]; then
+        fail "the artifact ships public/themes assets without the installed theme slice: $orphan_themes"
+    fi
 fi
 
 if [ "$WITH_MODULES" = true ]; then
@@ -190,6 +231,6 @@ identity="$(sed -n 's/^  identity:   //p' "$LOG" | head -1)"
 if [ "$WITH_MODULES" = true ]; then
     step "OK — clean clone → $size, $files files, $expected_modules modules, no vendor/, smoke clean"
 else
-    step "OK — clean clone → $size, $files files, no vendor/, smoke clean"
+    step "OK — clean clone → $size, $files files, four top-level directories, no vendor/, smoke clean"
 fi
 echo "    identity: ${identity:-unknown}"

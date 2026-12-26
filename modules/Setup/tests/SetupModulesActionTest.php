@@ -73,7 +73,8 @@ final class SetupModulesActionTest extends TestCase
         $html = $response->getContent();
 
         self::assertStringContainsString('carries no module catalogue', $html);
-        self::assertStringContainsString('--with-catalogue', $html, 'the page names the build that ships one.');
+        self::assertStringContainsString('production artifact', $html, 'the page names where the catalogue is absent.');
+        self::assertStringNotContainsString('--with-catalogue', $html, 'the removed flag is not offered.');
         self::assertStringNotContainsString('name="modules[]"', $html);
         self::assertStringContainsString('/setup?step=account', $html, 'the step onward is still reachable.');
     }

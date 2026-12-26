@@ -99,11 +99,11 @@ final class SetupTemplate
     /**
      * The module step: one checkbox per catalogue entry.
      *
-     * The list is the catalogue the tree actually carries, so an artifact
-     * built without `--with-catalogue` renders the empty state rather than an
-     * empty form. That sentence is the honest answer: there is nothing to
-     * tick, and the build that ships a catalogue is named where the operator
-     * can act on it.
+     * The list is the catalogue the tree actually carries, so a production
+     * artifact (which ships installed slices only) renders the empty state
+     * rather than an empty form. That sentence is the honest answer: there is
+     * nothing to tick, and the place that installs modules is named where the
+     * operator can act on it.
      *
      * A row this tree already runs is printed as state, not offered as a
      * choice: a checkbox for it would be a click the installer skips. When
@@ -122,8 +122,8 @@ final class SetupTemplate
             return self::page(
                 'Choose the modules',
                 '<p class="setup-lead">This tree carries no module catalogue: <code>modules/</code> '
-                . 'is absent, which is what an artifact built without <code>--with-catalogue</code> '
-                . 'ships. Rebuild with that flag to choose modules here.</p>'
+                . 'is absent, as in a production artifact. Install modules in a source checkout '
+                . 'or a client export, then build again.</p>'
                 . self::errors($errors)
                 . self::moduleAside(),
             );

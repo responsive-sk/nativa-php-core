@@ -76,6 +76,7 @@
         "storage/pages",
         "storage/blog",
         "storage/blog-images",
+        "storage/glossary",
         "src/Modules/Themes/Boson"
     ],
     "pruned_paths": [
@@ -89,6 +90,10 @@
         "themes",
         "fixtures",
         "public/demo",
+        "public/fonts/inter-400.woff2",
+        "public/fonts/jetbrains-mono-500.woff2",
+        "public/fonts/roboto-condensed-400.woff2",
+        "public/fonts/roboto-condensed-600.woff2",
         "bin/generate",
         "bin/lab",
         "bin/build/build-prod.sh",

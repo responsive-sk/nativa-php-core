@@ -117,11 +117,12 @@ does not: the theme's critical CSS and script travel in the module and
 bin/build/build-dist.sh
 ```
 
-The artifact lands in `dist/`. It builds the Ohniva bundle, migrates the
-artifact's databases, applies `config/deploy.php` and imports `config/seed`, so
-the menus, the five forms and the four galleries are present before the smoke
-test runs. The artifact carries no `vendor/` and the runtime stays
-dependency-free.
+The artifact lands in `dist/`. Its top level is exactly `config/`, `public/`,
+`src/` and `storage/`, and provenance is `config/.build-info`. It builds the
+Ohniva bundle, migrates the artifact's databases, applies `config/deploy.php`
+and imports `config/seed`, so the menus, the five forms and the four galleries
+are present before the smoke test runs. The artifact carries no `vendor/` and
+the runtime stays dependency-free.
 
 ## Page cache and deploy warm
 

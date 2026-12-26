@@ -44,11 +44,11 @@ final class ExportThemeSelectionTest extends TestCase
 
             self::assertSame(0, $result['status'], $result['stderr']);
 
-            foreach (['modules/Themes/Boson', 'public/dist/boson', 'Frontend/packages/boson'] as $kept) {
+            foreach (['modules/Themes/Boson', 'public/dist/boson', 'public/themes/boson', 'Frontend/packages/boson'] as $kept) {
                 self::assertDirectoryExists($tree . '/' . $kept, sprintf('The shipped theme keeps %s.', $kept));
             }
 
-            foreach (['modules/Themes/Mono', 'public/dist/mono', 'Frontend/packages/mono'] as $pruned) {
+            foreach (['modules/Themes/Mono', 'public/dist/mono', 'public/themes/mono', 'Frontend/packages/mono'] as $pruned) {
                 self::assertDirectoryDoesNotExist(
                     $tree . '/' . $pruned,
                     sprintf('A theme the profile does not ship takes %s with it.', $pruned),
@@ -56,6 +56,7 @@ final class ExportThemeSelectionTest extends TestCase
             }
 
             self::assertDirectoryDoesNotExist($tree . '/modules/Themes/Iskra', 'Every unselected theme goes, not only the first.');
+            self::assertDirectoryDoesNotExist($tree . '/public/themes/iskra', 'A theme\'s public assets go with every other trace of it.');
         } finally {
             self::removeTree($tree);
         }
@@ -135,7 +136,7 @@ final class ExportThemeSelectionTest extends TestCase
         foreach (['Boson', 'Mono', 'Iskra'] as $theme) {
             $lower = strtolower($theme);
 
-            foreach (['modules/Themes/' . $theme, 'public/dist/' . $lower, 'Frontend/packages/' . $lower] as $dir) {
+            foreach (['modules/Themes/' . $theme, 'public/dist/' . $lower, 'public/themes/' . $lower, 'Frontend/packages/' . $lower] as $dir) {
                 mkdir($tree . '/' . $dir, 0o750, true);
                 file_put_contents($tree . '/' . $dir . '/marker', 'x');
             }

@@ -20,10 +20,10 @@ use Throwable;
  * ## Why the catalogue and not `modules/catalogue.json`
  *
  * The JSON index is generated from the same scan the manifest performs, and it
- * is absent exactly when the catalogue is (a `build-dist.sh` artifact built
- * without `--with-catalogue` ships `src/Modules` only). Reading the manifest is
- * therefore both the row and the closure the installer will resolve, so a tick
- * and a refusal cannot disagree about what a module needs.
+ * is absent exactly when the catalogue is (a `build-dist.sh` artifact ships
+ * `src/Modules` only). Reading the manifest is therefore both the row and the
+ * closure the installer will resolve, so a tick and a refusal cannot disagree
+ * about what a module needs.
  *
  * ## Why the proposal is not a list of its own
  *

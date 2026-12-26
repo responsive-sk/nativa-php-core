@@ -54,15 +54,26 @@ bin/build/lekalo-modules.sh
 bin/build/mago-modules-report.sh
 bin/ops/lekalo-reports.php
 
-# The theme bundles, the theme packages and the theme slices follow `themes`
-# in profile.json: the profile ships Boson, and the selection prunes every
-# other theme's slice, its public/dist bundle and its Frontend package. Naming
-# them here as well is how the two lists drifted apart before.
+# The theme bundles, the public theme assets, the theme slices and the Frontend
+# packages follow `themes` in profile.json: the profile ships Boson, and the
+# selection prunes every other theme's slice, its public/dist bundle, its
+# public/themes directory and its Frontend package. Naming them here as well
+# is how the two lists drifted apart before.
 #
 # What stays is what is not a theme: the admin bundle (/mark resolves its
 # stylesheets from public/dist/moonshine) and the packages the workspace
 # builds for other reasons. `starter` is not a shipped theme either, but
 # Forms' block test reads starter/src/form.css as its fixture.
+
+# Fonts only the pruned themes reference. Griffe's stylesheet names
+# inter-400.woff2, jetbrains-mono-500.woff2 and roboto-condensed-600.woff2, and
+# the unhashed roboto-condensed-400.woff2 has no reference left. The hashed
+# Boson faces and the admin Gilroy under public/fonts/mark stay; the two older
+# Boson hashes stay for the immutable cache that still holds old HTML.
+public/fonts/inter-400.woff2
+public/fonts/jetbrains-mono-500.woff2
+public/fonts/roboto-condensed-400.woff2
+public/fonts/roboto-condensed-600.woff2
 Frontend/packages/basic
 Frontend/packages/magazine
 Frontend/packages/minimal

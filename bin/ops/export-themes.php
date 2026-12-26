@@ -8,10 +8,11 @@ declare(strict_types = 1);
  *
  * A profile names the themes it ships in `themes`. Everything else the tree
  * carries for a theme goes with it: the catalogue slice, the bundle the layout
- * would link and the Frontend package that builds it. Before this script the
- * three lists were written by hand in `prune.txt`, one line per theme, and the
- * copy drifted: a profile listed five of the seven slices the catalogue prune
- * had already removed, and pruned one package whose theme it kept.
+ * would link, the theme's own public assets and the Frontend package that
+ * builds it. Before this script the three lists were written by hand in
+ * `prune.txt`, one line per theme, and the copy drifted: a profile listed five
+ * of the seven slices the catalogue prune had already removed, and pruned one
+ * package whose theme it kept.
  *
  * The catalogue index is NOT rebuilt here: the exporter does that right after
  * this step, so the index and the tree describe the same set, in that order.
@@ -53,9 +54,9 @@ function options(array $argv): array
 Usage: php bin/ops/export-themes.php --root=<dir> --themes=<a,b> --active=<theme>
 
 Removes every theme the list does not name: modules/Themes/<Name>,
-public/dist/<name> and Frontend/packages/<name>, plus the installed copies
-under src/Modules/Themes/ when the tree carries them. The exporter rebuilds
-the catalogue index afterwards.
+src/Modules/Themes/<Name>, public/dist/<name>, public/themes/<name> and
+Frontend/packages/<name>. The exporter rebuilds the catalogue index
+afterwards.
 
 TEXT);
             exit(0);
@@ -181,7 +182,7 @@ foreach ($available as $theme => $module) {
         continue;
     }
 
-    foreach (['modules/Themes/' . $module, 'src/Modules/Themes/' . $module, 'public/dist/' . $theme, 'Frontend/packages/' . $theme] as $path) {
+    foreach (['modules/Themes/' . $module, 'src/Modules/Themes/' . $module, 'public/dist/' . $theme, 'public/themes/' . $theme, 'Frontend/packages/' . $theme] as $path) {
         $absolute = $root . '/' . $path;
 
         if (!is_dir($absolute)) {
@@ -191,6 +192,12 @@ foreach ($available as $theme => $module) {
         removeTree($absolute);
         $removed++;
     }
+}
+
+$publicThemes = $root . '/public/themes';
+
+if (is_dir($publicThemes) && 2 === count(scandir($publicThemes) ?: [])) {
+    rmdir($publicThemes);
 }
 
 printf("    %d path(s) pruned for the %d theme(s) the profile does not ship\n", $removed, count($available) - count($selected));

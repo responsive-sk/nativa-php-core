@@ -23,12 +23,15 @@ under `Frontend/` for the theme bundles and the module catalogue under
 
 ### Production
 
-Production is the artifact `bin/build/build-dist.sh` writes. Its copy list is
-an allow-list in `COPY_PATHS` in that script: `public/`, `src/`, `config/`,
-`LICENSE` and `.env.example`, plus the five `storage/` directories (`data`,
-`logs`, `cache`, `sessions`, `uploads`) and any content directory under
-`storage/` the source carries. `bin/nativa` is staged for `migrate`, the seed
-import and `settings:profile`, then removed before the artifact is stamped.
+Production is the artifact `bin/build/build-dist.sh` writes. Its top level is
+exactly four directories: `public/`, `src/`, `config/` and `storage/`. The copy
+list is an allow-list in that script. `config/` also carries the environment
+template `config/.env.example`, the MIT notice `config/LICENSE` and the
+provenance stamp `config/.build-info`. `storage/` starts with the five runtime
+directories (`data`, `logs`, `cache`, `sessions`, `uploads`) and the content
+families named in `CONTENT_DIRS`: `blog`, `blog-images`, `glossary` and `pages`.
+`bin/nativa` is staged for `migrate`, the seed import and `settings:profile`,
+then removed before the artifact is stamped.
 
 The artifact carries no `vendor/`, no Composer run, no module catalogue, no
 tests, no `docs/` and no `Frontend/` sources. "No tests" is one level deeper

@@ -200,8 +200,8 @@ make dist-modules-check       # clean clone + modules-install + module-set artif
 `make dist-check` is the gate CI runs: it clones `HEAD` into a temp directory
 holding tracked bytes only, no `vendor/`, no locally installed slices and no
 uncommitted edits, builds the artifact there, then asserts the smoke test
-passed, the artifact carries no `vendor/`, and `.build-info` agrees. A green
-local `dist/` that a clone cannot reproduce fails there. `make dist-profile-test`
+passed, the artifact carries no `vendor/`, and `config/.build-info` agrees. A
+green local `dist/` that a clone cannot reproduce fails there. `make dist-profile-test`
 covers the three identity branches, Settings absent, `--no-profile`, and a
 profile that is wrong while Settings IS installed (that one must fail the
 build), each in its own clone, with no HTTP smoke run.
@@ -211,23 +211,24 @@ it installs the catalogue in a clean clone, builds the artifact, and requires
 the artifact to carry the same installed module count and no second `modules/`
 catalogue. Use it before deploying a module-backed site.
 
-`dist/` is an allow-list, not the tree minus what must not ship. It carries
-`public/`, `src/`, `storage/` and `config/`, plus `.env.example` (the operator's
-configuration), `.build-info` (the provenance stamp) and `LICENSE`. So it
+`dist/` is an allow-list, not the tree minus what must not ship. Its top level
+is exactly four directories: `config/`, `public/`, `src/` and `storage/`.
+`config/` also carries the environment template `config/.env.example`, the MIT
+notice `config/LICENSE` and the provenance stamp `config/.build-info`. So it
 carries no `vendor/`, no `Frontend/` sources, no dev configs, no `fixtures/`
 (the theme-gallery inputs a build-time script reads), no `tests/`, no `docs/` or
 `openspec/`, no root markdown, no `adapters/` (the lekalo PHP adapter phpstan
 scans), no `deploy/` samples, and **one** `Modules` tree: the installed copies,
-not a second copy of the catalogue (`--with-catalogue` ships that too, for a
-target that must install modules itself). A path added to the tree later is
-build input until the allow-list names it.
+not a second copy of the catalogue. A path added to the tree later is build
+input until the allow-list names it.
 
 `bin/nativa` is the build's tool, not the artifact's. `bin/build/build-dist.sh`
 uses it inside the artifact for `migrate`, the seed import and
 `settings:profile`, then removes it before the smoke test and the provenance
-stamp; `--with-catalogue` keeps it, because that flag promises `module:add` on
-the target. The script migrates the artifact in place and then boots it over
-HTTP, so a broken build fails where it is built rather than on the server.
+stamp. A production artifact never carries the console or the module catalogue;
+a target that needs another module gets it from a new build. The script migrates
+the artifact in place and then boots it over HTTP, so a broken build fails where
+it is built rather than on the server.
 
 The artifact's identity comes from `config/deploy.php`, the settings a build
 STARTS as (`theme`, `site_name`, …), applied by `bin/nativa settings:profile` right
@@ -245,7 +246,8 @@ still fails the build.
 
 An update replaces the CODE. It never replaces `storage/`, because that is where
 the site is: `storage/pages/`, `storage/blog/`, `storage/blog-images/`,
-`storage/uploads/` and one SQLite file per module under `storage/data/`. The
+`storage/glossary/`, `storage/uploads/` and one SQLite file per module under
+`storage/data/`. The
 artifact carries a migrated `storage/` skeleton for a first install, so copying
 it over a running site deletes the content and leaves a database-shaped shell
 behind. Measured 2026-10-17: that is exactly what made a rebuilt responsive.sk
@@ -254,7 +256,7 @@ look deleted while nothing had touched the content.
 ```sh
 # 1. A release is a directory with a provenance stamp, built from HEAD.
 bin/build/build-dist.sh --skip-assets --to releases/2026-11-19
-cat releases/2026-11-19/.build-info                             # VERSION, COMMIT, VENDOR=absent
+cat releases/2026-11-19/config/.build-info                      # VERSION, COMMIT, VENDOR=absent
 ( cd releases && find 2026-11-19 -type f -print0 | sort -z | xargs -0 sha256sum > 2026-11-19.sha256 )
 ( cd releases && sha256sum -c 2026-11-19.sha256 --quiet )
 
@@ -264,15 +266,15 @@ cat releases/2026-11-19/.build-info                             # VERSION, COMMI
 install -D -m 755 /path/to/nativa-php-core/bin/nativa /var/www/responsive.sk/bin/nativa
 php /var/www/responsive.sk/bin/nativa db:export storage/backups/2026-11-19
 tar czf storage/backups/2026-11-19-files.tgz \
-    storage/pages storage/blog storage/blog-images storage/uploads
+    storage/pages storage/blog storage/blog-images storage/glossary storage/uploads
 
 # 3. Optionally take the site out of service (/mark → Settings → maintenance_mode).
 
-# 4. Code only, rsync with an exclude, never `cp -R`. `--delete` also takes the
-#    maintenance console and any older `bin/` with it.
-rsync -a --delete --exclude 'storage/' --exclude '.build-info' \
+# 4. Code only, rsync with excludes, never `cp -R`. `--delete` also takes the
+#    maintenance console and any older `bin/` with it; `storage/` and the
+#    target's `.env` stay. Provenance arrives at `config/.build-info`.
+rsync -a --delete --exclude 'storage/' --exclude '.env' \
     releases/2026-11-19/ /var/www/responsive.sk/
-install -m 644 releases/2026-11-19/.build-info /var/www/responsive.sk/.build-info
 ```
 
 The target's schema is not migrated by this copy: the first request runs the
@@ -288,8 +290,9 @@ re-migration it triggers hits the timeout.
 
 Verify the update, not just the upload: `curl -s /health` answers 200 with every
 probe healthy, `/` answers 200, and the file counts under `storage/pages`,
-`storage/uploads` and the number of `storage/data/*.db` files are the same as
-before the rsync. A count that dropped is a copy that included `storage/`.
+`storage/glossary`, `storage/uploads` and the number of `storage/data/*.db`
+files are the same as before the rsync. A count that dropped is a copy that
+included `storage/`.
 
 **Do not run `settings:profile` on an update.** `config/deploy.php` describes
 what a *build* starts as; on a running site it would write the build's

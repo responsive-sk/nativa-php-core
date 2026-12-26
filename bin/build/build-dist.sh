@@ -10,8 +10,8 @@
 #   1. `bin/nativa` is the BUILD's tool, not the artifact's. Upstream deletes its
 #      console from the dist because the console extends symfony/console, a dev
 #      dependency; here it is plain PHP, runs `migrate`, the seed import and
-#      `settings:profile` inside the dist, and then leaves it. `--with-catalogue`
-#      keeps it, because that flag promises `module:add` on the target.
+#      `settings:profile` inside the dist, and then leaves it. The artifact's top
+#      level is exactly `config/`, `public/`, `src/` and `storage/`.
 #   2. The frontend is NOT rebuilt here. The pnpm workspace is committed and
 #      `make assets` is the one build path, so this script delegates to it
 #      rather than keeping a second copy of the pnpm invocation. `--skip-assets`
@@ -48,28 +48,20 @@
 #   bin/build/build-dist.sh --skip-migrate     # ship the storage skeleton, no databases
 #   bin/build/build-dist.sh --no-profile       # keep the kernel defaults (no config/deploy.php applied)
 #   bin/build/build-dist.sh --skip-smoke       # skip the HTTP smoke test
-#   bin/build/build-dist.sh --with-env         # copy .env.example to dist/.env
-#   bin/build/build-dist.sh --with-catalogue  # also ship modules/ (module:add works in the artifact)
 #   bin/build/build-dist.sh --seed <dir>       # stage a portable snapshot as config/seed and import it
 #   bin/build/build-dist.sh --users-from <db>  # copy the accounts out of a users.db (no console on the target)
 #   bin/build/build-dist.sh --exclude-user <email>  # leave that account out of --users-from
 #   bin/build/build-dist.sh --to <dir>         # write somewhere else (default: dist/)
 #
-# On `modules/` — and why the artifact carries the name "Modules" ONCE.
+# On `modules/` and why the artifact carries the name "Modules" ONCE.
 #
 #   modules/<Name>/         the CATALOGUE: slices waiting to be installed
 #   src/Modules/<Name>/     the INSTALLED copies: what actually runs (a
 #                           grouped module lives at src/Modules/<Group>/<Name>/)
 #
-# Both live in the repo; a deployment needs only the second one. Measured in
-# this tree: 12 of the 14 installed slices are BYTE-IDENTICAL to their catalogue
-# counterpart — 815 KiB, shipped twice, in a 5.3 MB artifact. The first look at
-# a dist built that way asks the same question it asked here ("modules twice?"),
-# and the honest answer was "yes, on purpose" the moment the catalogue was
-# wanted for `module:add` on the target. It is not wanted by default: a
-# deployment runs what is installed, and installing happens in the repo (or
-# through `--with-catalogue`, which restores the ability and reports the
-# duplication it brings — identical / drifted / not installed, per slice).
+# Both live in the repo; a deployment needs only the second one. The artifact
+# carries the installed copies only, so the catalogue is never a second copy in
+# the deployment, and no build flag adds it to the top level.
 #
 # No dependencies beyond bash + coreutils + tar: like `bin/nativa` and
 # the export check, what builds the kernel must run where the kernel's own
@@ -87,9 +79,9 @@ VERSION="$(git -C "$ROOT" describe --tags --always --dirty 2>/dev/null || echo '
 COMMIT="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo 'unknown')"
 
 # A generated tree (a client export) is not a git checkout, and the artifact no
-# longer carries its export marker, so `.build-info` is the only provenance
-# stamp a deployment gets. Read the marker in the source tree when git cannot
-# answer, instead of stamping every client release as `unknown`.
+# longer carries its export marker, so `config/.build-info` is the only
+# provenance stamp a deployment gets. Read the marker in the source tree when
+# git cannot answer, instead of stamping every client release as `unknown`.
 if [ "$COMMIT" = "unknown" ]; then
     export_marker="$(find "$ROOT" -maxdepth 1 -type f -name '.*-export.json' -print -quit)"
     if [ -n "$export_marker" ]; then
@@ -105,38 +97,32 @@ SKIP_ASSETS=false
 PROFILE_APPLIED=false
 SKIP_MIGRATE=false
 SKIP_SMOKE=false
-WITH_ENV=false
-WITH_CATALOGUE=false
 APPLY_PROFILE=true
 SEED_DIR=""
 USERS_FROM=""
 EXCLUDE_USERS=()
 
-# The artifact is an ALLOW-LIST, not the tree minus a deny-list. What a request
-# reads is `public/`, `src/`, `config/` and `storage/`; the two files beside
-# them are how a deployment is configured (`.env.example`) and identified
-# (`.build-info`, written below), and `LICENSE` travels because MIT requires
-# the notice in every copy.
+# The artifact is an ALLOW-LIST, not the tree minus a deny-list. Its top level
+# is exactly four directories: `public/`, `src/`, `config/` and `storage/`.
+# The two metadata files that a deployment needs are placed inside `config/`:
+# `.env.example` (configuration template), `LICENSE` (MIT requires the notice in
+# every copy) and `.build-info` (provenance, written below).
 #
 # Everything else in the tree is build input: `adapters/` (the lekalo PHP
 # adapter phpstan scans), `deploy/` (server-config samples), `bin/` (the console
 # and hooks), `tests/`, `fixtures/`, `themes/`, `Frontend/` sources, `vendor/`,
-# `modules/` (the catalogue, unless --with-catalogue), `docs/`, `openspec/`, the
-# dev configs and every root markdown. None of it is read by a request, and a
-# deny-list had to name each one to keep it out; a path added to the tree later
-# shipped by default. The allow-list makes "not runtime" the default answer for
-# a new path.
+# `modules/` (the catalogue), `docs/`, `openspec/`, the dev configs and every
+# root markdown. None of it is read by a request, and a deny-list had to name
+# each one to keep it out; a path added to the tree later shipped by default.
+# The allow-list makes "not runtime" the default answer for a new path.
 #
-# `bin/nativa` is still needed BY THE BUILD: it runs `migrate`, the seed import,
-# `settings:profile` and (--with-catalogue) `module:list` inside the artifact.
-# It is staged below and removed before the artifact is stamped and smoked,
-# except when --with-catalogue promises `module:add` on the target.
+# `bin/nativa` is still needed BY THE BUILD: it runs `migrate`, the seed import
+# and `settings:profile` inside the artifact. It is staged below and removed
+# before the artifact is stamped and smoked, so no console reaches the target.
 COPY_PATHS=(
     "public"
     "src"
     "config"
-    "LICENSE"
-    ".env.example"
 )
 
 # The runtime skeleton a fresh deployment needs (the same five directories
@@ -155,6 +141,7 @@ STORAGE_DIRS=(
 CONTENT_DIRS=(
     "blog"
     "blog-images"
+    "glossary"
     "pages"
 )
 
@@ -178,8 +165,6 @@ while [ $# -gt 0 ]; do
         --skip-assets)  SKIP_ASSETS=true ;;
         --skip-migrate) SKIP_MIGRATE=true ;;
         --skip-smoke)   SKIP_SMOKE=true ;;
-        --with-env)     WITH_ENV=true ;;
-        --with-catalogue) WITH_CATALOGUE=true ;;
         --no-profile)   APPLY_PROFILE=false ;;
         --seed)         SEED_DIR="${2:-}"; [ -n "$SEED_DIR" ] || fail "--seed needs a directory"; shift ;;
         --users-from)   USERS_FROM="${2:-}"; [ -n "$USERS_FROM" ] || fail "--users-from needs a sqlite file"; shift ;;
@@ -266,6 +251,35 @@ for path in "${COPY_PATHS[@]}"; do
     cp -R "$ROOT/$path" "$DIST_DIR/$path"
 done
 
+cp "$ROOT/.env.example" "$DIST_DIR/config/.env.example"
+cp "$ROOT/LICENSE" "$DIST_DIR/config/LICENSE"
+
+# --- Theme-owned public assets follow the installed theme --------------------
+# A theme's own static assets live under `public/themes/<name>/` and are
+# resolved by its installed slice. The allow-list above copies `public/`
+# whole, so an artifact without that theme would still carry files no route
+# can reach (Ohniva's slides and fonts are the live case). Keep a theme's
+# public folder only while `src/Modules/Themes/<Name>` is installed.
+if [ -d "$DIST_DIR/public/themes" ]; then
+    for asset_dir in "$DIST_DIR"/public/themes/*; do
+        [ -d "$asset_dir" ] || continue
+        key="$(basename "$asset_dir")"
+        installed=false
+        for slice in "$DIST_DIR"/src/Modules/Themes/*; do
+            [ -d "$slice" ] || continue
+            if [ "$(basename "$slice" | tr '[:upper:]' '[:lower:]')" = "$key" ]; then
+                installed=true
+                break
+            fi
+        done
+        if [ "$installed" = false ]; then
+            rm -rf "$asset_dir"
+            step "  pruned public/themes/$key: no installed theme slice resolves it"
+        fi
+    done
+    rmdir "$DIST_DIR/public/themes" 2>/dev/null || true
+fi
+
 # --- The first-run wizard travels as an installed slice ----------------------
 # A shared host has no shell for `php bin/nativa user:operator`, and the
 # artifact prunes the catalogue by default, so `module:add` is unavailable
@@ -304,11 +318,6 @@ while IFS= read -r file; do
 done < <(find "$DIST_DIR" -type f -name '*Test.php' -print)
 echo "    removed:   ${#test_dirs[@]} tests/ director(ies), $test_files stray *Test.php file(s)"
 
-if [ "$WITH_CATALOGUE" = true ]; then
-    step "Copying the module catalogue (--with-catalogue)"
-    cp -R "$ROOT/modules" "$DIST_DIR/modules"
-fi
-
 step "Staging bin/nativa for the build (it leaves the artifact before it is finished)"
 mkdir -p "$DIST_DIR/bin"
 cp "$ROOT/bin/nativa" "$DIST_DIR/bin/nativa"
@@ -325,37 +334,9 @@ done
 echo "    staged:    $(ls -A "$DIST_DIR" | sort | tr '\n' ' ') (bin/ is the build console)"
 echo "    left out:  ${build_input} KiB of build input (adapters, deploy, tests, fixtures, themes, Frontend, vendor, modules, docs, openspec)"
 
-# --- The two Modules trees ---------------------------------------------------
-# Reported, not assumed: how much of the catalogue is a second copy of what is
-# already running, and how many slices are installed but no longer match it.
-if [ "$WITH_CATALOGUE" = true ]; then
-    step "Catalogue in the artifact (module:add works here)"
-    identical=0
-    drifted=0
-    uninstalled=0
-    # Names come from the artifact's own CLI, not a `modules/*/` glob: the
-    # catalogue groups themes under `modules/Themes/`, and a glob would count
-    # `Themes` as a slice that is "not installed" while skipping its four
-    # members. `find -maxdepth 2` locates either shape without naming a group.
-    while IFS= read -r name; do
-        [ -n "$name" ] || continue
-        slice="$(find "$DIST_DIR/modules" -mindepth 1 -maxdepth 2 -type d -name "$name" -print -quit)"
-        installed="$(find "$DIST_DIR/src/Modules" -mindepth 1 -maxdepth 3 -type d -name "$name" -print -quit)"
-        if [ -z "$installed" ] || [ ! -d "$installed" ]; then
-            uninstalled=$((uninstalled + 1))
-        elif [ -n "$slice" ] && diff -rq --exclude=tests --exclude='*Test.php' "$slice" "$installed" >/dev/null 2>&1; then
-            identical=$((identical + 1))
-        else
-            drifted=$((drifted + 1))
-            echo "    note: $name — installed copy DIFFERS from the catalogue"
-        fi
-    done < <(php "$DIST_DIR/bin/nativa" module:list | sed -n 's/^Catalogued ([0-9]*): //p' | tr ',' '\n' | sed 's/^ *//;s/ *$//')
-    echo "    $identical slice(s) byte-identical to the installed copy (a second copy of what runs)"
-    echo "    $drifted drifted, $uninstalled not installed"
-else
-    step "Catalogue left out (the default): the artifact carries Modules once — src/Modules/"
-    echo "    module:add is unavailable here by design; rebuild --with-catalogue to ship it"
-fi
+# --- The module catalogue stays out of the artifact --------------------------
+step "Catalogue left out: the artifact carries Modules once in src/Modules/"
+echo "    module:add is unavailable here by design; install modules in the source or export, then rebuild"
 
 # --- Storage skeleton + content ---------------------------------------------
 step "Creating the storage skeleton"
@@ -371,15 +352,6 @@ for dir in "${CONTENT_DIRS[@]}"; do
         step "  storage/$dir/: $count content file(s) copied"
     fi
 done
-
-# --- Environment -------------------------------------------------------------
-# `.env.example` arrived with the allow-list; this step only turns it into a
-# `.env` on request, so the path has one owner.
-step "Finishing the environment template"
-if [ "$WITH_ENV" = true ]; then
-    cp "$DIST_DIR/.env.example" "$DIST_DIR/.env"
-    echo "    .env written from .env.example — set APP_KEY and the database paths there"
-fi
 
 # --- Client seed staged into the artifact ------------------------------------
 # The snapshot a client port imports is not in this tree (the resp export copies
@@ -539,14 +511,9 @@ fi
 # --- The build console leaves the artifact ----------------------------------
 # `bin/nativa` ran the steps above. The artifact is runtime-only, so it goes, and
 # an update on the target relies on the bootstrapper's idempotent first-request
-# migration instead of a console the artifact no longer carries. The one
-# exception is --with-catalogue, whose whole promise is `module:add` here.
-if [ "$WITH_CATALOGUE" = true ]; then
-    step "Keeping bin/nativa: --with-catalogue promises module:add on the target"
-else
-    step "Removing the build console: the artifact is runtime-only"
-    rm -rf "$DIST_DIR/bin"
-fi
+# migration instead of a console the artifact no longer carries.
+step "Removing the build console: the artifact is runtime-only"
+rm -rf "$DIST_DIR/bin"
 
 # --- Build metadata ----------------------------------------------------------
 step "Writing build metadata"
@@ -555,7 +522,7 @@ step "Writing build metadata"
     echo "VERSION=$VERSION"
     echo "COMMIT=$COMMIT"
     echo "VENDOR=absent"
-} > "$DIST_DIR/.build-info"
+} > "$DIST_DIR/config/.build-info"
 
 # --- Smoke test --------------------------------------------------------------
 # Boots the ARTIFACT (not the source tree) with `php -S` and checks the kernel
@@ -778,13 +745,6 @@ done
 step "Setting permissions"
 find "$DIST_DIR" -type d -exec chmod 755 {} \;
 find "$DIST_DIR" -type f -exec chmod 644 {} \;
-# bin/ exists only for --with-catalogue, and the blanket 644 above just stripped
-# it: bin/nativa is a program, and without the executable bit `php bin/nativa` still
-# works but `./bin/nativa` does not.
-if [ -d "$DIST_DIR/bin" ]; then
-    find "$DIST_DIR/bin" -type f -exec chmod 755 {} \;
-fi
-
 # storage/ must be WRITABLE BY THE WEB SERVER, and the blanket 755 above is
 # what made the deployed artifact 500: a deploy runs as one user (rsync as
 # root, FTP, a CI account) while php-fpm/www-data serves as another, and 755
@@ -822,13 +782,8 @@ elif [ "$APPLY_PROFILE" = true ] && [ -f "$DIST_DIR/config/deploy.php" ] && [ "$
 else
     echo "  identity:   kernel defaults (theme=kernel, site_name=Nativa PHP Core)"
 fi
-if [ "$WITH_CATALOGUE" = true ]; then
-    echo "  modules/:   catalogue INCLUDED (--with-catalogue), slices exist twice, see above"
-    echo "  console:    bin/nativa KEPT (--with-catalogue: module:add works here)"
-else
-    echo "  modules/:   not shipped, the artifact runs what is installed; no second copy"
-    echo "  console:    absent, bin/nativa was the build's tool (no php bin/nativa on the target)"
-fi
+echo "  modules/:   not shipped, the artifact runs what is installed; no second copy"
+echo "  console:    absent, bin/nativa was the build's tool (no php bin/nativa on the target)"
 echo "  top level:  $(ls -A "$DIST_DIR" | sort | tr '\n' ' ')"
 echo ""
 echo "  Deploy with:"
