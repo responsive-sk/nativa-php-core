@@ -108,6 +108,7 @@ same headings, same numbers, nothing rewritten in the move.
 | [`kernel-status/89-core-domain-coverage.md`](kernel-status/89-core-domain-coverage.md) | **Boot 124** | Domain value object tests raise Core coverage to 96.95% lines, 88.43% methods and 73.91% classes: clean-tree gate run 2641/2724 lines, 382/432 methods, 51/69 classes; full suite 2618 tests |
 | [`kernel-status/90-core-interfaces-coverage.md`](kernel-status/90-core-interfaces-coverage.md) | **Boot 125** | Interfaces, CLI and fallback theme tests raise Core coverage to 99.01% lines, 95.37% methods and 84.06% classes: clean-tree gate run 2697/2724 lines, 412/432 methods, 58/69 classes; full suite 2649 tests |
 | [`kernel-status/91-core-infrastructure-coverage.md`](kernel-status/91-core-infrastructure-coverage.md) | **Boot 126** | Infrastructure tests close every reachable Core line and raise coverage to 99.56% lines, 98.15% methods and 88.41% classes: clean-tree gate run 2712/2724 lines, 424/432 methods, 61/69 classes; full suite 2662 tests |
+| [`kernel-status/92-four-dir-prod-artifact.md`](kernel-status/92-four-dir-prod-artifact.md) | **Boot 127** | the production artifact carries exactly `config public src storage`, metadata lives under `config/`, and the resp export builds from commit `360db0ff` as 1433 files and 12M with smoke 200 on `/`: clean-clone dist checks green, full suite 2681 tests |
 
 Section names are stable and that is how the code refers to them: "Boot 23" is
 the discovery round whose prose trap is described in part 03, "§6" is part 04.
