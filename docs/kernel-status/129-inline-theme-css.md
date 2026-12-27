@@ -173,6 +173,23 @@ catalogue. Rebuilt `dist/resp` in that export with `make assets` and
 the `text/javascript` DEFLATE entry and the inline theme stylesheet.
 - The build smoke passed and the error log was clean. Did not deploy.
 
+## Follow-up: deployed, stalls persist
+
+After the site owner uploaded `dist/resp` to responsive.sk on 2026-12-27,
+live checks read:
+
+- `/` answers 200 with gzip 13 881 bytes and no `X-Cache`; the built JS
+`boson-Gde3UEXm.js` answers 200 as `text/javascript`, gzip 8 412 bytes.
+- 20 calls to `/`: 18 took 0.23 to 0.28 s, two took 2.312 s and 2.320 s.
+- A 14-path series: `/favicon.svg` 0.09 to 0.10 s, `/blog` 0.64 s, `/en`
+0.24 s, `/en/blog` 0.52 s, `/health` 0.15 to 0.16 s, a 404 0.20 to 0.21 s,
+while one `/` took 11.044 s and another answered the host 503 page.
+
+So the per-request expired-row DELETE was not the cause of the stalls: they
+still hit PHP-only paths while static files stay fast. The page cache is still
+off on the live site (no `X-Cache`). The remaining lever is the host PHP layer
+or an edge cache for HTML.
+
 ## Still open
 
 - Production still needs `PAGE_CACHE=true` and `PAGE_CACHE_TTL=3600` in the
