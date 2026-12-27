@@ -102,17 +102,21 @@ shape, the metadata paths and the clean error log.
 
 ## Page cache and deploy warm
 
-The deployment `.env` turns the page cache on and chooses its lifetime:
+The deployment `.env` at the site root, the directory that holds `config/`,
+`public/`, `src/` and `storage/`, turns the page cache on and chooses its
+lifetime:
 
 ```sh
 PAGE_CACHE=true
 PAGE_CACHE_TTL=3600
 ```
 
-`PAGE_CACHE_TTL` is bounded to 60 through 86,400 seconds and defaults to 300.
-Content writes still invalidate the paths they changed, so a longer lifetime
-only affects pages nobody edited. After a deploy, warm the public paths so the
-first visitor does not pay the cold render:
+`config/.env.example` is a template and is never read at runtime; the deploy
+keeps the target's root `.env`. `PAGE_CACHE_TTL` is bounded to 60 through
+86,400 seconds and defaults to 300. Content writes still invalidate the paths
+they changed, so a longer lifetime only affects pages nobody edited. After a
+deploy, warm the public paths so the first visitor does not pay the cold
+render:
 
 ```sh
 bin/build/warm-page-cache.sh https://responsive.sk
@@ -123,7 +127,13 @@ the status plus `X-Cache` for each path. Add paths after the base URL to warm a
 different set. Each path is requested twice: the first request stores a cold
 page, the second confirms it. A `HIT` means the page is now cached; a `MISS`
 after both requests means the page is not cacheable, for example because it
-carries a form, and does not fail the run.
+carries a form, and does not fail the run. A second `MISS` for `/` or `/blog`
+means the cache is off or cannot write: check the root `.env` and that
+`storage/cache/pages` is writable by the PHP user. To check one response:
+
+```sh
+curl -sS -D - -o /dev/null -H 'Accept-Encoding: gzip' https://responsive.sk/ | grep -i x-cache
+```
 
 ## Gates
 

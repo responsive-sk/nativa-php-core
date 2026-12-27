@@ -30,6 +30,12 @@ use Modules\Security\Infrastructure\Persistence\Statement;
  */
 final readonly class RateLimiter
 {
+    /**
+     * Housekeeping divisor for the expired-row sweep: one key in this many
+     * runs `pruneExpired()` inside `isAllowed()`. Counting is unaffected.
+     */
+    public const int PRUNE_KEY_MODULUS = 100;
+
     private const int DEFAULT_LOGIN_LIMIT = 5;
 
     private const int DEFAULT_LOGIN_WINDOW = 60;
@@ -50,13 +56,21 @@ final readonly class RateLimiter
      * race). Expired windows reset to a fresh window. The upserted count is
      * read back with a SELECT because SQLite < 3.35 has no RETURNING clause.
      *
+     * Expired rows are swept by housekeeping, not by every request: the sweep
+     * is a DELETE, so running it on every call put a second write transaction
+     * beside the upsert. A key whose hash selects it triggers the sweep; the
+     * rest only write their own row. `pruneExpired()` stays public for an
+     * explicit sweep.
+     *
      * @param string $key           rate-limit key (e.g. 'login:127.0.0.1')
      * @param int    $maxRequests   maximum requests in the window
      * @param int    $windowSeconds window length in seconds
      */
     public function isAllowed(string $key, int $maxRequests, int $windowSeconds): bool
     {
-        $this->pruneExpired();
+        if (0 === crc32($key) % self::PRUNE_KEY_MODULUS) {
+            $this->pruneExpired();
+        }
 
         $now = time();
         $expires = $now + $windowSeconds;

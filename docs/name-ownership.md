@@ -164,6 +164,12 @@ outcome; importing it would make a form field claim to be an event outcome.
 The cookie name is read from `AuthService::REMEMBER_COOKIE`, so only the form
 field is measured.
 
+The distinct-name ceiling moved 302 → 303 with the rate-limiter sweep
+(2026-12-27): `RateLimiter::PRUNE_KEY_MODULUS` names one in how many keys the
+expired-row sweep runs inside `isAllowed()`. It is a new invariant of the
+limiter, not a second name for an existing value, and `RateLimiterTest` reads
+the constant instead of copying the divisor.
+
 | filter | values | places | files |
 |---|---|---|---|
 | none | 65 | 681 | 216 |

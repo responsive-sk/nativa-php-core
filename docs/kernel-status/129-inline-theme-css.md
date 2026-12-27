@@ -82,13 +82,98 @@ only `application/javascript` in `AddOutputFilterByType DEFLATE`. Added
 `text/javascript` beside it. `dist/resp` was rebuilt from the commit that
 carries the change; the live site was not deployed.
 
+## Follow-up: deployed, page cache still off
+
+After the rebuilt `dist/resp` was deployed on 2026-12-27, live headers read
+with `Accept-Encoding: gzip` showed `/` at 13 880 bytes and
+`/dist/boson/assets/boson-Gde3UEXm.js` at 8 412 bytes, both with
+`Content-Encoding: gzip` and `Vary: Accept-Encoding`; the JS also carries
+`Cache-Control: public, max-age=31536000, immutable`. The gzip fix is live.
+
+Lighthouse 13.9.1 on mobile against the live homepage scored 0.99 with
+simulated FCP/LCP 0.9 s. The observed document response was 1 670 ms and the
+only red rows were `server-response-time` and `document-latency-insight`
+(estimated saving 1 570 ms). Lighthouse 12 with all four categories on the
+same page scored 1.00 in performance, accessibility, best practices and SEO
+when the document answered fast. Across 40 sequential `GET /` requests one
+second apart, 36 answered 200 with a TTFB of 1.47 to 2.63 s and four answered
+200 after 6.2 to 10.6 s. Separate probes saw sporadic host 503 pages from
+`is.inetadmin.eu/pages/503/` on `/` and `/health`; when the app answered,
+`/health` returned 200 with every check healthy.
+
+`bin/build/warm-page-cache.sh https://responsive.sk` printed `X-Cache: MISS`
+for `/`, `/blog`, `/en` and `/en/blog` after two requests each, and no live
+response carried `X-Cache`. The artifact has the PageCache wiring, so the
+production `.env` at the site root is still not enabling it, or its
+`storage/cache/pages` is not writable. A copy of the live page behind a 2 s,
+3 s and 5 s document delay scored 0.99, 0.97 and 0.93 in Lighthouse 13.9.1;
+`/kontakt` with a 4 260 ms live TTFB scored 0.94. Server response time is the
+remaining lever.
+
+## PSI report: 9 427 ms document response
+
+A PageSpeed Insights mobile report for `https://responsive.sk` captured
+2026-12-27 19:01 with Lighthouse 13.9.0 showed FCP 0.9 s, LCP 0.9 s, TBT 0 ms,
+CLS 0 and Speed Index 13.8 s. The only red insight was Document request
+latency with an estimated saving of 9 330 ms: the server responded slowly
+(observed 9 427 ms). Compression is already live: `/` answers
+`Content-Encoding: gzip` at 13 879 bytes.
+
+Re-probing the live site between 18:03 and 18:12 GMT:
+
+- 25 interleaved probes of `/` and static `/favicon.svg`: static stayed 0.09
+to 0.24 s on every probe, while `/` alternated between 0.22 to 0.32 s and
+stalls of 2.1 to 2.4 s, 8.1 to 8.2 s, 9.4 s and 10.8 to 11.2 s; one probe got
+the host 503 page.
+- PHP routes that render no page stall the same way: `/this-page-does-not-exist`
+(404) took 2.3 s, 10.9 s and 11.0 s in a ten-request series, and `/health`
+once took 2.1 s while its fast answers were 0.14 to 0.20 s.
+- No response carried `X-Cache`, so the page cache is still off.
+- `www.responsive.sk` answered the host 503 page; the `http://` to `https://`
+redirect answered in 0.07 s.
+
+Because the stalls show up before routing (404 and `/health` stall too) and
+never on static files, the page cache alone cannot remove them: a cache hit
+still boots PHP and passes the rate limiter. The common path includes a SQLite
+write in the rate limiter and the discovery fingerprint walk over
+`src/Modules`. The reliable levers are an edge cache for HTML or a host with
+stable PHP workers; the 503 page comes from `is.inetadmin.eu`.
+
+## Follow-up: rate limiter sweep off the request path
+
+Every dynamic request passes the kernel's `RateLimitMiddleware`, which builds
+`Modules\Security\Application\Services\RateLimiter` and calls
+`isAllowed()`. That method ran `pruneExpired()` (a `DELETE`) before its atomic
+upsert, so each anonymous request took two SQLite write transactions: the
+sweep and the count. On a shared host a slow disk or a queued writer behind
+`busy_timeout` would wait on both.
+
+`isAllowed()` now sweeps expired rows only when `crc32($key) % 100 === 0`; the
+rest issue the upsert and the read-back alone. `pruneExpired()` stays public
+for an explicit sweep, and `RateLimiter::PRUNE_KEY_MODULUS` is the one owner
+of the 100. Counting, the 60 requests/minute limit and the loopback exemption
+are unchanged. A new `modules/Security/tests/RateLimiterTest.php` pins the
+gated sweep and the explicit prune contract.
+
+Measured locally: the focused Security and kernel rate-limit tests pass, and
+the source was re-installed to `src/Modules/Security`. The live site was not
+deployed or re-probed, so the effect on the 2 to 11 s stalls is not measured
+here.
+
 ## Still open
 
-- Production needs `PAGE_CACHE=true` and `PAGE_CACHE_TTL=3600` in its `.env`,
-  then `bin/build/warm-page-cache.sh https://responsive.sk` after the deploy;
-  until then the 2 s cold render stays.
-- PageSpeed Insights was not re-run; the browser cache of CSS across
-  navigations is given up in exchange for the inline first paint.
-- The gzip fix for the built JS needs the rebuilt `dist/resp` deployed to
-  `https://responsive.sk`; the JS was still uncompressed on the live site on
-  2026-12-27.
+- Production still needs `PAGE_CACHE=true` and `PAGE_CACHE_TTL=3600` in the
+  site root `.env`, which the deploy keeps, then
+  `bin/build/warm-page-cache.sh https://responsive.sk`. A cache hit cuts the
+  render from 0.22 s to about 0.07 s, but it still boots PHP, so this helps
+  the normal path and not the 2 to 11 s stalls. Verify with `X-Cache: HIT`.
+- The host returned sporadic 503 error pages and PHP-only 2 to 11 s stalls on
+  2026-12-27 while static files stayed around 0.1 s; `/health` is healthy when
+  reached, so the cause sits in the hosting PHP layer. Raise it with the
+  provider with these numbers. If the live `.env` uses SQLite, every anonymous
+  request still writes one `rate_limits` upsert row, so a slow host disk can
+  also block that write; the per-request expired-row DELETE is now gone. Check
+  `DB_DRIVER` and `storage/logs/php-error.log` for WAL or lock messages.
+- PageSpeed Insights could not be re-run from here: the public API answered
+  quota exceeded on 2026-12-27. The browser cache of CSS across navigations is
+  still given up in exchange for the inline first paint.

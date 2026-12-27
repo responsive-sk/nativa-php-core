@@ -805,7 +805,11 @@ final class NameOwnershipContractTest extends TestCase
     // fold is exactly how the encoding drifted apart.
     // 302 with the first-run wizard (2026-12-12): `SetupIdentity::KEYS` and the
     // `SetupAction` session key, the same two declarations rule 3 records.
-    private const int MAX_NAMES = 302;
+    // 303 with the rate-limiter sweep (2026-12-27): `RateLimiter::PRUNE_KEY_MODULUS`
+    // owns one in how many keys the expired-row sweep runs inside `isAllowed()`;
+    // it is a new fact about the limiter, not a second name for an existing
+    // value, and the test reads the owner instead of copying the divisor.
+    private const int MAX_NAMES = 303;
     // 264 with media galleries (2026-11-29): five distinct new names for the
     // six declarations above. `MAX_TITLE_LENGTH`, `MAX_ALT_LENGTH`,
     // `POSITION_STEP`, `SLUG_PATTERN` and `SELECT_GALLERY` did not exist
