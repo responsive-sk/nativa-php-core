@@ -74,9 +74,20 @@ final class GriffeThemeTest extends TestCase
         $this->assertStringContainsString("setAttribute('data-theme', theme)", $head, 'The colour-mode restore still runs before first paint.');
         $this->assertStringNotContainsString('gr-js', $head, 'No staging signal in the rendered head.');
 
-        $style = (int) strpos($head, '<style');
+        $stylesheet = null;
+
+        foreach ([strpos($head, '<link rel="stylesheet"'), strpos($head, '<style')] as $position) {
+            if (false === $position) {
+                continue;
+            }
+
+            $stylesheet = null === $stylesheet ? $position : min($stylesheet, $position);
+        }
+
+        $this->assertNotNull($stylesheet, 'The head carries no stylesheet.');
+
         $script = (int) strpos($head, 'setAttribute(');
-        $this->assertLessThan($script, $style, 'The <style> paints first — the restore still precedes the body.');
+        $this->assertLessThan($script, $stylesheet, 'The stylesheet paints first — the restore still precedes the body.');
     }
 
     #[Test]

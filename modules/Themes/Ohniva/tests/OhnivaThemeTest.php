@@ -503,7 +503,12 @@ final class OhnivaThemeTest extends TestCase
         $this->assertStringContainsString('oh-c-site-center', $built);
 
         $html = FrontendLayout::render('Test', '<p>x</p>', theme: OhnivaTheme::NAME);
-        $this->assertStringContainsString($built, $html, 'The document carries the built bytes once.');
+        $this->assertStringContainsString(
+            '<link rel="stylesheet" href="' . $url . '">',
+            $html,
+            'The document links the built stylesheet once.',
+        );
+        $this->assertStringNotContainsString($built, $html, 'The built stylesheet must not be inlined as a second copy.');
     }
 
     #[Test]

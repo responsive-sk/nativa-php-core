@@ -15,17 +15,18 @@ use PHPUnit\Framework\TestCase;
  * FontPreloadTest — a webfont the first viewport needs is preloaded, exactly
  * once, before the stylesheet that declares it.
  *
- * A theme that ships its own fonts declares them in its critical CSS, which
- * the layout inlines. The browser therefore reaches the @font-face rules only
- * after parsing up to them, so the font request sits at the end of a chain
- * `HTML → inline CSS → fetch` — what the Lighthouse "network dependency tree"
- * audit flags. The preload takes that fetch out of the chain.
+ * A theme that ships its own fonts declares them in its critical CSS or in its
+ * built stylesheet. The browser reaches the @font-face rules only after
+ * parsing the stylesheet, so without a preload the font request sits at the
+ * end of a chain `HTML → stylesheet → fetch` — what the Lighthouse "network
+ * dependency tree" audit flags. The preload takes that fetch out of the chain.
  *
- * The assertions are about the *relation* between the two blocks, not about a
- * theme's font list: whatever the inlined CSS declares must be preloaded, in
- * declaration order, one tag per URL, and nothing else may be. A theme whose
- * CSS declares no webfont at all (kernel) must emit no font preload, so a
- * regex that "found" a placeholder URL fails here rather than in production.
+ * The assertions are about the *relation* between the stylesheet and the
+ * preloads, not about a theme's font list: whatever CSS the page carries
+ * (inline or linked) declares must be preloaded, in declaration order, one tag
+ * per URL, and nothing else may be. A theme whose CSS declares no webfont at
+ * all (kernel) must emit no font preload, so a regex that "found" a
+ * placeholder URL fails here rather than in production.
  *
  * Kernel-only by construction: themes arrive through ThemeRegistry, and the
  * CSS is read from disk — no module class is named, and an empty registry
@@ -34,14 +35,14 @@ use PHPUnit\Framework\TestCase;
 final class FontPreloadTest extends TestCase
 {
     #[Test]
-    public function everyWebfontTheInlineStylesheetDeclaresIsPreloadedOnce(): void
+    public function everyWebfontTheStylesheetDeclaresIsPreloadedOnce(): void
     {
         $checked = 0;
 
         foreach (ThemeRegistry::all() as $name => $class) {
             $html = FrontendLayout::render('T', '<p>x</p>', theme: $name);
 
-            $declared = self::declaredFontUrls(self::inlineCss($html));
+            $declared = self::declaredFontUrls(self::pageCss($html));
             $preloaded = self::preloadedUrls($html);
 
             $this->assertSame(
@@ -114,15 +115,24 @@ final class FontPreloadTest extends TestCase
             $html = FrontendLayout::render('T', '<p>x</p>', theme: $name);
 
             $firstPreload = strpos($html, 'rel="preload"');
-            $style = strpos($html, '<style ');
 
             if (false === $firstPreload) {
                 continue;
             }
 
-            $this->assertNotFalse($style, sprintf('Theme `%s` rendered a preload without a stylesheet.', $name));
+            $firstStylesheet = null;
+
+            foreach ([strpos($html, '<style '), strpos($html, '<link rel="stylesheet"')] as $position) {
+                if (false === $position) {
+                    continue;
+                }
+
+                $firstStylesheet = null === $firstStylesheet ? $position : min($firstStylesheet, $position);
+            }
+
+            $this->assertNotNull($firstStylesheet, sprintf('Theme `%s` rendered a preload without a stylesheet.', $name));
             $this->assertLessThan(
-                $style,
+                $firstStylesheet,
                 $firstPreload,
                 sprintf('Theme `%s`: a preload after the stylesheet cannot shorten the chain.', $name),
             );
@@ -144,19 +154,37 @@ final class FontPreloadTest extends TestCase
             $this->markTestSkipped('The kernel theme did not render in this tree.');
         }
 
-        if ('' !== self::inlineCss($html) && str_contains(self::inlineCss($html), '@font-face')) {
+        if ('' !== self::pageCss($html) && str_contains(self::pageCss($html), '@font-face')) {
             $this->markTestSkipped('The kernel theme ships webfonts in this tree — nothing to prove here.');
         }
 
         $this->assertStringNotContainsString('rel="preload"', $html);
     }
 
-    /** The inline <style> body the layout emitted. */
-    private static function inlineCss(string $html): string
+    /**
+     * The CSS a page carries: the inline `<style>` body plus every linked
+     * stylesheet the page names, read from disk in document order.
+     */
+    private static function pageCss(string $html): string
     {
-        preg_match('#<style[^>]*>(.*?)</style>#s', $html, $matches);
+        preg_match('#<style[^>]*>(.*?)</style>#s', $html, $style);
+        $css = $style[1] ?? '';
 
-        return $matches[1] ?? '';
+        preg_match_all('#<link rel="stylesheet" href="([^"]+)">#', $html, $links);
+
+        foreach ($links[1] as $url) {
+            if (!str_starts_with($url, '/dist/')) {
+                continue;
+            }
+
+            $file = AppPaths::instance()->public(ltrim($url, '/'));
+
+            if (is_file($file)) {
+                $css .= (string) file_get_contents($file);
+            }
+        }
+
+        return $css;
     }
 
     /**

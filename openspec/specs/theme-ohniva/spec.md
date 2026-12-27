@@ -168,8 +168,8 @@ or a gradient.
 
 `criticalCss()` SHALL return the complete theme stylesheet set, so a tree
 without `public/dist/ohniva/` renders the finished design. When the bundle
-exists, the document SHALL carry the built bytes instead of a second inline
-copy.
+exists, the document SHALL link the built stylesheet instead of a second
+inline copy.
 
 #### Scenario: A tree without a build is fully styled
 
@@ -183,6 +183,6 @@ copy.
 
 - GIVEN `make assets` has produced `public/dist/ohniva/`
 - WHEN a page renders with the theme
-- THEN the document carries the built stylesheet
+- THEN the document links the built stylesheet
 - AND the built file contains the theme's marker rules
 - PINS: modules/Themes/Ohniva/tests/OhnivaThemeTest.php::theBuiltBundleCarriesTheThemesStylesheet

@@ -15,6 +15,7 @@ use Modules\Core\Domain\LayoutSlot;
 use Modules\Core\Domain\PageSurface;
 use Modules\Core\Domain\ShellNavItem;
 use Modules\Core\Domain\ThemeSettingValues;
+use Modules\Core\Infrastructure\Paths\AppPaths;
 use Modules\Core\Interfaces\HTTP\Actions\DiscoveryManifestAction;
 
 /**
@@ -455,13 +456,16 @@ final class FrontendLayout
         return $noindex ? '<meta name="robots" content="noindex, nofollow">' . "\n" : '';
     }
 
-    /** Built-stylesheet and font-preload <head> tags (critical-CSS fallback when the build is missing).
+    /** Stylesheet and font-preload <head> tags for the active theme.
      *
      * Three answers, in order: the theme's compiled `critical` entry, the
-     * stylesheet its `jsKey()` and surface resolve, and the authored files. The
-     * first is what the build produces for a theme that ships one row for both
-     * halves of its critical path; the rest are the trees this page must keep
-     * rendering: a theme without that entry, and a tree with no build at all.
+     * built stylesheet its `jsKey()` and surface resolve, and the authored
+     * files. The `critical` row stays inline (Iskra's pre-paint chunk); the
+     * built stylesheets are linked so the browser caches the hashed files and
+     * every page does not carry their bytes; the authored critical files stay
+     * inline for a tree without a build. Fonts the stylesheets declare are
+     * preloaded before the first stylesheet row, whether that row is a
+     * `<link>` or the `<style>` block.
      *
      * @param list<string> $criticalCss
      */
@@ -469,26 +473,41 @@ final class FrontendLayout
     {
         $assets = new AssetManager($bundle);
 
-        $inlineCss = InlineCss::urls($assets->entryCssUrls('critical'));
+        $criticalUrls = $assets->entryCssUrls('critical');
 
-        if ('' === $inlineCss) {
-            $inlineCss = InlineCss::urls($assets->cssUrlsForSurface($jsKey, $surface));
+        if ([] !== $criticalUrls) {
+            return self::inlineStyle(InlineCss::urls($criticalUrls));
         }
 
-        if ('' === $inlineCss) {
-            $inlineCss = InlineCss::files($criticalCss);
+        $stylesheetUrls = array_values(array_filter(
+            $assets->cssUrlsForSurface($jsKey, $surface),
+            static fn (string $url): bool => is_file(AppPaths::instance()->public(ltrim($url, '/'))),
+        ));
+
+        if ([] !== $stylesheetUrls) {
+            return self::fontPreloads(InlineCss::urls($stylesheetUrls))
+                . self::headStylesheetTags($stylesheetUrls);
         }
 
-        // The bytes between the tags are the build's own, untouched: the theme
-        // tests in `modules/Themes` compare them to the stylesheet on disk, and
-        // that copy is byte-verified against nativa-themes (`make themes-check`).
-        // `InlineCss::urls()` leaves exactly one newline after each file, so `</style>`
-        // can follow that newline with no row of its own: the second newline
-        // this used to add rendered as a blank line inside the block for every
-        // theme whose sheet already ends with one.
-        return self::fontPreloads($inlineCss)
+        return self::inlineStyle(InlineCss::files($criticalCss));
+    }
+
+    /**
+     * One `<style>` block with the font preloads its bytes declare.
+     *
+     * The bytes between the tags are untouched: the theme tests in
+     * `modules/Themes` compare them to the stylesheet on disk, and that copy is
+     * byte-verified against nativa-themes (`make themes-check`).
+     * `InlineCss::urls()` leaves exactly one newline after each file, so
+     * `</style>` can follow that newline with no row of its own: the second
+     * newline this used to add rendered as a blank line inside the block for
+     * every theme whose sheet already ends with one.
+     */
+    private static function inlineStyle(string $css): string
+    {
+        return self::fontPreloads($css)
             . '    <style nonce="__CSP_NONCE_PLACEHOLDER__">' . "\n"
-            . (str_ends_with($inlineCss, "\n") ? $inlineCss : $inlineCss . "\n")
+            . (str_ends_with($css, "\n") ? $css : $css . "\n")
             . '</style>' . "\n";
     }
 
@@ -799,11 +818,12 @@ final class FrontendLayout
     }
 
     /**
-     * One `<link rel="stylesheet">` row per URL the page adds, in order, each
-     * same-origin and escaped, four spaces in like every other <head> row.
+     * One `<link rel="stylesheet">` row per URL, in order, each same-origin
+     * and escaped, four spaces in like every other <head> row.
      *
-     * Rendered after the theme block, because a module's stylesheet is the
-     * narrower one: the cascade has to let it override the theme it sits in.
+     * The theme's built stylesheets use this writer, and a page's module
+     * stylesheet rows follow them: a module's stylesheet is the narrower one,
+     * so the cascade has to let it override the theme it sits in.
      * `style-src 'self'` already allows the request. An empty or absent list
      * answers nothing, so a caller that passes nothing gets today's document
      * byte for byte.

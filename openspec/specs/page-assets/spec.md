@@ -1,14 +1,15 @@
 # page-assets Specification
 
 Canonical spec for the CSS and scripts a page carries: the surface it declares,
-the assets the shell inlines for that surface, and the recorded ceiling that
+the assets the shell serves for that surface, and the recorded ceiling that
 keeps a page from growing past it.
 
 ## Purpose
 
 A page carries the CSS and the script of the surface it is, and nothing that
 belongs to another surface. The surface is declared by the code that composes
-the page, the shell inlines the base assets plus that surface's entries, and a
+the page, the shell serves the base assets plus that surface's entries (linked
+built stylesheets, or inlined authored files when no build exists), and a
 recorded ceiling turns a heavier page into a failing check.
 
 ## Requirements
@@ -23,7 +24,7 @@ key SHALL come from `Modules\Core\Domain\PageSurface`.
 
 - GIVEN the blog article action composes a page
 - WHEN the shell renders it
-- THEN the inlined CSS equals the base sheet followed by the article sheet
+- THEN the CSS the page carries equals the base sheet followed by the article sheet
 - AND the tagged scripts are the base script plus the article script
 - PINS: tests/Theme/PageAssetBudgetTest.php::anArticlePageCarriesOnlyTheArticleAssets
 
@@ -31,13 +32,13 @@ key SHALL come from `Modules\Core\Domain\PageSurface`.
 
 - GIVEN the blog index action composes a page
 - WHEN the shell renders it
-- THEN no contents-rail or comment rule is inlined
+- THEN no contents-rail or comment rule is carried
 - AND no rail script is tagged
 - PINS: tests/Theme/PageAssetBudgetTest.php::aListingPageCarriesNoContentsRail
 
 ### Requirement: The homepage carries no article rules
 
-The homepage SHALL inline the shared kernel files and the homepage rules only.
+The homepage SHALL carry the shared kernel files and the homepage rules only.
 The contents-rail, comment and member stylesheets SHALL NOT appear in its
 document, inlined or linked.
 
@@ -45,22 +46,22 @@ document, inlined or linked.
 
 - GIVEN the homepage action composes a page
 - WHEN the shell renders it
-- THEN the inlined CSS names no article sheet
+- THEN the CSS the page carries names no article sheet
 - AND the document contains no article-only script
 - PINS: tests/Theme/PageAssetBudgetTest.php::theHomepageCarriesNoArticleRules
 
 ### Requirement: A missing surface entry keeps the theme's page
 
-When the build emits no entry for a declared surface, the shell SHALL inline
-the theme's own sheet and tag the theme's own script. A theme that declares no
+When the build emits no entry for a declared surface, the shell SHALL carry the
+theme's own stylesheet and tag the theme's own script. A theme that declares no
 surface SHALL render the bytes it renders today, in both files and scripts.
 
 #### Scenario: A single-sheet theme keeps its page
 
 - GIVEN a theme whose package emits one CSS entry and one script entry
 - WHEN a page of that theme renders with any surface key
-- THEN the inlined CSS and the script tags are byte-identical to the page
-  rendered without a surface
+- THEN the CSS the page carries and the script tags are byte-identical to the
+  page rendered without a surface
 - PINS: tests/Theme/PageAssetBudgetTest.php::aThemeWithoutSurfaceEntriesKeepsItsPage
 
 ### Requirement: Every surface has a ceiling and stays under it
@@ -106,7 +107,7 @@ when the landing inlines more script than its recorded row.
 
 `FrontendLayout::render()` SHALL accept an optional list of stylesheet URLs and
 SHALL emit one `<link rel="stylesheet" href="...">` per URL, after the theme's
-`<style>` block and in the given order. An empty list SHALL leave the document
+stylesheets and in the given order. An empty list SHALL leave the document
 byte-identical to a render that never passed the argument.
 
 #### Scenario: A page links its compiled module sheet
@@ -123,6 +124,24 @@ byte-identical to a render that never passed the argument.
 - WHEN the two documents are compared
 - THEN the only difference is the absence of the link row
 - PINS: tests/Shell/HeadStylesheetsTest.php::anEmptyListRendersTheSameDocument
+
+### Requirement: A built stylesheet is linked
+
+When a theme's build resolves the stylesheets for the page's surface and
+carries no compiled `critical` entry, the shell SHALL emit one
+`<link rel="stylesheet">` per stylesheet URL in manifest order and SHALL NOT
+inline those bytes in a `<style>` block. The webfonts the linked stylesheets
+declare SHALL be preloaded once before the first stylesheet row.
+
+#### Scenario: A built page links its theme stylesheets
+
+- GIVEN a theme whose built manifest names stylesheets for the surface
+- WHEN the shell renders a page of that theme
+- THEN the head carries one same-origin link per stylesheet URL in manifest
+  order
+- AND the head carries no inline `<style>` block for the theme
+- AND the declared webfonts are preloaded before the first stylesheet row
+- PINS: tests/Theme/BuiltStylesheetLinkTest.php::aBuiltThemeLinksItsStylesheetsInsteadOfInliningThem
 
 ### Requirement: The critical entry is inlined
 

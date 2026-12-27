@@ -103,45 +103,48 @@ final class ErikThemeTest extends TestCase
     }
 
     /**
-     * The regression itself, measured: the bytes in the document are the bytes
-     * in `public/dist/erik/assets/erik-*.css`.
+     * The regression itself, measured: the document links the stylesheet in
+     * `public/dist/erik/assets/erik-*.css` instead of inlining its bytes.
      */
     #[Test]
-    public function layoutInlinesTheBuiltStylesheetAndNotTheCriticalSubset(): void
+    public function layoutLinksTheBuiltStylesheetAndNotTheCriticalSubset(): void
     {
         $assets = $this->requireBuiltBundle();
 
-        $build = (string) file_get_contents($this->assetPath($assets->cssUrls(self::THEME)[0]));
+        $url = $assets->cssUrls(self::THEME)[0] ?? null;
+
+        $this->assertNotNull($url, 'The erik manifest entry ships no CSS.');
+
+        $build = (string) file_get_contents($this->assetPath($url));
 
         $html = FrontendLayout::render('Test', '<p>x</p>', theme: self::THEME);
-        $inlined = $this->styleBlock($html);
 
-        $this->assertSame(
-            $build,
-            $inlined,
-            'The inlined CSS is not the theme build — the layout resolved another bundle.'
+        $this->assertStringContainsString(
+            '<link rel="stylesheet" href="' . $url . '">',
+            $html,
+            'The document does not link the theme build — the layout resolved another bundle.'
             . ' (The critical subset is ' . strlen(InlineCss::files((new ErikTheme())->criticalCss())) . ' chars.)',
         );
+        $this->assertStringNotContainsString('<style ', $html, 'A built page links its stylesheet instead of inlining it.');
 
-        // The fallback is what the defect served, so name it explicitly: an
-        // equal-bytes assertion on the build is enough only as long as the
-        // fallback is genuinely smaller — which this says out loud.
+        // The fallback is what the defect served, so name it explicitly: the
+        // linked build must not be the critical subset.
         $this->assertNotSame(
             InlineCss::files((new ErikTheme())->criticalCss()),
-            $inlined,
-            'The layout inlined the critical subset instead of the build.',
+            $build,
+            'The build equals the critical subset instead of the full theme stylesheet.',
         );
 
         $this->assertGreaterThan(
             100,
-            substr_count($inlined, '.' . self::PREFIX . '-'),
-            'The inlined CSS carries almost none of the theme vocabulary.',
+            substr_count($build, '.' . self::PREFIX . '-'),
+            'The built CSS carries almost none of the theme vocabulary.',
         );
 
         $this->assertStringContainsString(
             'src="/dist/' . self::THEME . '/assets/',
             $html,
-            'The theme build is inlined, so its JS entry must be referenced too.',
+            'The theme build is linked, so its JS entry must be referenced too.',
         );
     }
 
@@ -169,7 +172,7 @@ final class ErikThemeTest extends TestCase
      * it — while the defect (a page carrying the kernel fallback) still fails.
      */
     #[Test]
-    public function liveSurfacesInlineTheActiveThemesOwnBuild(): void
+    public function liveSurfacesServeTheActiveThemesOwnBuild(): void
     {
         $active = ThemeResolver::resolvePath('/');
         $theme = ThemeKernel::for($active);
@@ -187,15 +190,19 @@ final class ErikThemeTest extends TestCase
         }
 
         $cssUrls = $assets->cssUrls($theme->jsKey());
+        $critical = $assets->entryCssUrls('critical');
 
         // A theme whose build is JavaScript only (the Svelte island reads this
-        // way) has no stylesheet to inline, and the equivalent live proof is
-        // the script tag the layout emits for it. The assertion is the same
+        // way) has no stylesheet row, and the equivalent live proof is the
+        // script tag the layout emits for it. The assertion is the same
         // question either way: does the active theme's own build reach the page.
-        $jsOnly = [] === $cssUrls;
-        $needle = $jsOnly
-            ? '<script src="' . ($assets->jsUrlsForSurface($theme->jsKey(), null)[0] ?? '') . '"'
-            : (string) file_get_contents($this->assetPath($cssUrls[0]));
+        if ([] === $cssUrls) {
+            $needle = '<script src="' . ($assets->jsUrlsForSurface($theme->jsKey(), null)[0] ?? '') . '"';
+        } elseif ([] !== $critical) {
+            $needle = (string) file_get_contents($this->assetPath($critical[0]));
+        } else {
+            $needle = '<link rel="stylesheet" href="' . $cssUrls[0] . '">';
+        }
 
         $kernel = new Kernel(new Router([APP_BASE_PATH . '/src/Modules']));
         $response = $kernel->handle(Request::create('GET', '/'));
@@ -760,13 +767,4 @@ final class ErikThemeTest extends TestCase
         );
     }
 
-    /** The body of the single `<style>` the layout emits, the file's trailing newline included. */
-    private function styleBlock(string $html): string
-    {
-        $matched = preg_match('~<style nonce="[^"]*">\n(.*?)</style>~s', $html, $matches);
-
-        $this->assertSame(1, $matched, 'The document has no inlined <style> block.');
-
-        return $matches[1];
-    }
 }

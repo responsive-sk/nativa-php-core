@@ -23,9 +23,10 @@ use PHPUnit\Framework\TestCase;
  *
  * The expectation is read off the BUILD, not off the renderer: the test reads
  * `public/dist/<bundle>/manifest.json` and the CSS files it names, joins them
- * in cascade order, and compares that string with the bytes inside the
- * document's `<style>` block. A test that asked `FrontendLayout` what it was
- * about to inline would agree with any bug the layout had.
+ * in cascade order, and compares that string with the bytes the page carries:
+ * the inline `<style>` block when one is present, or the linked stylesheet
+ * files. A test that asked `FrontendLayout` what it was about to serve would
+ * agree with any bug the layout had.
  *
  * The same pass sums the inline `<script>` bodies, so the kernel's pre-paint
  * restore and the shared toggle sit under a ceiling too, instead of being the
@@ -96,9 +97,9 @@ final class PageAssetBudgetTest extends TestCase
 
             $this->assertSame(
                 $expected,
-                $this->inlinedCss($html),
+                $this->pageCss($html),
                 sprintf(
-                    '`%s` article page does not inline the base sheet followed by `%s`: the page carries other bytes than its surface names.',
+                    '`%s` article page does not carry the base sheet followed by `%s`: the page carries other bytes than its surface names.',
                     $name,
                     PageSurface::ARTICLE,
                 ),
@@ -132,16 +133,16 @@ final class PageAssetBudgetTest extends TestCase
 
             $this->assertSame(
                 $this->expectedCss($name, PageSurface::LISTING),
-                $this->inlinedCss($html),
-                sprintf('`%s` listing page does not inline exactly its base sheet plus its listing sheet.', $name),
+                $this->pageCss($html),
+                sprintf('`%s` listing page does not carry exactly its base sheet plus its listing sheet.', $name),
             );
 
             if ('' !== $articleBytes) {
                 $this->assertStringNotContainsString(
                     $articleBytes,
-                    $html,
+                    $this->pageCss($html),
                     sprintf(
-                        '`%s` listing page carries the article sheet, so the reading rail and the comment rules are inlined on an index.',
+                        '`%s` listing page carries the article sheet, so the reading rail and the comment rules are served on an index.',
                         $name,
                     ),
                 );
@@ -165,8 +166,8 @@ final class PageAssetBudgetTest extends TestCase
 
             $this->assertSame(
                 $this->expectedCss($name, PageSurface::HOME),
-                $this->inlinedCss($html),
-                sprintf('`%s` homepage does not inline exactly its base sheet plus its home sheet.', $name),
+                $this->pageCss($html),
+                sprintf('`%s` homepage does not carry exactly its base sheet plus its home sheet.', $name),
             );
 
             // The ceiling below is an upper bound, so a homepage that stopped
@@ -184,9 +185,9 @@ final class PageAssetBudgetTest extends TestCase
             if ('' !== $articleBytes) {
                 $this->assertStringNotContainsString(
                     $articleBytes,
-                    $html,
+                    $this->pageCss($html),
                     sprintf(
-                        '`%s` homepage inlines the article sheet, so a landing page carries the reading rail, the comment list and the member rules.',
+                        '`%s` homepage carries the article sheet, so a landing page carries the reading rail, the comment list and the member rules.',
                         $name,
                     ),
                 );
@@ -278,7 +279,7 @@ final class PageAssetBudgetTest extends TestCase
 
             foreach (PageSurface::all() as $surface) {
                 $html = FrontendLayout::render('Test', '<p>x</p>', theme: $name, surface: $surface);
-                $css = strlen($this->inlinedCss($html));
+                $css = strlen($this->pageCss($html));
                 $inlineJs = strlen($this->inlinedScripts($html));
                 $js = 0;
 
@@ -573,16 +574,49 @@ final class PageAssetBudgetTest extends TestCase
     }
 
     /**
-     * The bytes between the tags, the trailing newline of the last file
-     * included: the block adds none of its own.
+     * The CSS a page carries: the inline `<style>` block when one is present,
+     * then the bytes of every linked stylesheet in document order, each with
+     * exactly one trailing newline.
+     *
+     * A built theme links its hashed sheets; the compiled `critical` chunk and
+     * a tree without a build inline theirs. Both shapes are measured here so
+     * the ceiling covers the bytes a reader actually downloads.
      */
-    private function inlinedCss(string $html): string
+    private function pageCss(string $html): string
     {
-        $matched = preg_match('#<style nonce="__CSP_NONCE_PLACEHOLDER__">\n(.*?)</style>#s', $html, $matches);
+        $css = '';
 
-        $this->assertSame(1, $matched, 'The rendered document has no inlined `<style>` block to measure.');
+        if (1 === preg_match('#<style nonce="__CSP_NONCE_PLACEHOLDER__">\n(.*?)</style>#s', $html, $matches)) {
+            $css = $matches[1];
+        }
 
-        return $matches[1];
+        foreach ($this->linkedStylesheets($html) as $url) {
+            $path = AppPaths::instance()->public(ltrim($url, '/'));
+
+            if (!is_file($path)) {
+                continue;
+            }
+
+            $bytes = (string) file_get_contents($path);
+            $css .= str_ends_with($bytes, "\n") ? $bytes : $bytes . "\n";
+        }
+
+        return $css;
+    }
+
+    /**
+     * Linked theme stylesheet URLs, in document order.
+     *
+     * @return list<string>
+     */
+    private function linkedStylesheets(string $html): array
+    {
+        preg_match_all('#<link rel="stylesheet" href="([^"]+)">#', $html, $matches);
+
+        return array_values(array_filter(
+            $matches[1],
+            static fn (string $url): bool => str_starts_with($url, '/dist/'),
+        ));
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Tests\Theme;
 
+use Modules\Core\Infrastructure\Paths\AppPaths;
 use Modules\Core\Interfaces\HTTP\FrontendLayout;
 use Modules\Core\Interfaces\HTTP\ThemeRegistry;
 use Modules\Core\Interfaces\HTTP\ThemeResolver;
@@ -21,8 +22,9 @@ use PHPUnit\Framework\TestCase;
  *
  * Selectable is the resolver's own set: the kernel whitelist plus every
  * discovered theme module, the list `ThemeResolver::resolvePath()` checks a
- * stored vote against. The check reads the inlined `<style>` because the band
- * reads the token before the first paint; a linked sheet could arrive later.
+ * stored vote against. The check reads the CSS the page carries, inline or
+ * linked: the built stylesheet is a render-blocking `<link>` in `<head>`, so
+ * the band reads the token before the first paint either way.
  *
  * The value stays the theme's decision. A header that floats declares its
  * height, and a header that sits in the flow declares `0px`, because a band
@@ -33,8 +35,8 @@ use PHPUnit\Framework\TestCase;
  *
  * The suite CI runs has no `public/dist`, so the page inlines the theme's
  * authored `criticalCss()` files and this test measures exactly those bytes.
- * In a built checkout it measures the bundle instead, and a miss there is a
- * real miss: the build is what the page serves.
+ * In a built checkout it measures the linked bundle instead, and a miss there
+ * is a real miss: the build is what the page serves.
  *
  * `jednotka` borrows the kernel's nine sheets, so the file it adds to them
  * declares no selector: it carries the two names below and nothing else,
@@ -68,7 +70,7 @@ final class ThemeShellOffsetTest extends TestCase
         $missing = [];
 
         foreach (self::themes() as $theme) {
-            $css = $this->inlinedCss(FrontendLayout::render('Test', '<p>x</p>', theme: $theme));
+            $css = $this->pageCss(FrontendLayout::render('Test', '<p>x</p>', theme: $theme));
 
             $absent = array_values(array_filter(
                 $tokens,
@@ -92,13 +94,29 @@ final class ThemeShellOffsetTest extends TestCase
     }
 
     /**
-     * Every inlined `<style>` block in the document, joined.
+     * Every `<style>` block in the document and every linked theme stylesheet,
+     * joined.
      */
-    private function inlinedCss(string $html): string
+    private function pageCss(string $html): string
     {
-        preg_match_all('#<style[^>]*>(.*?)</style>#s', $html, $matches);
+        preg_match_all('#<style[^>]*>(.*?)</style>#s', $html, $styles);
+        $css = implode("\n", $styles[1]);
 
-        return implode("\n", $matches[1]);
+        preg_match_all('#<link rel="stylesheet" href="([^"]+)">#', $html, $links);
+
+        foreach ($links[1] as $url) {
+            if (!str_starts_with($url, '/dist/')) {
+                continue;
+            }
+
+            $file = AppPaths::instance()->public(ltrim($url, '/'));
+
+            if (is_file($file)) {
+                $css .= "\n" . (string) file_get_contents($file);
+            }
+        }
+
+        return $css;
     }
 
     /**

@@ -104,13 +104,14 @@ repository is not free:
 2. **The build source is outside the module.** `module:add` copies the module only, so an
    installed theme is renderable but not rebuildable.
 
-Three routes answer for the inline `<style>`, and which one a page takes is the
+Three routes answer for the theme stylesheet, and which one a page takes is the
 build's answer rather than a list this file keeps: the theme's compiled
-`critical` entry when its bundle carries one (Iskra, read 2026-12-09: 16 288
-bytes on every surface), the stylesheet its `jsKey()` and surface resolve
-(Boson, Erik, Griffe, Jednotka, Mono, Nativa, Ohniva), and the authored
-`criticalCss()` files when no build exists (the kernel theme, and every theme
-in a tree where `make assets` has not run).
+`critical` entry stays inline when its bundle carries one (Iskra, read
+2026-12-09: 16 288 bytes on every surface), the stylesheet its `jsKey()` and
+surface resolve is linked as `<link rel="stylesheet">` (Boson, Erik, Griffe,
+Jednotka, Mono, Nativa, Ohniva), and the authored `criticalCss()` files are
+inlined when no build exists (the kernel theme, and every theme in a tree where
+`make assets` has not run).
 The pre-paint `<script>` follows the same route: the `critical` row's script
 when it exists, the theme's own block when it ships one, the shared authored
 file otherwise. A block carries exactly one newline after its last rule, and
