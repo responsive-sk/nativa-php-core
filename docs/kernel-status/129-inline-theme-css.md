@@ -50,6 +50,20 @@ Source tree with the built Boson bundle, 2026-12-27:
   theme test classes).
 - `composer phpstan`: no errors; `composer cs-fix-dry`: 0 of 311 files;
   `composer rector-dry`: exit 0.
+- `make resp-export-check`: 2055 tests, 8080 assertions, 117 skipped, exit 0.
+
+## Export and artifact
+
+- Exported the `resp` profile from commit `4b39b828` to a temporary directory:
+  2690 files, marker commit `4b39b828`.
+- Rebuilt `dist/resp` in that export with `make assets` and
+  `bin/build/build-dist.sh --skip-assets`: top level `config public src
+  storage`, 17M and 1535 files, `config/.build-info` carries `COMMIT=4b39b82`
+  and `VENDOR=absent`.
+- Artifact check: `/` answers 200 with one theme `<style>` block of 48197
+  bytes and no theme stylesheet link; `/blog` answers 200. The build smoke
+  passed `/`, `/sitemap.xml`, `/robots.txt`, `/docs`, `/nope` 404,
+  `/favicon.svg` and `/health`.
 - Did not deploy.
 
 ## Still open
