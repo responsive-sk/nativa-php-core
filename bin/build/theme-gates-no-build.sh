@@ -18,11 +18,11 @@
 #
 # This script removes the ambiguity instead of documenting it: it moves
 # `public/dist` aside, runs `tests/Theme`, and fails if a test that does not
-# need a bundle skipped. The classes listed below are the five that DO read a
+# need a bundle skipped. The classes listed below are the six that DO read a
 # build; every other class in `tests/Theme/` must run and pass here.
 #
 # The allow-list is by CLASS, and that is the limitation rather than a claim of
-# coverage: a new test inside one of the five that skips for a wrong reason is
+# coverage: a new test inside one of the six that skips for a wrong reason is
 # not caught here. It is caught on the other side, because the `modules` CI job
 # runs the same suite with every bundle built and allows no skip at all, so a
 # class is only excused while it also runs for real there.
@@ -89,6 +89,7 @@ cat > "$ASSERTION" <<'PHP'
 $log = $argv[1] ?? '';
 // JUnit separates a class name with dots, not namespace separators.
 $allowed = [
+    'Tests.Theme.BuiltStylesheetLinkTest',
     'Tests.Theme.CompiledCriticalChunksTest',
     'Tests.Theme.DeferredScriptFormatTest',
     'Tests.Theme.FrameworkThemeWiringTest',
