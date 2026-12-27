@@ -160,6 +160,19 @@ the source was re-installed to `src/Modules/Security`. The live site was not
 deployed or re-probed, so the effect on the 2 to 11 s stalls is not measured
 here.
 
+## Export from commit 00519679
+
+Exported the `resp` profile from commit `00519679` to a temporary directory:
+2692 files, marker commit `00519679`, 30 installed slices identical to the
+catalogue. Rebuilt `dist/resp` in that export with `make assets` and
+`bin/build/build-dist.sh --skip-assets`:
+
+- Top level `config public src storage`, 17M and 1535 files.
+- `config/.build-info` carries `COMMIT=0051967` and `VENDOR=absent`.
+- `dist/resp` carries the gated rate-limiter sweep (`PRUNE_KEY_MODULUS = 100`),
+the `text/javascript` DEFLATE entry and the inline theme stylesheet.
+- The build smoke passed and the error log was clean. Did not deploy.
+
 ## Still open
 
 - Production still needs `PAGE_CACHE=true` and `PAGE_CACHE_TTL=3600` in the
