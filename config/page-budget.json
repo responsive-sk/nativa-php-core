@@ -1,6 +1,6 @@
 {
-  "measured": "2026-12-27",
-  "why": "One ceiling per theme and surface, in bytes of CSS the page carries (inline or linked), tagged JS files and inline script bodies. A page at or under its ceiling is the theme as it ships; a page above it is a rule or a script that arrived from another surface. A lower number records an improvement, a higher one is a decision that shows in the diff. Byte counts are read from the built bundle under public/dist and from the rendered document, so a tree without a build is not measured here. A theme's landing row measures the inline scripts of the module-owned homepage body, which no shell row can see.",
+  "measured": "2026-12-10",
+  "why": "One ceiling per theme and surface, in bytes of inlined CSS, tagged JS files and inline script bodies. A page at or under its ceiling is the theme as it ships; a page above it is a rule or a script that arrived from another surface. A lower number records an improvement, a higher one is a decision that shows in the diff. Byte counts are read from the built bundle under public/dist and from the rendered document, so a tree without a build is not measured here. A theme's landing row measures the inline scripts of the module-owned homepage body, which no shell row can see.",
   "ceilings": {
     "kernel": {
       "page": { "css": 2531, "js": 0, "inlineJs": 1333 },

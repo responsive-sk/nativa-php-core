@@ -108,7 +108,7 @@ final class NativaThemeTest extends TestCase
     }
 
     #[Test]
-    public function theShellClassIsSpelledWithTheBundleAndTheStylesheetFollowsTheBuild(): void
+    public function theShellClassIsSpelledWithTheBundleAndTheStylesheetIsInlined(): void
     {
         if (ThemeKernel::for(self::THEME)->name() !== self::THEME) {
             $this->markTestSkipped('Nativa is not installed, so the layout cannot render with it.');
@@ -117,19 +117,7 @@ final class NativaThemeTest extends TestCase
         $html = FrontendLayout::render('T', '<p>x</p>', theme: self::THEME);
 
         $this->assertStringContainsString('<body class="nativa-shell">', $html);
-
-        preg_match_all('#<link rel="stylesheet" href="(/dist/nativa/assets/[^"]+\.css)">#', $html, $links);
-
-        $css = '';
-        foreach ($links[1] as $url) {
-            $css .= (string) file_get_contents(APP_BASE_PATH . '/public' . $url);
-        }
-
-        if ('' === $css) {
-            $css = $html;
-        }
-
-        $this->assertStringContainsString('.na-header', $css, 'The stylesheet the page carries has no theme rules, so the theme would render unstyled.');
+        $this->assertStringContainsString('.na-header', $html, 'The critical stylesheet is not inlined, so the theme would render unstyled.');
     }
 
     #[Test]

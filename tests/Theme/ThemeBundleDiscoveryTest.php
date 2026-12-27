@@ -79,7 +79,7 @@ final class ThemeBundleDiscoveryTest extends TestCase
 
     /**
      * The rendered half, for every discovered theme that has a build: the
-     * document links the theme's own built stylesheet.
+     * document's `<style>` block IS the theme's own stylesheet.
      */
     #[Test]
     public function everyDiscoveredThemeWithABuildRendersItsOwnStylesheet(): void
@@ -117,6 +117,7 @@ final class ThemeBundleDiscoveryTest extends TestCase
                 continue; // the entry ships JS only
             }
 
+            $build = (string) file_get_contents(AppPaths::instance()->public(ltrim($url, '/')));
             $html = FrontendLayout::render('Test', '<p>x</p>', theme: $name);
 
             $this->assertStringContainsString(
@@ -126,10 +127,10 @@ final class ThemeBundleDiscoveryTest extends TestCase
             );
 
             $this->assertStringContainsString(
-                '<link rel="stylesheet" href="' . $url . '">',
+                $build,
                 $html,
                 sprintf(
-                    'The document rendered for the discovered theme `%s` does not link bundle `%s` —'
+                    'The document rendered for the discovered theme `%s` does not inline bundle `%s` —'
                     . ' the layout resolved another bundle and fell back to critical CSS.',
                     $name,
                     $theme->bundle(),
