@@ -66,6 +66,22 @@ Source tree with the built Boson bundle, 2026-12-27:
   `/favicon.svg` and `/health`.
 - Did not deploy.
 
+## Follow-up: gzip for the built JS
+
+A HAR report for live `https://responsive.sk` on 2026-12-27 measured grade
+A99, 104.0 KB, 869 ms and 6 requests, with one suggestion left: compress
+components with gzip (B89). Live headers read with `Accept-Encoding: gzip`:
+
+- `/` (13 881 bytes), `/blog`, `/ard.json` and `/favicon.svg` answered with
+  `Content-Encoding: gzip` and `Vary: Accept-Encoding`.
+- `/dist/boson/assets/boson-Gde3UEXm.js` answered `Content-Type:
+text/javascript`, 23 418 bytes, with no `Content-Encoding` and no `Vary`.
+
+Apache 2.4 maps `.js` to `text/javascript`, while `public/.htaccess` listed
+only `application/javascript` in `AddOutputFilterByType DEFLATE`. Added
+`text/javascript` beside it. `dist/resp` was rebuilt from the commit that
+carries the change; the live site was not deployed.
+
 ## Still open
 
 - Production needs `PAGE_CACHE=true` and `PAGE_CACHE_TTL=3600` in its `.env`,
@@ -73,3 +89,6 @@ Source tree with the built Boson bundle, 2026-12-27:
   until then the 2 s cold render stays.
 - PageSpeed Insights was not re-run; the browser cache of CSS across
   navigations is given up in exchange for the inline first paint.
+- The gzip fix for the built JS needs the rebuilt `dist/resp` deployed to
+  `https://responsive.sk`; the JS was still uncompressed on the live site on
+  2026-12-27.

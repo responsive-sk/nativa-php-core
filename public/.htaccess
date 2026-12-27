@@ -28,9 +28,11 @@
     Header set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
 
-# Text compression for HTML/CSS/JS/JSON/SVG responses
+# Text compression for HTML/CSS/JS/JSON/SVG responses. Both JS MIME types are
+# listed because Apache 2.4 serves .js as text/javascript, which an
+# application/javascript-only list leaves uncompressed.
 <IfModule mod_deflate.c>
-    AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json image/svg+xml
+    AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript text/javascript application/json image/svg+xml
 </IfModule>
 
 # Long-lived caching for hashed build assets (main-*.css / main-*.js are
