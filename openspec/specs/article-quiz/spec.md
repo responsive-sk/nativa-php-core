@@ -10,12 +10,13 @@ correct answer, evaluated when the reader submits.
 
 ### Requirement: An article renders a quiz built from its own text
 
-An article page SHALL render a quiz generated only from that article's body,
-with one question for every central term and no count ceiling. The quiz SHALL
-render only when the article's tags include `test`. Each question SHALL carry
-four distinct options with one correct, and no option SHALL be marked correct
-before the submit. An article yielding no question SHALL render no quiz, and
-a page subject SHALL render no quiz.
+An article page SHALL render the stored quiz for that article and locale,
+whose questions come only from that article's body. The quiz SHALL render
+only when the article is published, its tags include `test` and stored rows
+exist for the resolved locale. Each question SHALL carry four distinct
+options with one correct, and no option SHALL be marked correct before the
+submit. An article with no stored rows SHALL render no quiz, and a page
+subject SHALL render no quiz.
 
 #### Scenario: An article with enough text shows its quiz
 
@@ -31,6 +32,27 @@ a page subject SHALL render no quiz.
 - WHEN its page renders
 - THEN one quiz section lists that question with four options
 - PINS: modules/Questions/tests/ArticleQuizBlockTest.php::anArticleWithOneQuestionShowsItsQuiz
+
+#### Scenario: An article with no stored quiz renders no quiz
+
+- GIVEN a fixture article tagged `test` that was never synced
+- WHEN its page renders
+- THEN no quiz section appears
+- PINS: modules/Questions/tests/ArticleQuizBlockTest.php::anArticleWithNoStoredQuizRendersNoQuiz
+
+#### Scenario: An untagged article with stored rows renders no quiz
+
+- GIVEN a fixture article whose stored rows exist after its `test` tag was removed
+- WHEN its page renders
+- THEN no quiz section appears
+- PINS: modules/Questions/tests/ArticleQuizBlockTest.php::anUntaggedArticleWithStoredRowsRendersNoQuiz
+
+#### Scenario: A draft article with stored rows renders no quiz
+
+- GIVEN a draft fixture article tagged `test` with stored quiz rows
+- WHEN its quiz block renders
+- THEN no quiz section appears
+- PINS: modules/Questions/tests/ArticleQuizBlockTest.php::aDraftArticleWithStoredRowsRendersNoQuiz
 
 #### Scenario: An article with nothing central yields no question
 
@@ -77,10 +99,11 @@ a page subject SHALL render no quiz.
 
 ### Requirement: A submitted quiz is evaluated against the article text
 
-A check POST SHALL regenerate the quiz from the article text and score each
-submitted choice. The score SHALL equal the count of correct choices, a
-missing, non-numeric or out-of-range choice SHALL count as wrong, and the
-result SHALL name the correct option per question.
+A check POST SHALL load the stored quiz for the article and locale and
+score each submitted choice against its stored correct index. The score
+SHALL equal the count of correct choices, a missing, non-numeric or
+out-of-range choice SHALL count as wrong, and the result SHALL name the
+correct option per question.
 
 #### Scenario: Every correct choice scores the full count
 
@@ -101,9 +124,9 @@ result SHALL name the correct option per question.
 ### Requirement: The check resolves the locale and refuses what has no quiz
 
 The check SHALL resolve the locale the way the article page does, falling back
-to the default locale. A draft or unknown article, and an article without the
-`test` tag, SHALL answer 404 with no `Location` header. A non-article subject
-type SHALL answer 400.
+to the default locale. A draft or unknown article, an article without the
+`test` tag, and a tagged article with no stored quiz SHALL answer 404 with no
+`Location` header. A non-article subject type SHALL answer 400.
 
 #### Scenario: An article resolved from the default locale is checkable
 
@@ -128,11 +151,20 @@ type SHALL answer 400.
 - AND no article text renders
 - PINS: modules/Questions/tests/ArticleQuizEvaluationTest.php::aDraftArticleIsRefused
 
-### Requirement: The quiz adds no storage and no new styles
+#### Scenario: A tagged article with no stored quiz is refused
 
-The quiz SHALL be computed from the article text with no table, no stored
-generation and no network call, and its markup SHALL emit only the existing
-questions block class names.
+- GIVEN a fixture article tagged `test` that was never synced
+- WHEN the check route receives its slug
+- THEN the response is 404
+- AND no article text renders
+- PINS: modules/Questions/tests/ArticleQuizEvaluationTest.php::anArticleWithNoStoredQuizIsRefused
+
+### Requirement: The quiz adds no new styles and the generator stays pure
+
+The quiz SHALL emit only the existing questions block class names and
+SHALL make no network call. Its questions SHALL be stored in the module's
+own `questions.db` under the `article-quiz-storage` capability; the
+generator SHALL remain a pure function of the body.
 
 #### Scenario: The generator needs only the body
 
