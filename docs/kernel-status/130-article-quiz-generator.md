@@ -63,6 +63,8 @@ using the installed generator with the file body, path slug and locale
 
 ## Verification
 
+- `composer test` after the commit: 2701 tests, 19470 assertions, 19 skipped,
+  exit 0.
 - `vendor/bin/phpunit modules/Questions/tests`: 26 tests, 119 assertions,
   exit 0 (generator, block and evaluation suites; fixtures save and delete
   their own `test`-tagged article).
