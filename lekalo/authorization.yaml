@@ -127,6 +127,12 @@ policies:
         - text
         - attempted_answer
         - created_at
+  - id: questions.policy.public_quiz_check
+    actor: public
+    decision: allow
+    error_ref: "users.authorization_denied"
+    applies_to:
+      - "questions.check_quiz"
   - id: blog.policy.public_read
     actor: public
     decision: allow

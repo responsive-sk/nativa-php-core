@@ -146,6 +146,28 @@
       ],
       "kind": "command",
       "version": 1
+    },
+    {
+      "description": "Evaluate a reader's submitted quiz choices against the article text (no write: the quiz is regenerated from the article, the result re-renders the article page)",
+      "id": "questions.check_quiz",
+      "input": [
+        {
+          "name": "subject_type",
+          "required": true,
+          "type": {
+            "ref": "questions.subject_type"
+          }
+        },
+        {
+          "name": "subject_slug",
+          "required": true,
+          "type": {
+            "ref": "blog.slug"
+          }
+        }
+      ],
+      "kind": "command",
+      "version": 1
     }
   ],
   "schema_version": "0.2.16"

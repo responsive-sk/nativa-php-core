@@ -519,6 +519,7 @@ final class BlogArticleAction
 
         $errors = $request->getAttribute('question_errors', []);
         $old = $request->getAttribute('question_old', []);
+        $quizResult = $request->getAttribute('quiz_result', []);
 
         return \Modules\Questions\Interfaces\HTTP\QuestionBlockRenderer::render(
             $slug,
@@ -528,6 +529,7 @@ final class BlogArticleAction
             is_array($old) ? $old : [],
             $prefix,
             '1' === $request->query('question-sent'),
+            is_array($quizResult) ? $quizResult : [],
         );
     }
 

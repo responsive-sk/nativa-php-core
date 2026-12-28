@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Modules\Questions\Application;
 
 use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
+use Modules\Questions\Application\Services\ArticleQuizGenerator;
 use Modules\Questions\Application\Services\SubjectResolver;
 use Modules\Questions\Infrastructure\Persistence\Repositories\QuestionRepository;
 use Modules\Security\Application\Services\RateLimiter;
@@ -32,6 +33,8 @@ final class QuestionsServices
     private static ?RateLimiter $limiter = null;
 
     private static ?SubjectResolver $subjects = null;
+
+    private static ?ArticleQuizGenerator $quizGenerator = null;
 
     /**
      * The question repository, backed by questions.db.
@@ -62,6 +65,14 @@ final class QuestionsServices
     }
 
     /**
+     * The article quiz generator — pure over the article text, no connection.
+     */
+    public static function quizGenerator(): ArticleQuizGenerator
+    {
+        return self::$quizGenerator ??= new ArticleQuizGenerator();
+    }
+
+    /**
      * Reset cached instances (test isolation).
      */
     public static function reset(): void
@@ -69,5 +80,6 @@ final class QuestionsServices
         self::$repository = null;
         self::$limiter = null;
         self::$subjects = null;
+        self::$quizGenerator = null;
     }
 }

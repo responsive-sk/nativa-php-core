@@ -1,0 +1,81 @@
+# Boot 130: article quiz generated from the article text
+
+The Questions module grows a self-check quiz on an article page. The quiz is
+built from the article text alone: no AI call, no network, no stored answer
+key, no new database table. The generator is a pure function of the body, the
+slug and the locale, so the page that renders the form and the POST that scores
+the choices compute the same questions.
+
+## What changed
+
+- `modules/Questions/Domain/Entities/QuizQuestion.php`: immutable prompt, four
+  options, the correct index and `isCorrect(int)`.
+- `modules/Questions/Application/Services/ArticleQuizGenerator.php`: markdown
+  normalisation, `##`/`###` section split, sentence split that keeps a
+  hard-wrapped paragraph whole, key terms repeated at least twice, one blanked
+  term per sentence, three distractors ranked by a stable sha256 order, one
+  question per section first, capped at six and requiring at least three to be
+  a quiz. The tag gate `appliesTo()` accepts only the `test` tag.
+- `modules/Questions/Interfaces/HTTP/QuizBlockRenderer.php`: renders
+  `<section id="article-quiz">` with existing `{prefix}-questions__*` classes,
+  a CSRF field, one `choice[<ordinal>]` radio group per question and no correct
+  marker before submit.
+- `modules/Questions/Interfaces/HTTP/Actions/ArticleQuizCheckAction.php`:
+  `POST /questions/quiz/{subjectType}/{subjectSlug}`, named `questions.quiz`.
+  It refuses a non-article type with 400 and answers 404 for an untagged or
+  unpublished article, scores the choices and hands the request to
+  `BlogArticleAction` with the `quiz_result` attribute.
+- `QuestionBlockRenderer::render()` gains a trailing `array $quizResult = []`
+  parameter and prepends the quiz for an article subject;
+  `BlogArticleAction::questionBlock()` passes `quiz_result` through the same
+  inline `class_exists` guard with no new `use` line.
+- `QuestionsServices::quizGenerator()` is a cached factory cleared in
+  `reset()`. The Lekalo model gains `questions.endpoint_quiz_check`,
+  `questions.check_quiz` and the public policy
+  `questions.policy.public_quiz_check`.
+
+## Measured
+
+Run on 2026-12-28 over every Markdown file in `storage/blog/` (298 files),
+using the installed generator with the file body, path slug and locale
+`sk_SK`.
+
+| set | count | 6 questions | 5 questions | fewer |
+|---|---|---|---|---|
+| all articles | 298 | 297 | 1 | 0 |
+| `php`-tagged | 136 | 135 | 1 | 0 |
+
+- The one 5-question article is
+  `ako-sha-hash-algorytm-zrazil-shared-hosting`.
+- The tag gate sees 1 article with tag `test`:
+  `storage/blog/ci-jobs-pre-deti.md` (draft, 6 questions), and 0 of the 136
+  `php`-tagged articles.
+- Published `php`-tagged articles currently number 5 and all yield 6
+  questions: `flow-a-adr-starter-kitu`, `mago-nad-modulovym-katalogom`,
+  `nativa-php-core`, `nativa-php-kernel-do-jednej-vety` and
+  `en/flow-and-adr-mindset`.
+- The first-pass simulation written in the change plan (137 `php` articles,
+  118 at 6, 13 at 5, 2 at 4, 2 at 3, one at 2, one at 1) came from an earlier
+  generator draft; the shipped rules fix the `preg_match_all` count check,
+  keep the blank underscores through prompt cleanup and cast numeric tokens in
+  `keyTerms()`, which moved every sampled file to 5 or 6. The task note is
+  updated to these numbers.
+
+## Verification
+
+- `vendor/bin/phpunit modules/Questions/tests`: 26 tests, 119 assertions,
+  exit 0 (generator, block and evaluation suites; fixtures save and delete
+  their own `test`-tagged article).
+- `vendor/bin/phpunit tests/Architecture/NameOwnershipContractTest.php`:
+  4 tests, 9 assertions, exit 0 (the new tests use `Question::SUBJECT_*`
+  instead of raw literals).
+- `make lint`, `composer phpstan`, `composer cs-fix-dry` (0 of 311 files),
+  `composer rector-dry`, `make mago-guard`, `make mago-lint` (0 issues),
+  `make lekalo-check` (46 modules, whole project valid) and
+  `openspec validate article-quiz --type change --strict --no-interactive`:
+  all exit 0.
+- `php bin/build/module-catalogue.php --write` refreshed
+  `modules/catalogue.json` for the changed Questions slice.
+- The quiz block was not opened in a browser in this round; the markup is
+  asserted by `ArticleQuizBlockTest` and the POST path by
+  `ArticleQuizEvaluationTest`.

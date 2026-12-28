@@ -44,6 +44,15 @@
       "method": "POST",
       "path": "/questions/{subject_type}/{subject_slug}",
       "version": 1
+    },
+    {
+      "description": "POST /questions/quiz/{subject_type}/{subject_slug} — public article quiz check: regenerates the quiz from the article text, scores the submitted choices and re-renders the article page with the result (400 for a non-article subject, 404 for a draft, unknown or untagged article)",
+      "id": "questions.endpoint_quiz_check",
+      "invokes": "questions.check_quiz",
+      "kind": "endpoint",
+      "method": "POST",
+      "path": "/questions/quiz/{subject_type}/{subject_slug}",
+      "version": 1
     }
   ],
   "schema_version": "0.2.16"

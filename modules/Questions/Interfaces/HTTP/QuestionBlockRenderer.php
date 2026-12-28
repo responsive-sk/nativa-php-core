@@ -51,6 +51,8 @@ final class QuestionBlockRenderer
      *                                  own prefix
      * @param bool         $sent        the `question-sent` PRG marker is
      *                                  present: paint the confirmation
+     * @param array<mixed> $quizResult  the `quiz_result` request attribute
+     *                                  after a quiz check
      */
     public static function render(
         string $subjectSlug,
@@ -60,6 +62,7 @@ final class QuestionBlockRenderer
         array $old = [],
         string $prefix = 'st',
         bool $sent = false,
+        array $quizResult = [],
     ): string {
         $approved = QuestionsServices::repository()->findBySubject($subjectType, $subjectSlug, $locale);
 
@@ -69,7 +72,13 @@ final class QuestionBlockRenderer
             static fn (Question $q): bool => Question::STATUS_APPROVED === $q->status(),
         ));
 
-        return '<section id="questions" class="' . $prefix . '-questions">'
+        // The article quiz rides this block: it renders only for an article
+        // subject whose tags carry the quiz tag, and renders '' otherwise.
+        $quiz = Question::SUBJECT_ARTICLE === $subjectType
+            ? QuizBlockRenderer::render($subjectSlug, $locale, $prefix, $quizResult)
+            : '';
+
+        return $quiz . '<section id="questions" class="' . $prefix . '-questions">'
             . self::heading($subjectType, count($visible), $prefix)
             . self::confirmation($sent, $prefix)
             . self::errors(self::strings($errors), $prefix)
