@@ -173,7 +173,7 @@ theme test or the Docs module for a stopword would make the word claim their
 identity. These are the measured surface, not a second name.
 
 The literal ceiling moved 731 → 739 with the stored article quizzes
-(2026-12-28): `QuizStorageAdminTest` spells `/mark/questions` five times in
+(2026-12-28): `QuizStorageInboxTest` spells `/mark/questions` five times in
 its route stub and assertions, and `QuestionsAction`'s quiz button helper
 spells the `delete` action word three times beside the existing moderation
 form. The path and the action word belong to the route table and the

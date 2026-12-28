@@ -20,13 +20,18 @@ use Modules\Questions\Domain\Entities\QuizQuestion;
  * method (`quizTag()`), not in a class constant, so the constant-count gate
  * does not move.
  *
- * Generation rules live in `openspec/changes/article-quiz/design.md`:
- * normalise the markdown, split into sections at `##`/`###`, take prose
- * sentences only (no headings, quotes, tables, code, links or footers), blank
- * the most central word of a sentence that stands on its own (a word whose
- * stem names a heading or recurs through the article), keep no count ceiling,
- * and draw three different other key words as distractors in a stable hashed
- * order. An article with nothing central yields no question and no quiz.
+ * Generation rules live in `openspec/changes/article-quiz/design.md` and
+ * `openspec/changes/article-quiz-quality/design.md`: normalise the markdown,
+ * split into sections at `##`/`###`, take prose sentences only (no headings,
+ * quotes, tables, code, links or footers), treat a `...` pause as inside its
+ * sentence, emit each list item as its own sentence, accept only a standalone
+ * declarative sentence (uppercase start, no continuation opener, no question,
+ * no trailing step number, at least six words), blank the most central word
+ * that occurs once, keep no count ceiling, and draw three different other key
+ * terms as distractors, preferring central or bold terms ranked by word-form
+ * suffix, length, frequency and a stable hashed order. An article with nothing
+ * central yields no question and no quiz. `sourceHash()` fingerprints the
+ * body together with the generator rules version so old rows become stale.
  */
 final class ArticleQuizGenerator
 {
@@ -109,6 +114,7 @@ final class ArticleQuizGenerator
 
         $stems = self::stemCounts($prose);
         $headingStems = self::headingStems($normalised);
+        $boldTerms = self::boldTerms($normalised);
         $sections = preg_split('/^#{2,3}[ \t]+.*$/m', $normalised) ?: [];
 
         /** @var array<int, list<array{prompt: string, term: string}>> $bySection */
@@ -138,7 +144,16 @@ final class ArticleQuizGenerator
         $used = [];
 
         foreach ($chosen as $candidate) {
-            $question = self::build($candidate, $keyTerms, $slug, $locale, $used);
+            $question = self::build(
+                $candidate,
+                $keyTerms,
+                $stems,
+                $headingStems,
+                $boldTerms,
+                $slug,
+                $locale,
+                $used,
+            );
 
             if (null !== $question) {
                 $questions[] = $question;
@@ -200,18 +215,34 @@ final class ArticleQuizGenerator
      *
      * @param array{prompt: string, term: string} $candidate
      * @param list<string>                        $keyTerms
+     * @param array<string, int>                  $stems
+     * @param array<string, true>                 $headingStems
+     * @param array<string, true>                 $boldTerms
      * @param array<string, true>                 $used
      */
     private static function build(
         array $candidate,
         array $keyTerms,
+        array $stems,
+        array $headingStems,
+        array $boldTerms,
         string $slug,
         string $locale,
         array &$used,
     ): ?QuizQuestion {
         $term = $candidate['term'];
         $prompt = $candidate['prompt'];
-        $distractors = self::distractors($term, $prompt, $keyTerms, $slug, $locale, $used);
+        $distractors = self::distractors(
+            $term,
+            $prompt,
+            $keyTerms,
+            $stems,
+            $headingStems,
+            $boldTerms,
+            $slug,
+            $locale,
+            $used,
+        );
 
         if (\count($distractors) < 3) {
             return null;
@@ -256,11 +287,7 @@ final class ArticleQuizGenerator
         $plain = self::plain($sentence);
         $words = self::words($plain);
 
-        if (\count($words) < 5) {
-            return null;
-        }
-
-        if (mb_strtolower($words[0]) === $term) {
+        if ([] === $words || mb_strtolower($words[0]) === $term) {
             return null;
         }
 
@@ -364,19 +391,40 @@ final class ArticleQuizGenerator
     }
 
     /**
-     * The sentence must stand on its own: a sentence that opens with a
-     * pronoun, a demonstrative or a conjunction points back at an earlier
-     * sentence, so a question cut from it cannot be answered alone.
+     * The sentence must stand on its own as a declarative prompt: it opens
+     * with an uppercase letter, does not start with a continuation word, is
+     * not a question, ends in a full stop or exclamation mark, does not end
+     * with a stray list number and carries at least six plain words.
      */
     private static function isSelfContained(string $sentence, string $locale): bool
     {
         $plain = self::plain($sentence);
 
+        if (1 !== preg_match('/^\p{Lu}/u', $plain)) {
+            return false;
+        }
+
         if (1 !== preg_match('/^[\p{L}]+/u', $plain, $matches)) {
             return false;
         }
 
-        return !\in_array(mb_strtolower($matches[0]), self::openers($locale), true);
+        if (\in_array(mb_strtolower($matches[0]), self::openers($locale), true)) {
+            return false;
+        }
+
+        if (str_contains($plain, '?')) {
+            return false;
+        }
+
+        if (1 !== preg_match('/[.!]$/u', $plain)) {
+            return false;
+        }
+
+        if (1 === preg_match('/\d+\s*[.)]?\s*$/u', $plain)) {
+            return false;
+        }
+
+        return \count(self::words($plain)) >= 6;
     }
 
     /**
@@ -388,22 +436,25 @@ final class ArticleQuizGenerator
     {
         if (str_starts_with($locale, 'en')) {
             return [
-                'all', 'also', 'and', 'are', 'both', 'but', 'each', 'either', 'every', 'had', 'has',
-                'have', 'he', 'her', 'here', 'his', 'however', 'i', 'is', 'it', 'its', 'many', 'most',
-                'neither', 'no', 'none', 'nor', 'not', 'one', 'or', 'she', 'so', 'some', 'such', 'that',
-                'their', 'them', 'then', 'there', 'these', 'they', 'this', 'those', 'thus', 'us', 'was',
-                'we', 'were', 'yet', 'you', 'your',
+                'all', 'also', 'and', 'are', 'as', 'at', 'both', 'but', 'by', 'each', 'either', 'every',
+                'for', 'from', 'had', 'has', 'have', 'he', 'her', 'here', 'his', 'however', 'i', 'if', 'in',
+                'is', 'it', 'its', 'many', 'most', 'neither', 'no', 'none', 'nor', 'not', 'of', 'on', 'one',
+                'or', 'she', 'so', 'some', 'such', 'that', 'their', 'them', 'then', 'there', 'these', 'they',
+                'this', 'those', 'thus', 'to', 'us', 'was', 'we', 'were', 'when', 'which', 'whose', 'with',
+                'yet', 'you', 'your',
             ];
         }
 
         return [
-            'a', 'aj', 'ale', 'alebo', 'ani', 'bez', 'bol', 'bola', 'boli', 'bolo', 'bude', 'budú', 'ho',
-            'hoci', 'ich', 'je', 'jeho', 'jej', 'ju', 'ja', 'ktorá', 'ktoré', 'ktorí', 'ktorý', 'ktorú',
-            'ktorom', 'ktorou', 'ktorým', 'ktorých', 'ktorými', 'mu', 'mne', 'my', 'nami', 'nás', 'nej',
-            'nemu', 'nich', 'nimi', 'nie', 'ona', 'oni', 'ono', 'on', 'potom', 'preto', 'pretože', 'pritom',
-            'sa', 'si', 'sú', 'svoj', 'svojho', 'svojich', 'svoje', 'svoju', 'tá', 'tak', 'takto', 'takže',
-            'tam', 'tejto', 'ten', 'tento', 'tieto', 'tie', 'to', 'tomto', 'toto', 'tu', 'túto', 'ty',
-            'týmto', 'týchto', 'vám', 'vás', 'vami', 'však', 'všetci', 'všetko', 'všetky', 'vy', 'ňou',
+            'a', 'aby', 'aj', 'ak', 'ale', 'alebo', 'ani', 'bez', 'bol', 'bola', 'boli', 'bolo', 'bude',
+            'budú', 'cez', 'do', 'ho', 'hoci', 'ich', 'je', 'jeho', 'jej', 'ju', 'ja', 'k', 'keď', 'kde',
+            'ktorá', 'ktoré', 'ktorí', 'ktorý', 'ktorú', 'ktorom', 'ktorou', 'ktorým', 'ktorých', 'ktorými',
+            'ku', 'lebo', 'medzi', 'mu', 'mne', 'my', 'na', 'nad', 'nami', 'nás', 'nej', 'nemu', 'nich', 'nimi',
+            'nie', 'o', 'od', 'odkiaľ', 'okolo', 'ona', 'oni', 'ono', 'on', 'po', 'pod', 'podľa', 'potom',
+            'počas', 'pre', 'pred', 'preto', 'pretože', 'prečo', 'pri', 'pritom', 'proti', 'sa', 'si', 'sú',
+            'svoj', 'svojho', 'svojich', 'svoje', 'svoju', 'tá', 'tak', 'takto', 'takže', 'tam', 'tejto', 'ten',
+            'tento', 'tieto', 'tie', 'to', 'tomto', 'toto', 'tu', 'túto', 'ty', 'týmto', 'týchto', 'v', 'vám',
+            'vás', 'vami', 'však', 'všetci', 'všetko', 'všetky', 'vy', 'z', 'za', 'zo', 'ňou',
         ];
     }
 
@@ -454,10 +505,17 @@ final class ArticleQuizGenerator
     }
 
     /**
-     * Three other distinct key terms of the article, ordered by a stable hash
-     * per question and preferring terms no earlier question used.
+     * Three other distinct key terms of the article. The preferred pool is
+     * the central or bold terms; repeated key terms are the fallback when
+     * fewer than three preferred terms are eligible. Candidates are ranked by
+     * the same last-two-letter suffix, last letter, length, frequency and
+     * bold/heading bonus, then the stable hash, and terms no earlier question
+     * used are preferred.
      *
      * @param list<string>        $keyTerms
+     * @param array<string, int>  $stems
+     * @param array<string, true> $headingStems
+     * @param array<string, true> $boldTerms
      * @param array<string, true> $used
      *
      * @return list<string>
@@ -466,17 +524,20 @@ final class ArticleQuizGenerator
         string $term,
         string $prompt,
         array $keyTerms,
+        array $stems,
+        array $headingStems,
+        array $boldTerms,
         string $slug,
         string $locale,
         array &$used,
     ): array {
-        $stem = mb_substr($term, 0, 4);
-        $candidates = [];
+        $stem = self::stem($term);
+        $eligible = [];
 
         foreach ($keyTerms as $candidate) {
             $lower = mb_strtolower($candidate);
 
-            if ($lower === $term || isset($candidates[$lower])) {
+            if ($lower === $term || isset($eligible[$lower])) {
                 continue;
             }
 
@@ -484,7 +545,7 @@ final class ArticleQuizGenerator
                 continue;
             }
 
-            if (mb_substr($lower, 0, 4) === $stem) {
+            if (self::stem($lower) === $stem) {
                 continue;
             }
 
@@ -492,36 +553,56 @@ final class ArticleQuizGenerator
                 continue;
             }
 
-            $candidates[$lower] = true;
+            $eligible[$lower] = true;
         }
 
-        $keys = array_keys($candidates);
+        $preferred = [];
+
+        foreach (array_keys($eligible) as $candidate) {
+            $lower = (string) $candidate;
+
+            if (self::isCentral($lower, $stems, $headingStems) || isset($boldTerms[$lower])) {
+                $preferred[$lower] = true;
+            }
+        }
+
+        $pool = [];
+        $source = \count($preferred) >= 3 ? $preferred : $eligible;
+
+        foreach (array_keys($source) as $candidate) {
+            $pool[] = (string) $candidate;
+        }
+
         usort(
-            $keys,
-            static fn (string $a, string $b): int => strcmp(
-                self::rank($locale, $slug, $term . '|' . $a),
-                self::rank($locale, $slug, $term . '|' . $b),
+            $pool,
+            static fn (string $a, string $b): int => self::compareDistractors(
+                $a,
+                $b,
+                $term,
+                $stems,
+                $headingStems,
+                $boldTerms,
+                $slug,
+                $locale,
             ),
         );
 
         $picked = [];
 
-        foreach ($keys as $key) {
+        foreach ($pool as $key) {
             if (isset($used[$key])) {
                 continue;
             }
 
             $used[$key] = true;
-            $picked[] = (string) $key;
+            $picked[] = $key;
 
             if (3 === \count($picked)) {
                 return $picked;
             }
         }
 
-        foreach ($keys as $key) {
-            $key = (string) $key;
-
+        foreach ($pool as $key) {
             if (\in_array($key, $picked, true)) {
                 continue;
             }
@@ -537,11 +618,113 @@ final class ArticleQuizGenerator
     }
 
     /**
+     * Rank two distractor candidates for one blanked term: suffix match,
+     * length closeness, stem frequency, heading or bold bonus, stable hash.
+     *
+     * @param array<string, int>  $stems
+     * @param array<string, true> $headingStems
+     * @param array<string, true> $boldTerms
+     */
+    private static function compareDistractors(
+        string $a,
+        string $b,
+        string $term,
+        array $stems,
+        array $headingStems,
+        array $boldTerms,
+        string $slug,
+        string $locale,
+    ): int {
+        $termLower = mb_strtolower($term);
+        $termSuffix2 = mb_substr($termLower, -2);
+        $termSuffix1 = mb_substr($termLower, -1);
+        $aTwo = mb_substr($a, -2) === $termSuffix2;
+        $bTwo = mb_substr($b, -2) === $termSuffix2;
+
+        if ($aTwo !== $bTwo) {
+            return $aTwo ? -1 : 1;
+        }
+
+        $aOne = mb_substr($a, -1) === $termSuffix1;
+        $bOne = mb_substr($b, -1) === $termSuffix1;
+
+        if ($aOne !== $bOne) {
+            return $aOne ? -1 : 1;
+        }
+
+        $aLength = abs(mb_strlen($a) - mb_strlen($termLower));
+        $bLength = abs(mb_strlen($b) - mb_strlen($termLower));
+
+        if ($aLength !== $bLength) {
+            return $aLength <=> $bLength;
+        }
+
+        $aScore = ($stems[self::stem($a)] ?? 0)
+            + (isset($headingStems[self::stem($a)]) ? 1 : 0)
+            + (isset($boldTerms[$a]) ? 1 : 0);
+        $bScore = ($stems[self::stem($b)] ?? 0)
+            + (isset($headingStems[self::stem($b)]) ? 1 : 0)
+            + (isset($boldTerms[$b]) ? 1 : 0);
+
+        if ($aScore !== $bScore) {
+            return $bScore <=> $aScore;
+        }
+
+        return strcmp(
+            self::rank($locale, $slug, $term . '|' . $a),
+            self::rank($locale, $slug, $term . '|' . $b),
+        );
+    }
+
+    /**
      * The stable hash that orders options and distractors.
      */
     private static function rank(string $locale, string $slug, string $value): string
     {
         return hash('sha256', $locale . '|' . $slug . '|' . $value);
+    }
+
+    /**
+     * The bold single-word spans of the article, lowercased.
+     *
+     * @return array<string, true>
+     */
+    private static function boldTerms(string $normalised): array
+    {
+        if (preg_match_all('/\*\*(.+?)\*\*/u', $normalised, $matches) < 1) {
+            return [];
+        }
+
+        $terms = [];
+
+        foreach ($matches[1] as $span) {
+            $term = mb_strtolower(trim(str_replace(['*', '_'], '', $span)));
+
+            if (self::isKeyWord($term) && !self::isStopword($term)) {
+                $terms[$term] = true;
+            }
+        }
+
+        return $terms;
+    }
+
+    /**
+     * Fingerprint the article body together with the generator rules version.
+     * Rows stored under an older rules version become stale without a schema
+     * change.
+     */
+    public function sourceHash(string $body): string
+    {
+        return hash('sha256', self::rulesVersion() . '|' . $body);
+    }
+
+    /**
+     * The version of the generation rules in this class. Bump it when the
+     * sentence, prompt or distractor rules change so stored rows go stale.
+     */
+    private static function rulesVersion(): string
+    {
+        return 'article-quiz-quality-1';
     }
 
     /**
@@ -610,8 +793,9 @@ final class ArticleQuizGenerator
     }
 
     /**
-     * Normalise markdown into prose that still carries bold markers, new lines
-     * and ellipsis terminators.
+     * Normalise markdown into prose that still carries bold markers and new
+     * lines. A run of dots or a Unicode ellipsis is an intra-sentence pause,
+     * so it becomes one space before the sentence split.
      */
     private static function normalise(string $body): string
     {
@@ -622,16 +806,16 @@ final class ArticleQuizGenerator
         $text = preg_replace('/!\[[^\]]*\]\([^)]*\)/u', ' ', $text) ?? $text;
         $text = preg_replace('/^[ \t]*[-*+]?[ \t]*\[[^\]]*\]\([^)]*\)[ \t]*$/mu', '', $text) ?? $text;
         $text = preg_replace('/\[([^\]]*)\]\([^)]*\)/u', '$1', $text) ?? $text;
-        $text = preg_replace('/\.{2,}/', '…', $text) ?? $text;
+        $text = preg_replace('/\s*(?:\.{2,}|…)\s*/u', ' ', $text) ?? $text;
 
         return trim($text);
     }
 
     /**
-     * The candidate sentences of one section. Paragraphs are split at sentence
-     * ends with their whitespace collapsed, so hard-wrapped prose stays whole;
-     * list items are separate sentences; quote, table, heading and code lines
-     * are dropped.
+     * The candidate sentences of one section. A block is read line by line: a
+     * list item is its own sentence even when a lead-in paragraph shares its
+     * block, while the remaining lines collapse into paragraphs split at
+     * sentence ends. Quote, table, heading, rule and code lines are dropped.
      *
      * @return list<string>
      */
@@ -658,7 +842,7 @@ final class ArticleQuizGenerator
             $skip = false;
 
             foreach ($rawLines as $line) {
-                if (1 === preg_match('/^(?:#{1,6}[ \t]|>|\||```)/u', $line)) {
+                if (1 === preg_match('/^(?:#{1,6}[ \t]|>|\||```|[-*_]{3,}$)/u', $line)) {
                     $skip = true;
 
                     break;
@@ -669,37 +853,25 @@ final class ArticleQuizGenerator
                 continue;
             }
 
-            $isList = true;
+            $paragraph = [];
 
             foreach ($rawLines as $line) {
-                if (1 !== preg_match('/^(?:[-*+]|\d+\.)\s+/u', $line)) {
-                    $isList = false;
-
-                    break;
-                }
-            }
-
-            if ($isList) {
-                foreach ($rawLines as $line) {
-                    $item = trim(preg_replace('/^(?:[-*+]|\d+\.)\s+/u', '', $line) ?? $line);
+                if (1 === preg_match('/^(?:[-*+]|\d+\.)\s+(.*)$/u', $line, $matches)) {
+                    self::flushParagraph($paragraph, $sentences);
+                    $paragraph = [];
+                    $item = trim($matches[1]);
 
                     if ('' !== $item && !str_starts_with($item, '*') && !str_contains($item, '`')) {
                         $sentences[] = $item;
                     }
+
+                    continue;
                 }
 
-                continue;
+                $paragraph[] = $line;
             }
 
-            $collapsed = preg_replace('/\s+/u', ' ', $block) ?? $block;
-
-            foreach (preg_split('/(?<=[.!?…])\s+/u', $collapsed) ?: [] as $sentence) {
-                $sentence = trim($sentence);
-
-                if ('' !== $sentence && !str_contains($sentence, '`')) {
-                    $sentences[] = $sentence;
-                }
-            }
+            self::flushParagraph($paragraph, $sentences);
         }
 
         return array_values(array_filter($sentences, static function (string $sentence): bool {
@@ -724,6 +896,31 @@ final class ArticleQuizGenerator
 
             return true;
         }));
+    }
+
+    /**
+     * Collapse paragraph lines, split at sentence ends, and drop a sentence
+     * carrying inline code.
+     *
+     * @param list<string> $lines
+     * @param list<string> $sentences
+     */
+    private static function flushParagraph(array $lines, array &$sentences): void
+    {
+        if ([] === $lines) {
+            return;
+        }
+
+        $joined = implode(' ', $lines);
+        $collapsed = preg_replace('/\s+/u', ' ', $joined) ?? $joined;
+
+        foreach (preg_split('/(?<=[.!?…])\s+/u', $collapsed) ?: [] as $sentence) {
+            $sentence = trim($sentence);
+
+            if ('' !== $sentence && !str_contains($sentence, '`')) {
+                $sentences[] = $sentence;
+            }
+        }
     }
 
     /**

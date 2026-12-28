@@ -212,6 +212,51 @@ final class ArticleQuizStorageTest extends TestCase
         self::assertSame(\count($repository->groups()), $result['articles']);
     }
 
+    #[Test]
+    public function syncStoresTheGeneratorSourceHash(): void
+    {
+        $body = self::body(['middleware', 'cache', 'router', 'service', 'migration', 'template']);
+        $this->save(['test'], $body);
+        $storedBody = trim($body, "\n");
+
+        QuestionsServices::quizStorage()->sync($this->slug, $this->locale);
+
+        self::assertSame(
+            QuestionsServices::quizGenerator()->sourceHash($storedBody),
+            QuestionsServices::quizRepository()->sourceHashForSubject($this->slug, $this->locale),
+            'Sync stores the generator source hash, not the raw body hash.',
+        );
+    }
+
+    #[Test]
+    public function aRulesVersionChangeMarksStoredRowsStale(): void
+    {
+        $body = self::body(['middleware', 'cache', 'router', 'service', 'migration', 'template']);
+        $this->save(['test'], $body);
+        $storedBody = trim($body, "\n");
+        $oldHash = hash('sha256', $storedBody);
+        $repository = QuestionsServices::quizRepository();
+        $repository->replaceForSubject($this->slug, $this->locale, [
+            new QuizQuestion('Old ____ prompt.', ['a', 'b', 'c', 'd'], 0),
+        ], $oldHash);
+        $storage = QuestionsServices::quizStorage();
+
+        self::assertTrue(
+            $storage->isStale($this->slug, $this->locale, $oldHash),
+            'A body-only hash from older rules is stale.',
+        );
+
+        $storage->sync($this->slug, $this->locale);
+        $storedHash = $repository->sourceHashForSubject($this->slug, $this->locale);
+
+        self::assertSame(QuestionsServices::quizGenerator()->sourceHash($storedBody), $storedHash);
+        self::assertNotContains('Old ____ prompt.', $this->storedPrompts());
+        self::assertFalse(
+            $storage->isStale($this->slug, $this->locale, (string) $storedHash),
+            'After sync the stored hash equals the current generator fingerprint.',
+        );
+    }
+
     /**
      * @param list<string> $tags
      */

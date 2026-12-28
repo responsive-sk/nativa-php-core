@@ -140,6 +140,146 @@ final class ArticleQuizGeneratorTest extends TestCase
         self::assertFalse($generator->isQuiz($questions), 'No central question means no quiz.');
     }
 
+    #[Test]
+    public function aLowercaseFragmentMakesNoQuestion(): void
+    {
+        $body = self::qualityBody('the cache stores the page and answers the next reader now.');
+        $prompts = self::prompts((new ArticleQuizGenerator())->generate($body, 'quality', 'sk_SK'));
+
+        self::assertContains('The ____ stores the rendered page for the next reader of this site.', $prompts);
+        self::assertNotContains('the ____ stores the page and answers the next reader now.', $prompts);
+    }
+
+    #[Test]
+    public function aContinuationOpenerMakesNoQuestion(): void
+    {
+        $body = self::qualityBody('Na cache sa ukladá stránka pre ďalšieho čitateľa dnes.');
+        $prompts = self::prompts((new ArticleQuizGenerator())->generate($body, 'quality', 'sk_SK'));
+
+        self::assertContains('The ____ stores the rendered page for the next reader of this site.', $prompts);
+        self::assertNotContains('Na ____ sa ukladá stránka pre ďalšieho čitateľa dnes.', $prompts);
+    }
+
+    #[Test]
+    public function aQuestionSentenceMakesNoQuestion(): void
+    {
+        $body = self::qualityBody('Why does the cache store the rendered page for every reader?');
+        $prompts = self::prompts((new ArticleQuizGenerator())->generate($body, 'quality', 'sk_SK'));
+
+        self::assertContains('The ____ stores the rendered page for the next reader of this site.', $prompts);
+        self::assertNotContains('Why does the ____ store the rendered page for every reader?', $prompts);
+    }
+
+    #[Test]
+    public function aShortSentenceMakesNoQuestion(): void
+    {
+        $body = self::qualityBody('The interconnected cache stores everything.');
+        $prompts = self::prompts((new ArticleQuizGenerator())->generate($body, 'quality', 'sk_SK'));
+
+        self::assertContains('The ____ stores the rendered page for the next reader of this site.', $prompts);
+        self::assertNotContains('The interconnected ____ stores everything.', $prompts);
+    }
+
+    #[Test]
+    public function aMixedParagraphAndNumberedListKeepsListItemsWhole(): void
+    {
+        $body = "## Middleware\n\n"
+            . "To wrap the request the middleware does the following:\n"
+            . "1. The middleware checks the session token before the next handler runs.\n"
+            . "2. The middleware logs the response time for every request today.\n\n"
+            . "## Cache\n\n"
+            . "To store the page the cache does the following:\n"
+            . "1. The cache reads the stored copy for the next reader today.\n"
+            . "2. The cache clears the old entry after every article save.\n\n"
+            . "Alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta.\n";
+
+        $prompts = self::prompts((new ArticleQuizGenerator())->generate($body, 'list', 'sk_SK'));
+
+        self::assertContains('The ____ checks the session token before the next handler runs.', $prompts);
+        self::assertContains('The ____ reads the stored copy for the next reader today.', $prompts);
+
+        foreach ($prompts as $prompt) {
+            self::assertStringNotContainsString('does the following', $prompt);
+            self::assertDoesNotMatchRegularExpression('/\b\d+[.)]?\s*$/u', $prompt);
+        }
+    }
+
+    #[Test]
+    public function anEllipsisPauseKeepsOneSentence(): void
+    {
+        $body = "## Cache\n\n"
+            . "The **cache** stores the page ... and answers the next reader now.\n\n"
+            . "The cache is cleared on every save of an article inside the panel today.\n\n"
+            . "Alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta.\n";
+
+        $prompts = self::prompts((new ArticleQuizGenerator())->generate($body, 'ellipsis', 'sk_SK'));
+
+        self::assertContains('The ____ stores the page and answers the next reader now.', $prompts);
+
+        foreach ($prompts as $prompt) {
+            self::assertStringNotContainsString('...', $prompt);
+            self::assertStringNotContainsString('…', $prompt);
+        }
+    }
+
+    #[Test]
+    public function distractorsPreferCentralTermsInTheSameWordForm(): void
+    {
+        $body = "## Storage\n\n"
+            . "The **storage** keeps the records for every request in this pipeline.\n\n"
+            . "The storage keeps the files safely in this panel.\n\n"
+            . "## Network\n\n"
+            . "The **network** moves the packets for every request in this pipeline.\n\n"
+            . "The network moves the answers safely in this panel.\n\n"
+            . "## Runtime\n\n"
+            . "The **runtime** starts the workers for every request in this pipeline.\n\n"
+            . "The runtime starts the process safely in this panel.\n\n"
+            . "## Cache\n\n"
+            . "The **cache** answers the calls for every request in this pipeline.\n\n"
+            . "The cache answers the pages safely in this panel.\n\n"
+            . "Alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta.\n";
+
+        $generator = new ArticleQuizGenerator();
+        $questions = $generator->generate($body, 'distractors', 'sk_SK');
+        $central = ['storage', 'network', 'runtime', 'cache'];
+
+        self::assertCount(4, $questions);
+
+        foreach ($questions as $question) {
+            $options = array_map(mb_strtolower(...), $question->options);
+
+            self::assertCount(4, $options);
+            self::assertSame($question->options[$question->correctIndex], $question->correctOption());
+
+            foreach ($options as $option) {
+                self::assertContains($option, $central, 'A distractor comes from a central term.');
+            }
+
+            foreach (['alpha', 'beta', 'gamma', 'delta'] as $weak) {
+                self::assertNotContains($weak, $options, 'A weak repeated word is not offered.');
+            }
+        }
+    }
+
+    /**
+     * @param list<QuizQuestion> $questions
+     *
+     * @return list<string>
+     */
+    private static function prompts(array $questions): array
+    {
+        return array_map(static fn (QuizQuestion $question): string => $question->prompt, $questions);
+    }
+
+    private static function qualityBody(string $sentence): string
+    {
+        return "## Cache\n\n"
+            . "The **cache** stores the rendered page for the next reader of this site.\n\n"
+            . $sentence . "\n\n"
+            . "The cache is cleared on every save of an article inside the panel today.\n\n"
+            . "Alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta.\n";
+    }
+
     private static function flatBody(): string
     {
         return "## Overview\n\n"

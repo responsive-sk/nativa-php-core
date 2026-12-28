@@ -26,14 +26,14 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\AuditDatabase;
 
 /**
- * QuizStorageAdminTest: the Article quizzes section on /mark/questions and the
+ * QuizStorageInboxTest: the Article quizzes section on /mark/questions and the
  * three POST actions that sync, regenerate and delete stored quizzes.
  *
  * Each case owns a temporary questions.db, config.db and audit.db, saves its
  * own `test`-tagged fixture article and removes it in tearDown(), so nothing
  * writes the install's own state.
  */
-final class QuizStorageAdminTest extends TestCase
+final class QuizStorageInboxTest extends TestCase
 {
     use AuditDatabase;
 

@@ -180,3 +180,64 @@ generator SHALL remain a pure function of the body.
 - THEN each class begins with the active prefix and belongs to the questions
   block set
 - PINS: modules/Questions/tests/ArticleQuizBlockTest.php::theQuizEmitsOnlyExistingQuestionsClasses
+
+### Requirement: Generated questions are standalone and have plausible options
+
+Every generated article quiz SHALL use a complete declarative sentence from
+the article that states its blanked term once, starts in uppercase, does not
+open with a continuation word and asks about a central term. Each question
+SHALL offer four distinct options whose distractors are drawn from the
+article's terms, preferring central or bold terms with the same word form.
+
+#### Scenario: A lowercase fragment makes no question
+
+- GIVEN a fixture article whose candidate sentence starts in lowercase
+- WHEN the generator runs on its body
+- THEN that sentence yields no question
+- PINS: modules/Questions/tests/ArticleQuizGeneratorTest.php::aLowercaseFragmentMakesNoQuestion
+
+#### Scenario: A continuation opener makes no question
+
+- GIVEN a fixture article whose candidate sentence opens with a preposition
+  or conjunction
+- WHEN the generator runs on its body
+- THEN that sentence yields no question
+- PINS: modules/Questions/tests/ArticleQuizGeneratorTest.php::aContinuationOpenerMakesNoQuestion
+
+#### Scenario: A question sentence makes no question
+
+- GIVEN a fixture article whose candidate sentence asks a question
+- WHEN the generator runs on its body
+- THEN that sentence yields no question
+- PINS: modules/Questions/tests/ArticleQuizGeneratorTest.php::aQuestionSentenceMakesNoQuestion
+
+#### Scenario: A short sentence makes no question
+
+- GIVEN a fixture article whose candidate sentence has fewer than six words
+- WHEN the generator runs on its body
+- THEN that sentence yields no question
+- PINS: modules/Questions/tests/ArticleQuizGeneratorTest.php::aShortSentenceMakesNoQuestion
+
+#### Scenario: A mixed paragraph and numbered list keeps list items whole
+
+- GIVEN a fixture body with a lead-in line followed by numbered list items
+- WHEN the generator runs on its body
+- THEN each list item is its own sentence
+- AND no prompt joins a list item to the lead-in or ends with a step number
+- PINS: modules/Questions/tests/ArticleQuizGeneratorTest.php::aMixedParagraphAndNumberedListKeepsListItemsWhole
+
+#### Scenario: An ellipsis pause keeps one sentence
+
+- GIVEN a fixture sentence with a central term and a `...` pause inside it
+- WHEN the generator runs on its body
+- THEN the question keeps both clauses and contains no `...` or `…`
+- PINS: modules/Questions/tests/ArticleQuizGeneratorTest.php::anEllipsisPauseKeepsOneSentence
+
+#### Scenario: Distractors prefer central terms in the same word form
+
+- GIVEN a fixture article with at least three central terms and weak
+  repeated words
+- WHEN the generator builds a question
+- THEN its three distractors come from the central terms
+- AND the weak repeated words are not offered as options
+- PINS: modules/Questions/tests/ArticleQuizGeneratorTest.php::distractorsPreferCentralTermsInTheSameWordForm

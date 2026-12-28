@@ -476,7 +476,7 @@ final class NameOwnershipContractTest extends TestCase
     // `DocsCatalog::LANGUAGE`; neither names the same fact, and importing a
     // theme test or the Docs module for a stopword would make the word claim
     // their identity. Measured surface, not a second name.
-    // 739 with the stored article quizzes (2026-12-28): `QuizStorageAdminTest`
+    // 739 with the stored article quizzes (2026-12-28): `QuizStorageInboxTest`
     // spells `/mark/questions` five times in its route stub and assertions, and
     // `QuestionsAction`'s quiz button helper spells the `delete` action word
     // three times beside the existing moderation form. The path and the action

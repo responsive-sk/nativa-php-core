@@ -66,7 +66,7 @@ final readonly class ArticleQuizStorage
             return 0;
         }
 
-        $sourceHash = hash('sha256', $body);
+        $sourceHash = $this->generator->sourceHash($body);
         $count = \count($questions);
 
         if (!$force
@@ -179,7 +179,7 @@ final readonly class ArticleQuizStorage
                 return true;
             }
 
-            return hash('sha256', $article['body']) !== $sourceHash;
+            return $this->generator->sourceHash($article['body']) !== $sourceHash;
         } catch (\Throwable $e) {
             error_log('[questions] quiz stale check failed: ' . $e->getMessage());
 
