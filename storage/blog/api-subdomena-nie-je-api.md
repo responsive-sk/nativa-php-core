@@ -2,12 +2,12 @@
 title: "API na subdoméne ... adresa ešte nie je rozhranie"
 date: "2026-11-26"
 version: "1.0.0"
-tags: ["nativa", "php", "rest", "api", "nasadenie", "seo", "bezpecnost"]
+tags: ["nativa", "php", "rest", "api", "nasadenie", "seo", "bezpecnost", "test"]
 excerpt: "Subdoména api.responsive.sk už beží a vracia celý web. Zmeral som, čo na nej naozaj je, prečo to nie je API a kedy má subdoména zmysel."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: false
+published: true
 ---
 
 Otázka prišla v jednej vete a s hotovou adresou.

@@ -2,13 +2,13 @@
 title: "OpenSpec for kids ... part 4: the spec as the source of truth ... four layers, one story"
 date: "2026-08-09"
 version: "1.0.0"
-tags: ["openspec", "php", "workflow", "qa"]
+tags: ["openspec", "php", "workflow", "qa", "test"]
 excerpt: "A spec isn't a document, it's the source of truth. We show how the four layers ... spec, code, tests and QA ... check each other, on the live author-profile change example."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "spec-ako-zdroj-pravdy-pre-deti"
-published: false
+published: true
 ---
 
 > This is part 4 of the **OpenSpec for kids** series. In [part 1](/en/blog/what-is-openspec)

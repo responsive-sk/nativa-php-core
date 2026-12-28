@@ -2,14 +2,14 @@
 title: "Member bonus ... forms: strangers fill it in, you only read it"
 date: "2026-10-03"
 version: "1.0.0"
-tags: ["forms", "csv", "security", "php", "architecture"]
+tags: ["forms", "csv", "security", "php", "architecture", "test"]
 excerpt: "The ninth bonus for registered readers. A form is not a comment with a different label: you author the schema, strangers author the answers, and you get an inbox plus a CSV. Why the bot trap stays empty, why a slug never leaks into another language, why quoting an Excel formula changes nothing, and what happens when a class name is assembled at runtime. All on real code from this repo."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-formulare-pre-deti"
-published: false
+published: true
 ---
 
 > This is the ninth **member bonus**. Previous parts: [the members-only

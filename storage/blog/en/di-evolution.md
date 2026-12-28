@@ -2,14 +2,14 @@
 title: "DI Evolution ... how Thesis DIC influences Nativa without dependencies"
 date: "2026-08-23"
 version: "1.0.0"
-tags: ["php", "architecture", "dependency-injection", "thesis", "nativa"]
+tags: ["php", "architecture", "dependency-injection", "thesis", "nativa", "test"]
 excerpt: "How to evolve dependency injection patterns from Thesis DIC for Nativa Minimal ... tags, module interface, autoconfiguration ... without adding a single dependency."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "di-evolution"
-published: false
+published: true
 ---
 
 Thesis DIC is a small, opinionated dependency injection container for PHP 8.4.

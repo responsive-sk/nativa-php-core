@@ -2,14 +2,14 @@
 title: "Rate limit cache fallback ... when 429 isn't the end of the world"
 date: "2026-08-21"
 version: "1.0.0"
-tags: ["php", "architecture", "rate-limiting", "cache", "middleware"]
+tags: ["php", "architecture", "rate-limiting", "cache", "middleware", "test"]
 excerpt: "When a client exceeds the rate limit, they get a bare 'Too Many Requests'. But what if we served a cached version of the page instead? No new dependencies, pure PHP middleware."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "rate-limit-cache-fallback"
-published: false
+published: true
 ---
 
 When a client exceeds our rate limit (60 requests per minute per IP),

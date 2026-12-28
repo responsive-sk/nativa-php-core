@@ -49,11 +49,27 @@ using the installed generator with the file body, path slug and locale
   `ako-sha-hash-algorytm-zrazil-shared-hosting`.
 - The tag gate sees 1 article with tag `test`:
   `storage/blog/ci-jobs-pre-deti.md` (draft, 6 questions), and 0 of the 136
-  `php`-tagged articles.
-- Published `php`-tagged articles currently number 5 and all yield 6
-  questions: `flow-a-adr-starter-kitu`, `mago-nad-modulovym-katalogom`,
+  `php`-tagged articles at that measurement.
+- Published `php`-tagged articles then numbered 5 and all yielded 6 questions:
+  `flow-a-adr-starter-kitu`, `mago-nad-modulovym-katalogom`,
   `nativa-php-core`, `nativa-php-kernel-do-jednej-vety` and
   `en/flow-and-adr-mindset`.
+
+## PHP series published and tagged `test`
+
+On 2026-12-28 the owner asked to publish the PHP articles and prepare test
+questions for them. All 136 `php`-tagged articles (76 Slovak, 60 English)
+were updated in front matter only: `test` was added to `tags` and
+`published: true` was set (131 were drafts, 5 were already published). No
+body, title, date or other tag changed.
+
+Measured after the change through `BlogServices::crud()->list()` and
+`ArticleQuizGenerator::forArticle()`:
+`php=136 published=136 quizOk=136`, so every PHP article is public and
+yields 5 or 6 questions. The tag `test` now sits on 137 files: the 136
+`php` articles plus `storage/blog/ci-jobs-pre-deti.md`. The page cache and
+discovery cache were cleared after the front matter edit. The two
+`csp-onclick` files carry empty `tags: ""` and were left unchanged.
 - The first-pass simulation written in the change plan (137 `php` articles,
   118 at 6, 13 at 5, 2 at 4, 2 at 3, one at 2, one at 1) came from an earlier
   generator draft; the shipped rules fix the `preg_match_all` count check,

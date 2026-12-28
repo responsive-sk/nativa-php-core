@@ -2,14 +2,14 @@
 title: "Outbox Pattern ... Domain Events bez porušenia ACID"
 date: "2026-08-18"
 version: "1.0.1"
-tags: ["php", "architecture", "database", "events", "outbox"]
+tags: ["php", "architecture", "database", "events", "outbox", "test"]
 excerpt: "Ako publikovať domain events bez porušenia ACID ... Outbox pattern pre Nativa Minimal."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "uow-outbox"
-published: false
+published: true
 ---
 
 Pošleš email. Potom uložíš objednávku do databázy.

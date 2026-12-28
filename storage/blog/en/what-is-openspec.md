@@ -2,13 +2,13 @@
 title: "OpenSpec for kids ... part 1: what OpenSpec is and why changes aren't written directly into the spec"
 date: "2026-08-09"
 version: "1.0.0"
-tags: ["openspec", "php", "workflow"]
+tags: ["openspec", "php", "workflow", "test"]
 excerpt: "A new series. What OpenSpec is, what a change is and why nobody in this project touches the spec directly ... with a living example running in parallel with this article."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "co-je-openspec-pre-deti"
-published: false
+published: true
 ---
 
 > This is part 1 of a new series, **OpenSpec for kids**. In this series

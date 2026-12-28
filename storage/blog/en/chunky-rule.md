@@ -2,13 +2,13 @@
 title: "PHP types for kids ... part 6: why 60 lines? (chunky rule ... one method, one thing)"
 date: "2026-08-09"
 version: "1.0.0"
-tags: ["php", "clean-code", "architecture", "refactoring"]
+tags: ["php", "clean-code", "architecture", "refactoring", "test"]
 excerpt: "One method = one thing, named. The final part of the series about why the starter kit forbids methods longer than 60 lines ... and what happens when you break it (a real story from the codebase)."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "chunky-rule-pre-deti"
-published: false
+published: true
 ---
 
 > This is part 6 of the **PHP types for kids** series. Previous parts:

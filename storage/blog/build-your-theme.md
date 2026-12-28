@@ -2,14 +2,14 @@
 title: "Build Your Own Theme ... návod krok za krokom"
 date: "2026-08-21"
 version: "1.0.2"
-tags: ["php", "themes", "tutorial", "vite"]
+tags: ["php", "themes", "tutorial", "vite", "test"]
 excerpt: "Ako vytvoriť vlastnú tému pre Nativa Minimal ... 3 súbory, auto-discovery, žiadna manuálna registrácia."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Tutorial"
 views: "0"
 translation: "build-your-theme"
-published: false
+published: true
 ---
 
 Ukážeme, ako vytvoriť vlastnú tému ... krok za krokom.

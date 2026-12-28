@@ -2,14 +2,14 @@
 title: "Theme Comparison ... Starter vs Magazine vs Minimal"
 date: "2026-08-22"
 version: "1.0.2"
-tags: ["php", "themes", "comparison", "wcag"]
+tags: ["php", "themes", "comparison", "wcag", "test"]
 excerpt: "Porovnanie troch tém v Nativa Minimal ... kedy použiť akú, CSS tokeny, WCAG AA kontrakty, a špecifiká každého layoutu."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "theme-comparison"
-published: false
+published: true
 ---
 
 Tri témy, tri štýly, jedno jadro. Starter, Magazine, Minimal, každá pre iného človeka.

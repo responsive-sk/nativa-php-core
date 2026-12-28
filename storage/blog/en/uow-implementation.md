@@ -2,14 +2,14 @@
 title: "UnitOfWork in Nativa ... Implementation Without Dependencies"
 date: "2026-08-18"
 version: "1.0.0"
-tags: ["php", "architecture", "database", "transactions", "implementation"]
+tags: ["php", "architecture", "database", "transactions", "implementation", "test"]
 excerpt: "How we implemented UnitOfWork for Nativa Minimal ... simple, effective, zero-dependency."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "uow-implementation"
-published: false
+published: true
 ---
 
 In the previous article, we wrote about the philosophy of transactional consistency.

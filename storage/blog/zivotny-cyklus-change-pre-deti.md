@@ -2,13 +2,13 @@
 title: "OpenSpec pre deti ... diel 3: životný cyklus change ... od nápadu po archív"
 date: "2026-08-09"
 version: "1.0.2"
-tags: ["openspec", "php", "workflow"]
+tags: ["openspec", "php", "workflow", "test"]
 excerpt: "Change nie je súbor, je to cesta. Prejdeme celý životný cyklus ... od nápadu cez prieskum, dizajn, implementáciu a quality gates až po archív ... na čerstvom live príklade fázy 2."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "lifecycle-of-a-change"
-published: false
+published: true
 ---
 
 > Toto je diel 3 série **OpenSpec pre deti**. V [dieli 1](/blog/co-je-openspec-pre-deti)

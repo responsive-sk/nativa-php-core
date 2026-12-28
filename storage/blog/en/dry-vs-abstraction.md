@@ -2,13 +2,13 @@
 title: "Clean code for kids ... part 4: DRY vs premature abstraction ... one place of truth, no interfaces in reserve"
 date: "2026-08-11"
 version: "1.0.0"
-tags: ["clean-code", "php", "architecture", "dry", "refactoring"]
+tags: ["clean-code", "php", "architecture", "dry", "refactoring", "test"]
 excerpt: "DRY doesn't mean 'as few lines as possible' ... it means one place of truth. Part 4 shows real duplication from this repo (resolveCover in two classes), why LocalStorageProvider correctly has no interface and how a test with baseline 0 enforces it."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "dry-vs-abstrakcia-pre-deti"
-published: false
+published: true
 ---
 
 > This is part 4 of the **Clean code for kids** series. In [part 1](/en/blog/clean-code-part-1)

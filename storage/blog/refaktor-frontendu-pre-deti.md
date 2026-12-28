@@ -2,13 +2,13 @@
 title: "Refaktor frontendu pre deti ... diel 1: moonshine padol do sekcií"
 date: "2026-09-13"
 version: "0.1.1"
-tags: ["php", "refactoring", "moonshine", "architektura", "frontend"]
+tags: ["php", "refactoring", "moonshine", "architektura", "frontend", "test"]
 excerpt: "751-riadkový Shell a 659-riadkový Renderer v téme moonshine padli do sekcií, kritické CSS v ôsmich triedach s dokázanou byte-paritou, chrome vo vlastných triedach a renderer ako facade bez jedinej mágie. A cestou refactor ukázal, prečo sa zlé názvy tried lubujú s PHP 8.5."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "frontend-refactor-part-1"
-published: false
+published: true
 ---
 
 > Toto je diel 1 série **Refaktor frontendu**. Ide o sériu o tom, ako sme

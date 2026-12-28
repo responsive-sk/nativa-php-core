@@ -2,14 +2,14 @@
 title: "PHP types for kids ... part 1: what's actually behind a variable"
 date: "2026-08-09"
 version: "1.0.0"
-tags: ["php", "types", "clean-code"]
+tags: ["php", "types", "clean-code", "test"]
 excerpt: "PHP is a lax language ... a variable has no type, a value does. The first part of the types series: scalar types, dynamic typing and the traps of type juggling that quietly eat CPU and nerves."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "php-typy-pre-deti"
-published: false
+published: true
 ---
 
 ## Who this series is for

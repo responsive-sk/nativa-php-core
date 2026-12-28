@@ -4,14 +4,14 @@ series: "Why PHP is fast"
 series-part: "3"
 date: "2026-08-19"
 version: "1.0.0"
-tags: ["php", "philosophy", "performance"]
+tags: ["php", "philosophy", "performance", "test"]
 excerpt: "The final part of the series: why PHP's speed comes from C and from removing layers, how that looks in our stack and what rule we take away from thirty years of the language's history."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "filozofia-menej-vrstiev"
-published: false
+published: true
 ---
 
 This is the last part of the series. We went through the Zend engine,

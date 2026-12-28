@@ -2,13 +2,13 @@
 title: "How argon2id crashed our shared hosting ... when 64 MB per login is too much"
 date: "2026-08-24"
 version: "1.0.0"
-tags: ["security-series", "php", "security", "argon2id", "shared-hosting", "bcrypt", "hashing"]
+tags: ["security-series", "php", "security", "argon2id", "shared-hosting", "bcrypt", "hashing", "test"]
 excerpt: "One line of code that took down the entire server. How we discovered argon2id causes OOM kills on shared hosting and what we did about it."
 author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Security"
 translation: "ako-sha-hash-algorytm-zrazil-shared-hosting"
-published: false
+published: true
 ---
 
 One line of code. `PASSWORD_ARGON2ID`. The most recommended hashing algorithm in PHP. It took down our entire server on the first login attempt.

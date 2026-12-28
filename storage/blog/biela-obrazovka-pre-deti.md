@@ -2,12 +2,12 @@
 title: "Biela obrazovka pre deti: pitva jedného kliku v /mark"
 date: "2026-09-15"
 version: "0.1.2"
-tags: ["php", "htmx", "debugging", "testovanie", "architektura"]
+tags: ["php", "htmx", "debugging", "testovanie", "architektura", "test"]
 excerpt: "Jeden klik na Unpublish a biela obrazovka. Za jednu noc z toho bolo päť prepojených opráv: rozbitý bulk flow, chýbajúci Published checkbox, drafty na verejnom blogu, triedenie podľa stavu a CI, ktoré padlo na chýbajúcej tabuľke. Pitva jedného kliku, krok za krokom, ako sa ladiť webovú appku tak, aby z toho profitoval celý projekt."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: false
+published: true
 ---
 
 Všetko začalo nevinne. V admin paneli som označil článok, klikol na

@@ -2,14 +2,14 @@
 title: "MoonShine Features + HTMX: admin panel bez JavaScript frameworku"
 date: "2026-08-29"
 version: "1.0.0"
-tags: ["php", "moonshine", "htmx", "admin-panel", "ux", "design-system"]
+tags: ["php", "moonshine", "htmx", "admin-panel", "ux", "design-system", "test"]
 excerpt: "Z MoonShine UI sme vzali toast notifikácie, progress bar, skeleton loading, tooltips, breadcrumbs a empty states. Z HTMX live search, pagination a form submit. Všetko v čistom PHP 8.5."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "moonshine-htmx-features"
-published: false
+published: true
 ---
 
 V predchádzajúcom článku sme písali, ako MoonShine UI inšpiroval Cardboard, immutable karty, SVG grafy, design tokeny. Ale to bol len začiatok.

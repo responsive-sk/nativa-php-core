@@ -2,14 +2,14 @@
 title: "UnitOfWork v Nativa ... Implementácia bez závislostí"
 date: "2026-08-18"
 version: "1.0.1"
-tags: ["php", "architecture", "database", "transactions", "implementation"]
+tags: ["php", "architecture", "database", "transactions", "implementation", "test"]
 excerpt: "Ako sme implementovali UnitOfWork pre Nativa Minimal ... jednoduchý, efektívny, zero-dependency."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "uow-implementation"
-published: false
+published: true
 ---
 
 V minulom článku sme písali o filozofii transakčnej konzistencie.

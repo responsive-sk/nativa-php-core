@@ -2,13 +2,13 @@
 title: "Performance pre deti ... diel 2: LCP na článkovej stránke a textové LCP elementy"
 date: "2026-08-13"
 version: "1.0.1"
-tags: ["performance", "lcp", "fetchpriority", "lighthouse", "php"]
+tags: ["performance", "lcp", "fetchpriority", "lighthouse", "php", "test"]
 excerpt: "Diel 2: na indexe sme opravili LCP karty, ale článková stránka mala svoj vlastný problém ... cover obrázok bez fetchpriority=high. Ukážeme si, ako sa LCP líši od stránky k stránke, čo je textový LCP element a prečo jeden vzor nestačí."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "article-cover-lcp"
-published: false
+published: true
 ---
 
 > Toto je diel 2 série **Performance pre deti**. V [dieli 1](/blog/performance-pre-deti)

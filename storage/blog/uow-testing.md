@@ -2,14 +2,14 @@
 title: "Testovanie transakcií ... Ako otestovať rollback"
 date: "2026-08-18"
 version: "1.0.2"
-tags: ["php", "testing", "database", "transactions", "phpunit"]
+tags: ["php", "testing", "database", "transactions", "phpunit", "test"]
 excerpt: "Ako testovať UnitOfWork ... commit, rollback, nested transactions, a common pitfalls."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Testing"
 views: "0"
 translation: "uow-testing"
-published: false
+published: true
 ---
 
 Testuješ, že sa dá zapísať do databázy.

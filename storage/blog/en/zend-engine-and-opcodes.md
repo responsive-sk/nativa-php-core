@@ -2,14 +2,14 @@
 title: "Zend engine and opcodes ... how PHP actually runs"
 date: "2026-08-15"
 version: "1.0.0"
-tags: ["php", "zend", "engine", "performance"]
+tags: ["php", "zend", "engine", "performance", "test"]
 excerpt: "What the Zend engine is, how PHP turns your source code into opcodes and why the whole interpreter is written in C ... the first part of a series about why PHP is really a set of precompiled C chunks."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "zend-engine-a-opcody"
-published: false
+published: true
 ---
 
 When you write a PHP script and send a request, what actually happens? Most

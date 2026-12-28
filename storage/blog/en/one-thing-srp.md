@@ -2,13 +2,13 @@
 title: "Clean code for kids ... part 3: one thing (SRP) ... a method and a class do only one thing"
 date: "2026-08-11"
 version: "1.0.0"
-tags: ["clean-code", "php", "architecture", "refactoring"]
+tags: ["clean-code", "php", "architecture", "refactoring", "test"]
 excerpt: "One method, one class ... one thing. Part 3 explains why 'this does A, B and C' is a smoke signal, how handle() split into helpers and why BlogArticleAction, BlogAuthorResolver and AuthorAvatar are three classes with three jobs."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "jedna-vec-srp-pre-deti"
-published: false
+published: true
 ---
 
 > This is part 3 of the **Clean code for kids** series. In [part 1](/en/blog/clean-code-part-1)

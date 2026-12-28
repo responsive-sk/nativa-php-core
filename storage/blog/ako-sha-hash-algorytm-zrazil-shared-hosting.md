@@ -2,13 +2,13 @@
 title: "Ako nám argon2id zrazil shared hosting ... keď 64 MB na jeden login nestačí"
 date: "2026-08-24"
 version: "1.0.0"
-tags: ["security-series", "php", "security", "argon2id", "shared-hosting", "bcrypt", "hashing"]
+tags: ["security-series", "php", "security", "argon2id", "shared-hosting", "bcrypt", "hashing", "test"]
 excerpt: "Jeden riadok kódu, ktorý vypínal celý server. Ako sme zistili, že argon2id na WebSupport shared hostingu spôsobuje OOM kills a čo sme s tým urobili."
 author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Security"
 translation: "how-sha-hash-algorithm-crashed-shared-hosting"
-published: false
+published: true
 ---
 
 Bezpečnosť a prevádzkovateľnosť musia ísť spolu. Algoritmus, ktorý spadne server, nie je bezpečný, je nebezpečný.

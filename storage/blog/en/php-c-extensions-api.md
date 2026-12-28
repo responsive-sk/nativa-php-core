@@ -2,14 +2,14 @@
 title: "C extensions ... how C code plugs into the Zend engine"
 date: "2026-08-18"
 version: "1.0.0"
-tags: ["php", "c", "extensions", "zend"]
+tags: ["php", "c", "extensions", "zend", "test"]
 excerpt: "How a PHP extension is written in C, what the PHP-C API is and why SQLite in C is the fastest path to data ... part four of the series, where 'PHP C chunks' becomes literally true."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "c-rozsirenia-php-api"
-published: false
+published: true
 ---
 
 So far we've said that PHP is C at its core ... the engine, the opcodes, the

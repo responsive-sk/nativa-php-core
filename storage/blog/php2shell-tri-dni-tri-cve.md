@@ -1,12 +1,12 @@
 ---
 title: "PHP2Shell: tri dni, tri CVE a jeden riadok v php.ini"
 date: "2026-10-24"
-tags: ["php", "bezpečnosť", "cve", "php2shell", "session", "deployment"]
+tags: ["php", "bezpečnosť", "cve", "php2shell", "session", "deployment", "test"]
 excerpt: "Dva dni po núdzovom vydaní dvoch RCE v PHP core prišla tretia CVE : a jej mitigácia je konfigurácia, nie kód. Zmerané na tomto stroji: PHP 8.5.12, `^8.5` v composer.json (dnes už `^8.5.12`), nula výskytov `session.upload_progress` a osem volaní `session_start()`."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Security"
-published: false
+published: true
 ---
 
 Tento strom sa chváli tým, že nemá **žiadne runtime Composer závislosti**

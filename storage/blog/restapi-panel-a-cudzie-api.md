@@ -2,12 +2,12 @@
 title: "Skúšobný REST záznam ... cudzie API, ktoré čítame z panelu"
 date: "2026-11-26"
 version: "1.0.0"
-tags: ["nativa", "php", "rest", "api", "panel", "jsonplaceholder"]
+tags: ["nativa", "php", "rest", "api", "panel", "jsonplaceholder", "test"]
 excerpt: "Záznam skuska v REST paneli ukazuje na JSONPlaceholder. Vysvetľujem, čo panel ukladá, kadiaľ ide request a prečo to nie je naše API."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: false
+published: true
 ---
 
 V paneli je služba Skúšobné API a jej základná adresa je `https://jsonplaceholder.typicode.com`.

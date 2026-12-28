@@ -2,14 +2,14 @@
 title: "OPcache and JIT ... precompilation at the language level"
 date: "2026-08-17"
 version: "1.2.0"
-tags: ["php", "opcache", "jit", "performance"]
+tags: ["php", "opcache", "jit", "performance", "test"]
 excerpt: "How OPcache keeps compiled opcodes in memory, what opcache.preload does and when JIT compiles PHP all the way down to native machine code ... part three of the series about why PHP is precompiled like Astro."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "opcache-a-jit-prekompilacia"
-published: false
+published: true
 ---
 
 In the first part we saw the chain `source → tokens → AST → opcodes →

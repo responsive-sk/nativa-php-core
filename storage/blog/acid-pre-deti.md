@@ -2,13 +2,13 @@
 title: "ACID pre deti ... prečo transakcie nie sú nudné"
 date: "2026-08-24"
 version: "1.0.3"
-tags: ["security-series", "php", "acid", "transactions", "architecture", "database"]
+tags: ["security-series", "php", "acid", "transactions", "architecture", "database", "test"]
 excerpt: "Atomicita, konzistencia, izolácia, trvanlivosť. Znie to ako učebnica, ale v skutočnosti je to ochrana pred tým, aby vám mizli dáta z databázy. Ako fungujú transakcie v SQLite a prečo ich potrebujete aj na shared hostingu."
 author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "acid-for-beginners"
-published: false
+published: true
 ---
 
 Keď niekto vraví „dáta sú v bezpečí“, myslí tým štyri veci. ACID, Atomicita, Konzistencia, Izolácia, Trvanlivosť. Ale čo tie písmená znamenajú v praxi?

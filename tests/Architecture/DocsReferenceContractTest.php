@@ -267,7 +267,6 @@ final class DocsReferenceContractTest extends TestCase
         return [
             'tags' => 'docs/modules.md lists `/blog/tags`, which is a Blog surface and not an article in storage/blog',
             'categories' => 'the same row lists `/blog/categories`, another Blog surface rather than an article',
-            'boolean-nestaci-a-predsa-staci' => 'the file is in storage/blog and carries published: false, because the archive was unpublished on purpose (openspec/changes/unpublish-blog-articles) and returns one article at a time. docs/boolean-vocabulary.md names it as the long version of the page it shortens, so the link is the claim and the article is the batch',
             'cordis-hlboky-ponor' => 'the Cordis lifecycle article, unpublished in the same round. docs/kernel-edges.md and docs/press.md say the facts belong to it instead of restating them, so the URL is written down; it is a 200 again when that article is published back',
             'deepseek-harness-a-cordis' => 'the shared-shape article, unpublished in the same round and linked from docs/kernel-edges.md and docs/press.md for the same reason as its pair',
             'capability-seams' => 'the port-roles article, unpublished in the same round and linked from docs/kernel-edges.md and docs/press.md for the same reason as its pair',

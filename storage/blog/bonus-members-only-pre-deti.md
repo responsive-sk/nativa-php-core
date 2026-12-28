@@ -2,14 +2,14 @@
 title: "Bonus pre členov ... ako fungujú members-only články v tomto blogu"
 date: "2026-08-13"
 version: "1.0.1"
-tags: ["members-only", "php", "auth", "architecture", "security"]
+tags: ["members-only", "php", "auth", "architecture", "security", "test"]
 excerpt: "Bonusový článok len pre registrovaných. Ukážeme si, ako tento blog zamká časť obsahu ... jediné slovo vo front matter, teaser s výzvou na prihlásenie a prečo sa gate nedá obísť ani cez feed, ani cez vyhľadávanie."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-members-only"
-published: false
+published: true
 ---
 
 Niektoré články sú zamknuté. Nie preto, aby niekoho vylúčili, ale preto, že niektoré skúsenosti stoja za to, aby sa o ne podelili len s tými, ktorí chcú vidieť viac.

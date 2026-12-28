@@ -2,13 +2,13 @@
 title: "Clean code pre deti ... diel 6: modulová izolácia ... kto s kým môže rozprávať (C-pattern hranice)"
 date: "2026-08-11"
 version: "1.0.3"
-tags: ["clean-code", "php", "architecture", "modules", "boundaries"]
+tags: ["clean-code", "php", "architecture", "modules", "boundaries", "test"]
 excerpt: "Záverečný diel série. Čistý kód nekončí pri metódach ... končí pri hraniciach modulov. Diel 6 vysvetlí, prečo Domain nevie o databáze, ako ModuleIsolationTest hliadkuje importy a prečo Core + Database sú „libc“ starter kitu."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "module-isolation"
-published: false
+published: true
 ---
 
 > Toto je diel 6 ... **záverečný diel** série **Clean code pre deti**.

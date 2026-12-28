@@ -2,13 +2,13 @@
 title: "Cache wrappers ... dobrý sluha, zlý pán"
 date: "2026-08-25"
 version: "1.0.2"
-tags: ["security-series", "php", "cache", "rate-limiting", "performance", "architecture"]
+tags: ["security-series", "php", "cache", "rate-limiting", "performance", "architecture", "test"]
 excerpt: "Cache je skvelý nástroj ... ale len keď viete kedy ho použiť a kedy nie. Príbeh o tom, ako sme pridali cache ako fallback pre rate limiting a prečo sme odmietli cache pre performance optimalizáciu."
 author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "cache-wrappers-good-servant-bad-master"
-published: false
+published: true
 ---
 
 Vývojári majú dva tábory: cache všetko, alebo žiadny cache. Cache nie je ani automatická odpoveď, ani nepriateľ. Je to nástroj.

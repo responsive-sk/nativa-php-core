@@ -1,12 +1,12 @@
 ---
 title: "Čo si vziať z marko-core : tri vzory, ktoré už máme, a jeden, ktorý chýba"
 date: "2026-11-10"
-tags: ["nativa", "php", "marko", "architektúra", "moduly", "cli", "discovery"]
+tags: ["nativa", "php", "marko", "architektúra", "moduly", "cli", "discovery", "test"]
 excerpt: "Vedľa nativa-core leží marko, framework zo 107 Composer balíkov. Nie je to konkurent, je to cudzí strom s vlastnými rozhodnutiami : tri z nich už máme, jedno stojí za prevzatie a tri by nás stáli viac, než prinášajú."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: false
+published: true
 ---
 
 ## Časť I > Dva stromy, ktoré sa nedajú vymeniť

@@ -2,14 +2,14 @@
 title: "Bonus pre členov ... formuláre: cudzí píšu, ty si to len čítaš"
 date: "2026-10-03"
 version: "1.0.0"
-tags: ["forms", "csv", "security", "php", "architecture"]
+tags: ["forms", "csv", "security", "php", "architecture", "test"]
 excerpt: "Deviaty bonus len pre registrovaných. Formulár nie je komentár s inou nálepkou: schému píšeš ty, odpovede píšu cudzí a ty ich dostaneš do schránky a do CSV. Prečo je past na robota prázdna, prečo sa slug nikdy nerozšíri do cudzieho jazyka, prečo Excel z úvodzoviek nič nevyrobí, a čo sa stane, keď si trieda zostaví meno za behu. Na reálnom kóde z tohto repa."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-forms"
-published: false
+published: true
 ---
 
 > Toto je deviaty **bonus pre členov**. Predchádzajúce diely: [zámok

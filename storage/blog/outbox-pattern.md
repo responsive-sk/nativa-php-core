@@ -2,13 +2,13 @@
 title: "Outbox pattern ... keď cache nestihne všetko"
 date: "2026-08-25"
 version: "1.0.1"
-tags: ["security-series", "php", "architecture", "outbox", "domain-events", "async"]
+tags: ["security-series", "php", "architecture", "outbox", "domain-events", "async", "test"]
 excerpt: "Cache ukladá odpovede. Outbox ukladá udalosti. Keď potrebujete odoslať email, zdieľať chunk cez P2P alebo poslať webhook ... a nechcete aby padnutie servera znamenalo stratenú správu ... potrebujete Outbox."
 author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "outbox-pattern-when-cache-isnt-enough"
-published: false
+published: true
 ---
 
 ## Prečo nie len cache?

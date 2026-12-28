@@ -2,13 +2,13 @@
 title: "OpenSpec for kids ... part 5: OpenSpec + AI Factory ... human and AI collaboration (series finale)"
 date: "2026-08-09"
 version: "1.0.0"
-tags: ["openspec", "php", "workflow", "ai"]
+tags: ["openspec", "php", "workflow", "ai", "test"]
 excerpt: "The series finale. How AI Factory skills drive the OpenSpec workflow ... aif-plan, aif-implement, aif-verify, aif-done ... and why AI doesn't rule, it assists. All on real artifacts from this repo."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "openspec-a-ai-factory-pre-deti"
-published: false
+published: true
 ---
 
 > This is part 5 ... the **finale** of the **OpenSpec for kids** series.

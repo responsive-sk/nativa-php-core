@@ -2,13 +2,13 @@
 title: "Rate limit cache fallback - keď 429 nie je koncom sveta"
 date: "2026-08-21"
 version: "1.0.2"
-tags: ["php", "architecture", "rate-limiting", "cache", "middleware"]
+tags: ["php", "architecture", "rate-limiting", "cache", "middleware", "test"]
 excerpt: "Keď klient prekročí rate limit, dostane holé „Too Many Requests“. Ale čo keby sme namiesto toho servírovali cached verziu stránky? Bez nových závislostí, čistý PHP middleware."
 author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "rate-limit-cache-fallback"
-published: false
+published: true
 ---
 
 Keď klient prekročí náš rate limit (60 requestov za minútu na IP), dostane

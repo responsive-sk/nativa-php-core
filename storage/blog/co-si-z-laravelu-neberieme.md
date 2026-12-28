@@ -1,12 +1,12 @@
 ---
 title: "Čo si z Laravelu neberieme: kontajner, Eloquent a Artisan"
 date: "2026-11-19"
-tags: ["laravel", "php", "nativa", "architektúra", "discovery"]
+tags: ["laravel", "php", "nativa", "architektúra", "discovery", "test"]
 excerpt: "Laravel je prvá odpoveď na otázku, v čom projekt postaviť, a často správna. Tento strom si z neho berie jednu vec a tri nie: kontajner s fasádami, Eloquent a Artisan. Článok ukazuje, čím ich nahradil a čo ho to stojí."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: false
+published: true
 ---
 
 Laravel je prvá odpoveď na otázku, v čom projekt postaviť.

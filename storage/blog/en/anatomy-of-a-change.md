@@ -2,13 +2,13 @@
 title: "OpenSpec for kids ... part 2: anatomy of a change ... five files, five questions"
 date: "2026-08-09"
 version: "1.0.0"
-tags: ["openspec", "php", "workflow"]
+tags: ["openspec", "php", "workflow", "test"]
 excerpt: "We break down the archived change 2026-08-09-blog-author-linking file by file. Each file answers one question ... and together they tell the story of a single change."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "anatomia-change-pre-deti"
-published: false
+published: true
 ---
 
 > This is part 2 of the **OpenSpec for kids** series. In [part 1](/en/blog/what-is-openspec)

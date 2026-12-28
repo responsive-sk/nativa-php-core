@@ -1,12 +1,12 @@
 ---
 title: "Tri súbory v src : ako tečie request od front controlleru po Response"
 date: "2026-10-18"
-tags: ["nativa", "php", "architektúra", "middleware", "routing", "cache"]
+tags: ["nativa", "php", "architektúra", "middleware", "routing", "cache", "test"]
 excerpt: "Front controller, tri vrstvy bootstrapu a celý tok requestu od public/index.php po Response : vrátane page cache, CLI vetvy a dôvodu, prečo src/ obsahuje tri súbory."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: false
+published: true
 ---
 
 ## Časť I > Poznámka, ktorá vyzerá ako sťažnosť na poriadok

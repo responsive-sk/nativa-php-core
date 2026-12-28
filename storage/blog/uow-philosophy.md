@@ -2,14 +2,14 @@
 title: "Prečo UnitOfWork? ... Filozofia transakčnej konzistencie"
 date: "2026-08-18"
 version: "1.0.2"
-tags: ["php", "architecture", "database", "transactions"]
+tags: ["php", "architecture", "database", "transactions", "test"]
 excerpt: "Prečo potrebujeme UnitOfWork? Problém orphan data, filozofia „všetko alebo nič“, a ako SQLite WAL mení pravidlá."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "uow-philosophy"
-published: false
+published: true
 ---
 
 Keď mažeš používateľa z databázy, mažeš ho z piatich tabuliek.

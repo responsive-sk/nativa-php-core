@@ -2,13 +2,13 @@
 title: "Frontend Refactor, Part 1: Moonshine Falls Into Sections"
 date: "2026-09-13"
 version: "1.0.0"
-tags: ["php", "refactoring", "moonshine", "architecture", "frontend"]
+tags: ["php", "refactoring", "moonshine", "architecture", "frontend", "test"]
 excerpt: "The 751-line Shell and 659-line Renderer in the moonshine theme fell into sections, critical CSS in eight classes with proven byte-parity, chrome in its own classes, and a renderer facade with zero magic. Along the way, the refactor showed why a class name can collide with a PHP 8.5 import."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "refaktor-frontendu-pre-deti"
-published: false
+published: true
 ---
 
 > This is part 1 of the **Frontend Refactor** series, about breaking up

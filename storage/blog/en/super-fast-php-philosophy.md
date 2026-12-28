@@ -4,14 +4,14 @@ series: "Why PHP is fast"
 series-part: "1"
 date: "2026-08-15"
 version: "1.0.0"
-tags: ["php", "performance", "philosophy", "ai"]
+tags: ["php", "performance", "philosophy", "ai", "test"]
 excerpt: "A debate with DeepSeek about the vision of a super-fast PHP app: why clean PHP with zero dependencies beats Next.js and Astro, why we threw out the cache and got 100/100 on PageSpeed, and what remains of that conversation as the philosophy of our stack."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "filozofia-super-rychleho-php"
-published: false
+published: true
 ---
 
 Today I had an unusual debate. Not with a colleague, not with a client ... with

@@ -2,13 +2,13 @@
 title: "Click Page 3 ... and the Pager Doubled"
 date: "2026-08-29"
 version: "1.0.0"
-tags: ["htmx", "pagination", "bug", "php", "admin-panel"]
+tags: ["htmx", "pagination", "bug", "php", "admin-panel", "test"]
 excerpt: "Every pagination click created a new pager. The old one stayed. Then a third appeared. The root cause was one HTML element sitting outside the swap target."
 author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "htmx-pager-duplication"
-published: false
+published: true
 ---
 
 Click page 3. The pager doubled. Click again. Tripled. Four pagers stacked on top of each other, each slightly different, some with Prev, some with Next, none with both.

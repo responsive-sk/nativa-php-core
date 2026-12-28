@@ -2,14 +2,14 @@
 title: "Member bonus ... full-text search: SQLite FTS5 in memory, no extra server"
 date: "2026-08-13"
 version: "1.0.0"
-tags: ["search", "sqlite", "fts5", "fulltext", "php", "security"]
+tags: ["search", "sqlite", "fts5", "fulltext", "php", "security", "test"]
 excerpt: "Third member-only bonus. The search on /blog?q= runs without Elasticsearch, without Solr, without a single new file on disk ... the index lives in memory and is built in milliseconds. We look at FTS5, bm25 ranking and why a full-text query cannot be injected."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-fts-search-pre-deti"
-published: false
+published: true
 ---
 
 > This is the third **member-only bonus**. The blog has search ...

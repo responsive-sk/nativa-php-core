@@ -2,13 +2,13 @@
 title: "PHP types for kids ... part 4: array vs list, DTO and mixed (as PHPStan level 9 sees it)"
 date: "2026-08-09"
 version: "1.0.0"
-tags: ["php", "types", "phpstan", "clean-code", "dto"]
+tags: ["php", "types", "phpstan", "clean-code", "dto", "test"]
 excerpt: "Not all arrays are the same. Part 4 of the series: why PHPStan distinguishes array and list, what mixed is and why level 9 hates it, and when to replace a shape array with a DTO ... on real examples from the starter kit."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "array-list-dto-pre-deti"
-published: false
+published: true
 ---
 
 > This is part 4 of the **PHP types for kids** series. Previous parts:

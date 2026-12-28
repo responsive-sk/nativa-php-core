@@ -2,14 +2,14 @@
 title: "Bonus pre členov ... komentáre: cudzinci píšu, publikuješ ty"
 date: "2026-09-17"
 version: "1.0.2"
-tags: ["comments", "moderation", "php", "security", "architecture"]
+tags: ["comments", "moderation", "php", "security", "architecture", "test"]
 excerpt: "Štvrtý bonus len pre registrovaných. Komentárový formulár je jediné miesto, kde táto appka verí cudzincom ... a verí im nula. Ukážeme si, prečo každý komentár začína ako pending, prečo rate limit beží skôr než validácia, prečo sa email hosťa nikdy nezobrazí a ako vyzerá moderácia v /mark/comments ... všetko na reálnom kóde z tohto repa."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-comments"
-published: false
+published: true
 ---
 
 > Toto je štvrtý **bonus pre členov**. Predchádzajúce diely: [zámok

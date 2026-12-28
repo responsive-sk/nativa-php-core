@@ -2,14 +2,14 @@
 title: "Theme Architecture ... auto-discovery, registry a interface pre témy"
 date: "2026-08-20"
 version: "1.0.2"
-tags: ["php", "architecture", "themes", "vite"]
+tags: ["php", "architecture", "themes", "vite", "test"]
 excerpt: "Ako funguje systém tém v Nativa Minimal ... ThemeRegistry s auto-discovery, ThemeManifest a ThemeRenderer interface, a prečo pridanie novej témy zaberie 3 súbory."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "theme-architecture"
-published: false
+published: true
 ---
 
 V minulom článku sme písali o filozofii menej vrstiev. Teraz si ukážeme,

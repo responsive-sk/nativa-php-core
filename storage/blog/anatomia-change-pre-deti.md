@@ -2,13 +2,13 @@
 title: "OpenSpec pre deti ... diel 2: anatómia change ... päť súborov, päť otázok"
 date: "2026-08-09"
 version: "1.0.2"
-tags: ["openspec", "php", "workflow"]
+tags: ["openspec", "php", "workflow", "test"]
 excerpt: "Rozoberieme archivovaný change 2026-08-09-blog-author-linking súbor po súbore. Každý súbor odpovedá na jednu otázku ... a spolu tvoria príbeh jednej zmeny."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "anatomy-of-a-change"
-published: false
+published: true
 ---
 
 Keď niekto vraví „zmena v projekte“, myslí tým commit. Ale commit je len posledný krok, pred ním je návrh, rozhodnutia, testy a overenie. Ako vyzerá celá cesta?

@@ -2,13 +2,13 @@
 title: "Clean code pre deti ... diel 3: jedna vec (SRP) ... metóda aj trieda robia len jednu vec"
 date: "2026-08-11"
 version: "1.0.2"
-tags: ["clean-code", "php", "architecture", "refactoring"]
+tags: ["clean-code", "php", "architecture", "refactoring", "test"]
 excerpt: "Jedna metóda, jedna trieda ... jedna vec. Diel 3 vysvetlí, prečo je „toto robí A, B a C“ smoke signál, ako sa handle() rozdelil na helpery a prečo BlogArticleAction, BlogAuthorResolver a AuthorAvatar sú tri triedy s tromi prácami."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "one-thing-srp"
-published: false
+published: true
 ---
 
 > Toto je diel 3 série **Clean code pre deti**. V [dieli 1](/blog/co-je-cisty-kod-pre-deti)

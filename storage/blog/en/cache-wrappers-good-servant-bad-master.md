@@ -2,13 +2,13 @@
 title: "Cache wrappers ... good servant, bad master"
 date: "2026-08-25"
 version: "1.0.0"
-tags: ["security-series", "php", "cache", "rate-limiting", "performance", "architecture"]
+tags: ["security-series", "php", "cache", "rate-limiting", "performance", "architecture", "test"]
 excerpt: "Cache is a great tool ... but only when you know when to use it and when not to. The story of how we added cache as a rate-limit fallback and why we rejected cache for performance optimization."
 author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "cache-wrappers-dobry-slucha-zly-pan"
-published: false
+published: true
 ---
 
 Developers fall into two camps: cache everything or cache nothing. Both are wrong. Cache is a tool, and every tool has its place.

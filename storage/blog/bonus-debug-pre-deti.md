@@ -2,14 +2,14 @@
 title: "Bonus pre členov ... debug: retroskop namiesto živého vystavenia"
 date: "2026-09-17"
 version: "1.0.3"
-tags: ["debug", "php", "security", "observability", "architecture"]
+tags: ["debug", "php", "security", "observability", "architecture", "test"]
 excerpt: "Šiesty bonus len pre registrovaných. Debug panel je zbraň s bezpečnostnou poistkou: 404 namiesto 403, maskovanie env pred zobrazením, snapshot po skončení requestu. Prečo je „vždy zaregistrovaná route, ktorá neexistuje“ lepší nápad než tajná cesta, na reálnom kóde z tohto repa."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-debug"
-published: false
+published: true
 ---
 
 > Toto je šiesty **bonus pre členov**. Predchádzajúce diely: [zámok

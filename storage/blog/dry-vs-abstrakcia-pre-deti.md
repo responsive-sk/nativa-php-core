@@ -2,13 +2,13 @@
 title: "Clean code pre deti ... diel 4: DRY vs predčasná abstrakcia ... jedno miesto pravdy, žiadne rozhrania do zásoby"
 date: "2026-08-11"
 version: "1.0.2"
-tags: ["clean-code", "php", "architecture", "dry", "refactoring"]
+tags: ["clean-code", "php", "architecture", "dry", "refactoring", "test"]
 excerpt: "DRY neznamená „čo najmenej riadkov“ ... znamená jedno miesto pravdy. Diel 4 ukáže reálnu duplicitu z tohto repo (resolveCover v dvoch triedach), prečo LocalStorageProvider správne nemá rozhranie a ako to vynucuje test s baseline 0."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "dry-vs-abstraction"
-published: false
+published: true
 ---
 
 > Toto je diel 4 série **Clean code pre deti**. V [dieli 1](/blog/co-je-cisty-kod-pre-deti)

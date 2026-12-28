@@ -2,14 +2,14 @@
 title: "Member bonus ... UnitOfWork and the outbox: when \"all or nothing\" does not hold"
 date: "2026-10-03"
 version: "1.0.1"
-tags: ["transactions", "outbox", "architecture", "sqlite", "security", "php"]
+tags: ["transactions", "outbox", "architecture", "sqlite", "security", "php", "test"]
 excerpt: "How this repository represents a user account and records who changed it ... and why one transaction is not enough for that. Concrete code: UnitOfWork with a savepoint, an outbox with an idempotent handler, and a table of the three windows where it can go wrong."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-outbox-a-unit-of-work-pre-deti"
-published: false
+published: true
 ---
 
 > This **member bonus** covers code that came into being in this repository

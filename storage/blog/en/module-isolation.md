@@ -2,13 +2,13 @@
 title: "Clean code for kids ... part 6: module isolation ... who can talk to whom (C-pattern boundaries)"
 date: "2026-08-11"
 version: "1.0.0"
-tags: ["clean-code", "php", "architecture", "modules", "boundaries"]
+tags: ["clean-code", "php", "architecture", "modules", "boundaries", "test"]
 excerpt: "The final part of the series. Clean code doesn't end at methods ... it ends at module boundaries. Part 6 explains why Domain doesn't know about the database, how ModuleIsolationTest guards imports and why Core + Database are the starter kit's 'libc'."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "modulova-izolacia-pre-deti"
-published: false
+published: true
 ---
 
 > This is part 6 ... the **final part** of the **Clean code for kids**

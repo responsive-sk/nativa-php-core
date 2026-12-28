@@ -2,14 +2,14 @@
 title: "Learning from Thesis, implementing simply ... DI patterns in Nativa"
 date: "2026-08-24"
 version: "1.0.0"
-tags: ["php", "architecture", "dependency-injection", "middleware", "disposal"]
+tags: ["php", "architecture", "dependency-injection", "middleware", "disposal", "test"]
 excerpt: "How we implemented Module interface, MiddlewareRegistry and DisposalRegistry inspired by Thesis DIC ... without a single dependency."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "di-implementation"
-published: false
+published: true
 ---
 
 In the previous article we wrote about the philosophy of evolving DI

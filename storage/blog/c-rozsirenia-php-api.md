@@ -2,14 +2,14 @@
 title: "C rozšírenia ... ako sa k Zend enginu pripája C kód"
 date: "2026-08-18"
 version: "1.0.2"
-tags: ["php", "c", "extensions", "zend"]
+tags: ["php", "c", "extensions", "zend", "test"]
 excerpt: "Ako vzniká PHP rozšírenie v C, čo je PHP-C API a prečo je SQLite v C najrýchlejšia cesta k dátam ... štvrtá časť série, kde sa „PHP C chunks“ stáva doslova pravdivým."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "php-c-extensions-api"
-published: false
+published: true
 ---
 
 Doteraz sme hovorili, že PHP je v jadre C ... engine, opcody, JIT. Teraz si

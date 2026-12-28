@@ -2,14 +2,14 @@
 title: "PHP typy pre deti ... diel 2: povedz PHP presne, čo chceš (scalar casts)"
 date: "2026-08-09"
 version: "1.0.2"
-tags: ["php", "types", "casts", "clean-code"]
+tags: ["php", "types", "casts", "clean-code", "test"]
 excerpt: "Nechaj PHP hádať, a bude hádať zle. Diel 2 série: explicitné casty (int), (string), (float), (bool), declare(strict_types=1) a vzor cast-at-boundary, ktorý šetrí CPU v cykloch."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "scalar-casts"
-published: false
+published: true
 ---
 
 PHP vie hádať. Dá mu číslo a text a ono sa pokúsi uhádnuť, čo chceš. Dnes sa naučíme povedať mu to na rovinu.

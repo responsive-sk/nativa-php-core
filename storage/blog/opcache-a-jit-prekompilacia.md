@@ -2,14 +2,14 @@
 title: "OPcache a JIT ... prekompilácia na úrovni jazyka"
 date: "2026-08-17"
 version: "1.2.1"
-tags: ["php", "opcache", "jit", "performance"]
+tags: ["php", "opcache", "jit", "performance", "test"]
 excerpt: "Ako OPcache drží skompilované opcody v pamäti, čo robí opcache.preload a kedy JIT preloží PHP až do natívneho strojového kódu ... tretia časť série o tom, prečo je PHP prekompilované ako Astro."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "opcache-and-jit-precompilation"
-published: false
+published: true
 ---
 
 V prvej časti sme videli reťazec `zdroják → tokeny → AST → opcody →

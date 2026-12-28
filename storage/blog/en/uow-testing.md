@@ -2,14 +2,14 @@
 title: "Testing Transactions ... How to Test Rollback"
 date: "2026-08-18"
 version: "1.0.0"
-tags: ["php", "testing", "database", "transactions", "phpunit"]
+tags: ["php", "testing", "database", "transactions", "phpunit", "test"]
 excerpt: "How to test UnitOfWork ... commit, rollback, nested transactions, and common pitfalls."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Testing"
 views: "0"
 translation: "uow-testing"
-published: false
+published: true
 ---
 
 You test that data can be written to the database.

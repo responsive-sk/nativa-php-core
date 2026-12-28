@@ -4,8 +4,8 @@ series: "Themes for kids"
 series-part: "1"
 date: "2026-10-02"
 version: "1.0.0"
-published: false
-tags: ["php", "architecture", "themes", "modules"]
+published: true
+tags: ["php", "architecture", "themes", "modules", "test"]
 excerpt: "A theme was not a thing, it was a smear ... now it is a module with a contract, a connector and a test that guards the boundary. Part 1 of the themes series: what changed and where it goes."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"

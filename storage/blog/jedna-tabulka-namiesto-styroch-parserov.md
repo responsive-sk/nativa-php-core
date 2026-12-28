@@ -1,12 +1,12 @@
 ---
 title: "Jedna tabuľka namiesto štyroch parserov : ako preklep v CLI prestal byť tichý úspech"
 date: "2026-11-10"
-tags: ["nativa", "php", "cli", "architektúra", "kernel", "moduly"]
+tags: ["nativa", "php", "cli", "architektúra", "kernel", "moduly", "test"]
 excerpt: "Ten istý preklep mal v štyroch príkazoch štyri rôzne následky: jeden ho odmietol, druhý spracoval dávku s predvoleným limitom, tretí ho prečítal ako dáta. Parser je teraz jeden a vlastní ho kernel : meranie hovorí 154 346 B pred a 159 059 B po."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: false
+published: true
 ---
 
 ## Časť I > Štyri parsery, štyri odpovede

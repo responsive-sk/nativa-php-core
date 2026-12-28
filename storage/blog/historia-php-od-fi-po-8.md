@@ -4,14 +4,14 @@ series: "Prečo je PHP rýchle"
 series-part: "2"
 date: "2026-08-16"
 version: "1.0.1"
-tags: ["php", "history", "zend", "engine"]
+tags: ["php", "history", "zend", "engine", "test"]
 excerpt: "Časová os PHP od PHP/FI (1994) cez zrod Zend engine až po dnešné PHP 8.5 ... a prečo každý veľký rýchlostný skok znamenal nový engine napísaný v C. Druhá časť série o PHP C chunks."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "php-history-from-fi-to-8"
-published: false
+published: true
 ---
 
 Rasmus Lerdorf neplánoval napísať jazyk. V roku 1994 chcel len jednu vec, počítať, koľko ľudí číta jeho osobnú stránku.

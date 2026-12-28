@@ -2,14 +2,14 @@
 title: "Theme Architecture ... auto-discovery, registry and interfaces for themes"
 date: "2026-08-20"
 version: "1.0.0"
-tags: ["php", "architecture", "themes", "vite"]
+tags: ["php", "architecture", "themes", "vite", "test"]
 excerpt: "How the theme system works in Nativa Minimal ... ThemeRegistry with auto-discovery, ThemeManifest and ThemeRenderer interfaces, and why adding a new theme takes 3 files."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "theme-architecture"
-published: false
+published: true
 ---
 
 In the previous article we wrote about the philosophy of fewer layers.

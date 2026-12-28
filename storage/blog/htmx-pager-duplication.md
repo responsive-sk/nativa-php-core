@@ -2,13 +2,13 @@
 title: "Kliknite na stránku 3 ... a pager sa zdvojnásobil"
 date: "2026-08-29"
 version: "1.0.2"
-tags: ["htmx", "pagination", "bug", "php", "admin-panel"]
+tags: ["htmx", "pagination", "bug", "php", "admin-panel", "test"]
 excerpt: "Každý klik na stránku vytvoril nový pager. Starý zostal. Potom sa objavil tretí. Príčina bol jeden HTML element mimo swap targetu."
 author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "htmx-pager-duplication"
-published: false
+published: true
 ---
 
 Kliknite na stránku 3. Pager sa zdvojnásobil. Kliknite znova. Ztrojnásobil sa. Štyri pagery na sebe, každý trochu iný, niektoré s Prev, niektoré s Next, ani jeden s oboma.

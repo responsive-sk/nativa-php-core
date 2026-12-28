@@ -2,14 +2,14 @@
 title: "Bonus pre členov ... média: cudzie súbory v tvojom dome"
 date: "2026-09-17"
 version: "1.0.2"
-tags: ["media", "uploads", "php", "security", "architecture"]
+tags: ["media", "uploads", "php", "security", "architecture", "test"]
 excerpt: "Piaty bonus len pre registrovaných. Upload je druhá brána, ktorou do appky vstupuje cudzie ... tentoraz nie text, ale súbory. Prečo meno súboru je tvrdenie a nie fakt, prečo každý asset pamätá svojho poskytovateľa a prečo aj mazanie má svoje poradie, na reálnom kóde z tohto repa."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-media"
-published: false
+published: true
 ---
 
 > Toto je piaty **bonus pre členov**. Predchádzajúce diely: [zámok

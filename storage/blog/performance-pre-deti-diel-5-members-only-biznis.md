@@ -2,13 +2,13 @@
 title: "Performance pre deti ... diel 5: members-only bonus články ako biznis vzor"
 date: "2026-08-13"
 version: "1.0.2"
-tags: ["performance", "business", "members-only", "php"]
+tags: ["performance", "business", "members-only", "php", "test"]
 excerpt: "Záverečný diel série mení tému: rýchly web sme postavili ... a čo s ním ďalej? Ukážeme si members-only bonusové články ako biznis vzor: prečo zamknúť časť obsahu za registráciu, koľko to stojí (jeden flag, žiadny paywall) a kedy je to naopak zlá vec."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "members-only-business-pattern"
-published: false
+published: true
 ---
 
 > Toto je diel 5 série **Performance pre deti**. Prvé štyri diely boli

@@ -2,14 +2,14 @@
 title: "Why UnitOfWork? ... The Philosophy of Transactional Consistency"
 date: "2026-08-18"
 version: "1.0.0"
-tags: ["php", "architecture", "database", "transactions"]
+tags: ["php", "architecture", "database", "transactions", "test"]
 excerpt: "Why do we need UnitOfWork? The orphan data problem, the 'all or nothing' philosophy, and how SQLite WAL changes the rules."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "uow-philosophy"
-published: false
+published: true
 ---
 
 When you delete a user from the database, you're deleting them from five tables.

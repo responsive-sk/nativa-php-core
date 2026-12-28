@@ -2,13 +2,13 @@
 title: "PHP typy pre deti ... diel 4: array vs list, DTO a mixed (ako to vidí PHPStan level 9)"
 date: "2026-08-09"
 version: "1.0.2"
-tags: ["php", "types", "phpstan", "clean-code", "dto"]
+tags: ["php", "types", "phpstan", "clean-code", "dto", "test"]
 excerpt: "Všetky polia nie sú rovnaké. Diel 4 série: prečo PHPStan rozlišuje array a list, čo je mixed a prečo ho level 9 nenávidí, a kedy shape array nahradiť DTO ... na reálnych príkladoch zo starter kitu."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "array-list-dto"
-published: false
+published: true
 ---
 
 > Toto je diel 4 série **PHP typy pre deti**. Predošlé diely: [diel 1 ... čo sa skrýva za premennou](/blog/php-typy-pre-deti), [diel 2 ... scalar casts](/blog/scalar-casty-pre-deti) a [diel 3 ... prísne typuj pred iteráciou](/blog/typuj-pred-iteraciou). Dnes sa pozrieme na to, čo sa deje, keď dáta nie sú scalar ... polia, `mixed` a DTO. V [dieli 5](/blog/union-nullsafe-enumy-pre-deti) potom na union typy, nullsafe a enumy ... a v [dieli 6](/blog/chunky-rule-pre-deti) na to, prečo 60 riadkov.

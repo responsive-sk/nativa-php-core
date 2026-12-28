@@ -2,14 +2,14 @@
 title: "Auto-Discovery Metrík: Keď Každý Modul Vlastní Svoj Dashboard"
 date: "2026-09-03"
 version: "1.0.2"
-tags: ["php", "architecture", "cardboard", "metrics", "auto-discovery"]
+tags: ["php", "architecture", "cardboard", "metrics", "auto-discovery", "test"]
 excerpt: "Každý modul si registruje vlastné agregované stats cards do dashboardu. Žiadna centrálna služba neťahá dáta zo všetkého. Rovnaký auto-discovery pattern ako middleware, len atribút a glob."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "auto-discovery-metrics"
-published: false
+published: true
 ---
 
 Dashboard ukazoval sedem stat kariet. Users, roles, permissions, media, articles, pages, runtime. Každá karta bola hardcoded v `DashboardAction`: šesť private metód, každá sa pýtala iného servisu, každá budovala `Card` objekt.

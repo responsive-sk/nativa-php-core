@@ -4,14 +4,14 @@ series: "Prečo je PHP rýchle"
 series-part: "1"
 date: "2026-08-15"
 version: "1.0.2"
-tags: ["php", "performance", "philosophy", "ai"]
+tags: ["php", "performance", "philosophy", "ai", "test"]
 excerpt: "Debata s DeepSeekom o vízii super rýchleho PHP: prečo čisté PHP s nulovými závislosťami poráža Next.js aj Astro, prečo sme vyhodili cache a dostali 100/100 v PageSpeed, a čo z tejto debaty zostalo ako filozofia nášho stacku."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "super-fast-php-philosophy"
-published: false
+published: true
 ---
 
 Dnes som mal nezvyčajnú debatu. Nie s kolegom, nie s klientom ... s DeepSeekom.

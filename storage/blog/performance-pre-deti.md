@@ -2,13 +2,13 @@
 title: "Performance pre deti ... diel 1: LCP, srcset a prečo sa obrázky nesťahujú zbytočne veľké"
 date: "2026-08-13"
 version: "1.0.2"
-tags: ["performance", "lcp", "srcset", "lighthouse", "php"]
+tags: ["performance", "lcp", "srcset", "lighthouse", "php", "test"]
 excerpt: "Nová séria o výkone webu. Diel 1 vysvetlí, čo je LCP, prečo loading=lazy na najdôležitejšom obrázku je zrada, čo robí fetchpriority=high a srcset ... na reálnych meraniach z tohto repo (desktop LCP 1,2 s → 0,8 s, obrázky o polovicu menšie)."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "lcp-srcset-basics"
-published: false
+published: true
 ---
 
 > Toto je diel 1 novej série **Performance pre deti**. V sérii si ukážeme,

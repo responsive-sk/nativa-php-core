@@ -2,13 +2,13 @@
 title: "PHP typy pre deti ... diel 5: union types, nullsafe a enumy (keď jedna hodnota nie je len jedna)"
 date: "2026-08-09"
 version: "1.0.0"
-tags: ["php", "types", "enums", "clean-code", "phpstan"]
+tags: ["php", "types", "enums", "clean-code", "phpstan", "test"]
 excerpt: "Čo ak hodnota môže byť viac vecí naraz? Diel 5 série: union types (Locale|string), nullsafe ?-> a enumy ... na reálnych príkladoch zo starter kitu a prečo tam zatiaľ žiadne enumy nie sú."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "union-nullsafe-enums"
-published: false
+published: true
 ---
 
 > Toto je diel 5 série **PHP typy pre deti**. Predošlé diely: [diel 1 ... čo sa skrýva za premennou](/blog/php-typy-pre-deti), [diel 2 ... scalar casts](/blog/scalar-casty-pre-deti), [diel 3 ... prísne typuj pred iteráciou](/blog/typuj-pred-iteraciou) a [diel 4 ... array vs list, DTO a mixed](/blog/array-list-dto-pre-deti). Dnes si povieme, čo sa stane, keď jedna hodnota **môže byť viac vecí naraz** ... a ako z toho urobiť poriadok. V [dieli 6](/blog/chunky-rule-pre-deti) sériu uzavrieme chunky rule.

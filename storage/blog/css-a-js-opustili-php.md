@@ -1,12 +1,12 @@
 ---
 title: "CSS a JS opustili PHP: stránka, ktorá nesie len svoje bajty"
 date: "2026-11-24"
-tags: ["nativa", "php", "css", "themes", "assets", "brány", "architektúra"]
+tags: ["nativa", "php", "css", "themes", "assets", "brány", "architektúra", "test"]
 excerpt: "Dva commity z jedného pracovného kola: trinásť súborov stavalo CSS a JavaScript vnútri PHP a potom každá stránka začala nosiť len štýl svojho povrchu. Kód, ktorý nevedel prečítať žiadny editor ani linter, sa presunul do súborov, a Bosonova domovská stránka spadla zo 45 899 na 22 762 bajtov inlinovaného CSS. Článok je záznam o oboch kolách, o bráne, ktorá ich drží, a o chybe, ktorú split odhalil."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: false
+published: true
 ---
 
 Tento strom mal trinásť súborov, ktoré stavali CSS alebo JavaScript vnútri PHP.

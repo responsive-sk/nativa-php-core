@@ -2,14 +2,14 @@
 title: "PHP types for kids ... part 2: tell PHP exactly what you want (scalar casts)"
 date: "2026-08-09"
 version: "1.0.0"
-tags: ["php", "types", "casts", "clean-code"]
+tags: ["php", "types", "casts", "clean-code", "test"]
 excerpt: "Let PHP guess, and it will guess wrong. Part 2 of the series: explicit casts (int), (string), (float), (bool), declare(strict_types=1) and the cast-at-boundary pattern that saves CPU in loops."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "scalar-casty-pre-deti"
-published: false
+published: true
 ---
 
 ## Last time we said…

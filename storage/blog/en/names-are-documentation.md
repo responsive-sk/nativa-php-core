@@ -2,13 +2,13 @@
 title: "Clean code for kids ... part 2: names are documentation (code that reads without reading)"
 date: "2026-08-11"
 version: "1.0.0"
-tags: ["clean-code", "php", "architecture", "naming"]
+tags: ["clean-code", "php", "architecture", "naming", "test"]
 excerpt: "The cheapest documentation you have is a good name. Part 2: why `tagChips($meta)` says more than a comment, what a bad name is and how to tell when a name is lying to you ... on real examples from this repo."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "nazvy-su-dokumentacia-pre-deti"
-published: false
+published: true
 ---
 
 Have you ever been reading code and stopped at a line you didn't understand? Not because it was complex. But because it was called `$t = $this->getDataBits($m)` and you didn't know what `t` was, what `bits` were, or what `m` was. Three letters, three questions, zero answers.

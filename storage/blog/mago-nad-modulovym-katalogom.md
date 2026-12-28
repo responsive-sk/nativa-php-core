@@ -1,7 +1,7 @@
 ---
 title: "Mago nad modulovým katalógom: jedna brána navyše a 313 nálezov, ktoré z neho vypadli"
 date: "2026-12-21"
-tags: ["nativa", "php", "mago", "moduly", "tooling", "lint", "phpstan", "kvalita"]
+tags: ["nativa", "php", "mago", "moduly", "tooling", "lint", "phpstan", "kvalita", "test"]
 excerpt: "Katalóg modulov je 360 PHP súborov, ktoré spustí inštalácia, a doteraz ich nemeral žiadny nástroj : phpstan ho vynecháva, php-cs-fixer a rector tiež. Rozšírenie Mago scope na modules/ odkrylo 1691 nálezov, z toho 313 v jednej triede. Článok je záznam o tom, čo sa zmeralo, čo sa opravilo a čo zostalo na stole."
 author: "evanmcdan@yandex.com"
 author_email: "evanmcdan@yandex.com"

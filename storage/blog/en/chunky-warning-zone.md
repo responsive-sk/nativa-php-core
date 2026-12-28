@@ -2,13 +2,13 @@
 title: "Chunky rule in practice ... a warning zone that refuses silent growth"
 date: "2026-09-28"
 version: "1.0.0"
-tags: ["php", "architecture", "clean-code", "testing", "ai-agents"]
+tags: ["php", "architecture", "clean-code", "testing", "ai-agents", "test"]
 excerpt: "We had the 60-line rule and a test for it ... and still seven methods stood right at the limit. How a warning zone with an allowlist turned silent cap-crawling into conscious, documented decisions."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "chunky-warning-zona-pre-deti"
-published: false
+published: true
 ---
 
 You have a rule. You have a test for it. The test is green in every CI run.

@@ -4,14 +4,14 @@ series: "Why PHP is fast"
 series-part: "2"
 date: "2026-08-16"
 version: "1.0.0"
-tags: ["php", "history", "zend", "engine"]
+tags: ["php", "history", "zend", "engine", "test"]
 excerpt: "A PHP timeline from PHP/FI (1994) through the birth of the Zend engine to today's PHP 8.5 ... and why every big speed jump meant a new engine written in C. Part two of the PHP C chunks series."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "historia-php-od-fi-po-8"
-published: false
+published: true
 ---
 
 In the first part of the series we saw that PHP is the Zend engine ... a

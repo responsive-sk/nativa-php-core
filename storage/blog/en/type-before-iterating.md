@@ -2,14 +2,14 @@
 title: "PHP types for kids ... part 3: type strictly and cast before iterating"
 date: "2026-08-09"
 version: "1.2.0"
-tags: ["php", "types", "clean-code", "patterns"]
+tags: ["php", "types", "clean-code", "patterns", "test"]
 excerpt: "Normalize data at the boundary ... not inside the loop. The series' core rule: why it pays to cast a collection once, so you don't have to probe the behavior of every child node."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "typuj-pred-iteraciou"
-published: false
+published: true
 ---
 
 > This is part 3 of the **PHP types for kids** series. Previous parts:

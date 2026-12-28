@@ -2,14 +2,14 @@
 title: "Zend engine a opcody ... ako PHP naozaj beží"
 date: "2026-08-15"
 version: "1.0.2"
-tags: ["php", "zend", "engine", "performance"]
+tags: ["php", "zend", "engine", "performance", "test"]
 excerpt: "Čo je Zend engine, ako PHP premení zdroják na opcody a prečo je celý interpreter napísaný v C ... prvá časť série o tom, prečo je PHP v skutočnosti sada prekompilovaných C chunkov."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "zend-engine-and-opcodes"
-published: false
+published: true
 ---
 
 Keď napíšeš PHP skript a pošleš request, čo sa stane? Väčšina

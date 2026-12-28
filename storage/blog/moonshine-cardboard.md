@@ -2,14 +2,14 @@
 title: "Ako MoonShine inšpiroval Cardboard: admin panel bez frameworku"
 date: "2026-08-28"
 version: "1.0.1"
-tags: ["php", "moonshine", "cardboard", "admin-panel", "design-system"]
+tags: ["php", "moonshine", "cardboard", "admin-panel", "design-system", "test"]
 excerpt: "MoonShine UI je Laravel balík pre admin panely. My sme z neho vzali len jazyk, tokeny, komponenty, layout, a postavili sme Cardboard v čistom PHP 8.5."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "moonshine-cardboard"
-published: false
+published: true
 ---
 
 MoonShine UI je populárny Laravel balík pre admin panely. Má krásny design system, tmavý režim, BEM komponenty. Ale my nepoužívame Laravel. A v produkcii nemáme Composer.

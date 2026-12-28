@@ -2,14 +2,14 @@
 title: "Member bonus ... media: foreign files in your house"
 date: "2026-09-17"
 version: "1.0.0"
-tags: ["media", "uploads", "php", "security", "architecture"]
+tags: ["media", "uploads", "php", "security", "architecture", "test"]
 excerpt: "The fifth bonus for registered readers. Uploads are the second gate through which the foreign enters the app ... this time not text but files. Why a filename is a claim and not a fact, why every asset remembers its provider, and why even deletion has an order, all on real code from this repo."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-media-pre-deti"
-published: false
+published: true
 ---
 
 > This is the fifth **member bonus**. Previous parts: [the members-only

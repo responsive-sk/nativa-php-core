@@ -2,8 +2,8 @@
 title: "Upload na shared hostingu ... príbeh troch hlášok"
 date: "2026-09-25"
 version: "1.0.2"
-published: false
-tags: ["php", "hosting", "security", "beginners"]
+published: true
+tags: ["php", "hosting", "security", "beginners", "test"]
 excerpt: "WAF zablokuje uloženie článku, upload skončí barom bez slov a log vráti 500 ... tri vrstvy nad appkou, tri mlčanlivé hlášky a jedna cesta okolo nich bez tiketu na podporu."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"

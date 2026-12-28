@@ -2,13 +2,13 @@
 title: "ACID for beginners ... why transactions aren't boring"
 date: "2026-08-24"
 version: "1.0.0"
-tags: ["security-series", "php", "acid", "transactions", "architecture", "database"]
+tags: ["security-series", "php", "acid", "transactions", "architecture", "database", "test"]
 excerpt: "Atomicity, consistency, isolation, durability. Sounds like a textbook, but it's actually protection against losing data from your database. How SQLite transactions work and why you need them even on shared hosting."
 author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "acid-pre-deti"
-published: false
+published: true
 ---
 
 ## What is ACID

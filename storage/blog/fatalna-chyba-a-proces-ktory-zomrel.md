@@ -1,12 +1,12 @@
 ---
 title: "Fatálna chyba, ktorú PHP vypísalo, a proces, ktorý potom zomrel"
 date: "2026-11-08"
-tags: ["php", "xdebug", "phpunit", "segfault", "gdb", "nativa"]
+tags: ["php", "xdebug", "phpunit", "segfault", "gdb", "nativa", "test"]
 excerpt: "Beh testov skončil s kódom 255 a bez výstupu. Fatálna chyba bola v kóde a PHP ju vypísalo správne, ale Xdebug 3.5.3 zobral proces so sebou pri ukončení requestu. Rozhodla tabuľka šiestich behov a rámec, ktorý pomenoval gdb."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Nástroje"
-published: false
+published: true
 ---
 
 ## Symptóm: beh bez jedinej správy

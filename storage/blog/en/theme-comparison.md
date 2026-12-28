@@ -2,14 +2,14 @@
 title: "Theme Comparison ... Starter vs Magazine vs Minimal"
 date: "2026-08-22"
 version: "1.0.0"
-tags: ["php", "themes", "comparison", "wcag"]
+tags: ["php", "themes", "comparison", "wcag", "test"]
 excerpt: "Comparing the three themes in Nativa Minimal ... when to use which, CSS tokens, WCAG AA contracts, and each layout's specifics."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "theme-comparison"
-published: false
+published: true
 ---
 
 In Nativa Minimal we have three themes. Each is designed for a

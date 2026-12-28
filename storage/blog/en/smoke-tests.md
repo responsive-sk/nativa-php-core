@@ -2,13 +2,13 @@
 title: "Clean code for kids ... part 5: smoke tests ... detectors that guard the rules for you"
 date: "2026-08-11"
 version: "1.0.0"
-tags: ["clean-code", "php", "architecture", "testing"]
+tags: ["clean-code", "php", "architecture", "testing", "test"]
 excerpt: "A rule without a test isn't followed. Part 5 explains how CorePatternTest scans all of src/ via tokens (not text regex), why it can't be fooled by a comment and how a red test ended the debate about a 65-line handle() method."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "smoke-test-pre-deti"
-published: false
+published: true
 ---
 
 > This is part 5 of the **Clean code for kids** series. In [part 1](/en/blog/clean-code-part-1)

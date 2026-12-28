@@ -2,13 +2,13 @@
 title: "OpenSpec for kids ... part 3: the life cycle of a change ... from idea to archive"
 date: "2026-08-09"
 version: "1.0.0"
-tags: ["openspec", "php", "workflow"]
+tags: ["openspec", "php", "workflow", "test"]
 excerpt: "A change isn't a file, it's a journey. We walk the whole life cycle ... from idea through research, design, implementation and quality gates to the archive ... on a fresh live example of phase 2."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "zivotny-cyklus-change-pre-deti"
-published: false
+published: true
 ---
 
 > This is part 3 of the **OpenSpec for kids** series. In [part 1](/en/blog/what-is-openspec)

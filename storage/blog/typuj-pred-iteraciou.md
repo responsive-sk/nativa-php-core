@@ -2,14 +2,14 @@
 title: "PHP typy pre deti ... diel 3: prísne typuj a castuj pred iteráciou"
 date: "2026-08-09"
 version: "1.2.2"
-tags: ["php", "types", "clean-code", "patterns"]
+tags: ["php", "types", "clean-code", "patterns", "test"]
 excerpt: "Normalizuj dáta na hranici ... nie vo vnútri cyklu. Záverečný diel série: prečo sa oplatí castovať kolekciu raz, aby si nemusel od-počúvať správanie každého child nodu."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "type-before-iterating"
-published: false
+published: true
 ---
 
 > Toto je diel 3 série **PHP typy pre deti**. Predošlé diely: [diel 1 ... čo sa skrýva za premennou](/blog/php-typy-pre-deti) a [diel 2 ... scalar casts](/blog/scalar-casty-pre-deti). Dnes to všetko spojíme do jedného pravidla, ktoré šetrí CPU v cykloch. V [dieli 4](/blog/array-list-dto-pre-deti) sa potom pozrieme na polia, `mixed` a DTO, v [dieli 5](/blog/union-nullsafe-enumy-pre-deti) na union typy, nullsafe a enumy ... a v [dieli 6](/blog/chunky-rule-pre-deti) na chunky rule.

@@ -2,13 +2,13 @@
 title: "Clean code for kids ... part 1: what clean code is and why it's read more than it's written"
 date: "2026-08-11"
 version: "1.0.0"
-tags: ["clean-code", "php", "architecture", "refactoring"]
+tags: ["clean-code", "php", "architecture", "refactoring", "test"]
 excerpt: "A new series. Clean code isn't aesthetics ... it's maintainability. Part 1 explains why code is read ten times more often than it's written, shows the map of the whole series and the first real example from this repo."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "co-je-cisty-kod-pre-deti"
-published: false
+published: true
 ---
 
 Have you ever looked at code you wrote a year ago and didn't recognize it? Not because it was bad. But because you weren't in it. And now imagine someone reading it for the first time. Without you. Without context. With only what you wrote.

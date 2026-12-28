@@ -2,13 +2,13 @@
 title: "Performance for kids ... part 5: members-only bonus articles as a business pattern"
 date: "2026-08-13"
 version: "1.0.0"
-tags: ["performance", "business", "members-only", "php"]
+tags: ["performance", "business", "members-only", "php", "test"]
 excerpt: "The final part of the series changes the subject: we built a fast website ... now what? Members-only bonus articles as a business pattern: why gate part of the content behind registration, what it costs (one flag, no paywall) and when it\'s actually a bad idea."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "performance-pre-deti-diel-5-members-only-biznis"
-published: false
+published: true
 ---
 
 > This is part 5 of the **Performance for kids** series. The first four

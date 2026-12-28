@@ -2,13 +2,13 @@
 title: "Performance for kids ... part 1: LCP, srcset and why images shouldn't download more than they need"
 date: "2026-08-13"
 version: "1.0.0"
-tags: ["performance", "lcp", "srcset", "lighthouse", "php"]
+tags: ["performance", "lcp", "srcset", "lighthouse", "php", "test"]
 excerpt: "A new series about web performance. Part 1 explains what LCP is, why loading=lazy on the most important image is a betrayal, and what fetchpriority=high and srcset do ... backed by real measurements from this repo (desktop LCP 1.2s → 0.8s, images half the size)."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "performance-pre-deti"
-published: false
+published: true
 ---
 
 > This is part 1 of a new series, **Performance for kids**. In this series

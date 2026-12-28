@@ -2,14 +2,14 @@
 title: "Member bonus ... languages: the visitor chooses, the browser doesn't decide"
 date: "2026-09-17"
 version: "1.0.0"
-tags: ["locales", "i18n", "php", "architecture", "bilingual"]
+tags: ["locales", "i18n", "php", "architecture", "bilingual", "test"]
 excerpt: "The seventh bonus for registered readers. A bilingual app is a contract about order: who decides the language, the URL, a header, a cookie, the session or the setting? And why this kit deliberately ignores Accept-Language ... because the browser isn't the owner of the language. On real LocaleMiddleware code."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-jazyky-pre-deti"
-published: false
+published: true
 ---
 
 > This is the seventh **member bonus**. Previous parts: [the members-only

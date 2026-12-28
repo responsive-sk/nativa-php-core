@@ -2,13 +2,13 @@
 title: "Chunky rule v praxi ... warning zóna, ktorá nedovolí rásť potichu"
 date: "2026-09-28"
 version: "1.0.0"
-tags: ["php", "architecture", "clean-code", "testing", "ai-agents"]
+tags: ["php", "architecture", "clean-code", "testing", "ai-agents", "test"]
 excerpt: "Pravidlo 60 riadkov sme mali aj test ... a aj tak stálo sedem metód priamo na hranici. Ako warning zóna s allowlistom zmenila tiché lezenie k capu na vedomé, zdokumentované rozhodnutia."
 author: "evan.mcdan@example.test"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "chunky-warning-zone"
-published: false
+published: true
 ---
 
 Máš pravidlo. Máš naň test. Test je zelený v každom CI behu.

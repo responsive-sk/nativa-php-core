@@ -2,7 +2,7 @@
 title: "Nativa PHP flow and the ADR mindset"
 date: "2026-08-04"
 version: "1.0.0"
-tags: ["php", "architecture", "openspec", "adr", "workflow"]
+tags: ["php", "architecture", "openspec", "adr", "workflow", "test"]
 excerpt: "OpenSpec-native workflow, zero-dependency runtime and the ADR mindset behind building a minimal PHP 8.5 starter kit from scratch."
 author: "evan.mcdan@yandex.com"
 author_email: "evan.mcdan@yandex.com"

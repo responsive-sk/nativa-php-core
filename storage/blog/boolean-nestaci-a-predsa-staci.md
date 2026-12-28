@@ -1,12 +1,12 @@
 ---
 title: "True/false nestačí. A predsa stačí : tri argumenty za boolean v Rustom posadnutom strome"
 date: "2026-10-23"
-tags: ["nativa", "php", "typy", "rust", "boolean", "architektúra"]
+tags: ["nativa", "php", "typy", "rust", "boolean", "architektúra", "test"]
 excerpt: "Z pohľadu Rust typov je boolean príliš úzky. Zmerané v tomto strome: 238 metód vracia bool, 98 z nich je predikát, skutočný enum je jeden. Tri argumenty, prečo je to v poriadku : a jedno miesto, kde bool naozaj klame."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
-published: false
+published: true
 ---
 
 > „z pohladu RUST typov > nestaci iba true/false > ale potrebujeme aspon dva

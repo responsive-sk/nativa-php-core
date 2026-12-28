@@ -2,13 +2,13 @@
 title: "Clean code pre deti ... diel 1: čo je čistý kód a prečo sa číta viac, než píše"
 date: "2026-08-11"
 version: "1.0.2"
-tags: ["clean-code", "php", "architecture", "refactoring"]
+tags: ["clean-code", "php", "architecture", "refactoring", "test"]
 excerpt: "Nový seriál. Čistý kód nie je estetika ... je to udržateľnosť. Diel 1 vysvetlí, prečo sa kód číta desaťkrát častejšie, než píše, ukáže mapu celej série a prvý reálny príklad z tohto repo."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "clean-code-part-1"
-published: false
+published: true
 ---
 
 Videli ste niekedy kód, ktorý ste napísali pred rokom a nespoznali ho? Nie preto, že by bol zložitý. Ale preto, že ste v ňom neboli. A teraz si predstavte, že kód niekto číta prvýkrát. Bez vás. Bez kontextu. Len s tým, čo ste napísali.

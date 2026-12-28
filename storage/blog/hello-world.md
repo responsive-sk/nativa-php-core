@@ -2,14 +2,14 @@
 title: "Hello World ... Minimal Starter Kit"
 date: "2026-08-04"
 version: "1.0.2"
-tags: ["php"]
+tags: ["php", "test"]
 excerpt: "Prvý príspevok v novom minimal starter kitu. Čo je cieľom projektu a ako je postavený."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Starter Kit"
 views: "0"
 translation: "hello-world"
-published: false
+published: true
 ---
 
 Predstavte si, že chcete postaviť web. Nie WordPress. Nie Laravel. Niečo, čo beží bez jediného Composer balíka v produkcii. Len PHP 8.5 a myšlienka: „Čo keby sme potrebovali len to, čo už máme?“

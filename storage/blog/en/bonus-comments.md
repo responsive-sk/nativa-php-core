@@ -2,14 +2,14 @@
 title: "Member bonus ... comments: strangers write, you publish"
 date: "2026-09-17"
 version: "1.0.0"
-tags: ["comments", "moderation", "php", "security", "architecture"]
+tags: ["comments", "moderation", "php", "security", "architecture", "test"]
 excerpt: "The fourth bonus for registered readers. The comment form is the one place where this app trusts strangers ... and it trusts them with zero. Why every comment starts as pending, why the rate limit runs before validation, why a guest's email is never displayed, and what moderation looks like in /mark/comments ... all on real code from this repo."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-komentare-pre-deti"
-published: false
+published: true
 ---
 
 > This is the fourth **member bonus**. Previous parts: [the members-only

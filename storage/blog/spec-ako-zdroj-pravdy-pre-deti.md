@@ -2,13 +2,13 @@
 title: "OpenSpec pre deti ... diel 4: spec ako zdroj pravdy ... štyri vrstvy, jeden príbeh"
 date: "2026-08-09"
 version: "1.0.2"
-tags: ["openspec", "php", "workflow", "qa"]
+tags: ["openspec", "php", "workflow", "qa", "test"]
 excerpt: "Spec nie je dokument, je to zdroj pravdy. Ukážeme si, ako sa štyri vrstvy ... spec, kód, testy a QA ... navzájom kontrolujú, na live príklade author-profile change."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "spec-as-source-of-truth"
-published: false
+published: true
 ---
 
 > Toto je diel 4 série **OpenSpec pre deti**. V [dieli 1](/blog/co-je-openspec-pre-deti)

@@ -2,14 +2,14 @@
 title: "Outbox Pattern ... Domain Events Without Breaking ACID"
 date: "2026-08-18"
 version: "1.0.0"
-tags: ["php", "architecture", "database", "events", "outbox"]
+tags: ["php", "architecture", "database", "events", "outbox", "test"]
 excerpt: "How to publish domain events without breaking ACID ... the Outbox pattern for Nativa Minimal."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "uow-outbox"
-published: false
+published: true
 ---
 
 You send an email. Then you save the order to the database.

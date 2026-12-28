@@ -2,14 +2,14 @@
 title: "Auto-Discovery Metrics: When Every Module Owns Its Dashboard"
 date: "2026-09-03"
 version: "1.0.0"
-tags: ["php", "architecture", "cardboard", "metrics", "auto-discovery"]
+tags: ["php", "architecture", "cardboard", "metrics", "auto-discovery", "test"]
 excerpt: "Each module registers its own aggregated stat cards into the dashboard. No central service pulls data from everywhere. The same auto-discovery pattern as middleware, just an attribute and a glob."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "auto-discovery-metrics"
-published: false
+published: true
 ---
 
 The dashboard showed seven stat cards. Users, roles, permissions, media, articles, pages, runtime. Every card was hardcoded in `DashboardAction`: six private methods, each querying a different service, each building a `Card` object.

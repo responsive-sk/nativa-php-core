@@ -2,13 +2,13 @@
 title: "Clean code pre deti ... diel 2: názvy sú dokumentácia (kód, ktorý sa číta bez čítania)"
 date: "2026-08-11"
 version: "1.0.2"
-tags: ["clean-code", "php", "architecture", "naming"]
+tags: ["clean-code", "php", "architecture", "naming", "test"]
 excerpt: "Najlacnejšia dokumentácia, akú máš, je dobré meno. Diel 2: prečo `tagChips($meta)` hovorí viac než komentár, čo je problematické meno a ako spoznať, že meno klame ... na reálnych príkladoch z tohto repo."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "names-are-documentation"
-published: false
+published: true
 ---
 
 Čítali ste niekedy kód a zastavili ste sa na riadku, ktorému ste nerozumeli? Nie preto, že by bol zložitý. Ale preto, že sa volal `$t = $this->getDataBits($m)` a vy ste nevedeli, čo je `t`, čo sú `bits` ani čo je `m`. Tri písmená, tri otázky, nula odpovedí.

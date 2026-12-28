@@ -2,14 +2,14 @@
 title: "Member bonus ... how members-only articles work in this blog"
 date: "2026-08-13"
 version: "1.0.0"
-tags: ["members-only", "php", "auth", "architecture", "security"]
+tags: ["members-only", "php", "auth", "architecture", "security", "test"]
 excerpt: "A bonus article for registered readers only. We show how this blog locks part of its content ... a single word in the front matter, a teaser with a sign-in prompt, and why the gate can't be bypassed through the feed or search."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-members-only-pre-deti"
-published: false
+published: true
 ---
 
 > This article is a **member bonus**. While you're not signed in, you only

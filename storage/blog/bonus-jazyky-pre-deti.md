@@ -2,14 +2,14 @@
 title: "Bonus pre členov ... jazyky: návštevník volí, prehliadač nerozhoduje"
 date: "2026-09-17"
 version: "1.0.2"
-tags: ["locales", "i18n", "php", "architecture", "bilingual"]
+tags: ["locales", "i18n", "php", "architecture", "bilingual", "test"]
 excerpt: "Siedmy bonus len pre registrovaných. Dvojjazyčná appka je zmluva o poradi: kto rozhoduje o jazyku, URL, hlavička, cookie, session alebo nastavenie? A prečo tento kit zámerne ignoruje Accept-Language ... pretože prehliadač nie je majiteľ jazyka. Na reálnom kóde LocaleMiddleware."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-locales"
-published: false
+published: true
 ---
 
 > Toto je siedmy **bonus pre členov**. Predchádzajúce diely: [zámok

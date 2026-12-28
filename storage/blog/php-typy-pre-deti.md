@@ -2,14 +2,14 @@
 title: "PHP typy pre deti ... diel 1: čo sa vlastne skrýva za premennou"
 date: "2026-08-09"
 version: "1.0.2"
-tags: ["php", "types", "clean-code"]
+tags: ["php", "types", "clean-code", "test"]
 excerpt: "PHP je laxný jazyk ... premenná nemá typ, typ má hodnota. Prvý diel série o typoch: scalar typy, dynamic typing a pasce type jugglingu, ktoré ticho žerú CPU aj nervy."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "php-types-part-1"
-published: false
+published: true
 ---
 
 Premenná v PHP nemá typ. Typ má hodnota. A to mení všetko.

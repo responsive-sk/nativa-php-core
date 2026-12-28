@@ -1,7 +1,7 @@
 ---
 title: "Nativa PHP: jadro, ktoré sa zmestí do jednej vety"
 date: "2026-12-03"
-tags: ["nativa", "php", "architektúra", "moduly", "kernel"]
+tags: ["nativa", "php", "architektúra", "moduly", "kernel", "test"]
 excerpt: "Všetko mimo jadra je plugin. Tá veta znie ako reklama, kým za ňou nestojí kód. Tu je dôkaz, ktorý za ňou stojí, a cena, ktorú sme zaň zaplatili."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"

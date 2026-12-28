@@ -2,14 +2,14 @@
 title: "The Onion That Guards Your Routes"
 date: "2026-09-01"
 version: "1.0.0"
-tags: ["php", "architecture", "middleware"]
+tags: ["php", "architecture", "middleware", "test"]
 excerpt: "Seven layers wrap every request in Nativa Minimal. How the middleware pipeline works, why it matters, and what happens when one layer fails."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "middleware-pipeline"
-published: false
+published: true
 ---
 
 A login form. No CSRF token. The request goes through. A user edits another user's profile by changing the ID in the URL. No role check. The database accepts it.

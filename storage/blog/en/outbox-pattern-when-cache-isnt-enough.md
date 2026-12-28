@@ -2,13 +2,13 @@
 title: "Outbox pattern ... when cache isn't enough"
 date: "2026-08-25"
 version: "1.0.0"
-tags: ["security-series", "php", "architecture", "outbox", "domain-events", "async"]
+tags: ["security-series", "php", "architecture", "outbox", "domain-events", "async", "test"]
 excerpt: "Cache stores responses. Outbox stores events. When you need to send an email, share a chunk via P2P, or fire a webhook ... and you don't want a server crash to mean a lost message ... you need Outbox."
 author: "Evan McDan"
 author_email: "evan.mcdan@example.test"
 category: "Architecture"
 translation: "outbox-pattern"
-published: false
+published: true
 ---
 
 ## Why not just cache?

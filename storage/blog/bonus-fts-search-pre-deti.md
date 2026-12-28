@@ -2,14 +2,14 @@
 title: "Bonus pre členov ... fulltext search: SQLite FTS5 v pamäti, žiadny server navyše"
 date: "2026-08-13"
 version: "1.0.3"
-tags: ["search", "sqlite", "fts5", "fulltext", "php", "security"]
+tags: ["search", "sqlite", "fts5", "fulltext", "php", "security", "test"]
 excerpt: "Tretí bonus len pre registrovaných. Vyhľadávanie na /blog?q= beží bez Elasticsearchu, bez Solru, bez jediného nového súboru na disku ... index žije v pamäti a postaví sa za pár milisekúnd. Ukážeme si FTS5, bm25 ranking a prečo sa do fulltext query nedá injektovať."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-full-text-search"
-published: false
+published: true
 ---
 
 Vyhľadávanie na webe zvyčajne znamená Elasticsearch alebo Solr. Ale čo keď postačí jedna virtuálna tabuľka v pamäti?

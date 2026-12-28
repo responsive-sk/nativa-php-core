@@ -4,14 +4,14 @@ series: "Prečo je PHP rýchle"
 series-part: "3"
 date: "2026-08-19"
 version: "1.0.1"
-tags: ["php", "philosophy", "performance"]
+tags: ["php", "philosophy", "performance", "test"]
 excerpt: "Záverečná časť série: prečo rýchlosť PHP pochádza z C a z odstránenia vrstiev, ako to vyzerá v našom stacku a aké pravidlo si z tridsaťročnej histórie jazyka odnášame."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "philosophy-fewer-layers"
-published: false
+published: true
 ---
 
 Rýchlosť PHP nepochádza z „lepšieho frameworku“. Pochádza z C a z toho, že medzi kódom a dátami nestojí nič navyše.

@@ -2,14 +2,14 @@
 title: "Member bonus ... debug: retrospection instead of live exposure"
 date: "2026-09-17"
 version: "1.0.0"
-tags: ["debug", "php", "security", "observability", "architecture"]
+tags: ["debug", "php", "security", "observability", "architecture", "test"]
 excerpt: "The sixth bonus for registered readers. The debug panel is a weapon with a safety catch: 404 instead of 403, env masking before display, a snapshot taken after the request ends. Why an 'always-registered route that does not exist' beats a secret path, on real code from this repo."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-debug-pre-deti"
-published: false
+published: true
 ---
 
 > This is the sixth **member bonus**. Previous parts: [the members-only

@@ -2,13 +2,13 @@
 title: "OpenSpec pre deti ... diel 1: čo je OpenSpec a prečo sa zmeny nepíšu priamo do spec"
 date: "2026-08-09"
 version: "1.0.2"
-tags: ["openspec", "php", "workflow"]
+tags: ["openspec", "php", "workflow", "test"]
 excerpt: "Nový seriál. Čo je OpenSpec, čo je change a prečo v tomto projekte nikto nesiahne priamo do spec ... s živým príkladom, ktorý beží súbežne s týmto článkom."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "what-is-openspec"
-published: false
+published: true
 ---
 
 Zmeny v projekte sa nepíšu priamo do spec. Majú svoju cestu, od nápadu cez proposal, design, tasks, až po archív. Táto cesta sa volá OpenSpec.

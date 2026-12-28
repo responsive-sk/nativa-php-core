@@ -2,13 +2,13 @@
 title: "PHP types for kids ... part 5: union types, nullsafe and enums (when one value isn't just one)"
 date: "2026-08-09"
 version: "1.0.0"
-tags: ["php", "types", "enums", "clean-code", "phpstan"]
+tags: ["php", "types", "enums", "clean-code", "phpstan", "test"]
 excerpt: "What if a value can be several things at once? Part 5 of the series: union types (Locale|string), nullsafe ?-> and enums ... on real examples from the starter kit, and why there are no enums there yet."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "union-nullsafe-enumy-pre-deti"
-published: false
+published: true
 ---
 
 > This is part 5 of the **PHP types for kids** series. Previous parts:

@@ -2,14 +2,14 @@
 title: "Hello World ... Minimal Starter Kit"
 date: "2026-08-04"
 version: "1.0.0"
-tags: ["php"]
+tags: ["php", "test"]
 excerpt: "The first post in the new minimal starter kit. What the project\'s goal is and how it\'s built."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Starter Kit"
 views: "0"
 translation: "hello-world"
-published: false
+published: true
 ---
 
 No framework. No Composer in production. No ORM. Just PHP 8.5, SQLite, and attribute-based routing.

@@ -1,7 +1,7 @@
 ---
 title: "Nativa PHP Core: jadro, ktoré dokáže, že je odstrániteľné"
 date: "2026-10-12"
-tags: ["nativa", "php", "architektúra", "moduly", "kernel"]
+tags: ["nativa", "php", "architektúra", "moduly", "kernel", "test"]
 excerpt: "Kernel-only strom, ktorý drží dve veci naraz: runtime bez jedinej Composer závislosti a moduly, ktoré sa dajú pridať aj preukázateľne odobrať. Čo z toho vyplýva a čo sme museli najprv vyvrátiť."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"

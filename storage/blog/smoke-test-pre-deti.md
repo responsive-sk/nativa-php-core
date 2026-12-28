@@ -2,13 +2,13 @@
 title: "Clean code pre deti ... diel 5: smoke testy ... detektory, ktoré hliadkujú pravidlá za teba"
 date: "2026-08-11"
 version: "1.0.2"
-tags: ["clean-code", "php", "architecture", "testing"]
+tags: ["clean-code", "php", "architecture", "testing", "test"]
 excerpt: "Pravidlo bez testu sa nedodržiava. Diel 5 vysvetlí, ako CorePatternTest skenuje celé src/ cez tokeny (nie regex na text), prečo sa nedá oklamať komentárom a ako červený test ukončil diskusiu o 65-riadkovej metóde handle()."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "smoke-tests"
-published: false
+published: true
 ---
 
 > Toto je diel 5 série **Clean code pre deti**. V [dieli 1](/blog/co-je-cisty-kod-pre-deti)

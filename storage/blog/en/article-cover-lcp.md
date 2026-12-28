@@ -2,13 +2,13 @@
 title: "Performance for kids ... part 2: LCP on the article page and text LCP elements"
 date: "2026-08-13"
 version: "1.0.0"
-tags: ["performance", "lcp", "fetchpriority", "lighthouse", "php"]
+tags: ["performance", "lcp", "fetchpriority", "lighthouse", "php", "test"]
 excerpt: "Part 2: we fixed the LCP cards on the index, but the article page had its own problem ... a cover image without fetchpriority=high. We show how LCP differs from page to page, what a text LCP element is and why one pattern isn't enough."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "performance-pre-deti-diel-2-cover-lcp"
-published: false
+published: true
 ---
 
 > This is part 2 of the **Performance for kids** series. In [part 1](/en/blog/lcp-srcset-basics)

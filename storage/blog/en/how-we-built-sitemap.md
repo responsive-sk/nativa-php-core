@@ -2,13 +2,13 @@
 title: "How We Built sitemap.xml Without a Framework"
 date: "2026-09-01"
 version: "1.0.0"
-tags: ["seo", "sitemap", "xml", "php"]
+tags: ["seo", "sitemap", "xml", "php", "test"]
 excerpt: "Dynamic XML sitemap generated with pure PHP, hreflang alternates, author profiles, feed endpoints. No framework, no CLI generation, no cache."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 translation: "ako-sme-spravili-sitemap"
-published: false
+published: true
 ---
 
 # How We Built sitemap.xml Without a Framework

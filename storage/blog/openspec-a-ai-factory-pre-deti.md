@@ -2,13 +2,13 @@
 title: "OpenSpec pre deti ... diel 5: OpenSpec + AI Factory ... spolupráca človeka a AI (finále série)"
 date: "2026-08-09"
 version: "1.0.3"
-tags: ["openspec", "php", "workflow", "ai"]
+tags: ["openspec", "php", "workflow", "ai", "test"]
 excerpt: "Finále série. Ako OpenSpec workflow riadia AI Factory skills ... aif-plan, aif-implement, aif-verify, aif-done ... a prečo AI nevládne, ale asistuje. Všetko na reálnych artefaktoch z tohto repo."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "OpenSpec"
 translation: "openspec-ai-factory"
-published: false
+published: true
 ---
 
 > Toto je diel 5 ... **finále série** **OpenSpec pre deti**. V [dieli 1](/blog/co-je-openspec-pre-deti)

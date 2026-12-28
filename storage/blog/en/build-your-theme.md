@@ -2,14 +2,14 @@
 title: "Build Your Own Theme ... a step-by-step guide"
 date: "2026-08-21"
 version: "1.0.0"
-tags: ["php", "themes", "tutorial", "vite"]
+tags: ["php", "themes", "tutorial", "vite", "test"]
 excerpt: "How to create your own theme for Nativa Minimal ... 3 files, auto-discovery, no manual registration."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Tutorial"
 views: "0"
 translation: "build-your-theme"
-published: false
+published: true
 ---
 
 Three files. Auto-discovery. No manual registration. That's all you need for a custom theme.

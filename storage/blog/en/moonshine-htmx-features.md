@@ -2,14 +2,14 @@
 title: "MoonShine Features + HTMX: Admin Panel Without a JavaScript Framework"
 date: "2026-08-29"
 version: "1.0.0"
-tags: ["php", "moonshine", "htmx", "admin-panel", "ux", "design-system"]
+tags: ["php", "moonshine", "htmx", "admin-panel", "ux", "design-system", "test"]
 excerpt: "From MoonShine UI we took toast notifications, progress bar, skeleton loading, tooltips, breadcrumbs, and empty states. From HTMX we took live search, pagination, and form submit. All in pure PHP 8.5."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Architecture"
 views: "0"
 translation: "moonshine-htmx-features"
-published: false
+published: true
 ---
 
 In the previous article we wrote about how MoonShine UI inspired Cardboard, immutable cards, SVG charts, design tokens. But that was just the beginning.

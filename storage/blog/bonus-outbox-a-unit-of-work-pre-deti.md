@@ -2,14 +2,14 @@
 title: "Bonus pre členov ... UnitOfWork a outbox: keď „buď všetko, alebo nič“ neplatí"
 date: "2026-10-03"
 version: "1.0.1"
-tags: ["transactions", "outbox", "architecture", "sqlite", "security", "php"]
+tags: ["transactions", "outbox", "architecture", "sqlite", "security", "php", "test"]
 excerpt: "Ako sa v tomto repozitári zapisuje prihlasovací účet a zaznamenáva sa, kto ho zmenil ... a prečo na to nestačí jedna transakcia. Konkrétny kód: UnitOfWork so savepointom, outbox s idempotentným handlerom a tabuľka troch okien, v ktorých sa to môže pokaziť."
 author: "Nativa Dev"
 author_email: "nativa.dev@example.test"
 category: "Bonus"
 members_only: true
 translation: "bonus-outbox-and-unit-of-work"
-published: false
+published: true
 ---
 
 > Tento **bonus pre členov** ide po kóde, ktorý v tomto repozitári vznikol
