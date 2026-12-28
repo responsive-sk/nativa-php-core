@@ -49,6 +49,7 @@ final readonly class QuestionsDatabaseMigrator implements MigratorInterface
         $this->createQuizQuestionsTable();
         $this->createQuizDeletedQuestionsTable();
         $this->addEditedAtColumn();
+        $this->addOriginFingerprintColumn();
         $this->createIndexes();
 
         $output->writeln('<info>  ✓ Created table: questions</info>');
@@ -89,6 +90,7 @@ final readonly class QuestionsDatabaseMigrator implements MigratorInterface
                     correct_index   INTEGER NOT NULL CHECK (correct_index BETWEEN 0 AND 3),
                     source_hash     VARCHAR(64) NOT NULL,
                     edited_at       {$this->timestamp} DEFAULT NULL,
+                    origin_fingerprint VARCHAR(64) DEFAULT NULL,
                     generated_at    {$this->timestamp} DEFAULT CURRENT_TIMESTAMP
                 )
             SQL);
@@ -119,6 +121,19 @@ final readonly class QuestionsDatabaseMigrator implements MigratorInterface
         }
 
         $this->pdo->exec('ALTER TABLE quiz_questions ADD COLUMN edited_at ' . $this->timestamp . ' DEFAULT NULL');
+    }
+
+    /**
+     * Add the nullable origin fingerprint to an older quiz_questions table.
+     * Old rows get NULL and no data moves.
+     */
+    private function addOriginFingerprintColumn(): void
+    {
+        if (\in_array('origin_fingerprint', $this->dialect->columnNames($this->pdo, 'quiz_questions'), true)) {
+            return;
+        }
+
+        $this->pdo->exec('ALTER TABLE quiz_questions ADD COLUMN origin_fingerprint VARCHAR(64) DEFAULT NULL');
     }
 
     private function createIndexes(): void

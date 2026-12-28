@@ -284,10 +284,12 @@ existing `content.manage` permission and the CSRF token.
 ### Requirement: Manual edits survive an automatic sync and reset on regenerate
 
 An automatic sync SHALL keep a manually edited row ahead of the regenerated
-rows, skip a generated question with the same casefolded prompt and rewrite
-the source hash. A forced Regenerate SHALL replace every row, including
-manual edits, and clear `edited_at`. The migrator SHALL add the nullable
-`edited_at` column once.
+rows, skip a generated question whose fingerprint matches a kept row's origin
+or current fingerprint and rewrite the source hash. A non-forced sync of an
+unchanged body SHALL keep every stored row, including manual edits, and its
+ids. A forced Regenerate SHALL replace every row, including manual edits, and
+clear `edited_at`. The migrator SHALL add the nullable `edited_at` and
+`origin_fingerprint` columns once.
 
 #### Scenario: An automatic sync keeps a manually edited question
 
@@ -296,6 +298,23 @@ manual edits, and clear `edited_at`. The migrator SHALL add the nullable
 - THEN the edited row stays with its `edited_at` value
 - AND the new generated rows are stored with the new source hash
 - PINS: modules/Questions/tests/QuizStorageInboxTest.php::anAutomaticSyncKeepsAManuallyEditedQuestion
+
+#### Scenario: An unchanged sync keeps a manually edited question
+
+- GIVEN a stored quiz with a manually edited row
+- WHEN the storage sync runs again without force on the unchanged body
+- THEN every stored row keeps its id and count
+- AND the edited row keeps its edited prompt and `edited_at`
+- PINS: modules/Questions/tests/ArticleQuizStorageTest.php::anUnchangedSyncKeepsAnEditedQuestion
+
+#### Scenario: Merge skips only the edited origin question
+
+- GIVEN a stored quiz whose questions share one prompt and differ in correct option
+- WHEN one row is edited and `mergeForSubject()` runs with the generated set
+- THEN the edited row stays with its id
+- AND the generated question it replaced is skipped
+- AND its siblings with other correct options are stored
+- PINS: modules/Questions/tests/QuizQuestionRepositoryTest.php::mergeForSubjectKeepsSharedPromptSiblingsAndSkipsTheOriginOnly
 
 #### Scenario: Regenerate replaces a manually edited question
 

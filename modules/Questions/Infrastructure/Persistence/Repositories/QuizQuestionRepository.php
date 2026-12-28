@@ -90,7 +90,10 @@ final readonly class QuizQuestionRepository
 
     /**
      * Update one stored question in place and set its manual-edit marker.
-     * Position, source hash and generation time stay unchanged.
+     * Position, source hash and generation time stay unchanged. The first
+     * edit stores the fingerprint of the generated question the row replaced
+     * in `origin_fingerprint`, so a later merge skips exactly that generated
+     * question and keeps its siblings that share the prompt.
      */
     public function updateQuestionForSubject(
         string $slug,
@@ -98,22 +101,36 @@ final readonly class QuizQuestionRepository
         string $id,
         QuizQuestion $question,
     ): bool {
-        $stmt = Statement::prepare($this->connection,
-            'UPDATE quiz_questions SET prompt = :prompt, options_json = :options,'
-            . ' correct_index = :correct, edited_at = CURRENT_TIMESTAMP'
-            . ' WHERE subject_type = :type AND subject_slug = :slug AND locale = :locale AND id = :id',
-        );
-        $stmt->execute([
-            'prompt'  => $question->prompt,
-            'options' => self::encodeOptions($question->options),
-            'correct' => $question->correctIndex,
-            'type'    => Question::SUBJECT_ARTICLE,
-            'slug'    => $slug,
-            'locale'  => $locale,
-            'id'      => $id,
-        ]);
+        $updated = false;
 
-        return $stmt->rowCount() > 0;
+        $this->connection->transaction(function () use ($slug, $locale, $id, $question, &$updated): void {
+            $existing = $this->findQuestionForSubject($slug, $locale, $id);
+
+            if (null === $existing) {
+                return;
+            }
+
+            $origin = $this->originFingerprintForSubject($slug, $locale, $id) ?? $existing->fingerprint();
+
+            $stmt = Statement::prepare($this->connection,
+                'UPDATE quiz_questions SET prompt = :prompt, options_json = :options,'
+                . ' correct_index = :correct, edited_at = CURRENT_TIMESTAMP, origin_fingerprint = :origin'
+                . ' WHERE subject_type = :type AND subject_slug = :slug AND locale = :locale AND id = :id',
+            );
+            $stmt->execute([
+                'prompt'  => $question->prompt,
+                'options' => self::encodeOptions($question->options),
+                'correct' => $question->correctIndex,
+                'origin'  => $origin,
+                'type'    => Question::SUBJECT_ARTICLE,
+                'slug'    => $slug,
+                'locale'  => $locale,
+                'id'      => $id,
+            ]);
+            $updated = $stmt->rowCount() > 0;
+        });
+
+        return $updated;
     }
 
     /**
@@ -197,8 +214,10 @@ final readonly class QuizQuestionRepository
 
     /**
      * Replace the generated rows of one subject while keeping manually edited
-     * rows ahead of them. A generated prompt that duplicates a kept prompt is
-     * skipped. Every row receives the new source hash.
+     * rows ahead of them. A generated question whose fingerprint matches a
+     * kept row's origin or current fingerprint is skipped; generated siblings
+     * that share the prompt but differ in the correct option stay. Every row
+     * receives the new source hash.
      *
      * @param list<QuizQuestion> $questions
      */
@@ -215,10 +234,12 @@ final readonly class QuizQuestionRepository
                 . ' VALUES (:id, :type, :slug, :locale, :position, :prompt, :options, :correct, :hash, :edited_at)',
             );
             $position = 0;
-            $keptPrompts = [];
+            $keptFingerprints = [];
 
             foreach ($kept as $row) {
-                $keptPrompts[mb_strtolower(trim($row['prompt']))] = true;
+                if (is_string($row['fingerprint'])) {
+                    $keptFingerprints[$row['fingerprint']] = true;
+                }
                 $insert->execute([
                     'id'        => $row['id'],
                     'type'      => Question::SUBJECT_ARTICLE,
@@ -235,8 +256,10 @@ final readonly class QuizQuestionRepository
             }
 
             foreach ($questions as $question) {
-                if (isset($keptPrompts[mb_strtolower(trim($question->prompt))])
-                    || isset($suppressed[$question->fingerprint()])) {
+                $fingerprint = $question->fingerprint();
+
+                if (isset($keptFingerprints[$fingerprint])
+                    || isset($suppressed[$fingerprint])) {
                     continue;
                 }
 
@@ -291,14 +314,16 @@ final readonly class QuizQuestionRepository
     }
 
     /**
-     * Manually edited rows of one subject in position order.
+     * Manually edited rows of one subject in position order, each with the
+     * fingerprint of the generated question it replaced or, for a row edited
+     * before the origin column existed, its current fingerprint.
      *
-     * @return list<array{id: string, prompt: string, options_json: string, correct_index: int, edited_at: string}>
+     * @return list<array{id: string, prompt: string, options_json: string, correct_index: int, edited_at: string, fingerprint: ?string}>
      */
     private function editedRows(string $slug, string $locale): array
     {
         $stmt = Statement::prepare($this->connection,
-            'SELECT id, prompt, options_json, correct_index, edited_at FROM quiz_questions'
+            'SELECT id, prompt, options_json, correct_index, edited_at, origin_fingerprint FROM quiz_questions'
             . ' WHERE subject_type = :type AND subject_slug = :slug AND locale = :locale'
             . ' AND edited_at IS NOT NULL ORDER BY position ASC',
         );
@@ -319,11 +344,16 @@ final readonly class QuizQuestionRepository
             $options = $row['options_json'] ?? null;
             $correct = $row['correct_index'] ?? null;
             $editedAt = $row['edited_at'] ?? null;
+            $origin = $row['origin_fingerprint'] ?? null;
 
             if (!is_string($id) || !is_string($prompt) || !is_string($options)
                 || !is_numeric($correct) || !is_string($editedAt)) {
                 continue;
             }
+
+            $fingerprint = is_string($origin) && '' !== $origin
+                ? $origin
+                : self::rowFingerprint($prompt, $options, (int) $correct);
 
             $rows[] = [
                 'id'            => $id,
@@ -331,10 +361,64 @@ final readonly class QuizQuestionRepository
                 'options_json'  => $options,
                 'correct_index' => (int) $correct,
                 'edited_at'     => $editedAt,
+                'fingerprint'   => $fingerprint,
             ];
         }
 
         return $rows;
+    }
+
+    /**
+     * Fingerprint of a stored row from its raw option JSON, or null when the
+     * options cannot be decoded.
+     */
+    private static function rowFingerprint(string $prompt, string $optionsJson, int $correctIndex): ?string
+    {
+        try {
+            $decoded = json_decode($optionsJson, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return null;
+        }
+
+        if (!is_array($decoded) || !array_is_list($decoded) || 4 !== \count($decoded)) {
+            return null;
+        }
+
+        $options = [];
+
+        foreach ($decoded as $option) {
+            if (!is_string($option)) {
+                return null;
+            }
+
+            $options[] = $option;
+        }
+
+        if ($correctIndex < 0 || $correctIndex > 3) {
+            return null;
+        }
+
+        return (new QuizQuestion($prompt, $options, $correctIndex))->fingerprint();
+    }
+
+    /**
+     * The stored origin fingerprint of one row, or null when it is absent.
+     */
+    private function originFingerprintForSubject(string $slug, string $locale, string $id): ?string
+    {
+        $stmt = Statement::prepare($this->connection,
+            'SELECT origin_fingerprint FROM quiz_questions'
+            . ' WHERE subject_type = :type AND subject_slug = :slug AND locale = :locale AND id = :id LIMIT 1',
+        );
+        $stmt->execute([
+            'type'   => Question::SUBJECT_ARTICLE,
+            'slug'   => $slug,
+            'locale' => $locale,
+            'id'     => $id,
+        ]);
+        $value = $stmt->fetchColumn();
+
+        return is_string($value) && '' !== $value ? $value : null;
     }
 
     /**

@@ -37,7 +37,8 @@ final readonly class ArticleQuizStorage
      *
      * A missing article, a tags list that fails the quiz gate, or a body with
      * no question removes the subject's rows. When not forced, an unchanged
-     * source hash and count keep the stored rows untouched.
+     * source hash keeps every stored row untouched, including manual edits
+     * and remembered deletions.
      */
     public function sync(string $slug, string $locale, bool $force = false): int
     {
@@ -70,12 +71,8 @@ final readonly class ArticleQuizStorage
         $stored = $this->repository->findBySubject($slug, $locale);
 
         if (!$force
-            && $this->repository->sourceHashForSubject($slug, $locale) === $sourceHash
-            && \count($stored) === $this->mergedCount(
-                $stored,
-                $questions,
-                $this->repository->suppressedFingerprints($slug, $locale),
-            )) {
+            && [] !== $stored
+            && $this->repository->sourceHashForSubject($slug, $locale) === $sourceHash) {
             return \count($stored);
         }
 
@@ -86,43 +83,6 @@ final readonly class ArticleQuizStorage
         }
 
         return \count($this->repository->findBySubject($slug, $locale));
-    }
-
-    /**
-     * The row count a non-forced merge would leave: kept edited rows plus
-     * generated questions that are neither kept duplicates nor remembered
-     * deletions.
-     *
-     * @param list<QuizQuestion> $stored
-     * @param list<QuizQuestion> $questions
-     * @param array<string, true> $suppressed
-     */
-    private function mergedCount(array $stored, array $questions, array $suppressed): int
-    {
-        $keptPrompts = [];
-        $kept = 0;
-
-        foreach ($stored as $row) {
-            if (null === $row->editedAt) {
-                continue;
-            }
-
-            $kept++;
-            $keptPrompts[mb_strtolower(trim($row->prompt))] = true;
-        }
-
-        $generated = 0;
-
-        foreach ($questions as $question) {
-            if (isset($keptPrompts[mb_strtolower(trim($question->prompt))])
-                || isset($suppressed[$question->fingerprint()])) {
-                continue;
-            }
-
-            $generated++;
-        }
-
-        return $kept + $generated;
     }
 
     /**

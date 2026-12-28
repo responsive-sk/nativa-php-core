@@ -204,12 +204,14 @@ final class QuizQuestionRepositoryTest extends TestCase
         self::assertInstanceOf(\PDOStatement::class, $columns);
         $names = array_column($columns->fetchAll(\PDO::FETCH_ASSOC), 'name');
         self::assertSame(1, \count(array_keys($names, 'edited_at', true)), 'edited_at exists once after two runs.');
-        $row = $pdo->query("SELECT prompt, edited_at FROM quiz_questions WHERE id = 'abcdef0123456789abcdef0123456789'");
+        self::assertSame(1, \count(array_keys($names, 'origin_fingerprint', true)), 'origin_fingerprint exists once after two runs.');
+        $row = $pdo->query("SELECT prompt, edited_at, origin_fingerprint FROM quiz_questions WHERE id = 'abcdef0123456789abcdef0123456789'");
         self::assertInstanceOf(\PDOStatement::class, $row);
         $data = $row->fetch(\PDO::FETCH_ASSOC);
         self::assertIsArray($data);
         self::assertSame('Old ____ prompt.', $data['prompt']);
         self::assertNull($data['edited_at'], 'Old rows keep NULL in the new column.');
+        self::assertNull($data['origin_fingerprint'], 'Old rows keep NULL in the origin column.');
     }
 
     #[Test]
@@ -281,7 +283,7 @@ final class QuizQuestionRepositoryTest extends TestCase
         self::assertSame(1, $repository->groups()[0]['edited_count']);
 
         $repository->mergeForSubject('article-merge', 'sk_SK', [
-            new QuizQuestion('EDITED ONE ____ PROMPT.', ['m', 'n', 'o', 'p'], 1),
+            new QuizQuestion('Generated one ____ here.', ['a', 'b', 'c', 'd'], 0),
             new QuizQuestion('Fresh generated ____ prompt.', ['q', 'r', 's', 't'], 3),
         ], 'hash-new');
 
@@ -301,6 +303,48 @@ final class QuizQuestionRepositoryTest extends TestCase
             new QuizQuestion('Regenerated ____ prompt.', ['u', 'v', 'w', 'x'], 0),
         ], 'hash-regenerated');
         self::assertSame(0, $repository->groups()[0]['edited_count']);
+    }
+
+    #[Test]
+    public function mergeForSubjectKeepsSharedPromptSiblingsAndSkipsTheOriginOnly(): void
+    {
+        $repository = $this->repository();
+        $shared = 'The ____ runs in this pipeline today.';
+        $options = ['alpha', 'beta', 'gamma', 'delta'];
+        $repository->replaceForSubject('article-siblings', 'sk_SK', [
+            new QuizQuestion($shared, $options, 0),
+            new QuizQuestion($shared, $options, 1),
+            new QuizQuestion($shared, $options, 2),
+        ], 'hash-siblings');
+        $before = $repository->findBySubject('article-siblings', 'sk_SK');
+        $id = $before[0]->id;
+        self::assertIsString($id);
+        self::assertTrue($repository->updateQuestionForSubject(
+            'article-siblings',
+            'sk_SK',
+            $id,
+            new QuizQuestion($shared, ['omega', 'sigma', 'kappa', 'lambda'], 0),
+        ));
+        self::assertTrue($repository->updateQuestionForSubject(
+            'article-siblings',
+            'sk_SK',
+            $id,
+            new QuizQuestion('Edited sibling ____ prompt.', ['omega', 'sigma', 'kappa', 'lambda'], 0),
+        ), 'A second edit keeps the original fingerprint of the replaced question.');
+
+        $repository->mergeForSubject('article-siblings', 'sk_SK', [
+            new QuizQuestion($shared, $options, 0),
+            new QuizQuestion($shared, $options, 1),
+            new QuizQuestion($shared, $options, 2),
+        ], 'hash-new');
+
+        $after = $repository->findBySubject('article-siblings', 'sk_SK');
+        self::assertCount(3, $after, 'Only the replaced origin question is skipped; its siblings stay.');
+        self::assertSame($id, $after[0]->id);
+        self::assertSame('Edited sibling ____ prompt.', $after[0]->prompt);
+        self::assertSame(['omega', 'sigma', 'kappa', 'lambda'], $after[0]->options);
+        self::assertSame(1, $after[1]->correctIndex);
+        self::assertSame(2, $after[2]->correctIndex);
     }
 
     #[Test]

@@ -146,6 +146,37 @@ final class ArticleQuizStorageTest extends TestCase
     }
 
     #[Test]
+    public function anUnchangedSyncKeepsAnEditedQuestion(): void
+    {
+        $this->save(['test'], self::body(['middleware', 'cache', 'router', 'service']));
+        $storage = QuestionsServices::quizStorage();
+        $repository = QuestionsServices::quizRepository();
+        $storage->sync($this->slug, $this->locale);
+        $before = $repository->findBySubject($this->slug, $this->locale);
+        self::assertCount(4, $before);
+        $id = $before[0]->id;
+        self::assertIsString($id);
+        $editedPrompt = 'The manually edited ____ runs after any cache in this pipeline.';
+        self::assertTrue($repository->updateQuestionForSubject(
+            $this->slug,
+            $this->locale,
+            $id,
+            new QuizQuestion($editedPrompt, ['middleware', 'cache', 'router', 'service'], 0),
+        ));
+        $idsBefore = $this->storedIds();
+
+        $count = $storage->sync($this->slug, $this->locale);
+
+        self::assertSame(4, $count);
+        self::assertSame($idsBefore, $this->storedIds(), 'An unchanged sync keeps every stored row id.');
+        $after = $repository->findBySubject($this->slug, $this->locale);
+        self::assertCount(4, $after, 'No original generated question returns beside the edited row.');
+        self::assertSame($id, $after[0]->id);
+        self::assertSame($editedPrompt, $after[0]->prompt);
+        self::assertNotNull($after[0]->editedAt);
+    }
+
+    #[Test]
     public function editingTheBodyReplacesStoredQuestions(): void
     {
         $this->save(['test'], self::body(['middleware', 'cache', 'router', 'service', 'migration', 'template']));
