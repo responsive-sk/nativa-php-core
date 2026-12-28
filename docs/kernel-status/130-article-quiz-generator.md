@@ -77,6 +77,34 @@ discovery cache were cleared after the front matter edit. The two
   `keyTerms()`, which moved every sampled file to 5 or 6. The task note is
   updated to these numbers.
 
+## Follow-up: cleaner questions and varied options
+
+After the owner opened a PHP article, the first rules showed problems: the
+quiz blanked words in headings, blockquotes, tables, code and link lists, and
+every question drew the same three distractors. The generator now keeps only
+prose sentences: headings, quotes, tables, fenced code, sentences with inline
+code and link-only lines are dropped. A sentence needs at least 5 words and
+25 to 220 chars, cannot end with a colon and cannot blank a proper noun or a
+word that opens it. A key word is plain letters of 4 to 24 chars, repeated at
+least twice, never a stopword. Distractors exclude the prompt words and the
+same-stem forms, and each question takes its own hashed order, preferring
+terms earlier questions did not use.
+
+Measured after the fix over the 136 `php` articles: 125 yield 6 questions,
+2 yield 5, 3 yield 4, 3 yield 3, 1 yields 2, 1 yields 1 and 1 yields 0, so
+127 of 136 give 5 or 6. The low ones are short or code-heavy:
+`ako-sha-hash-algorytm-zrazil-shared-hosting` (0), `typuj-pred-iteraciou`
+(1), `uow-testing` (2 and 3), `uow-implementation` (4), `uow-outbox` (4),
+`scalar-casty-pre-deti` (4), `di-implementation` (3) and
+`ako-sme-spravili-sitemap` (3). An article with fewer than 3 questions
+renders no quiz, because `isQuiz()` needs three.
+
+Checks after the fix: `vendor/bin/phpunit modules/Questions/tests` 26 tests,
+117 assertions, exit 0; `composer test` 2701 tests, 19866 assertions,
+19 skipped, exit 0; `composer phpstan`, `composer cs-fix-dry`,
+`composer rector-dry`, `make mago-guard`, `make mago-lint` and
+`make lekalo-check` exit 0.
+
 ## Verification
 
 - `composer test` after the commit: 2701 tests, 19470 assertions, 19 skipped,
