@@ -469,7 +469,21 @@ final class NameOwnershipContractTest extends TestCase
     // holding that word is `SecurityEvents::OUTCOME_REMEMBER`, which names a
     // different fact, the auth outcome; importing it would make a form field
     // claim to be an event outcome. Measured surface, not a second name.
-    private const int MAX_LITERAL_PLACES = 729;
+    // 731 with the article quiz stopword table (2026-12-28): the Slovak
+    // opener list spells `je`, the word a sentence opens with, and the locale
+    // check spells `en`, the language code the mapper hands out in `en_US`.
+    // `je` is the Jednotka theme prefix in a test file and `en` is
+    // `DocsCatalog::LANGUAGE`; neither names the same fact, and importing a
+    // theme test or the Docs module for a stopword would make the word claim
+    // their identity. Measured surface, not a second name.
+    // 739 with the stored article quizzes (2026-12-28): `QuizStorageAdminTest`
+    // spells `/mark/questions` five times in its route stub and assertions, and
+    // `QuestionsAction`'s quiz button helper spells the `delete` action word
+    // three times beside the existing moderation form. The path and the action
+    // word belong to the route table and the action's own branches; importing
+    // either into a module test would make the test claim the route owner.
+    // Measured surface, not a second name.
+    private const int MAX_LITERAL_PLACES = 739;
 
     /**
      * Rule 3 — measured 2026-10-17 on the tracked scope.

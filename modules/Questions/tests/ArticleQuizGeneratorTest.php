@@ -40,8 +40,7 @@ final class ArticleQuizGeneratorTest extends TestCase
     {
         $questions = (new ArticleQuizGenerator())->generate(self::body(), 'fixture', 'sk_SK');
 
-        self::assertGreaterThanOrEqual(5, \count($questions), 'A rich fixture body yields at least five questions.');
-        self::assertLessThanOrEqual(6, \count($questions), 'The generator caps an article at six questions.');
+        self::assertSame(6, \count($questions), 'Every central term of the six-section body yields one question.');
 
         foreach ($questions as $question) {
             self::assertStringContainsString('____', $question->prompt, 'Every prompt blanks its key term.');
@@ -81,14 +80,14 @@ final class ArticleQuizGeneratorTest extends TestCase
             . "The **middleware** runs before the router ... and can stop a request here.\n\n"
             . "Read about the middleware in the next short paragraph of this small guide.\n\n"
             . "## Cache\n\n"
-            . "A **cache** stores the rendered page ... and answers the next reader now.\n\n"
+            . "The **cache** stores the rendered page ... and answers the next reader now.\n\n"
             . "The cache is cleared on every save of an article inside the panel today.\n\n"
             . "## Router\n\n"
             . "The **router** maps one path ... to one action in this small application.\n\n"
             . "Each router call happens once for every incoming request of the day.\n\n"
             . "## Service\n\n"
-            . "A **service** holds the rule ... of one small module in this tree now.\n\n"
-            . "A service is called by an action and never by a template in the theme.\n";
+            . "The **service** holds the rule ... of one small module in this tree now.\n\n"
+            . "The service is called by an action and never by a template in the theme.\n";
 
         $questions = (new ArticleQuizGenerator())->generate($body, 'ellipsis', 'sk_SK');
 
@@ -121,6 +120,43 @@ final class ArticleQuizGeneratorTest extends TestCase
         self::assertFalse($generator->isQuiz($questions), 'A short body is not a quiz a reader can submit.');
     }
 
+    #[Test]
+    public function aSingleQuestionIsAQuiz(): void
+    {
+        $generator = new ArticleQuizGenerator();
+        $questions = $generator->generate(self::oneQuestionBody(), 'one', 'sk_SK');
+
+        self::assertSame(1, \count($questions), 'An article with one good sentence yields one question.');
+        self::assertTrue($generator->isQuiz($questions), 'One question is enough for a reader to submit.');
+    }
+
+    #[Test]
+    public function anArticleWithNothingCentralYieldsNoQuiz(): void
+    {
+        $generator = new ArticleQuizGenerator();
+        $questions = $generator->generate(self::flatBody(), 'flat', 'sk_SK');
+
+        self::assertSame([], $questions, 'A body whose repeated words never become central yields no question.');
+        self::assertFalse($generator->isQuiz($questions), 'No central question means no quiz.');
+    }
+
+    private static function flatBody(): string
+    {
+        return "## Overview\n\n"
+            . "The alpha value changes in this short note about alpha values.\n\n"
+            . "Beta appears here once and beta again in this other note line.\n\n"
+            . "Gamma shows up in one line and gamma returns in another line.\n\n"
+            . "Delta sits in this sentence and delta waits in the final line.\n";
+    }
+
+    private static function oneQuestionBody(): string
+    {
+        return "## Cache\n\n"
+            . "The **cache** stores the page and answers the next reader now.\n\n"
+            . "The cache changed in versions 1 2 3 4 last year.\n\n"
+            . "Alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta.\n";
+    }
+
     /**
      * @param list<QuizQuestion> $questions
      *
@@ -144,19 +180,19 @@ final class ArticleQuizGeneratorTest extends TestCase
             . "The **middleware** runs before the router in this request pipeline.\n\n"
             . "Read about the middleware in the next paragraph of this short guide.\n\n"
             . "## Cache\n\n"
-            . "A **cache** stores the rendered page for the next reader of this site.\n\n"
+            . "The **cache** stores the rendered page for the next reader of this site.\n\n"
             . "The cache is cleared on every save of an article in the panel.\n\n"
             . "## Router\n\n"
             . "The **router** maps one path to one action in this small application.\n\n"
             . "Each router call happens once for every incoming request of the day.\n\n"
             . "## Service\n\n"
-            . "A **service** holds the business rule of one small module in the tree.\n\n"
-            . "A service is called by an action and never by a template in the theme.\n\n"
+            . "The **service** holds the business rule of one small module in the tree.\n\n"
+            . "The service is called by an action and never by a template in the theme.\n\n"
             . "## Migration\n\n"
-            . "A **migration** creates the table for a module and can run again later.\n\n"
+            . "The **migration** creates the table for a module and can run again later.\n\n"
             . "Each migration stays honest and idempotent on a fresh database file.\n\n"
             . "## Template\n\n"
-            . "A **template** renders the page inside the active theme of the whole site.\n\n"
-            . "A template never writes to the database it only reads the stored data.\n";
+            . "The **template** renders the page inside the active theme of the whole site.\n\n"
+            . "The template never writes to the database it only reads the stored data.\n";
     }
 }

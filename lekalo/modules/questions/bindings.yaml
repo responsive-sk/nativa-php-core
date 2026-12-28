@@ -28,6 +28,42 @@
       "version": 1
     },
     {
+      "description": "POST /questions/quiz/{subject_type}/{subject_slug} — public article quiz check: reads the stored quiz rows of the article and locale, scores the submitted choices and re-renders the article page with the result (400 for a non-article subject, 404 for a draft, unknown, untagged or never-synced article)",
+      "id": "questions.endpoint_quiz_check",
+      "invokes": "questions.check_quiz",
+      "kind": "endpoint",
+      "method": "POST",
+      "path": "/questions/quiz/{subject_type}/{subject_slug}",
+      "version": 1
+    },
+    {
+      "description": "POST /mark/questions/quizzes/{slug}/{locale}/delete — admin deletes the stored article quiz for one subject and locale",
+      "id": "questions.endpoint_quiz_delete",
+      "invokes": "questions.delete_quiz",
+      "kind": "endpoint",
+      "method": "POST",
+      "path": "/mark/questions/quizzes/{slug}/{locale}/delete",
+      "version": 1
+    },
+    {
+      "description": "POST /mark/questions/quizzes/{slug}/{locale}/regenerate — admin rebuilds the stored article quiz for one subject and locale from the current body",
+      "id": "questions.endpoint_quiz_regenerate",
+      "invokes": "questions.regenerate_quiz",
+      "kind": "endpoint",
+      "method": "POST",
+      "path": "/mark/questions/quizzes/{slug}/{locale}/regenerate",
+      "version": 1
+    },
+    {
+      "description": "POST /mark/questions/quizzes/sync — admin syncs every test-tagged article's stored quiz and prunes stale subjects",
+      "id": "questions.endpoint_quiz_sync",
+      "invokes": "questions.sync_quizzes",
+      "kind": "endpoint",
+      "method": "POST",
+      "path": "/mark/questions/quizzes/sync",
+      "version": 1
+    },
+    {
       "description": "POST /mark/questions/{id}/reject — admin moderation rejects a question",
       "id": "questions.endpoint_reject",
       "invokes": "questions.reject",
@@ -43,15 +79,6 @@
       "kind": "endpoint",
       "method": "POST",
       "path": "/questions/{subject_type}/{subject_slug}",
-      "version": 1
-    },
-    {
-      "description": "POST /questions/quiz/{subject_type}/{subject_slug} — public article quiz check: regenerates the quiz from the article text, scores the submitted choices and re-renders the article page with the result (400 for a non-article subject, 404 for a draft, unknown or untagged article)",
-      "id": "questions.endpoint_quiz_check",
-      "invokes": "questions.check_quiz",
-      "kind": "endpoint",
-      "method": "POST",
-      "path": "/questions/quiz/{subject_type}/{subject_slug}",
       "version": 1
     }
   ],

@@ -105,7 +105,7 @@ tree already had the idiom in `Cardboard\Domain\Model\Period` and
 rule 1 does not see enum cases, so two cases with one backing value is a review
 question and not a gate failure.
 
-## Rule 2 > a value spelled as a literal outside its owner · ratchet at 729
+## Rule 2 > a value spelled as a literal outside its owner · ratchet at 739
 
 A **ceiling, not a list.** 65 owned string values appear as raw literals on
 **698 places** across the tree (measured 2026-12-12). An absolute rule here
@@ -163,6 +163,23 @@ word once. The only constant holding that word is
 outcome; importing it would make a form field claim to be an event outcome.
 The cookie name is read from `AuthService::REMEMBER_COOKIE`, so only the form
 field is measured.
+
+The literal ceiling moved 729 → 731 with the article quiz stopword table
+(2026-12-28): the Slovak opener list spells `je`, the word a sentence opens
+with, and the quiz locale check spells `en`, the language code the mapper
+hands out in `en_US`. `je` is the Jednotka theme prefix in a test file and
+`en` is `DocsCatalog::LANGUAGE`; neither names the same fact, and importing a
+theme test or the Docs module for a stopword would make the word claim their
+identity. These are the measured surface, not a second name.
+
+The literal ceiling moved 731 → 739 with the stored article quizzes
+(2026-12-28): `QuizStorageAdminTest` spells `/mark/questions` five times in
+its route stub and assertions, and `QuestionsAction`'s quiz button helper
+spells the `delete` action word three times beside the existing moderation
+form. The path and the action word belong to the route table and the
+action's own branches; importing either into a module test would make the
+test claim the route owner. These are the measured surface, not a second
+name.
 
 The distinct-name ceiling moved 302 → 303 with the rate-limiter sweep
 (2026-12-27): `RateLimiter::PRUNE_KEY_MODULUS` names one in how many keys the

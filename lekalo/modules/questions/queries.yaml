@@ -35,6 +35,18 @@
         "ref": "questions.question"
       },
       "version": 1
+    },
+    {
+      "description": "Stored article quiz questions, grouped by slug and locale with counts, source hash and generation time for the Mark inbox list",
+      "id": "questions.stored_quizzes",
+      "kind": "query",
+      "reads": [
+        "questions.quiz_question"
+      ],
+      "returns": {
+        "ref": "questions.quiz_question"
+      },
+      "version": 1
     }
   ],
   "schema_version": "0.2.16"

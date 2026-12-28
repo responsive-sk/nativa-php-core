@@ -19,6 +19,28 @@
       "version": 1
     },
     {
+      "description": "Evaluate a reader's submitted quiz choices against the stored article quiz rows (no write: the result re-renders the article page)",
+      "id": "questions.check_quiz",
+      "input": [
+        {
+          "name": "subject_type",
+          "required": true,
+          "type": {
+            "ref": "questions.subject_type"
+          }
+        },
+        {
+          "name": "subject_slug",
+          "required": true,
+          "type": {
+            "ref": "blog.slug"
+          }
+        }
+      ],
+      "kind": "command",
+      "version": 1
+    },
+    {
       "description": "Delete a question permanently (admin queue; subject to question persistence policy)",
       "effects": [
         "questions.effect_question_deleted"
@@ -30,6 +52,31 @@
           "required": true,
           "type": {
             "ref": "users.identifier"
+          }
+        }
+      ],
+      "kind": "command",
+      "version": 1
+    },
+    {
+      "description": "Delete the stored article quiz of one subject and locale (/mark/questions/quizzes/{slug}/{locale}/delete)",
+      "effects": [
+        "questions.effect_quiz_question_deleted"
+      ],
+      "id": "questions.delete_quiz",
+      "input": [
+        {
+          "name": "slug",
+          "required": true,
+          "type": {
+            "ref": "blog.slug"
+          }
+        },
+        {
+          "name": "locale",
+          "required": true,
+          "type": {
+            "ref": "blog.locale"
           }
         }
       ],
@@ -58,6 +105,48 @@
       "id": "questions.effect_question_status_changed",
       "kind": "effect",
       "operation": "update",
+      "version": 1
+    },
+    {
+      "description": "Insert stored article quiz question rows during a sync or regenerate",
+      "entity": "questions.quiz_question",
+      "id": "questions.effect_quiz_question_created",
+      "kind": "effect",
+      "operation": "create",
+      "version": 1
+    },
+    {
+      "description": "Remove stored article quiz question rows on replace, delete or prune",
+      "entity": "questions.quiz_question",
+      "id": "questions.effect_quiz_question_deleted",
+      "kind": "effect",
+      "operation": "delete",
+      "version": 1
+    },
+    {
+      "description": "Regenerate the stored article quiz of one subject and locale from its current body (/mark/questions/quizzes/{slug}/{locale}/regenerate)",
+      "effects": [
+        "questions.effect_quiz_question_created",
+        "questions.effect_quiz_question_deleted"
+      ],
+      "id": "questions.regenerate_quiz",
+      "input": [
+        {
+          "name": "slug",
+          "required": true,
+          "type": {
+            "ref": "blog.slug"
+          }
+        },
+        {
+          "name": "locale",
+          "required": true,
+          "type": {
+            "ref": "blog.locale"
+          }
+        }
+      ],
+      "kind": "command",
       "version": 1
     },
     {
@@ -148,24 +237,12 @@
       "version": 1
     },
     {
-      "description": "Evaluate a reader's submitted quiz choices against the article text (no write: the quiz is regenerated from the article, the result re-renders the article page)",
-      "id": "questions.check_quiz",
-      "input": [
-        {
-          "name": "subject_type",
-          "required": true,
-          "type": {
-            "ref": "questions.subject_type"
-          }
-        },
-        {
-          "name": "subject_slug",
-          "required": true,
-          "type": {
-            "ref": "blog.slug"
-          }
-        }
+      "description": "Sync every test-tagged article's stored quiz and prune stale subjects (/mark/questions/quizzes/sync)",
+      "effects": [
+        "questions.effect_quiz_question_created",
+        "questions.effect_quiz_question_deleted"
       ],
+      "id": "questions.sync_quizzes",
       "kind": "command",
       "version": 1
     }

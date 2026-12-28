@@ -14,6 +14,7 @@ use Modules\Core\Interfaces\HTTP\Attributes\Route;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Questions\Application\QuestionsServices;
 use Modules\Questions\Domain\Entities\Question;
+use Modules\Questions\Domain\Entities\QuizQuestion;
 
 /**
  * GET /mark/questions — the author inbox: reader questions grouped by subject.
@@ -34,11 +35,20 @@ use Modules\Questions\Domain\Entities\Question;
  * There is NO bulk endpoint here. Moderation is per question, deliberately:
  * approving is a judgement about one reader's words, and a bulk path would be
  * an unclassified entity in `MarkRoutePolicy::permissionForEntity()`.
+ *
+ * The same page carries the Article quizzes section and its three POST
+ * actions: Sync all (`mark.questions.quizzes.sync`), Regenerate and Delete
+ * (`mark.questions.quizzes.regenerate` / `.delete`). Each action is audited,
+ * flushes the page cache and redirects back to the inbox; an invalid slug or
+ * locale changes nothing and writes no audit row.
  */
 #[Route(path: '/mark/questions', method: 'GET', name: 'mark.questions')]
 #[Route(path: '/mark/questions/{id}/approve', method: 'POST', name: 'mark.questions.approve', handlerMethod: 'approve')]
 #[Route(path: '/mark/questions/{id}/reject', method: 'POST', name: 'mark.questions.reject', handlerMethod: 'reject')]
 #[Route(path: '/mark/questions/{id}/delete', method: 'POST', name: 'mark.questions.delete', handlerMethod: 'delete')]
+#[Route(path: '/mark/questions/quizzes/sync', method: 'POST', name: 'mark.questions.quizzes.sync', handlerMethod: 'syncQuizzes')]
+#[Route(path: '/mark/questions/quizzes/{slug}/{locale}/regenerate', method: 'POST', name: 'mark.questions.quizzes.regenerate', handlerMethod: 'regenerateQuiz')]
+#[Route(path: '/mark/questions/quizzes/{slug}/{locale}/delete', method: 'POST', name: 'mark.questions.quizzes.delete', handlerMethod: 'deleteQuiz')]
 final class QuestionsAction
 {
     use ResolvesRouteUrls;
@@ -82,6 +92,84 @@ final class QuestionsAction
         return Response::redirect($this->url('mark.questions'));
     }
 
+    public function syncQuizzes(Request $request): Response
+    {
+        $counts = QuestionsServices::quizStorage()->syncAll();
+
+        CacheInvalidator::flush();
+        AuditServices::log(
+            'questions.quiz_sync',
+            'article_quiz:all',
+            'Synced article quizzes: ' . $counts['articles'] . ' subjects, ' . $counts['questions'] . ' questions',
+            $request->getClientIp(),
+        );
+
+        return Response::redirect($this->url('mark.questions'));
+    }
+
+    public function regenerateQuiz(Request $request): Response
+    {
+        $subject = $this->validQuizSubject($request);
+
+        if (null === $subject) {
+            return Response::redirect($this->url('mark.questions'));
+        }
+
+        $count = QuestionsServices::quizStorage()->sync($subject['slug'], $subject['locale'], true);
+
+        CacheInvalidator::flush();
+        AuditServices::log(
+            'questions.quiz_regenerate',
+            'article_quiz:' . $subject['slug'] . '@' . $subject['locale'],
+            'Regenerated article quiz: ' . $count . ' questions',
+            $request->getClientIp(),
+        );
+
+        return Response::redirect($this->url('mark.questions'));
+    }
+
+    public function deleteQuiz(Request $request): Response
+    {
+        $subject = $this->validQuizSubject($request);
+
+        if (null === $subject) {
+            return Response::redirect($this->url('mark.questions'));
+        }
+
+        $removed = QuestionsServices::quizStorage()->delete($subject['slug'], $subject['locale']);
+
+        CacheInvalidator::flush();
+        AuditServices::log(
+            'questions.quiz_delete',
+            'article_quiz:' . $subject['slug'] . '@' . $subject['locale'],
+            'Deleted article quiz: ' . $removed . ' questions',
+            $request->getClientIp(),
+        );
+
+        return Response::redirect($this->url('mark.questions'));
+    }
+
+    /**
+     * The route's slug and locale pair, or null when either is invalid.
+     *
+     * @return array{slug: string, locale: string}|null
+     */
+    private function validQuizSubject(Request $request): ?array
+    {
+        $slug = $request->routeParam('slug');
+        $locale = $request->routeParam('locale');
+
+        if (!\is_string($slug) || 1 !== preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $slug)) {
+            return null;
+        }
+
+        if (!\is_string($locale) || !\in_array($locale, ContentLocaleServices::mapper()->locales(), true)) {
+            return null;
+        }
+
+        return ['slug' => $slug, 'locale' => $locale];
+    }
+
     /**
      * Run a moderation operation on the route id and record an audit entry.
      * No-op (no audit row) when the id is missing.
@@ -116,7 +204,7 @@ final class QuestionsAction
 
         return CardboardLayout::render(
             'Questions',
-            $this->summary($all, $status) . $this->filterBar($status) . $body,
+            $this->summary($all, $status) . $this->filterBar($status) . $body . $this->quizSection(),
             'questions',
         router: $this->router());
     }
@@ -303,6 +391,119 @@ final class QuestionsAction
      * error page, and ignoring it shows every question, which is the honest
      * default for "I did not understand that filter".
      */
+    /**
+     * The Article quizzes section: every stored quiz group and its questions.
+     * A repository failure degrades to the empty state instead of breaking
+     * the reader inbox page.
+     */
+    private function quizSection(): string
+    {
+        try {
+            $repository = QuestionsServices::quizRepository();
+            $groups = $repository->groups();
+            $total = $repository->countAll();
+        } catch (\Throwable $e) {
+            error_log('[questions] quiz section failed: ' . $e->getMessage());
+            $groups = [];
+            $total = 0;
+        }
+
+        $csrf = CardboardLayout::csrfField();
+        $sync = '<form method="POST" action="'
+            . CardboardLayout::e($this->url('mark.questions.quizzes.sync'))
+            . '" class="m-inline-form">' . $csrf
+            . '<button class="m-btn m-btn-ghost" type="submit">Sync all test articles</button></form>';
+
+        $html = '<section id="article-quizzes">'
+            . '<h2 class="m-card-title">Article quizzes</h2>'
+            . '<p class="m-muted">Stored quizzes: ' . \count($groups) . ' · questions: ' . $total . '</p>'
+            . $sync;
+
+        if ([] === $groups) {
+            $html .= '<p class="m-muted">No article quizzes stored yet. Sync the test-tagged articles to fill this list.</p>';
+        } else {
+            foreach ($groups as $group) {
+                $html .= $this->quizCard($group, $csrf);
+            }
+        }
+
+        return $html . '</section>';
+    }
+
+    /**
+     * @param array{slug: string, locale: string, count: int, source_hash: string, generated_at: string} $group
+     */
+    private function quizCard(array $group, string $csrf): string
+    {
+        $slug = $group['slug'];
+        $locale = $group['locale'];
+        $stale = QuestionsServices::quizStorage()->isStale($slug, $locale, $group['source_hash']);
+
+        try {
+            $questions = QuestionsServices::quizRepository()->findBySubject($slug, $locale);
+        } catch (\Throwable $e) {
+            error_log('[questions] quiz card failed: ' . $e->getMessage());
+            $questions = [];
+        }
+
+        $rows = '';
+
+        foreach ($questions as $ordinal => $question) {
+            $rows .= '<tr><td>' . ($ordinal + 1) . '</td><td>'
+                . CardboardLayout::e($question->prompt) . '</td><td>'
+                . $this->quizOptions($question) . '</td></tr>';
+        }
+
+        return '<div class="m-card">'
+            . '<div class="m-card-header">'
+            . '<h2 class="m-card-title">' . CardboardLayout::e(Question::SUBJECT_ARTICLE) . ' / ' . CardboardLayout::e($slug) . '</h2>'
+            . '<span class="m-badge m-badge-gray">' . CardboardLayout::e($locale) . '</span>'
+            . ($stale ? '<span class="m-badge m-badge-warning">Needs sync</span>' : '')
+            . '</div>'
+            . '<p class="m-muted">' . $group['count'] . ' questions, synced '
+            . CardboardLayout::e($group['generated_at']) . '</p>'
+            . '<div class="m-btn-group">'
+            . $this->quizButton($slug, $locale, $csrf, 'regenerate', 'Regenerate')
+            . $this->quizButton($slug, $locale, $csrf, 'delete', 'Delete')
+            . '</div>'
+            . '<table class="m-table"><thead><tr><th>#</th><th>Question</th><th>Options</th></tr></thead><tbody>'
+            . $rows . '</tbody></table>'
+            . '</div>';
+    }
+
+    private function quizOptions(QuizQuestion $question): string
+    {
+        $options = '';
+
+        foreach ($question->options as $index => $option) {
+            if ('' !== $options) {
+                $options .= '<br>';
+            }
+
+            $options .= CardboardLayout::e($option);
+
+            if ($index === $question->correctIndex) {
+                $options .= ' <span class="m-badge m-badge-success">Correct</span>';
+            }
+        }
+
+        return $options;
+    }
+
+    private function quizButton(string $slug, string $locale, string $csrf, string $action, string $label): string
+    {
+        $url = $this->url('mark.questions.quizzes.' . $action, [
+            'slug'   => rawurlencode($slug),
+            'locale' => rawurlencode($locale),
+        ]);
+        $confirm = 'delete' === $action ? ' data-confirm="Delete this stored article quiz? This cannot be undone."' : '';
+
+        return '<form method="POST" action="' . CardboardLayout::e($url) . '" class="m-inline-form"' . $confirm . '>'
+            . $csrf
+            . '<button class="m-btn m-btn-sm ' . ('delete' === $action ? 'm-btn-error' : 'm-btn-ghost')
+            . '" type="submit">' . CardboardLayout::e($label) . '</button></form>';
+    }
+
     private function statusFilter(Request $request): ?string
     {
         $status = $request->query('status');

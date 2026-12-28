@@ -22,26 +22,20 @@ use Modules\Questions\Domain\Entities\QuizQuestion;
  *
  * Generation rules live in `openspec/changes/article-quiz/design.md`:
  * normalise the markdown, split into sections at `##`/`###`, take prose
- * sentences only (no headings, quotes, tables, code, links or footers), pick a
- * key word repeated at least twice in the article, blank it once, and draw
- * three different other key words as distractors in a stable hashed order.
+ * sentences only (no headings, quotes, tables, code, links or footers), blank
+ * the most central word of a sentence that stands on its own (a word whose
+ * stem names a heading or recurs through the article), keep no count ceiling,
+ * and draw three different other key words as distractors in a stable hashed
+ * order. An article with nothing central yields no question and no quiz.
  */
 final class ArticleQuizGenerator
 {
-    /**
-     * The maximum number of questions one article yields.
-     */
-    private static function maximumQuestions(): int
-    {
-        return 6;
-    }
-
     /**
      * The minimum question count a reader can submit.
      */
     private static function minimumQuestions(): int
     {
-        return 3;
+        return 1;
     }
 
     /**
@@ -113,7 +107,8 @@ final class ArticleQuizGenerator
             return [];
         }
 
-        $bodyLower = mb_strtolower($prose);
+        $stems = self::stemCounts($prose);
+        $headingStems = self::headingStems($normalised);
         $sections = preg_split('/^#{2,3}[ \t]+.*$/m', $normalised) ?: [];
 
         /** @var array<int, list<array{prompt: string, term: string}>> $bySection */
@@ -121,9 +116,13 @@ final class ArticleQuizGenerator
 
         foreach ($sections as $index => $section) {
             foreach (self::sentences($section) as $sentence) {
-                $candidate = self::candidate($sentence, $keyTerms, $bodyLower);
+                if (!self::isSelfContained($sentence, $locale)) {
+                    continue;
+                }
 
-                if (null !== $candidate) {
+                $candidate = self::candidate($sentence, $keyTerms, $stems);
+
+                if (null !== $candidate && self::isCentral($candidate['term'], $stems, $headingStems)) {
                     $bySection[$index][] = $candidate;
                 }
             }
@@ -151,7 +150,8 @@ final class ArticleQuizGenerator
 
     /**
      * One candidate per section first, then the remaining candidates in
-     * document order, capped at six and with every correct term used once.
+     * document order. Every central stem yields one question and nothing is
+     * capped, so the quiz asks about every central term the article supplies.
      *
      * @param array<int, list<array{prompt: string, term: string}>> $bySection
      *
@@ -160,7 +160,7 @@ final class ArticleQuizGenerator
     private static function select(array $bySection): array
     {
         $chosen = [];
-        $terms = [];
+        $stems = [];
 
         foreach ($bySection as $candidates) {
             if ([] === $candidates) {
@@ -168,31 +168,30 @@ final class ArticleQuizGenerator
             }
 
             $candidate = $candidates[0];
+            $stem = self::stem($candidate['term']);
 
-            if (isset($terms[$candidate['term']])) {
+            if (isset($stems[$stem])) {
                 continue;
             }
 
-            $terms[$candidate['term']] = true;
+            $stems[$stem] = true;
             $chosen[] = $candidate;
         }
 
         foreach ($bySection as $candidates) {
             foreach ($candidates as $candidate) {
-                if (\count($chosen) >= self::maximumQuestions()) {
-                    break 2;
-                }
+                $stem = self::stem($candidate['term']);
 
-                if (isset($terms[$candidate['term']])) {
+                if (isset($stems[$stem])) {
                     continue;
                 }
 
-                $terms[$candidate['term']] = true;
+                $stems[$stem] = true;
                 $chosen[] = $candidate;
             }
         }
 
-        return \array_slice($chosen, 0, self::maximumQuestions());
+        return $chosen;
     }
 
     /**
@@ -241,13 +240,14 @@ final class ArticleQuizGenerator
      * Build one candidate from a prose sentence, or null when the sentence
      * has no usable key term, repeats its term, or starts with it.
      *
-     * @param list<string> $keyTerms
+     * @param list<string>       $keyTerms
+     * @param array<string, int> $stems
      *
      * @return array{prompt: string, term: string}|null
      */
-    private static function candidate(string $sentence, array $keyTerms, string $bodyLower): ?array
+    private static function candidate(string $sentence, array $keyTerms, array $stems): ?array
     {
-        $term = self::keyTermOf($sentence, $keyTerms, $bodyLower);
+        $term = self::keyTermOf($sentence, $keyTerms, $stems);
 
         if (null === $term) {
             return null;
@@ -289,19 +289,20 @@ final class ArticleQuizGenerator
 
     /**
      * The key term a sentence should blank: its first bold span that is a
-     * repeated plain word, else its longest repeated plain word that occurs
-     * once in the sentence and does not open it.
+     * repeated plain word, else its most central repeated plain word that
+     * occurs once in the sentence and does not open it.
      *
-     * @param list<string> $keyTerms
+     * @param list<string>       $keyTerms
+     * @param array<string, int> $stems
      */
-    private static function keyTermOf(string $sentence, array $keyTerms, string $bodyLower): ?string
+    private static function keyTermOf(string $sentence, array $keyTerms, array $stems): ?string
     {
         if (preg_match_all('/\*\*(.+?)\*\*/u', $sentence, $matches) > 0) {
             foreach ($matches[1] as $span) {
                 $term = trim(str_replace(['*', '_'], '', $span));
                 $lower = mb_strtolower($term);
 
-                if (self::isKeyWord($lower) && !self::isStopword($lower) && substr_count($bodyLower, $lower) >= 2) {
+                if (self::isKeyWord($lower) && !self::isStopword($lower) && ($stems[self::stem($lower)] ?? 0) >= 2) {
                     return $lower;
                 }
             }
@@ -310,6 +311,7 @@ final class ArticleQuizGenerator
         $plain = self::plain($sentence);
         $words = self::words($plain);
         $best = null;
+        $bestWeight = 0;
 
         foreach ($words as $index => $word) {
             $lower = mb_strtolower($word);
@@ -326,12 +328,129 @@ final class ArticleQuizGenerator
                 continue;
             }
 
-            if (null === $best || mb_strlen($lower) > mb_strlen($best)) {
+            $weight = $stems[self::stem($lower)] ?? 0;
+
+            if (null === $best || $weight > $bestWeight || ($weight === $bestWeight && mb_strlen($lower) > mb_strlen($best))) {
                 $best = $lower;
+                $bestWeight = $weight;
             }
         }
 
         return $best;
+    }
+
+    /**
+     * A term is central when a heading names it or its stem recurs through
+     * the prose at least centralFrequency() times. Every other repeated word
+     * is a passing mention and makes no question.
+     *
+     * @param array<string, int>  $stems
+     * @param array<string, true> $headingStems
+     */
+    private static function isCentral(string $term, array $stems, array $headingStems): bool
+    {
+        $stem = self::stem($term);
+
+        return ($stems[$stem] ?? 0) >= self::centralFrequency()
+            || isset($headingStems[$stem]);
+    }
+
+    /**
+     * How often a word stem must recur in the prose to count as central.
+     */
+    private static function centralFrequency(): int
+    {
+        return 5;
+    }
+
+    /**
+     * The sentence must stand on its own: a sentence that opens with a
+     * pronoun, a demonstrative or a conjunction points back at an earlier
+     * sentence, so a question cut from it cannot be answered alone.
+     */
+    private static function isSelfContained(string $sentence, string $locale): bool
+    {
+        $plain = self::plain($sentence);
+
+        if (1 !== preg_match('/^[\p{L}]+/u', $plain, $matches)) {
+            return false;
+        }
+
+        return !\in_array(mb_strtolower($matches[0]), self::openers($locale), true);
+    }
+
+    /**
+     * Words that open a sentence by pointing back at the previous one.
+     *
+     * @return list<string>
+     */
+    private static function openers(string $locale): array
+    {
+        if (str_starts_with($locale, 'en')) {
+            return [
+                'all', 'also', 'and', 'are', 'both', 'but', 'each', 'either', 'every', 'had', 'has',
+                'have', 'he', 'her', 'here', 'his', 'however', 'i', 'is', 'it', 'its', 'many', 'most',
+                'neither', 'no', 'none', 'nor', 'not', 'one', 'or', 'she', 'so', 'some', 'such', 'that',
+                'their', 'them', 'then', 'there', 'these', 'they', 'this', 'those', 'thus', 'us', 'was',
+                'we', 'were', 'yet', 'you', 'your',
+            ];
+        }
+
+        return [
+            'a', 'aj', 'ale', 'alebo', 'ani', 'bez', 'bol', 'bola', 'boli', 'bolo', 'bude', 'budú', 'ho',
+            'hoci', 'ich', 'je', 'jeho', 'jej', 'ju', 'ja', 'ktorá', 'ktoré', 'ktorí', 'ktorý', 'ktorú',
+            'ktorom', 'ktorou', 'ktorým', 'ktorých', 'ktorými', 'mu', 'mne', 'my', 'nami', 'nás', 'nej',
+            'nemu', 'nich', 'nimi', 'nie', 'ona', 'oni', 'ono', 'on', 'potom', 'preto', 'pretože', 'pritom',
+            'sa', 'si', 'sú', 'svoj', 'svojho', 'svojich', 'svoje', 'svoju', 'tá', 'tak', 'takto', 'takže',
+            'tam', 'tejto', 'ten', 'tento', 'tieto', 'tie', 'to', 'tomto', 'toto', 'tu', 'túto', 'ty',
+            'týmto', 'týchto', 'vám', 'vás', 'vami', 'však', 'všetci', 'všetko', 'všetky', 'vy', 'ňou',
+        ];
+    }
+
+    /**
+     * A word stem: its first four letters, lowercased. Slovak and English
+     * inflections share the opening letters, so the stem groups them.
+     */
+    private static function stem(string $word): string
+    {
+        return mb_substr(mb_strtolower($word), 0, 4);
+    }
+
+    /**
+     * The article's plain words counted by stem.
+     *
+     * @return array<string, int>
+     */
+    private static function stemCounts(string $prose): array
+    {
+        $counts = [];
+
+        foreach (self::words($prose) as $word) {
+            $stem = self::stem($word);
+            $counts[$stem] = ($counts[$stem] ?? 0) + 1;
+        }
+
+        return $counts;
+    }
+
+    /**
+     * The stems of the words that name a section of the article.
+     *
+     * @return array<string, true>
+     */
+    private static function headingStems(string $normalised): array
+    {
+        if (preg_match_all('/^#{2,3}[ \t]+(.*)$/mu', $normalised, $matches) < 1) {
+            return [];
+        }
+
+        $stems = [];
+
+        foreach (self::words(implode(' ', $matches[1])) as $word) {
+            $stems[self::stem($word)] = true;
+        }
+
+        return $stems;
     }
 
     /**
@@ -724,6 +843,33 @@ final class ArticleQuizGenerator
             'svojich', 'tak', 'takto', 'takže', 'tam', 'teda', 'ten', 'tento', 'tá', 'táto', 'tie', 'tieto',
             'tiež', 'to', 'toto', 'treba', 'tu', 'už', 'vám', 'väčšina', 'veľa', 'viac', 'vlastne',
             'však', 'všetci', 'všetko', 'všetky', 'za', 'znova', 'znamená',
+            'ďalšiu', 'ďalšou', 'ďalšom', 'hneď', 'jeden', 'jedna', 'jedno', 'jedného',
+            'jednom', 'jednej', 'jednu', 'jedným', 'dva', 'dve', 'dvoch', 'dvoma', 'dvomi', 'dvom', 'tri',
+            'troch', 'tromi', 'trom', 'štyri', 'štyroch', 'štyrmi', 'päť', 'piati', 'piatich', 'šesť',
+            'sedem', 'osem', 'deväť', 'desať', 'jedenásť', 'dvanásť', 'trinásť', 'štrnásť', 'pätnásť',
+            'šestnásť', 'sedemnásť', 'osemnásť', 'devätnásť', 'dvadsať', 'tridsať', 'sto', 'tisíc', 'milión',
+            'polovica', 'polovicu', 'polovice', 'naozaj', 'nikdy', 'vždy', 'často', 'možno', 'práve', 'skôr',
+            'neskôr', 'najprv', 'naposledy', 'nakoniec', 'najviac', 'najmenej', 'najlepšie', 'najhoršie',
+            'lepšie', 'horšie', 'lepší', 'lepšia', 'lepšiu', 'horší', 'horšia', 'horšiu', 'väčší', 'väčšia',
+            'väčšie', 'väčšiu', 'menší', 'menšia', 'menšie', 'menšiu', 'najmenšia', 'najmenší', 'najväčší',
+            'dobrý', 'dobrá', 'dobré', 'dobrého', 'zlý', 'zlá', 'zlé', 'nový', 'nová', 'nové', 'starý',
+            'stará', 'staré', 'posledný', 'posledná', 'posledné', 'poslednom', 'poslednú', 'celom', 'celej',
+            'celým', 'celých', 'celými', 'prvom', 'prvého', 'prvým', 'prvej', 'prvú', 'druhom', 'druhej',
+            'druhú', 'treťom', 'tretej', 'tretiu', 'tretia', 'tretie', 'tretí', 'štvrtý', 'štvrtá', 'štvrté',
+            'piaty', 'piata', 'piate', 'šiesty', 'siedmy', 'ôsmy', 'deviaty', 'desiaty', 'ktorú', 'ktorom',
+            'ktorou', 'ktorým', 'ktorých', 'ktorými', 'ktorému', 'tomto', 'tejto', 'túto', 'týmto', 'týchto',
+            'tomu', 'toho', 'tými', 'tej', 'tou', 'tým', 'každý', 'každá', 'každé', 'každého', 'každým',
+            'každému', 'každej', 'všetkých', 'všetkým', 'všetkými', 'svojho', 'svojím', 'svojou', 'svojej',
+            'svojom', 'svojimi', 'svojim', 'vec', 'veci', 'vecí', 'vecou', 'veciam', 'vecami', 'časť', 'časti',
+            'časťou', 'otázka', 'otázky', 'otázku', 'otázok', 'odpoveď', 'odpovede', 'odpoveďou', 'odpovedí',
+            'príklad', 'príkladu', 'príklady', 'spôsob', 'spôsobu', 'spôsoby', 'prípad', 'prípadu', 'prípady',
+            'problém', 'problému', 'problémy', 'výsledok', 'výsledku', 'výsledky',
+            'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+            'thirteen', 'fourteen', 'fifteen', 'twenty', 'thirty', 'hundred', 'thousand', 'million', 'first',
+            'second', 'third', 'fourth', 'fifth', 'last', 'few', 'several', 'lot', 'lots', 'thing', 'things',
+            'way', 'ways', 'part', 'parts', 'time', 'times', 'day', 'days', 'year', 'years', 'people', 'person',
+            'everyone', 'everybody', 'everything', 'anything', 'nothing', 'something', 'someone', 'anyone',
+            'nobody', 'somebody', 'kam', 'koľko', 'odkiaľ', 'prečo',
         ];
     }
 }

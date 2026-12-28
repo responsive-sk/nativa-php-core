@@ -12,9 +12,11 @@ use Modules\Database\Infrastructure\Persistence\SqlDialect;
 /**
  * Questions Database Migrator — creates the questions.db schema.
  *
- * Table: questions (one row per reader-submitted question on a subject).
- * The subject is a discriminated pair (subject_type + subject_slug + locale)
- * so a page and an article with the same slug never collide.
+ * Tables: questions (one row per reader-submitted question on a subject) and
+ * quiz_questions (one row per generated article quiz question, ordered by
+ * position for its slug and locale). The subject is a discriminated pair
+ * (subject_type + subject_slug + locale) so a page and an article with the
+ * same slug never collide.
  *
  * The lookup index on (subject_type, subject_slug, locale, status) is
  * NON-UNIQUE: the whole point of questions is that several readers may stall
@@ -43,9 +45,11 @@ final readonly class QuestionsDatabaseMigrator implements MigratorInterface
         $output->writeln('<info>Migrating questions.db...</info>');
 
         $this->createQuestionsTable();
+        $this->createQuizQuestionsTable();
         $this->createIndexes();
 
         $output->writeln('<info>  ✓ Created table: questions</info>');
+        $output->writeln('<info>  ✓ Created table: quiz_questions</info>');
     }
 
     private function createQuestionsTable(): void
@@ -67,6 +71,24 @@ final readonly class QuestionsDatabaseMigrator implements MigratorInterface
             SQL);
     }
 
+    private function createQuizQuestionsTable(): void
+    {
+        $this->pdo->exec(<<<SQL
+                CREATE TABLE IF NOT EXISTS quiz_questions (
+                    id              VARCHAR(32) PRIMARY KEY,
+                    subject_type    VARCHAR(12) NOT NULL CHECK (subject_type IN ('article')),
+                    subject_slug    VARCHAR(200) NOT NULL,
+                    locale          VARCHAR(10) NOT NULL,
+                    position        INTEGER NOT NULL,
+                    prompt          TEXT NOT NULL,
+                    options_json    TEXT NOT NULL,
+                    correct_index   INTEGER NOT NULL CHECK (correct_index BETWEEN 0 AND 3),
+                    source_hash     VARCHAR(64) NOT NULL,
+                    generated_at    {$this->timestamp} DEFAULT CURRENT_TIMESTAMP
+                )
+            SQL);
+    }
+
     private function createIndexes(): void
     {
         // NON-UNIQUE: several readers may stall at the same subject+locale+status.
@@ -76,5 +98,8 @@ final readonly class QuestionsDatabaseMigrator implements MigratorInterface
         $this->pdo->exec('CREATE INDEX IF NOT EXISTS idx_questions_subject ON questions(subject_type, subject_slug, locale, status)');
         $this->pdo->exec('CREATE INDEX IF NOT EXISTS idx_questions_status ON questions(status)');
         $this->pdo->exec('CREATE INDEX IF NOT EXISTS idx_questions_subject_all ON questions(subject_type, subject_slug, locale)');
+        // UNIQUE over the natural quiz key: one row per position of one
+        // article and locale, and the render lookup reads in position order.
+        $this->pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_quiz_questions_subject ON quiz_questions(subject_type, subject_slug, locale, position)');
     }
 }

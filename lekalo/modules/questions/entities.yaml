@@ -112,6 +112,94 @@
       "version": 1
     },
     {
+      "base": "number",
+      "description": "The position of one quiz question inside its article and locale, starting at 0",
+      "id": "questions.quiz_position",
+      "kind": "scalar",
+      "version": 1
+    },
+    {
+      "description": "One generated article quiz question (quiz_questions table, questions.db), addressed by subject slug and locale and ordered by position",
+      "fields": [
+        {
+          "name": "id",
+          "required": true,
+          "type": {
+            "ref": "users.identifier"
+          }
+        },
+        {
+          "name": "subject_type",
+          "required": true,
+          "type": {
+            "ref": "questions.subject_type"
+          }
+        },
+        {
+          "name": "subject_slug",
+          "required": true,
+          "type": {
+            "ref": "blog.slug"
+          }
+        },
+        {
+          "name": "locale",
+          "required": true,
+          "type": {
+            "ref": "blog.locale"
+          }
+        },
+        {
+          "name": "position",
+          "required": true,
+          "type": {
+            "ref": "questions.quiz_position"
+          }
+        },
+        {
+          "name": "prompt",
+          "required": true,
+          "type": {
+            "ref": "questions.text"
+          }
+        },
+        {
+          "name": "options_json",
+          "required": true,
+          "type": {
+            "ref": "questions.text"
+          }
+        },
+        {
+          "name": "correct_index",
+          "required": true,
+          "type": {
+            "ref": "questions.quiz_position"
+          }
+        },
+        {
+          "name": "source_hash",
+          "required": true,
+          "type": {
+            "ref": "questions.text"
+          }
+        },
+        {
+          "name": "generated_at",
+          "required": true,
+          "type": {
+            "ref": "questions.timestamp"
+          }
+        }
+      ],
+      "id": "questions.quiz_question",
+      "identity": [
+        "id"
+      ],
+      "kind": "entity",
+      "version": 1
+    },
+    {
       "description": "Moderation lifecycle state (status column; never read from the request — the entity decides pending)",
       "id": "questions.status",
       "kind": "enum",

@@ -14,11 +14,12 @@ use Modules\Questions\Domain\Entities\QuizQuestion;
 /**
  * QuizBlockRenderer: renders the article self-check quiz block.
  *
- * The quiz rides the questions block: it renders inside its own section for an
- * article whose front matter tags include `test`, and renders nothing for a
- * page, an untagged article, or an article whose text yields fewer than three
- * questions. Every class comes from the ACTIVE THEME'S PREFIX and from the
- * existing questions block classes, so no stylesheet changes.
+ * The quiz rides the questions block: it renders inside its own section from
+ * the stored quiz rows of a published article whose front matter tags include
+ * `test`, and renders nothing for a page, an untagged or draft article, an
+ * article that was never synced, or a missing store. Every class comes from
+ * the ACTIVE THEME'S PREFIX and from the existing questions block classes, so
+ * no stylesheet changes.
  *
  * Security posture:
  *  - CSRF token via CsrfMiddleware::field() (enforced globally on POST).
@@ -39,10 +40,9 @@ final class QuizBlockRenderer
         string $prefix,
         array $result = [],
     ): string {
-        $generator = QuestionsServices::quizGenerator();
-        $questions = $generator->forArticle($slug, $locale);
+        $questions = QuestionsServices::quizStorage()->questionsForDisplay($slug, $locale);
 
-        if (!$generator->isQuiz($questions)) {
+        if ([] === $questions) {
             return '';
         }
 

@@ -96,14 +96,76 @@ Measured after the fix over the 136 `php` articles: 125 yield 6 questions,
 `ako-sha-hash-algorytm-zrazil-shared-hosting` (0), `typuj-pred-iteraciou`
 (1), `uow-testing` (2 and 3), `uow-implementation` (4), `uow-outbox` (4),
 `scalar-casty-pre-deti` (4), `di-implementation` (3) and
-`ako-sme-spravili-sitemap` (3). An article with fewer than 3 questions
-renders no quiz, because `isQuiz()` needs three.
+`ako-sme-spravili-sitemap` (3). At that measurement an article with fewer
+than 3 questions rendered no quiz, because `isQuiz()` needed three; the
+follow-up below lowers the minimum to one.
 
 Checks after the fix: `vendor/bin/phpunit modules/Questions/tests` 26 tests,
 117 assertions, exit 0; `composer test` 2701 tests, 19866 assertions,
 19 skipped, exit 0; `composer phpstan`, `composer cs-fix-dry`,
 `composer rector-dry`, `make mago-guard`, `make mago-lint` and
 `make lekalo-check` exit 0.
+
+## Follow-up: fewer questions, no padding
+
+The owner found some questions were there only to reach the count and were
+too simple, and asked that an article with nothing important to say carry one
+or two questions instead. The generator now caps an article at 4 questions
+and accepts a quiz from 1 question up (`maximumQuestions()` 4,
+`minimumQuestions()` 1). The selection still takes one candidate per section
+first, so the questions stay spread across the article.
+
+Measured after the change over the 136 `php` articles: 130 yield 4 questions,
+3 yield 3, 1 yields 2, 1 yields 1 and 1 yields 0, so 135 of 136 articles show
+a quiz. The three low ones are `typuj-pred-iteraciou` (1), `uow-testing`
+(2) and `ako-sha-hash-algorytm-zrazil-shared-hosting` (0).
+
+Checks after this change: `vendor/bin/phpunit modules/Questions/tests` 28 tests,
+102 assertions, exit 0; `composer test` 2703 tests, 19851 assertions,
+19 skipped, exit 0; `make lint`, `composer phpstan`, `composer cs-fix-dry`,
+`composer rector-dry`, `make mago-guard`, `make mago-lint`,
+`make lekalo-check` and
+`openspec validate article-quiz --type change --strict --no-interactive`:
+all exit 0.
+
+## Follow-up: no cap, central terms only
+
+The owner rejected the fixed cap: a cap does not have to exist, and a text
+that is not important for the topic should not become a question at all.
+The generator now has no `maximumQuestions()` and asks one question for every
+central term the text supplies. A term is central when a section heading
+names its stem, the first four lowercased letters, or the stem occurs at
+least five times across the prose. The key term of a sentence is its bold
+span when that span is a repeated key word, else the sentence's most central
+repeated word. A sentence that opens with a pronoun, a demonstrative or a
+conjunction is dropped because it points back at an earlier sentence; the
+opener list follows the locale. The stopword table gained inflected pronouns,
+numerals and generic adjectives, adverbs and nouns.
+
+Measured after the change over the 136 `php` articles: 4 yield no question
+and render no quiz, 8 yield 1 question, 14 yield 2, 13 yield 3, 20 yield 4,
+19 yield 5, 15 yield 6, 10 yield 7, 10 yield 8, 6 yield 9, 3 yield 10, 5
+yield 11, 3 yield 12, 4 yield 13 and one each yields 14 and 15, 746
+questions in all. The four articles with no quiz are
+`storage/blog/en/uow-testing.md`, `storage/blog/uow-testing.md`,
+`storage/blog/scalar-casty-pre-deti.md` and
+`storage/blog/ako-sha-hash-algorytm-zrazil-shared-hosting.md`: their prose
+holds no word that names a heading or recurs five times.
+
+The name-ownership ledger moved 729 to 731: the new opener list spells `je`
+and the locale check spells `en`, each a coincidence with an unrelated
+constant (`JednotkaThemeTest::PREFIX` and `DocsCatalog::LANGUAGE`).
+
+Checks after this change: `vendor/bin/phpunit modules/Questions/tests` 29
+tests, 113 assertions, exit 0; `composer test` 2704 tests, 19862 assertions,
+19 skipped, exit 0; `make lint`, `composer phpstan`, `composer cs-fix-dry`
+(0 of 311 files), `composer rector-dry`, `make mago-guard`, `make mago-lint`,
+`make lekalo-check`, `openspec validate article-quiz --type change --strict
+--no-interactive` and the three contract tests
+(`NameOwnershipContractTest`, `ScenarioTestBindingContractTest`,
+`DocsReferenceContractTest`, 11 tests, 30 assertions) all exit 0. The quiz
+block was not opened in a browser in this round; the markup is asserted by
+`ArticleQuizBlockTest`.
 
 ## Verification
 

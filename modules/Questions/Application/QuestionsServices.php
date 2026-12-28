@@ -6,8 +6,10 @@ namespace Modules\Questions\Application;
 
 use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
 use Modules\Questions\Application\Services\ArticleQuizGenerator;
+use Modules\Questions\Application\Services\ArticleQuizStorage;
 use Modules\Questions\Application\Services\SubjectResolver;
 use Modules\Questions\Infrastructure\Persistence\Repositories\QuestionRepository;
+use Modules\Questions\Infrastructure\Persistence\Repositories\QuizQuestionRepository;
 use Modules\Security\Application\Services\RateLimiter;
 
 /**
@@ -35,6 +37,10 @@ final class QuestionsServices
     private static ?SubjectResolver $subjects = null;
 
     private static ?ArticleQuizGenerator $quizGenerator = null;
+
+    private static ?QuizQuestionRepository $quizRepository = null;
+
+    private static ?ArticleQuizStorage $quizStorage = null;
 
     /**
      * The question repository, backed by questions.db.
@@ -73,6 +79,27 @@ final class QuestionsServices
     }
 
     /**
+     * The stored article quiz repository, backed by questions.db.
+     */
+    public static function quizRepository(): QuizQuestionRepository
+    {
+        return self::$quizRepository ??= new QuizQuestionRepository(
+            DatabaseConnectionManager::instance()->connect('questions'),
+        );
+    }
+
+    /**
+     * The stored article quiz service: sync, prune and display reads.
+     */
+    public static function quizStorage(): ArticleQuizStorage
+    {
+        return self::$quizStorage ??= new ArticleQuizStorage(
+            self::quizGenerator(),
+            self::quizRepository(),
+        );
+    }
+
+    /**
      * Reset cached instances (test isolation).
      */
     public static function reset(): void
@@ -81,5 +108,7 @@ final class QuestionsServices
         self::$limiter = null;
         self::$subjects = null;
         self::$quizGenerator = null;
+        self::$quizRepository = null;
+        self::$quizStorage = null;
     }
 }

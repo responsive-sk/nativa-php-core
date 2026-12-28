@@ -15,6 +15,13 @@
       "version": 1
     },
     {
+      "description": "A generated article quiz is stored, synced and pruned through the Mark inbox",
+      "id": "questions.stored_quiz_lifecycle",
+      "kind": "scenario",
+      "summary": "Given a published article tagged test, the operator presses Sync all or Regenerate on /mark/questions and the generated quiz is stored in quiz_questions for its slug and locale; the public quiz block and the check route read those stored rows, each card lists every prompt, its four options and the correct answer, a changed body marks the card Needs sync, and Delete removes the rows so the article renders no quiz. Untagged, questionless or deleted articles prune their rows.",
+      "version": 1
+    },
+    {
       "description": "A rate-limited submit never reaches the pending state",
       "id": "questions.throttled_submit_denied",
       "kind": "scenario",

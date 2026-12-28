@@ -1,0 +1,291 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace Modules\Questions\Tests;
+
+use Modules\Blog\Application\BlogServices;
+use Modules\Blog\Application\Services\BlogCrudService;
+use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
+use Modules\Core\Interfaces\CLI\CliOutput;
+use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
+use Modules\Questions\Application\QuestionsServices;
+use Modules\Questions\Domain\Entities\QuizQuestion;
+use Modules\Questions\Infrastructure\Persistence\Migrations\QuestionsDatabaseMigrator;
+use Modules\Settings\Infrastructure\Persistence\Migrations\SettingsDatabaseMigrator;
+use Modules\Settings\Interfaces\HTTP\SettingsServices;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Tests\Support\SqliteDatabase;
+
+/**
+ * ArticleQuizStorageTest: syncing, pruning and editing stored article quizzes.
+ *
+ * Each case saves its own fixture article through the Blog writer, gives
+ * Questions a temporary DB_QUESTIONS, and deletes the fixture in tearDown().
+ * It drives the INSTALLED copy under src/Modules/Questions.
+ */
+final class ArticleQuizStorageTest extends TestCase
+{
+    use SqliteDatabase;
+
+    private string $tmpDir = '';
+
+    private string $slug = '';
+
+    private string $locale = '';
+
+    /** @var list<string> */
+    private array $slugs = [];
+
+    protected function setUp(): void
+    {
+        $this->pinSqliteDatabase();
+
+        if (!is_dir(APP_BASE_PATH . '/src/Modules/Questions')) {
+            $this->markTestSkipped('Questions is not installed.');
+        }
+
+        if (!class_exists(BlogServices::class) || !class_exists(BlogCrudService::class)) {
+            $this->markTestSkipped('Blog is not installed.');
+        }
+
+        $this->tmpDir = sys_get_temp_dir() . '/nativa-quiz-storage-' . bin2hex(random_bytes(6));
+        mkdir($this->tmpDir, 0o775, true);
+
+        putenv('DB_CONFIG=' . $this->tmpDir . '/config.db');
+        putenv('DB_QUESTIONS=' . $this->tmpDir . '/questions.db');
+        DatabaseConnectionManager::resetInstance();
+        SettingsServices::reset();
+        QuestionsServices::reset();
+        BlogServices::reset();
+
+        if (class_exists(SettingsDatabaseMigrator::class)) {
+            (new SettingsDatabaseMigrator(new \PDO('sqlite:' . $this->tmpDir . '/config.db')))->run($this->quietOutput());
+        }
+
+        $pdo = new \PDO('sqlite:' . $this->tmpDir . '/questions.db');
+        (new QuestionsDatabaseMigrator($pdo))->run($this->quietOutput());
+
+        $this->locale = ContentLocaleServices::mapper()->defaultLocale();
+        $this->slug = 'quiz-storage-' . bin2hex(random_bytes(4));
+    }
+
+    protected function tearDown(): void
+    {
+        if (is_dir(APP_BASE_PATH . '/src/Modules/Questions') && '' !== $this->tmpDir && is_dir($this->tmpDir)) {
+            foreach ($this->slugs as $slug) {
+                BlogServices::crud()->delete($slug, $this->locale);
+            }
+
+            QuestionsServices::reset();
+            BlogServices::reset();
+            SettingsServices::reset();
+            ContentLocaleServices::reset();
+
+            putenv('DB_CONFIG');
+            putenv('DB_QUESTIONS');
+            DatabaseConnectionManager::resetInstance();
+
+            foreach (glob($this->tmpDir . '/*') ?: [] as $file) {
+                @unlink($file);
+            }
+
+            @rmdir($this->tmpDir);
+        }
+
+        $this->restoreDatabaseEnvironment();
+
+        parent::tearDown();
+    }
+
+    #[Test]
+    public function savingATaggedArticleStoresItsQuiz(): void
+    {
+        $this->save(['test', 'php'], self::body(['middleware', 'cache', 'router', 'service', 'migration', 'template']));
+
+        $count = QuestionsServices::quizStorage()->sync($this->slug, $this->locale);
+
+        self::assertGreaterThan(0, $count);
+        $stored = QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale);
+        self::assertCount($count, $stored);
+        self::assertSame($count, QuestionsServices::quizRepository()->countAll());
+
+        foreach ($stored as $question) {
+            self::assertCount(4, $question->options);
+            self::assertGreaterThanOrEqual(0, $question->correctIndex);
+            self::assertLessThanOrEqual(3, $question->correctIndex);
+        }
+    }
+
+    #[Test]
+    public function anUntaggedArticleStoresNoQuiz(): void
+    {
+        $this->save(['php'], self::body(['middleware', 'cache', 'router', 'service', 'migration', 'template']));
+
+        $count = QuestionsServices::quizStorage()->sync($this->slug, $this->locale);
+
+        self::assertSame(0, $count);
+        self::assertSame([], QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale));
+        self::assertSame([], QuestionsServices::quizRepository()->groups());
+    }
+
+    #[Test]
+    public function syncingAnUnchangedArticleKeepsItsRows(): void
+    {
+        $this->save(['test'], self::body(['middleware', 'cache', 'router', 'service', 'migration', 'template']));
+
+        $storage = QuestionsServices::quizStorage();
+        $first = $storage->sync($this->slug, $this->locale);
+        $idsBefore = $this->storedIds();
+        $second = $storage->sync($this->slug, $this->locale);
+
+        self::assertSame($first, $second);
+        self::assertSame($idsBefore, $this->storedIds(), 'An unchanged sync keeps the stored row ids.');
+        self::assertCount($first, $this->storedIds());
+    }
+
+    #[Test]
+    public function editingTheBodyReplacesStoredQuestions(): void
+    {
+        $this->save(['test'], self::body(['middleware', 'cache', 'router', 'service', 'migration', 'template']));
+        $storage = QuestionsServices::quizStorage();
+        $storage->sync($this->slug, $this->locale);
+        $oldPrompts = $this->storedPrompts();
+
+        $this->save(['test'], self::body(['storage', 'parser', 'signals', 'routing', 'lexicon', 'queue']));
+        $storage->sync($this->slug, $this->locale);
+        $newPrompts = $this->storedPrompts();
+
+        self::assertNotSame($oldPrompts, $newPrompts);
+        foreach ($oldPrompts as $old) {
+            self::assertNotContains($old, $newPrompts, 'An old prompt is gone after the body changed.');
+        }
+        self::assertContains(
+            'The ____ runs inside the pipeline for every request today.',
+            $newPrompts,
+            'The stored prompts come from the edited body.',
+        );
+    }
+
+    #[Test]
+    public function deletingTheTagOrArticleRemovesStoredQuestions(): void
+    {
+        $this->save(['test'], self::body(['middleware', 'cache', 'router', 'service', 'migration', 'template']));
+        $storage = QuestionsServices::quizStorage();
+        $repository = QuestionsServices::quizRepository();
+        $storage->sync($this->slug, $this->locale);
+        self::assertNotSame([], $repository->findBySubject($this->slug, $this->locale));
+
+        $this->save(['php'], self::body(['middleware', 'cache', 'router', 'service', 'migration', 'template']));
+        $storage->sync($this->slug, $this->locale);
+        self::assertSame([], $repository->findBySubject($this->slug, $this->locale), 'Removing the test tag prunes the rows.');
+
+        $this->save(['test'], self::body(['middleware', 'cache', 'router', 'service', 'migration', 'template']));
+        $storage->sync($this->slug, $this->locale);
+        self::assertNotSame([], $repository->findBySubject($this->slug, $this->locale));
+
+        BlogServices::crud()->delete($this->slug, $this->locale);
+        $storage->sync($this->slug, $this->locale);
+        self::assertSame([], $repository->findBySubject($this->slug, $this->locale), 'Deleting the article prunes the rows.');
+    }
+
+    #[Test]
+    public function syncAllStoresEveryTaggedArticleAndPrunesStaleSubjects(): void
+    {
+        $tagged = $this->slug . '-tagged';
+        $untagged = $this->slug . '-untagged';
+        $this->save(['test'], self::body(['middleware', 'cache', 'router', 'service', 'migration', 'template']), $tagged);
+        $this->save(['php'], self::body(['middleware', 'cache', 'router', 'service', 'migration', 'template']), $untagged);
+
+        $repository = QuestionsServices::quizRepository();
+        $repository->replaceForSubject('ghost-' . $this->slug, $this->locale, [
+            new QuizQuestion('Ghost ____ prompt.', ['a', 'b', 'c', 'd'], 1),
+        ], 'ghost-hash');
+
+        $result = QuestionsServices::quizStorage()->syncAll();
+
+        self::assertNotSame([], $repository->findBySubject($tagged, $this->locale));
+        self::assertSame([], $repository->findBySubject($untagged, $this->locale));
+        self::assertSame([], $repository->findBySubject('ghost-' . $this->slug, $this->locale));
+        self::assertSame($repository->countAll(), $result['questions']);
+        self::assertSame(\count($repository->groups()), $result['articles']);
+    }
+
+    /**
+     * @param list<string> $tags
+     */
+    private function save(array $tags, string $body, ?string $slug = null): void
+    {
+        $slug ??= $this->slug;
+        $this->slugs[] = $slug;
+
+        BlogServices::crud()->save(
+            $slug,
+            [
+                'title'       => 'Quiz storage fixture',
+                'date'        => '2026-12-28',
+                'tags'        => $tags,
+                'author'      => 'Fixture Author',
+                'excerpt'     => 'A fixture article for the quiz storage tests.',
+                'published'   => true,
+            ],
+            $body,
+            $this->locale,
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function storedPrompts(): array
+    {
+        return array_map(
+            static fn (QuizQuestion $question): string => $question->prompt,
+            QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale),
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function storedIds(): array
+    {
+        $pdo = new \PDO('sqlite:' . $this->tmpDir . '/questions.db');
+        $stmt = $pdo->prepare('SELECT id FROM quiz_questions ORDER BY position');
+        self::assertInstanceOf(\PDOStatement::class, $stmt);
+        $stmt->execute();
+        $ids = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+
+        return is_array($ids) ? array_values(array_map(static fn (mixed $id): string => (string) $id, $ids)) : [];
+    }
+
+    /**
+     * @param list<string> $terms
+     */
+    private static function body(array $terms): string
+    {
+        $sentence = str_contains($terms[0], 'storage')
+            ? 'runs inside the pipeline for every request today'
+            : 'runs before the router in this request pipeline';
+        $body = '';
+
+        foreach ($terms as $term) {
+            $title = ucfirst($term);
+            $body .= "## {$title}\n\n"
+                . "The **{$term}** {$sentence}.\n\n"
+                . "Read about the {$term} in the next paragraph of this short guide.\n\n";
+        }
+
+        return $body;
+    }
+
+    private function quietOutput(): CliOutput
+    {
+        return new class () implements CliOutput {
+            public function writeln(string $message): void
+            {
+            }
+        };
+    }
+}

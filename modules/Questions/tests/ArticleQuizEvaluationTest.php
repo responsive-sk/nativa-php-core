@@ -102,6 +102,7 @@ final class ArticleQuizEvaluationTest extends TestCase
     public function everyCorrectChoiceScoresTheFullCount(): void
     {
         $this->save(['test'], true);
+        $this->sync();
         $questions = $this->questions();
         $total = \count($questions);
 
@@ -120,6 +121,7 @@ final class ArticleQuizEvaluationTest extends TestCase
     public function aMissingChoiceCountsAsWrong(): void
     {
         $this->save(['test'], true);
+        $this->sync();
         $questions = $this->questions();
         $total = \count($questions);
         $choices = $this->correctChoices($questions);
@@ -137,6 +139,7 @@ final class ArticleQuizEvaluationTest extends TestCase
     public function anUntaggedArticleIsRefused(): void
     {
         $this->save(['php'], true);
+        $this->sync();
 
         $response = $this->post([], $this->locale);
 
@@ -149,11 +152,29 @@ final class ArticleQuizEvaluationTest extends TestCase
     public function aDraftArticleIsRefused(): void
     {
         $this->save(['test'], false);
+        $this->sync();
+        self::assertNotSame(
+            [],
+            QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale),
+            'A draft tagged article carries stored rows so the refusal proves the published gate.',
+        );
 
         $response = $this->post([], $this->locale);
 
         self::assertSame(404, $response->getStatusCode(), 'A draft article has no public quiz.');
         self::assertNull($response->getHeader('Location'));
+    }
+
+    #[Test]
+    public function anArticleWithNoStoredQuizIsRefused(): void
+    {
+        $this->save(['test'], true);
+
+        $response = $this->post([], $this->locale);
+
+        self::assertSame(404, $response->getStatusCode(), 'A tagged article with no stored rows has no quiz.');
+        self::assertNull($response->getHeader('Location'), 'A refusal carries no Location header.');
+        self::assertStringNotContainsString('Quiz fixture article', $response->getContent());
     }
 
     #[Test]
@@ -173,6 +194,7 @@ final class ArticleQuizEvaluationTest extends TestCase
     public function anArticleResolvedFromTheDefaultLocaleIsCheckable(): void
     {
         $this->save(['test'], true);
+        $this->sync();
         $questions = $this->questions();
         $other = ContentLocaleServices::mapper()->locales()[1] ?? $this->locale;
 
@@ -215,7 +237,12 @@ final class ArticleQuizEvaluationTest extends TestCase
      */
     private function questions(): array
     {
-        return QuestionsServices::quizGenerator()->forArticle($this->slug, $this->locale);
+        return QuestionsServices::quizStorage()->questionsForDisplay($this->slug, $this->locale);
+    }
+
+    private function sync(): void
+    {
+        QuestionsServices::quizStorage()->sync($this->slug, $this->locale);
     }
 
     /**
@@ -253,19 +280,19 @@ final class ArticleQuizEvaluationTest extends TestCase
             . "The **middleware** runs before the router in this request pipeline.\n\n"
             . "Read about the middleware in the next paragraph of this short guide.\n\n"
             . "## Cache\n\n"
-            . "A **cache** stores the rendered page for the next reader of this site.\n\n"
+            . "The **cache** stores the rendered page for the next reader of this site.\n\n"
             . "The cache is cleared on every save of an article in the panel.\n\n"
             . "## Router\n\n"
             . "The **router** maps one path to one action in this small application.\n\n"
             . "Each router call happens once for every incoming request of the day.\n\n"
             . "## Service\n\n"
-            . "A **service** holds the business rule of one small module in the tree.\n\n"
-            . "A service is called by an action and never by a template in the theme.\n\n"
+            . "The **service** holds the business rule of one small module in the tree.\n\n"
+            . "The service is called by an action and never by a template in the theme.\n\n"
             . "## Migration\n\n"
-            . "A **migration** creates the table for a module and can run again later.\n\n"
+            . "The **migration** creates the table for a module and can run again later.\n\n"
             . "Each migration stays honest and idempotent on a fresh database file.\n\n"
             . "## Template\n\n"
-            . "A **template** renders the page inside the active theme of the whole site.\n\n"
-            . "A template never writes to the database it only reads the stored data.\n";
+            . "The **template** renders the page inside the active theme of the whole site.\n\n"
+            . "The template never writes to the database it only reads the stored data.\n";
     }
 }

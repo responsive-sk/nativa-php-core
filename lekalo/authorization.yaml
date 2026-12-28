@@ -93,11 +93,19 @@ policies:
       - "questions.reject"
       - "questions.delete"
       - "questions.moderation_inbox"
+      - "questions.sync_quizzes"
+      - "questions.regenerate_quiz"
+      - "questions.delete_quiz"
+      - "questions.stored_quizzes"
     roles:
       - "users.role.admin"
     fields:
       write:
         - status
+        - prompt
+        - options_json
+        - correct_index
+        - source_hash
   - id: questions.policy.public_submit
     actor: public
     decision: allow

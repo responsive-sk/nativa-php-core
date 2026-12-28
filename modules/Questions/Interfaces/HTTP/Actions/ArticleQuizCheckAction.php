@@ -15,11 +15,12 @@ use Modules\Questions\Domain\Entities\Question;
 /**
  * ArticleQuizCheckAction: POST /questions/quiz/{subjectType}/{subjectSlug}.
  *
- * Evaluates the submitted quiz choices against the article text. Nothing is
- * stored: the quiz is deterministic, so the action regenerates it from the
- * article and scores the posted option indexes. The result travels as the
- * `quiz_result` request attribute into `BlogArticleAction`, which re-renders
- * the article page with the score and the correct option per question.
+ * Evaluates the submitted quiz choices against the stored quiz rows of the
+ * article and locale. The action reads the rows that the operator synced into
+ * questions.db and scores the posted option indexes; it writes nothing. The
+ * result travels as the `quiz_result` request attribute into
+ * `BlogArticleAction`, which re-renders the article page with the score and
+ * the correct option per question.
  *
  * Refusals carry NO Location header, the same rule `QuestionSubmitAction`
  * follows: a refusal that also redirects leaves the machine on a 302 with the
@@ -29,7 +30,8 @@ use Modules\Questions\Domain\Entities\Question;
  *  - Only an article subject is accepted; a page or unknown type answers 400.
  *  - The article must be published, in the request locale or the default
  *    locale fallback `BlogArticleAction` applies, or the answer is 404.
- *  - The article must carry the `test` tag and yield a quiz, else 404.
+ *  - The article must be published, carry the `test` tag and have stored quiz
+ *    rows, else 404.
  *  - Every text is escaped by the renderer; the form carries no answer key.
  */
 #[Route(path: '/questions/quiz/{subjectType}/{subjectSlug}', method: 'POST', name: 'questions.quiz')]
@@ -54,10 +56,9 @@ final class ArticleQuizCheckAction
             return $this->refusal('Not found', 'There is nothing published at that address.', 404);
         }
 
-        $generator = QuestionsServices::quizGenerator();
-        $questions = $generator->forArticle($subjectSlug, $locale);
+        $questions = QuestionsServices::quizStorage()->questionsForDisplay($subjectSlug, $locale);
 
-        if (!$generator->isQuiz($questions)) {
+        if ([] === $questions) {
             return $this->refusal('Not found', 'This article has no quiz.', 404);
         }
 

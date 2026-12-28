@@ -97,20 +97,37 @@ final class ArticleQuizBlockTest extends TestCase
     public function anArticleWithEnoughSectionsShowsItsQuiz(): void
     {
         $this->save(['test', 'php'], self::body());
+        $this->sync();
 
         $html = $this->render();
 
         self::assertStringContainsString('id="article-quiz"', $html, 'A `test`-tagged article renders the quiz section.');
         $count = substr_count($html, 'name="choice[') / 4;
 
-        self::assertGreaterThanOrEqual(5, $count, 'The quiz has at least five questions.');
-        self::assertLessThanOrEqual(6, $count, 'The quiz has at most six questions.');
+        self::assertSame(6, $count, 'The six-section quiz lists one question per central term.');
+    }
+
+    #[Test]
+    public function anArticleWithOneQuestionShowsItsQuiz(): void
+    {
+        $this->save(['test'], "## Cache\n\n"
+            . "The **cache** stores the page and answers the next reader now.\n\n"
+            . "The cache changed in versions 1 2 3 4 last year.\n\n"
+            . "Alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta.\n");
+        $this->sync();
+
+        $html = $this->render();
+        $count = substr_count($html, 'name="choice[') / 4;
+
+        self::assertStringContainsString('id="article-quiz"', $html, 'A `test`-tagged article with one question renders the quiz section.');
+        self::assertSame(1, $count, 'The quiz carries the one question the article supplies.');
     }
 
     #[Test]
     public function anUntaggedArticleRendersNoQuiz(): void
     {
         $this->save(['php'], self::body());
+        $this->sync();
 
         $html = $this->render();
 
@@ -121,6 +138,7 @@ final class ArticleQuizBlockTest extends TestCase
     public function aShortArticleRendersNoQuiz(): void
     {
         $this->save(['test'], 'Only one short sentence sits here in this text.');
+        $this->sync();
 
         $html = $this->render();
 
@@ -128,9 +146,46 @@ final class ArticleQuizBlockTest extends TestCase
     }
 
     #[Test]
+    public function anArticleWithNoStoredQuizRendersNoQuiz(): void
+    {
+        $this->save(['test'], self::body());
+
+        $html = $this->render();
+
+        self::assertStringNotContainsString('id="article-quiz"', $html, 'A tagged article with no stored rows renders no quiz.');
+    }
+
+    #[Test]
+    public function anUntaggedArticleWithStoredRowsRendersNoQuiz(): void
+    {
+        $this->save(['test'], self::body());
+        $this->sync();
+        self::assertNotSame([], QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale));
+
+        $this->save(['php'], self::body());
+
+        $html = $this->render();
+
+        self::assertStringNotContainsString('id="article-quiz"', $html, 'Stored rows on an untagged article render no quiz.');
+    }
+
+    #[Test]
+    public function aDraftArticleWithStoredRowsRendersNoQuiz(): void
+    {
+        $this->save(['test'], self::body(), false);
+        $this->sync();
+        self::assertNotSame([], QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale));
+
+        $html = $this->render();
+
+        self::assertStringNotContainsString('id="article-quiz"', $html, 'Stored rows on a draft article render no quiz.');
+    }
+
+    #[Test]
     public function noCorrectOptionIsMarkedBeforeSubmit(): void
     {
         $this->save(['test'], self::body());
+        $this->sync();
 
         $html = $this->render();
         $quiz = substr($html, (int) strpos($html, 'id="article-quiz"'), (int) strpos($html, 'id="questions"') - (int) strpos($html, 'id="article-quiz"'));
@@ -143,6 +198,7 @@ final class ArticleQuizBlockTest extends TestCase
     public function theQuizEmitsOnlyExistingQuestionsClasses(): void
     {
         $this->save(['test'], self::body());
+        $this->sync();
 
         $html = $this->render();
         $start = (int) strpos($html, 'id="article-quiz"');
@@ -179,7 +235,7 @@ final class ArticleQuizBlockTest extends TestCase
     /**
      * @param list<string> $tags
      */
-    private function save(array $tags, string $body): void
+    private function save(array $tags, string $body, bool $published = true): void
     {
         BlogServices::crud()->save(
             $this->slug,
@@ -189,11 +245,16 @@ final class ArticleQuizBlockTest extends TestCase
                 'tags' => $tags,
                 'author' => 'Fixture Author',
                 'excerpt' => 'A fixture article for the quiz tests.',
-                'published' => true,
+                'published' => $published,
             ],
             $body,
             $this->locale,
         );
+    }
+
+    private function sync(): void
+    {
+        QuestionsServices::quizStorage()->sync($this->slug, $this->locale);
     }
 
     private function render(): string
@@ -216,19 +277,19 @@ final class ArticleQuizBlockTest extends TestCase
             . "The **middleware** runs before the router in this request pipeline.\n\n"
             . "Read about the middleware in the next paragraph of this short guide.\n\n"
             . "## Cache\n\n"
-            . "A **cache** stores the rendered page for the next reader of this site.\n\n"
+            . "The **cache** stores the rendered page for the next reader of this site.\n\n"
             . "The cache is cleared on every save of an article in the panel.\n\n"
             . "## Router\n\n"
             . "The **router** maps one path to one action in this small application.\n\n"
             . "Each router call happens once for every incoming request of the day.\n\n"
             . "## Service\n\n"
-            . "A **service** holds the business rule of one small module in the tree.\n\n"
-            . "A service is called by an action and never by a template in the theme.\n\n"
+            . "The **service** holds the business rule of one small module in the tree.\n\n"
+            . "The service is called by an action and never by a template in the theme.\n\n"
             . "## Migration\n\n"
-            . "A **migration** creates the table for a module and can run again later.\n\n"
+            . "The **migration** creates the table for a module and can run again later.\n\n"
             . "Each migration stays honest and idempotent on a fresh database file.\n\n"
             . "## Template\n\n"
-            . "A **template** renders the page inside the active theme of the whole site.\n\n"
-            . "A template never writes to the database it only reads the stored data.\n";
+            . "The **template** renders the page inside the active theme of the whole site.\n\n"
+            . "The template never writes to the database it only reads the stored data.\n";
     }
 }
