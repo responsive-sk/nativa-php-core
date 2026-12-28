@@ -50,10 +50,10 @@ article. Rendering and scoring SHALL read the stored rows.
 
 ### Requirement: Stored rows follow article edits and pruning
 
-Sync SHALL replace the rows of an edited article, SHALL prune the rows of
-an untagged, questionless or deleted article, and Sync all SHALL prune
-stored subjects whose article no longer supplies a quiz. Delete SHALL
-remove only the named subject's rows.
+Sync SHALL replace the generated rows of an edited article, keep manually
+edited rows, prune the rows of an untagged, questionless or deleted article,
+and Sync all SHALL prune stored subjects whose article no longer supplies a
+quiz. Delete SHALL remove only the named subject's rows.
 
 #### Scenario: Syncing an unchanged article keeps its rows
 
@@ -195,3 +195,120 @@ by Sync all or Regenerate without a schema change.
 - WHEN the storage sync runs for its slug and locale
 - THEN the stored source hash equals the generator source hash for its body
 - PINS: modules/Questions/tests/ArticleQuizStorageTest.php::syncStoresTheGeneratorSourceHash
+
+### Requirement: The inbox edits and marks one stored quiz question
+
+`GET /mark/questions` SHALL give each stored question an Edit link, a Delete
+form and an Edited badge when `edited_at` is set, and SHALL show the card's
+edited count. The Edit route SHALL prefill the prompt, four options and
+correct answer. A valid POST SHALL update the row in place, keep its position
+and source hash, set `edited_at`, flush the page cache and write
+`questions.quiz_update`.
+
+#### Scenario: The inbox offers edit and delete for every stored question
+
+- GIVEN a stored quiz with three questions
+- WHEN `/mark/questions` renders
+- THEN every question row carries an Edit link and a Delete form
+- AND the Delete form targets the single-question delete route
+- PINS: modules/Questions/tests/QuizStorageInboxTest.php::theInboxShowsEditAndDeleteActionsForEveryQuestion
+
+#### Scenario: The edit form prefills prompt options and correct answer
+
+- GIVEN a stored question for a fixture article
+- WHEN `GET /mark/questions/quizzes/{slug}/{locale}/questions/{id}/edit` renders
+- THEN the form carries the stored prompt, its four options and the marked
+  correct answer
+- PINS: modules/Questions/tests/QuizStorageInboxTest.php::theEditFormPrefillsPromptOptionsAndCorrectAnswer
+
+#### Scenario: A valid edit updates the row in place and audits
+
+- GIVEN a stored quiz question
+- WHEN `POST /mark/questions/quizzes/{slug}/{locale}/questions/{id}/edit` sends a valid prompt, four options and correct index
+- THEN the same row id and position hold the new values
+- AND `edited_at` is set and the source hash stays the same
+- AND the page cache is flushed and `questions.quiz_update` is audited
+- PINS: modules/Questions/tests/QuizStorageInboxTest.php::anEditedQuestionIsSavedInPlaceAndAudited
+
+#### Scenario: The inbox marks a manually edited question
+
+- GIVEN a stored quiz with one manually edited question
+- WHEN `/mark/questions` renders
+- THEN that row shows the Edited badge
+- AND the card shows the edited count
+- PINS: modules/Questions/tests/QuizStorageInboxTest.php::theInboxMarksManuallyEditedQuestions
+
+### Requirement: Invalid edits and unknown rows change nothing
+
+The save handler SHALL require a trimmed prompt of 10 to 300 characters with
+one `____`, four trimmed non-empty options of 1 to 80 characters with
+distinct casefolded values, and a correct index from 0 to 3. Invalid input
+SHALL show errors and change nothing. An unknown slug, locale or id, or an id
+outside the named subject, SHALL redirect and change nothing.
+
+#### Scenario: An invalid edit shows errors and changes nothing
+
+- GIVEN a stored quiz question
+- WHEN the edit POST sends a prompt without `____`, duplicate options or an
+  out-of-range correct index
+- THEN the edit form shows errors
+- AND the stored row is unchanged and no audit row is written
+- AND the page cache is not flushed
+- PINS: modules/Questions/tests/QuizStorageInboxTest.php::anInvalidEditShowsErrorsAndChangesNothing
+
+#### Scenario: An unknown id or wrong subject changes nothing
+
+- GIVEN stored quizzes for two articles
+- WHEN the update or delete route names a question id from the other article
+  or an unknown id
+- THEN the stored rows are unchanged and no audit row is written
+- AND the response redirects to the inbox
+- PINS: modules/Questions/tests/QuizStorageInboxTest.php::anUnknownQuestionIdOrWrongSubjectChangesNothing
+
+### Requirement: A stored quiz question can be deleted on its own
+
+`POST /mark/questions/quizzes/{slug}/{locale}/questions/{id}/delete` SHALL
+remove only that row, renumber the remaining positions without a gap, flush
+the page cache and write `questions.quiz_question_delete`. It SHALL use the
+existing `content.manage` permission and the CSRF token.
+
+#### Scenario: Deleting one question renumbers the rest
+
+- GIVEN a stored quiz with three questions
+- WHEN the middle question's delete route receives a POST
+- THEN two rows remain in their original order at positions 0 and 1
+- AND the page cache is flushed and `questions.quiz_question_delete` is
+  audited
+- PINS: modules/Questions/tests/QuizStorageInboxTest.php::deletingOneQuestionRenumbersTheRest
+
+### Requirement: Manual edits survive an automatic sync and reset on regenerate
+
+An automatic sync SHALL keep a manually edited row ahead of the regenerated
+rows, skip a generated question with the same casefolded prompt and rewrite
+the source hash. A forced Regenerate SHALL replace every row, including
+manual edits, and clear `edited_at`. The migrator SHALL add the nullable
+`edited_at` column once.
+
+#### Scenario: An automatic sync keeps a manually edited question
+
+- GIVEN a stored quiz with a manually edited row
+- WHEN the article body changes and sync runs without force
+- THEN the edited row stays with its `edited_at` value
+- AND the new generated rows are stored with the new source hash
+- PINS: modules/Questions/tests/QuizStorageInboxTest.php::anAutomaticSyncKeepsAManuallyEditedQuestion
+
+#### Scenario: Regenerate replaces a manually edited question
+
+- GIVEN a stored quiz with a manually edited row
+- WHEN Regenerate runs for that subject
+- THEN only regenerated rows remain
+- AND every row carries `edited_at` NULL
+- PINS: modules/Questions/tests/QuizStorageInboxTest.php::regenerateReplacesAManuallyEditedQuestion
+
+#### Scenario: The migrator adds the edited marker column once
+
+- GIVEN a `quiz_questions` table created without `edited_at`
+- WHEN the migrator runs twice
+- THEN the `edited_at` column exists once
+- AND old rows carry NULL
+- PINS: modules/Questions/tests/QuizQuestionRepositoryTest.php::theMigratorAddsTheEditedAtColumnToAnOldQuizTable

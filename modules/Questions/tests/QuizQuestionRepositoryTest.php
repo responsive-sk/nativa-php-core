@@ -99,6 +99,9 @@ final class QuizQuestionRepositoryTest extends TestCase
         self::assertSame('First prompt ____ here.', $read[0]->prompt);
         self::assertSame(['one', 'two', 'three', 'four'], $read[0]->options);
         self::assertSame(2, $read[0]->correctIndex);
+        self::assertIsString($read[0]->id);
+        self::assertMatchesRegularExpression('/^[a-f0-9]{32}$/', $read[0]->id);
+        self::assertNull($read[0]->editedAt);
         self::assertSame('Second prompt ____ there.', $read[1]->prompt);
         self::assertSame(0, $read[1]->correctIndex);
         self::assertSame('hash-a', $repository->sourceHashForSubject('article-one', 'sk_SK'));
@@ -172,12 +175,132 @@ final class QuizQuestionRepositoryTest extends TestCase
         self::assertSame('alpha', $groups[0]['slug']);
         self::assertSame('sk_SK', $groups[0]['locale']);
         self::assertSame(2, $groups[0]['count']);
+        self::assertSame(0, $groups[0]['edited_count']);
         self::assertSame('hash-alpha', $groups[0]['source_hash']);
         self::assertNotSame('', $groups[0]['generated_at']);
         self::assertSame('beta', $groups[1]['slug']);
         self::assertSame('en_US', $groups[1]['locale']);
         self::assertSame(3, $groups[1]['count']);
         self::assertSame('hash-beta', $groups[1]['source_hash']);
+    }
+
+    #[Test]
+    public function theMigratorAddsTheEditedAtColumnToAnOldQuizTable(): void
+    {
+        $pdo = new \PDO('sqlite:' . $this->tmpDir . '/old.db');
+        $pdo->exec('CREATE TABLE quiz_questions ('
+            . ' id VARCHAR(32) PRIMARY KEY, subject_type VARCHAR(12) NOT NULL,'
+            . ' subject_slug VARCHAR(200) NOT NULL, locale VARCHAR(10) NOT NULL,'
+            . ' position INTEGER NOT NULL, prompt TEXT NOT NULL, options_json TEXT NOT NULL,'
+            . ' correct_index INTEGER NOT NULL, source_hash VARCHAR(64) NOT NULL,'
+            . ' generated_at DATETIME DEFAULT CURRENT_TIMESTAMP)');
+        $pdo->exec("INSERT INTO quiz_questions (id, subject_type, subject_slug, locale, position, prompt, options_json, correct_index, source_hash) VALUES ('abcdef0123456789abcdef0123456789', 'article', 'old-article', 'sk_SK', 0, 'Old ____ prompt.', '[\"a\",\"b\",\"c\",\"d\"]', 0, 'old-hash')");
+        $migrator = new QuestionsDatabaseMigrator($pdo);
+
+        $migrator->run($this->quietOutput());
+        $migrator->run($this->quietOutput());
+
+        $columns = $pdo->query('PRAGMA table_info(quiz_questions)');
+        self::assertInstanceOf(\PDOStatement::class, $columns);
+        $names = array_column($columns->fetchAll(\PDO::FETCH_ASSOC), 'name');
+        self::assertSame(1, \count(array_keys($names, 'edited_at', true)), 'edited_at exists once after two runs.');
+        $row = $pdo->query("SELECT prompt, edited_at FROM quiz_questions WHERE id = 'abcdef0123456789abcdef0123456789'");
+        self::assertInstanceOf(\PDOStatement::class, $row);
+        $data = $row->fetch(\PDO::FETCH_ASSOC);
+        self::assertIsArray($data);
+        self::assertSame('Old ____ prompt.', $data['prompt']);
+        self::assertNull($data['edited_at'], 'Old rows keep NULL in the new column.');
+    }
+
+    #[Test]
+    public function updatingAQuestionKeepsItsPositionAndSetsEditedAt(): void
+    {
+        $repository = $this->repository();
+        $repository->replaceForSubject('article-update', 'sk_SK', [
+            new QuizQuestion('First prompt ____ here.', ['one', 'two', 'three', 'four'], 2),
+            new QuizQuestion('Second prompt ____ there.', ['five', 'six', 'seven', 'eight'], 0),
+        ], 'hash-update');
+        $before = $repository->findBySubject('article-update', 'sk_SK');
+        $id = $before[0]->id;
+        self::assertIsString($id);
+        self::assertNotNull($repository->findQuestionForSubject('article-update', 'sk_SK', $id));
+        self::assertNull($repository->findQuestionForSubject('other-article', 'sk_SK', $id));
+
+        $updated = $repository->updateQuestionForSubject(
+            'article-update',
+            'sk_SK',
+            $id,
+            new QuizQuestion('Updated first ____ prompt.', ['alpha', 'beta', 'gamma', 'delta'], 3),
+        );
+
+        self::assertTrue($updated);
+        self::assertFalse($repository->updateQuestionForSubject(
+            'other-article',
+            'sk_SK',
+            $id,
+            new QuizQuestion('Foreign ____ prompt.', ['a', 'b', 'c', 'd'], 0),
+        ));
+        $after = $repository->findBySubject('article-update', 'sk_SK');
+        self::assertSame($id, $after[0]->id);
+        self::assertSame('Updated first ____ prompt.', $after[0]->prompt);
+        self::assertSame(['alpha', 'beta', 'gamma', 'delta'], $after[0]->options);
+        self::assertSame(3, $after[0]->correctIndex);
+        self::assertNotNull($after[0]->editedAt);
+        self::assertSame($before[1]->id, $after[1]->id);
+        self::assertSame('Second prompt ____ there.', $after[1]->prompt);
+        self::assertNull($after[1]->editedAt);
+        self::assertSame('hash-update', $repository->sourceHashForSubject('article-update', 'sk_SK'));
+        $pdo = new \PDO('sqlite:' . $this->tmpDir . '/questions.db');
+        $positions = $pdo->query("SELECT id, position FROM quiz_questions WHERE subject_slug = 'article-update' ORDER BY position ASC");
+        self::assertInstanceOf(\PDOStatement::class, $positions);
+        $rows = $positions->fetchAll(\PDO::FETCH_ASSOC);
+        self::assertSame($id, $rows[0]['id']);
+        self::assertSame(0, (int) $rows[0]['position']);
+    }
+
+    #[Test]
+    public function mergeForSubjectKeepsEditedRowsAheadAndRewritesTheHash(): void
+    {
+        $repository = $this->repository();
+        $repository->replaceForSubject('article-merge', 'sk_SK', [
+            new QuizQuestion('Generated one ____ here.', ['a', 'b', 'c', 'd'], 0),
+            new QuizQuestion('Generated two ____ there.', ['e', 'f', 'g', 'h'], 1),
+        ], 'hash-old');
+        $before = $repository->findBySubject('article-merge', 'sk_SK');
+        $id = $before[0]->id;
+        self::assertIsString($id);
+        $repository->updateQuestionForSubject(
+            'article-merge',
+            'sk_SK',
+            $id,
+            new QuizQuestion('Edited one ____ prompt.', ['i', 'j', 'k', 'l'], 2),
+        );
+        $edited = $repository->findBySubject('article-merge', 'sk_SK');
+        $editedAt = $edited[0]->editedAt;
+        self::assertNotNull($editedAt);
+        self::assertSame(1, $repository->groups()[0]['edited_count']);
+
+        $repository->mergeForSubject('article-merge', 'sk_SK', [
+            new QuizQuestion('EDITED ONE ____ PROMPT.', ['m', 'n', 'o', 'p'], 1),
+            new QuizQuestion('Fresh generated ____ prompt.', ['q', 'r', 's', 't'], 3),
+        ], 'hash-new');
+
+        $after = $repository->findBySubject('article-merge', 'sk_SK');
+        self::assertCount(2, $after);
+        self::assertSame($id, $after[0]->id);
+        self::assertSame('Edited one ____ prompt.', $after[0]->prompt);
+        self::assertSame(['i', 'j', 'k', 'l'], $after[0]->options);
+        self::assertSame(2, $after[0]->correctIndex);
+        self::assertSame($editedAt, $after[0]->editedAt);
+        self::assertSame('Fresh generated ____ prompt.', $after[1]->prompt);
+        self::assertNull($after[1]->editedAt);
+        self::assertSame('hash-new', $repository->sourceHashForSubject('article-merge', 'sk_SK'));
+        self::assertSame(1, $repository->groups()[0]['edited_count']);
+
+        $repository->replaceForSubject('article-merge', 'sk_SK', [
+            new QuizQuestion('Regenerated ____ prompt.', ['u', 'v', 'w', 'x'], 0),
+        ], 'hash-regenerated');
+        self::assertSame(0, $repository->groups()[0]['edited_count']);
     }
 
     private function repository(): QuizQuestionRepository

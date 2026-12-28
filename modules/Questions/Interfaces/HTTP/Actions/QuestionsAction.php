@@ -36,11 +36,15 @@ use Modules\Questions\Domain\Entities\QuizQuestion;
  * approving is a judgement about one reader's words, and a bulk path would be
  * an unclassified entity in `MarkRoutePolicy::permissionForEntity()`.
  *
- * The same page carries the Article quizzes section and its three POST
- * actions: Sync all (`mark.questions.quizzes.sync`), Regenerate and Delete
- * (`mark.questions.quizzes.regenerate` / `.delete`). Each action is audited,
- * flushes the page cache and redirects back to the inbox; an invalid slug or
- * locale changes nothing and writes no audit row.
+ * The same page carries the Article quizzes section and its actions: Sync all
+ * (`mark.questions.quizzes.sync`), Regenerate and Delete
+ * (`mark.questions.quizzes.regenerate` / `.delete`) plus per-question Edit and
+ * Delete (`mark.questions.quizzes.edit` / `.update` / `.question_delete`).
+ * Each action is audited, flushes the page cache and redirects back to the
+ * inbox; an invalid slug, locale or question id changes nothing and writes no
+ * audit row. The edit form validates one `____`, four distinct options and a
+ * correct index from 0 to 3; a manual edit sets `edited_at`, survives an
+ * automatic sync and is replaced only by a forced Regenerate.
  */
 #[Route(path: '/mark/questions', method: 'GET', name: 'mark.questions')]
 #[Route(path: '/mark/questions/{id}/approve', method: 'POST', name: 'mark.questions.approve', handlerMethod: 'approve')]
@@ -49,6 +53,9 @@ use Modules\Questions\Domain\Entities\QuizQuestion;
 #[Route(path: '/mark/questions/quizzes/sync', method: 'POST', name: 'mark.questions.quizzes.sync', handlerMethod: 'syncQuizzes')]
 #[Route(path: '/mark/questions/quizzes/{slug}/{locale}/regenerate', method: 'POST', name: 'mark.questions.quizzes.regenerate', handlerMethod: 'regenerateQuiz')]
 #[Route(path: '/mark/questions/quizzes/{slug}/{locale}/delete', method: 'POST', name: 'mark.questions.quizzes.delete', handlerMethod: 'deleteQuiz')]
+#[Route(path: '/mark/questions/quizzes/{slug}/{locale}/questions/{id}/edit', method: 'GET', name: 'mark.questions.quizzes.edit', handlerMethod: 'editQuizQuestion')]
+#[Route(path: '/mark/questions/quizzes/{slug}/{locale}/questions/{id}/edit', method: 'POST', name: 'mark.questions.quizzes.update', handlerMethod: 'updateQuizQuestion')]
+#[Route(path: '/mark/questions/quizzes/{slug}/{locale}/questions/{id}/delete', method: 'POST', name: 'mark.questions.quizzes.question_delete', handlerMethod: 'deleteQuizQuestion')]
 final class QuestionsAction
 {
     use ResolvesRouteUrls;
@@ -149,6 +156,111 @@ final class QuestionsAction
         return Response::redirect($this->url('mark.questions'));
     }
 
+    public function editQuizQuestion(Request $request): Response
+    {
+        $subject = $this->validQuizQuestion($request);
+
+        if (null === $subject) {
+            return Response::redirect($this->url('mark.questions'));
+        }
+
+        $question = $this->findStoredQuestion($subject);
+
+        if (null === $question) {
+            return Response::redirect($this->url('mark.questions'));
+        }
+
+        $values = [
+            'prompt'  => $question->prompt,
+            'options' => $question->options,
+            'correct' => (string) $question->correctIndex,
+        ];
+
+        return Response::html($this->quizQuestionEditPage($subject, $values, []));
+    }
+
+    public function updateQuizQuestion(Request $request): Response
+    {
+        $subject = $this->validQuizQuestion($request);
+
+        if (null === $subject) {
+            return Response::redirect($this->url('mark.questions'));
+        }
+
+        if (null === $this->findStoredQuestion($subject)) {
+            return Response::redirect($this->url('mark.questions'));
+        }
+
+        $input = $this->quizQuestionInput($request);
+        $errors = $this->quizQuestionErrors($input);
+
+        if ([] !== $errors) {
+            return Response::html($this->quizQuestionEditPage($subject, $input, $errors));
+        }
+
+        try {
+            $updated = QuestionsServices::quizRepository()->updateQuestionForSubject(
+                $subject['slug'],
+                $subject['locale'],
+                $subject['id'],
+                new QuizQuestion($input['prompt'], $input['options'], (int) $input['correct']),
+            );
+        } catch (\Throwable $e) {
+            error_log('[questions] quiz question update failed: ' . $e->getMessage());
+
+            return Response::redirect($this->url('mark.questions'));
+        }
+
+        if (!$updated) {
+            return Response::redirect($this->url('mark.questions'));
+        }
+
+        CacheInvalidator::flush();
+        AuditServices::log(
+            'questions.quiz_update',
+            $this->quizTarget($subject),
+            'Updated article quiz question: ' . $subject['id'],
+            $request->getClientIp(),
+        );
+
+        return Response::redirect($this->url('mark.questions'));
+    }
+
+    public function deleteQuizQuestion(Request $request): Response
+    {
+        $subject = $this->validQuizQuestion($request);
+
+        if (null === $subject) {
+            return Response::redirect($this->url('mark.questions'));
+        }
+
+        try {
+            $deleted = QuestionsServices::quizRepository()->deleteQuestionForSubject(
+                $subject['slug'],
+                $subject['locale'],
+                $subject['id'],
+            );
+        } catch (\Throwable $e) {
+            error_log('[questions] quiz question delete failed: ' . $e->getMessage());
+
+            return Response::redirect($this->url('mark.questions'));
+        }
+
+        if (!$deleted) {
+            return Response::redirect($this->url('mark.questions'));
+        }
+
+        CacheInvalidator::flush();
+        AuditServices::log(
+            'questions.quiz_question_delete',
+            $this->quizTarget($subject),
+            'Deleted article quiz question: ' . $subject['id'],
+            $request->getClientIp(),
+        );
+
+        return Response::redirect($this->url('mark.questions'));
+    }
+
     /**
      * The route's slug and locale pair, or null when either is invalid.
      *
@@ -168,6 +280,183 @@ final class QuestionsAction
         }
 
         return ['slug' => $slug, 'locale' => $locale];
+    }
+
+    /**
+     * The route's slug, locale and stored-question id, or null when any part
+     * is invalid.
+     *
+     * @return array{slug: string, locale: string, id: string}|null
+     */
+    private function validQuizQuestion(Request $request): ?array
+    {
+        $subject = $this->validQuizSubject($request);
+
+        if (null === $subject) {
+            return null;
+        }
+
+        $id = $request->routeParam('id');
+
+        if (!\is_string($id) || 1 !== preg_match('/^[a-f0-9]{32}$/i', $id)) {
+            return null;
+        }
+
+        return ['slug' => $subject['slug'], 'locale' => $subject['locale'], 'id' => $id];
+    }
+
+    /**
+     * @param array{slug: string, locale: string, id: string} $subject
+     */
+    private function findStoredQuestion(array $subject): ?QuizQuestion
+    {
+        try {
+            return QuestionsServices::quizRepository()->findQuestionForSubject(
+                $subject['slug'],
+                $subject['locale'],
+                $subject['id'],
+            );
+        } catch (\Throwable $e) {
+            error_log('[questions] quiz question read failed: ' . $e->getMessage());
+
+            return null;
+        }
+    }
+
+    /**
+     * @param array{slug: string, locale: string, id: string} $subject
+     */
+    private function quizTarget(array $subject): string
+    {
+        return 'article_quiz:' . $subject['slug'] . '@' . $subject['locale'] . '#' . $subject['id'];
+    }
+
+    /**
+     * The posted edit fields, trimmed and normalised without trusting types.
+     *
+     * @return array{prompt: string, options: list<string>, correct: string}
+     */
+    private function quizQuestionInput(Request $request): array
+    {
+        $rawOptions = $request->body('options');
+        $options = [];
+
+        if (is_array($rawOptions)) {
+            foreach ($rawOptions as $value) {
+                $options[] = is_scalar($value) ? trim((string) $value) : '';
+            }
+        }
+
+        $rawCorrect = $request->body('correct');
+        $correct = is_string($rawCorrect)
+            ? trim($rawCorrect)
+            : (is_int($rawCorrect) ? (string) $rawCorrect : '');
+
+        return [
+            'prompt'  => trim($request->bodyString('prompt')),
+            'options' => $options,
+            'correct' => $correct,
+        ];
+    }
+
+    /**
+     * One validation owner for the edit form and its save handler.
+     *
+     * @param array{prompt: string, options: list<string>, correct: string} $input
+     *
+     * @return list<string>
+     */
+    private function quizQuestionErrors(array $input): array
+    {
+        $errors = [];
+        $promptLength = mb_strlen($input['prompt']);
+
+        if ($promptLength < 10 || $promptLength > 300) {
+            $errors[] = 'Prompt must be 10 to 300 characters long.';
+        }
+
+        if (1 !== substr_count($input['prompt'], '____')) {
+            $errors[] = 'Prompt must contain ____ exactly once.';
+        }
+
+        if (4 !== \count($input['options'])) {
+            $errors[] = 'Provide exactly four options.';
+        } else {
+            $invalidOption = false;
+
+            foreach ($input['options'] as $option) {
+                $length = mb_strlen($option);
+
+                if ($length < 1 || $length > 80) {
+                    $invalidOption = true;
+                }
+            }
+
+            if ($invalidOption) {
+                $errors[] = 'Each option must be 1 to 80 characters long.';
+            }
+
+            $folded = array_map(mb_strtolower(...), $input['options']);
+
+            if (4 !== \count(array_unique($folded))) {
+                $errors[] = 'The four options must be distinct.';
+            }
+        }
+
+        if (!\in_array($input['correct'], ['0', '1', '2', '3'], true)) {
+            $errors[] = 'Choose the correct option from 0 to 3.';
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @param array{slug: string, locale: string, id: string} $subject
+     * @param array{prompt: string, options: array<int|string, mixed>, correct: string} $values
+     * @param list<string> $errors
+     */
+    private function quizQuestionEditPage(array $subject, array $values, array $errors): string
+    {
+        $csrf = CardboardLayout::csrfField();
+        $action = $this->url('mark.questions.quizzes.update', [
+            'slug'   => rawurlencode($subject['slug']),
+            'locale' => rawurlencode($subject['locale']),
+            'id'     => rawurlencode($subject['id']),
+        ]);
+        $cancel = $this->url('mark.questions') . '#article-quizzes';
+        $errorHtml = '';
+
+        foreach ($errors as $error) {
+            $errorHtml .= '<p class="m-muted" role="alert">' . CardboardLayout::e($error) . '</p>';
+        }
+
+        $optionsHtml = '';
+
+        for ($index = 0; $index < 4; $index++) {
+            $option = $values['options'][$index] ?? '';
+            $option = is_scalar($option) ? (string) $option : '';
+            $optionsHtml .= '<label class="m-label" for="quiz-option-' . $index . '">Option ' . ($index + 1) . '</label>'
+                . '<input class="m-input" id="quiz-option-' . $index . '" type="text" name="options[' . $index . ']"'
+                . ' value="' . CardboardLayout::e($option) . '" maxlength="80" required>'
+                . '<label class="m-inline-form"><input type="radio" name="correct" value="' . $index . '"'
+                . ($values['correct'] === (string) $index ? ' checked' : '') . '> Correct answer</label>';
+        }
+
+        $content = '<div class="m-card">'
+            . '<h2 class="m-heading">Edit quiz question</h2>'
+            . '<p class="m-muted">' . CardboardLayout::e($subject['slug'] . ' · ' . $subject['locale']) . '</p>'
+            . $errorHtml
+            . '<form method="POST" action="' . CardboardLayout::e($action) . '">' . $csrf
+            . '<label class="m-label" for="quiz-prompt">Prompt</label>'
+            . '<textarea class="m-textarea" id="quiz-prompt" name="prompt" rows="3" maxlength="300" required>'
+            . CardboardLayout::e($values['prompt']) . '</textarea>'
+            . $optionsHtml
+            . '<div class="m-btn-group">'
+            . '<button class="m-btn m-btn-primary" type="submit">Save question</button>'
+            . '<a class="m-btn m-btn-ghost" href="' . CardboardLayout::e($cancel) . '">Cancel</a>'
+            . '</div></form></div>';
+
+        return CardboardLayout::render('Edit quiz question', $content, 'questions', router: $this->router());
     }
 
     /**
@@ -449,10 +738,28 @@ final class QuestionsAction
         $rows = '';
 
         foreach ($questions as $ordinal => $question) {
+            $controls = '';
+
+            if (null !== $question->id) {
+                $editUrl = $this->url('mark.questions.quizzes.edit', [
+                    'slug'   => rawurlencode($slug),
+                    'locale' => rawurlencode($locale),
+                    'id'     => rawurlencode($question->id),
+                ]);
+                $controls = '<a class="m-btn m-btn-sm m-btn-ghost" href="' . CardboardLayout::e($editUrl) . '">Edit</a>'
+                    . $this->quizQuestionDeleteButton($slug, $locale, $question->id, $csrf);
+            }
+
+            $edited = null !== $question->editedAt
+                ? ' <span class="m-badge m-badge-warning">Edited</span>'
+                : '';
+
             $rows .= '<tr><td>' . ($ordinal + 1) . '</td><td>'
-                . CardboardLayout::e($question->prompt) . '</td><td>'
-                . $this->quizOptions($question) . '</td></tr>';
+                . CardboardLayout::e($question->prompt) . $edited . '</td><td>'
+                . $this->quizOptions($question) . '</td><td>' . $controls . '</td></tr>';
         }
+
+        $editedCount = $group['edited_count'] ?? 0;
 
         return '<div class="m-card">'
             . '<div class="m-card-header">'
@@ -460,13 +767,14 @@ final class QuestionsAction
             . '<span class="m-badge m-badge-gray">' . CardboardLayout::e($locale) . '</span>'
             . ($stale ? '<span class="m-badge m-badge-warning">Needs sync</span>' : '')
             . '</div>'
-            . '<p class="m-muted">' . $group['count'] . ' questions, synced '
-            . CardboardLayout::e($group['generated_at']) . '</p>'
+            . '<p class="m-muted">' . $group['count'] . ' questions'
+            . ($editedCount > 0 ? ', ' . $editedCount . ' edited' : '')
+            . ', synced ' . CardboardLayout::e($group['generated_at']) . '</p>'
             . '<div class="m-btn-group">'
             . $this->quizButton($slug, $locale, $csrf, 'regenerate', 'Regenerate')
             . $this->quizButton($slug, $locale, $csrf, 'delete', 'Delete')
             . '</div>'
-            . '<table class="m-table"><thead><tr><th>#</th><th>Question</th><th>Options</th></tr></thead><tbody>'
+            . '<table class="m-table"><thead><tr><th>#</th><th>Question</th><th>Options</th><th></th></tr></thead><tbody>'
             . $rows . '</tbody></table>'
             . '</div>';
     }
@@ -496,12 +804,27 @@ final class QuestionsAction
             'slug'   => rawurlencode($slug),
             'locale' => rawurlencode($locale),
         ]);
-        $confirm = 'delete' === $action ? ' data-confirm="Delete this stored article quiz? This cannot be undone."' : '';
+        $confirm = 'delete' === $action
+            ? ' data-confirm="Delete this stored article quiz? This cannot be undone."'
+            : ' data-confirm="Regenerate replaces every stored question, including manual edits. Continue?"';
 
         return '<form method="POST" action="' . CardboardLayout::e($url) . '" class="m-inline-form"' . $confirm . '>'
             . $csrf
             . '<button class="m-btn m-btn-sm ' . ('delete' === $action ? 'm-btn-error' : 'm-btn-ghost')
             . '" type="submit">' . CardboardLayout::e($label) . '</button></form>';
+    }
+
+    private function quizQuestionDeleteButton(string $slug, string $locale, string $id, string $csrf): string
+    {
+        $url = $this->url('mark.questions.quizzes.question_delete', [
+            'slug'   => rawurlencode($slug),
+            'locale' => rawurlencode($locale),
+            'id'     => rawurlencode($id),
+        ]);
+
+        return '<form method="POST" action="' . CardboardLayout::e($url) . '" class="m-inline-form"'
+            . ' data-confirm="Delete this stored question? This cannot be undone.">' . $csrf
+            . '<button class="m-btn m-btn-sm m-btn-error" type="submit">Delete</button></form>';
     }
 
     private function statusFilter(Request $request): ?string

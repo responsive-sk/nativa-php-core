@@ -16,13 +16,17 @@ namespace Modules\Questions\Domain\Entities;
 final readonly class QuizQuestion
 {
     /**
-     * @param list<string> $options four distinct options, one of them correct
+     * @param list<string> $options   four distinct options, one of them correct
      * @param int          $correctIndex position of the correct option in $options
+     * @param string|null  $id        stored row id, null for a generated question
+     * @param string|null  $editedAt  manual edit marker, null for a generated row
      */
     public function __construct(
         public string $prompt,
         public array $options,
         public int $correctIndex,
+        public ?string $id = null,
+        public ?string $editedAt = null,
     ) {
     }
 

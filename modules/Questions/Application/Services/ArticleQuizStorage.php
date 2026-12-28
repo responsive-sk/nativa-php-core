@@ -75,9 +75,13 @@ final readonly class ArticleQuizStorage
             return $count;
         }
 
-        $this->repository->replaceForSubject($slug, $locale, $questions, $sourceHash);
+        if ($force) {
+            $this->repository->replaceForSubject($slug, $locale, $questions, $sourceHash);
+        } else {
+            $this->repository->mergeForSubject($slug, $locale, $questions, $sourceHash);
+        }
 
-        return $count;
+        return \count($this->repository->findBySubject($slug, $locale));
     }
 
     /**

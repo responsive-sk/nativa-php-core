@@ -482,8 +482,10 @@ final class NameOwnershipContractTest extends TestCase
     // three times beside the existing moderation form. The path and the action
     // word belong to the route table and the action's own branches; importing
     // either into a module test would make the test claim the route owner.
-    // Measured surface, not a second name.
-    private const int MAX_LITERAL_PLACES = 739;
+    // Measured surface, not a second name. Raised to 745 for the new inbox
+    // edit/delete route assertions and action words; see
+    // docs/name-ownership.md.
+    private const int MAX_LITERAL_PLACES = 745;
 
     /**
      * Rule 3 — measured 2026-10-17 on the tracked scope.

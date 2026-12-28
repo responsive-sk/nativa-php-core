@@ -96,6 +96,8 @@ policies:
       - "questions.sync_quizzes"
       - "questions.regenerate_quiz"
       - "questions.delete_quiz"
+      - "questions.update_quiz_question"
+      - "questions.delete_quiz_question"
       - "questions.stored_quizzes"
     roles:
       - "users.role.admin"
@@ -106,6 +108,7 @@ policies:
         - options_json
         - correct_index
         - source_hash
+        - edited_at
   - id: questions.policy.public_submit
     actor: public
     decision: allow

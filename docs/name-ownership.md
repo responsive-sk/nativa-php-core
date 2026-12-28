@@ -105,7 +105,7 @@ tree already had the idiom in `Cardboard\Domain\Model\Period` and
 rule 1 does not see enum cases, so two cases with one backing value is a review
 question and not a gate failure.
 
-## Rule 2 > a value spelled as a literal outside its owner · ratchet at 739
+## Rule 2 > a value spelled as a literal outside its owner · ratchet at 745
 
 A **ceiling, not a list.** 65 owned string values appear as raw literals on
 **698 places** across the tree (measured 2026-12-12). An absolute rule here
@@ -180,6 +180,14 @@ form. The path and the action word belong to the route table and the
 action's own branches; importing either into a module test would make the
 test claim the route owner. These are the measured surface, not a second
 name.
+
+The literal ceiling moved 739 → 745 with question management (2026-12-28): the
+new inbox edit/delete tests spell `/mark/questions` in their route stub and
+assertions, and `QuestionsAction` spells the `edit` and `delete` action words
+beside the existing quiz button helper. The path and action words belong to
+the route table and the action's own branches; importing either into a module
+test would make the test claim the route owner. These are the measured
+surface, not a second name.
 
 The distinct-name ceiling moved 302 → 303 with the rate-limiter sweep
 (2026-12-27): `RateLimiter::PRUNE_KEY_MODULUS` names one in how many keys the

@@ -84,6 +84,38 @@
       "version": 1
     },
     {
+      "description": "Delete one stored article quiz question row and renumber the remaining rows (/mark/questions/quizzes/{slug}/{locale}/questions/{id}/delete)",
+      "effects": [
+        "questions.effect_quiz_question_deleted"
+      ],
+      "id": "questions.delete_quiz_question",
+      "input": [
+        {
+          "name": "slug",
+          "required": true,
+          "type": {
+            "ref": "blog.slug"
+          }
+        },
+        {
+          "name": "locale",
+          "required": true,
+          "type": {
+            "ref": "blog.locale"
+          }
+        },
+        {
+          "name": "id",
+          "required": true,
+          "type": {
+            "ref": "users.identifier"
+          }
+        }
+      ],
+      "kind": "command",
+      "version": 1
+    },
+    {
       "description": "Insert a new question row with status pending — the entity, not the request, decides the status",
       "entity": "questions.question",
       "id": "questions.effect_question_created",
@@ -121,6 +153,14 @@
       "id": "questions.effect_quiz_question_deleted",
       "kind": "effect",
       "operation": "delete",
+      "version": 1
+    },
+    {
+      "description": "Update one stored article quiz question row and set its manual edit marker",
+      "entity": "questions.quiz_question",
+      "id": "questions.effect_quiz_question_updated",
+      "kind": "effect",
+      "operation": "update",
       "version": 1
     },
     {
@@ -243,6 +283,59 @@
         "questions.effect_quiz_question_deleted"
       ],
       "id": "questions.sync_quizzes",
+      "kind": "command",
+      "version": 1
+    },
+    {
+      "description": "Update one stored article quiz question in place and mark it manually edited (/mark/questions/quizzes/{slug}/{locale}/questions/{id}/edit)",
+      "effects": [
+        "questions.effect_quiz_question_updated"
+      ],
+      "id": "questions.update_quiz_question",
+      "input": [
+        {
+          "name": "slug",
+          "required": true,
+          "type": {
+            "ref": "blog.slug"
+          }
+        },
+        {
+          "name": "locale",
+          "required": true,
+          "type": {
+            "ref": "blog.locale"
+          }
+        },
+        {
+          "name": "id",
+          "required": true,
+          "type": {
+            "ref": "users.identifier"
+          }
+        },
+        {
+          "name": "prompt",
+          "required": true,
+          "type": {
+            "ref": "questions.text"
+          }
+        },
+        {
+          "name": "options_json",
+          "required": true,
+          "type": {
+            "ref": "questions.text"
+          }
+        },
+        {
+          "name": "correct_index",
+          "required": true,
+          "type": {
+            "ref": "questions.quiz_position"
+          }
+        }
+      ],
       "kind": "command",
       "version": 1
     }

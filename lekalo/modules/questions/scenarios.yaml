@@ -18,7 +18,7 @@
       "description": "A generated article quiz is stored, synced and pruned through the Mark inbox",
       "id": "questions.stored_quiz_lifecycle",
       "kind": "scenario",
-      "summary": "Given a published article tagged test, the operator presses Sync all or Regenerate on /mark/questions and the generated quiz is stored in quiz_questions for its slug and locale; the public quiz block and the check route read those stored rows, each card lists every prompt, its four options and the correct answer, a changed body marks the card Needs sync, and Delete removes the rows so the article renders no quiz. Untagged, questionless or deleted articles prune their rows.",
+      "summary": "Given a published article tagged test, the operator presses Sync all or Regenerate on /mark/questions and the generated quiz is stored in quiz_questions for its slug and locale; the public quiz block and the check route read those stored rows, each card lists every prompt, its four options and the correct answer, a changed body marks the card Needs sync, and Delete removes the rows so the article renders no quiz. Each row can be edited in place (which sets edited_at and shows Edited) or deleted on its own with the remaining positions renumbered; an automatic sync keeps edited rows ahead of regenerated rows and refreshes the source hash, while Regenerate replaces every row and clears edited_at. Untagged, questionless or deleted articles prune their rows.",
       "version": 1
     },
     {

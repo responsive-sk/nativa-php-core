@@ -46,6 +46,7 @@ final readonly class QuestionsDatabaseMigrator implements MigratorInterface
 
         $this->createQuestionsTable();
         $this->createQuizQuestionsTable();
+        $this->addEditedAtColumn();
         $this->createIndexes();
 
         $output->writeln('<info>  ✓ Created table: questions</info>');
@@ -84,9 +85,23 @@ final readonly class QuestionsDatabaseMigrator implements MigratorInterface
                     options_json    TEXT NOT NULL,
                     correct_index   INTEGER NOT NULL CHECK (correct_index BETWEEN 0 AND 3),
                     source_hash     VARCHAR(64) NOT NULL,
+                    edited_at       {$this->timestamp} DEFAULT NULL,
                     generated_at    {$this->timestamp} DEFAULT CURRENT_TIMESTAMP
                 )
             SQL);
+    }
+
+    /**
+     * Add the nullable manual-edit marker to an older quiz_questions table.
+     * Old rows get NULL and no data moves.
+     */
+    private function addEditedAtColumn(): void
+    {
+        if (\in_array('edited_at', $this->dialect->columnNames($this->pdo, 'quiz_questions'), true)) {
+            return;
+        }
+
+        $this->pdo->exec('ALTER TABLE quiz_questions ADD COLUMN edited_at ' . $this->timestamp . ' DEFAULT NULL');
     }
 
     private function createIndexes(): void

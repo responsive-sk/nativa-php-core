@@ -40,7 +40,7 @@ final readonly class QuizQuestionRepository
     public function findBySubject(string $slug, string $locale): array
     {
         $stmt = Statement::prepare($this->connection,
-            'SELECT prompt, options_json, correct_index FROM quiz_questions'
+            'SELECT id, prompt, options_json, correct_index, edited_at FROM quiz_questions'
             . ' WHERE subject_type = :type AND subject_slug = :slug AND locale = :locale'
             . ' ORDER BY position ASC',
         );
@@ -68,6 +68,174 @@ final readonly class QuizQuestionRepository
     }
 
     /**
+     * One stored question of a subject by its row id, or null when the id
+     * does not belong to that subject pair.
+     */
+    public function findQuestionForSubject(string $slug, string $locale, string $id): ?QuizQuestion
+    {
+        $stmt = Statement::prepare($this->connection,
+            'SELECT id, prompt, options_json, correct_index, edited_at FROM quiz_questions'
+            . ' WHERE subject_type = :type AND subject_slug = :slug AND locale = :locale AND id = :id LIMIT 1',
+        );
+        $stmt->execute([
+            'type'   => Question::SUBJECT_ARTICLE,
+            'slug'   => $slug,
+            'locale' => $locale,
+            'id'     => $id,
+        ]);
+        $row = $stmt->fetch();
+
+        return is_array($row) ? self::hydrate($row) : null;
+    }
+
+    /**
+     * Update one stored question in place and set its manual-edit marker.
+     * Position, source hash and generation time stay unchanged.
+     */
+    public function updateQuestionForSubject(
+        string $slug,
+        string $locale,
+        string $id,
+        QuizQuestion $question,
+    ): bool {
+        $stmt = Statement::prepare($this->connection,
+            'UPDATE quiz_questions SET prompt = :prompt, options_json = :options,'
+            . ' correct_index = :correct, edited_at = CURRENT_TIMESTAMP'
+            . ' WHERE subject_type = :type AND subject_slug = :slug AND locale = :locale AND id = :id',
+        );
+        $stmt->execute([
+            'prompt'  => $question->prompt,
+            'options' => self::encodeOptions($question->options),
+            'correct' => $question->correctIndex,
+            'type'    => Question::SUBJECT_ARTICLE,
+            'slug'    => $slug,
+            'locale'  => $locale,
+            'id'      => $id,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    /**
+     * Delete one stored question and renumber the remaining positions without
+     * a gap. Returns false when the id is not part of that subject pair.
+     */
+    public function deleteQuestionForSubject(string $slug, string $locale, string $id): bool
+    {
+        $deleted = false;
+
+        $this->connection->transaction(function () use ($slug, $locale, $id, &$deleted): void {
+            $delete = Statement::prepare($this->connection,
+                'DELETE FROM quiz_questions'
+                . ' WHERE subject_type = :type AND subject_slug = :slug AND locale = :locale AND id = :id',
+            );
+            $delete->execute([
+                'type'   => Question::SUBJECT_ARTICLE,
+                'slug'   => $slug,
+                'locale' => $locale,
+                'id'     => $id,
+            ]);
+
+            if (0 === $delete->rowCount()) {
+                return;
+            }
+
+            $deleted = true;
+            $select = Statement::prepare($this->connection,
+                'SELECT id FROM quiz_questions'
+                . ' WHERE subject_type = :type AND subject_slug = :slug AND locale = :locale'
+                . ' ORDER BY position ASC',
+            );
+            $select->execute([
+                'type'   => Question::SUBJECT_ARTICLE,
+                'slug'   => $slug,
+                'locale' => $locale,
+            ]);
+            $update = Statement::prepare($this->connection,
+                'UPDATE quiz_questions SET position = :position WHERE id = :id',
+            );
+            $position = 0;
+
+            foreach ($select->fetchAll() as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+
+                $rowId = $row['id'] ?? null;
+
+                if (!is_string($rowId)) {
+                    continue;
+                }
+
+                $update->execute(['position' => $position, 'id' => $rowId]);
+                $position++;
+            }
+        });
+
+        return $deleted;
+    }
+
+    /**
+     * Replace the generated rows of one subject while keeping manually edited
+     * rows ahead of them. A generated prompt that duplicates a kept prompt is
+     * skipped. Every row receives the new source hash.
+     *
+     * @param list<QuizQuestion> $questions
+     */
+    public function mergeForSubject(string $slug, string $locale, array $questions, string $sourceHash): void
+    {
+        $this->connection->transaction(function () use ($slug, $locale, $questions, $sourceHash): void {
+            $kept = $this->editedRows($slug, $locale);
+            $this->deleteForSubject($slug, $locale);
+
+            $insert = Statement::prepare($this->connection,
+                'INSERT INTO quiz_questions'
+                . ' (id, subject_type, subject_slug, locale, position, prompt, options_json, correct_index, source_hash, edited_at)'
+                . ' VALUES (:id, :type, :slug, :locale, :position, :prompt, :options, :correct, :hash, :edited_at)',
+            );
+            $position = 0;
+            $keptPrompts = [];
+
+            foreach ($kept as $row) {
+                $keptPrompts[mb_strtolower(trim($row['prompt']))] = true;
+                $insert->execute([
+                    'id'        => $row['id'],
+                    'type'      => Question::SUBJECT_ARTICLE,
+                    'slug'      => $slug,
+                    'locale'    => $locale,
+                    'position'  => $position,
+                    'prompt'    => $row['prompt'],
+                    'options'   => $row['options_json'],
+                    'correct'   => $row['correct_index'],
+                    'hash'      => $sourceHash,
+                    'edited_at' => $row['edited_at'],
+                ]);
+                $position++;
+            }
+
+            foreach ($questions as $question) {
+                if (isset($keptPrompts[mb_strtolower(trim($question->prompt))])) {
+                    continue;
+                }
+
+                $insert->execute([
+                    'id'        => bin2hex(random_bytes(16)),
+                    'type'      => Question::SUBJECT_ARTICLE,
+                    'slug'      => $slug,
+                    'locale'    => $locale,
+                    'position'  => $position,
+                    'prompt'    => $question->prompt,
+                    'options'   => self::encodeOptions($question->options),
+                    'correct'   => $question->correctIndex,
+                    'hash'      => $sourceHash,
+                    'edited_at' => null,
+                ]);
+                $position++;
+            }
+        });
+    }
+
+    /**
      * Replace the stored quiz of one subject inside one transaction.
      *
      * @param list<QuizQuestion> $questions
@@ -84,12 +252,6 @@ final readonly class QuizQuestionRepository
             );
 
             foreach ($questions as $position => $question) {
-                $encoded = json_encode($question->options, JSON_UNESCAPED_UNICODE);
-
-                if (!is_string($encoded)) {
-                    throw new \RuntimeException('The stored quiz options could not be encoded.');
-                }
-
                 $insert->execute([
                     'id'       => bin2hex(random_bytes(16)),
                     'type'     => Question::SUBJECT_ARTICLE,
@@ -97,12 +259,59 @@ final readonly class QuizQuestionRepository
                     'locale'   => $locale,
                     'position' => $position,
                     'prompt'   => $question->prompt,
-                    'options'  => $encoded,
+                    'options'  => self::encodeOptions($question->options),
                     'correct'  => $question->correctIndex,
                     'hash'     => $sourceHash,
                 ]);
             }
         });
+    }
+
+    /**
+     * Manually edited rows of one subject in position order.
+     *
+     * @return list<array{id: string, prompt: string, options_json: string, correct_index: int, edited_at: string}>
+     */
+    private function editedRows(string $slug, string $locale): array
+    {
+        $stmt = Statement::prepare($this->connection,
+            'SELECT id, prompt, options_json, correct_index, edited_at FROM quiz_questions'
+            . ' WHERE subject_type = :type AND subject_slug = :slug AND locale = :locale'
+            . ' AND edited_at IS NOT NULL ORDER BY position ASC',
+        );
+        $stmt->execute([
+            'type'   => Question::SUBJECT_ARTICLE,
+            'slug'   => $slug,
+            'locale' => $locale,
+        ]);
+        $rows = [];
+
+        foreach ($stmt->fetchAll() as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $id = $row['id'] ?? null;
+            $prompt = $row['prompt'] ?? null;
+            $options = $row['options_json'] ?? null;
+            $correct = $row['correct_index'] ?? null;
+            $editedAt = $row['edited_at'] ?? null;
+
+            if (!is_string($id) || !is_string($prompt) || !is_string($options)
+                || !is_numeric($correct) || !is_string($editedAt)) {
+                continue;
+            }
+
+            $rows[] = [
+                'id'            => $id,
+                'prompt'        => $prompt,
+                'options_json'  => $options,
+                'correct_index' => (int) $correct,
+                'edited_at'     => $editedAt,
+            ];
+        }
+
+        return $rows;
     }
 
     /**
@@ -150,6 +359,7 @@ final readonly class QuizQuestionRepository
     {
         $stmt = Statement::prepare($this->connection,
             'SELECT subject_slug, locale, COUNT(*) AS question_count,'
+            . ' SUM(CASE WHEN edited_at IS NOT NULL THEN 1 ELSE 0 END) AS edited_count,'
             . ' MAX(source_hash) AS source_hash, MAX(generated_at) AS generated_at'
             . ' FROM quiz_questions WHERE subject_type = :type'
             . ' GROUP BY subject_slug, locale ORDER BY subject_slug ASC, locale ASC',
@@ -168,6 +378,7 @@ final readonly class QuizQuestionRepository
             $count = $row['question_count'] ?? null;
             $hash = $row['source_hash'] ?? null;
             $generatedAt = $row['generated_at'] ?? null;
+            $editedCount = $row['edited_count'] ?? 0;
 
             if (!is_string($slug) || !is_string($locale) || !is_numeric($count)
                 || !is_string($hash) || !is_string($generatedAt)) {
@@ -178,6 +389,7 @@ final readonly class QuizQuestionRepository
                 'slug'         => $slug,
                 'locale'       => $locale,
                 'count'        => (int) $count,
+                'edited_count' => is_numeric($editedCount) ? (int) $editedCount : 0,
                 'source_hash'  => $hash,
                 'generated_at' => $generatedAt,
             ];
@@ -240,6 +452,8 @@ final readonly class QuizQuestionRepository
         $prompt = $row['prompt'] ?? null;
         $optionsJson = $row['options_json'] ?? null;
         $correctIndex = $row['correct_index'] ?? null;
+        $id = $row['id'] ?? null;
+        $editedAt = $row['edited_at'] ?? null;
 
         if (!is_string($prompt) || !is_string($optionsJson) || !is_numeric($correctIndex)) {
             return null;
@@ -275,6 +489,26 @@ final readonly class QuizQuestionRepository
             return null;
         }
 
-        return new QuizQuestion($prompt, $options, $index);
+        return new QuizQuestion(
+            $prompt,
+            $options,
+            $index,
+            is_string($id) ? $id : null,
+            is_string($editedAt) ? $editedAt : null,
+        );
+    }
+
+    /**
+     * @param list<string> $options
+     */
+    private static function encodeOptions(array $options): string
+    {
+        $encoded = json_encode($options, JSON_UNESCAPED_UNICODE);
+
+        if (!is_string($encoded)) {
+            throw new \RuntimeException('The stored quiz options could not be encoded.');
+        }
+
+        return $encoded;
     }
 }

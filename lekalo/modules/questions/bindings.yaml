@@ -46,6 +46,33 @@
       "version": 1
     },
     {
+      "description": "POST /mark/questions/quizzes/{slug}/{locale}/questions/{id}/delete — admin deletes one stored article quiz question and renumbers the rest",
+      "id": "questions.endpoint_quiz_question_delete",
+      "invokes": "questions.delete_quiz_question",
+      "kind": "endpoint",
+      "method": "POST",
+      "path": "/mark/questions/quizzes/{slug}/{locale}/questions/{id}/delete",
+      "version": 1
+    },
+    {
+      "description": "GET /mark/questions/quizzes/{slug}/{locale}/questions/{id}/edit — admin edit form prefilled from one stored article quiz question",
+      "id": "questions.endpoint_quiz_question_edit",
+      "invokes": "questions.stored_quizzes",
+      "kind": "endpoint",
+      "method": "GET",
+      "path": "/mark/questions/quizzes/{slug}/{locale}/questions/{id}/edit",
+      "version": 1
+    },
+    {
+      "description": "POST /mark/questions/quizzes/{slug}/{locale}/questions/{id}/edit — admin saves one stored article quiz question in place and sets its manual edit marker",
+      "id": "questions.endpoint_quiz_question_update",
+      "invokes": "questions.update_quiz_question",
+      "kind": "endpoint",
+      "method": "POST",
+      "path": "/mark/questions/quizzes/{slug}/{locale}/questions/{id}/edit",
+      "version": 1
+    },
+    {
       "description": "POST /mark/questions/quizzes/{slug}/{locale}/regenerate — admin rebuilds the stored article quiz for one subject and locale from the current body",
       "id": "questions.endpoint_quiz_regenerate",
       "invokes": "questions.regenerate_quiz",

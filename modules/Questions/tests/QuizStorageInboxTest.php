@@ -16,6 +16,7 @@ use Modules\Core\Kernel\Contracts\RouterInterface;
 use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
 use Modules\Questions\Application\QuestionsServices;
 use Modules\Questions\Domain\Entities\Question;
+use Modules\Questions\Domain\Entities\QuizQuestion;
 use Modules\Questions\Interfaces\HTTP\Actions\QuestionsAction;
 use Modules\Questions\Interfaces\HTTP\QuestionBlockRenderer;
 use Modules\Questions\Infrastructure\Persistence\Migrations\QuestionsDatabaseMigrator;
@@ -26,8 +27,8 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\AuditDatabase;
 
 /**
- * QuizStorageInboxTest: the Article quizzes section on /mark/questions and the
- * three POST actions that sync, regenerate and delete stored quizzes.
+ * QuizStorageInboxTest: the Article quizzes section on /mark/questions and
+ * its actions that sync, regenerate, delete and edit stored quizzes.
  *
  * Each case owns a temporary questions.db, config.db and audit.db, saves its
  * own `test`-tagged fixture article and removes it in tearDown(), so nothing
@@ -257,6 +258,332 @@ final class QuizStorageInboxTest extends TestCase
         self::assertSame($auditBefore, AuditServices::audit()->count(), 'An invalid slug or locale writes no audit row.');
     }
 
+    #[Test]
+    public function theInboxShowsEditAndDeleteActionsForEveryQuestion(): void
+    {
+        $this->save(['test'], self::body());
+        QuestionsServices::quizStorage()->sync($this->slug, $this->locale);
+        $questions = QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale);
+        self::assertNotSame([], $questions);
+        $html = $this->page();
+
+        foreach ($questions as $question) {
+            self::assertIsString($question->id);
+            self::assertStringContainsString(
+                '/mark/questions/quizzes/' . rawurlencode($this->slug) . '/' . rawurlencode($this->locale)
+                    . '/questions/' . rawurlencode($question->id) . '/edit',
+                $html,
+            );
+            self::assertStringContainsString(
+                '/mark/questions/quizzes/' . rawurlencode($this->slug) . '/' . rawurlencode($this->locale)
+                    . '/questions/' . rawurlencode($question->id) . '/delete',
+                $html,
+            );
+        }
+
+        self::assertSame(
+            \count($questions),
+            substr_count($html, 'data-confirm="Delete this stored question? This cannot be undone."'),
+            'Every question row carries one Delete form.',
+        );
+    }
+
+    #[Test]
+    public function theEditFormPrefillsPromptOptionsAndCorrectAnswer(): void
+    {
+        $this->save(['test'], self::body());
+        QuestionsServices::quizStorage()->sync($this->slug, $this->locale);
+        $question = QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale)[0];
+        self::assertIsString($question->id);
+
+        $response = (new QuestionsAction($this->router))->editQuizQuestion(
+            $this->questionRequest('edit', $question->id, method: 'GET'),
+        );
+
+        self::assertSame(200, $response->getStatusCode());
+        $html = $response->getContent();
+        self::assertStringContainsString(CardboardLayout::e($question->prompt), $html);
+
+        foreach ($question->options as $index => $option) {
+            self::assertStringContainsString('value="' . CardboardLayout::e($option) . '"', $html);
+            self::assertStringContainsString('name="correct" value="' . $index . '"', $html);
+        }
+
+        self::assertStringContainsString(
+            'name="correct" value="' . $question->correctIndex . '" checked',
+            $html,
+            'The stored correct answer is marked.',
+        );
+    }
+
+    #[Test]
+    public function anEditedQuestionIsSavedInPlaceAndAudited(): void
+    {
+        $this->save(['test'], self::body());
+        QuestionsServices::quizStorage()->sync($this->slug, $this->locale);
+        $before = QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale);
+        $id = $before[0]->id;
+        self::assertIsString($id);
+        $hashBefore = QuestionsServices::quizRepository()->sourceHashForSubject($this->slug, $this->locale);
+        $sentinel = $this->seedCacheSentinel();
+
+        $response = (new QuestionsAction($this->router))->updateQuizQuestion(
+            $this->questionRequest('edit', $id, body: [
+                'prompt'  => 'Updated first ____ prompt.',
+                'options' => ['alpha', 'beta', 'gamma', 'delta'],
+                'correct' => '0',
+            ]),
+        );
+
+        self::assertSame(302, $response->getStatusCode());
+        self::assertStringContainsString('/mark/questions', (string) $response->getHeader('Location'));
+        $after = QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale);
+        self::assertCount(\count($before), $after);
+        self::assertSame($id, $after[0]->id, 'The row keeps its id and position.');
+        self::assertSame('Updated first ____ prompt.', $after[0]->prompt);
+        self::assertSame(['alpha', 'beta', 'gamma', 'delta'], $after[0]->options);
+        self::assertSame(0, $after[0]->correctIndex);
+        self::assertNotNull($after[0]->editedAt);
+        self::assertSame($before[1]->id, $after[1]->id);
+        self::assertSame($hashBefore, QuestionsServices::quizRepository()->sourceHashForSubject($this->slug, $this->locale));
+        self::assertFalse(is_file($sentinel), 'Saving an edit flushes the page cache.');
+        self::assertTrue($this->hasAudit(
+            'questions.quiz_update',
+            'article_quiz:' . $this->slug . '@' . $this->locale . '#' . $id,
+        ));
+    }
+
+    #[Test]
+    public function anInvalidEditShowsErrorsAndChangesNothing(): void
+    {
+        $this->save(['test'], self::body());
+        QuestionsServices::quizStorage()->sync($this->slug, $this->locale);
+        $before = QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale);
+        $id = $before[0]->id;
+        self::assertIsString($id);
+        $hashBefore = QuestionsServices::quizRepository()->sourceHashForSubject($this->slug, $this->locale);
+        $auditBefore = AuditServices::audit()->count();
+        $sentinel = $this->seedCacheSentinel();
+
+        $response = (new QuestionsAction($this->router))->updateQuizQuestion(
+            $this->questionRequest('edit', $id, body: [
+                'prompt'  => 'A prompt without the blank.',
+                'options' => ['cache', 'CACHE', 'router', 'service'],
+                'correct' => '9',
+            ]),
+        );
+
+        self::assertSame(200, $response->getStatusCode());
+        $html = $response->getContent();
+        self::assertStringContainsString('Prompt must contain ____ exactly once.', $html);
+        self::assertStringContainsString('The four options must be distinct.', $html);
+        self::assertStringContainsString('Choose the correct option from 0 to 3.', $html);
+        $after = QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale);
+        self::assertSame($before[0]->prompt, $after[0]->prompt);
+        self::assertSame($before[0]->options, $after[0]->options);
+        self::assertSame($before[0]->correctIndex, $after[0]->correctIndex);
+        self::assertNull($after[0]->editedAt);
+        self::assertSame($hashBefore, QuestionsServices::quizRepository()->sourceHashForSubject($this->slug, $this->locale));
+        self::assertSame($auditBefore, AuditServices::audit()->count());
+        self::assertTrue(is_file($sentinel), 'An invalid edit leaves the page cache untouched.');
+    }
+
+    #[Test]
+    public function anUnknownQuestionIdOrWrongSubjectChangesNothing(): void
+    {
+        $otherSlug = $this->slug . '-other';
+        $this->save(['test'], self::body());
+        $this->save(['test'], self::body(), $otherSlug);
+        QuestionsServices::quizStorage()->sync($this->slug, $this->locale);
+        QuestionsServices::quizStorage()->sync($otherSlug, $this->locale);
+        $before = $this->prompts();
+        $otherBefore = array_map(
+            static fn ($question): string => $question->prompt,
+            QuestionsServices::quizRepository()->findBySubject($otherSlug, $this->locale),
+        );
+        $otherId = QuestionsServices::quizRepository()->findBySubject($otherSlug, $this->locale)[0]->id;
+        self::assertIsString($otherId);
+        $auditBefore = AuditServices::audit()->count();
+        $sentinel = $this->seedCacheSentinel();
+        $action = new QuestionsAction($this->router);
+
+        $responses = [
+            $action->updateQuizQuestion($this->questionRequest('edit', $otherId, body: [
+                'prompt'  => 'Updated foreign ____ prompt.',
+                'options' => ['alpha', 'beta', 'gamma', 'delta'],
+                'correct' => '0',
+            ])),
+            $action->updateQuizQuestion($this->questionRequest('edit', str_repeat('a', 32), body: [
+                'prompt'  => 'Updated unknown ____ prompt.',
+                'options' => ['alpha', 'beta', 'gamma', 'delta'],
+                'correct' => '0',
+            ])),
+            $action->deleteQuizQuestion($this->questionRequest('delete', $otherId)),
+            $action->deleteQuizQuestion($this->questionRequest('delete', 'not-an-id')),
+        ];
+
+        foreach ($responses as $response) {
+            self::assertSame(302, $response->getStatusCode());
+            self::assertStringContainsString('/mark/questions', (string) $response->getHeader('Location'));
+        }
+
+        self::assertSame($before, $this->prompts(), 'A foreign or unknown id leaves this article unchanged.');
+        self::assertSame(
+            $otherBefore,
+            array_map(
+                static fn ($question): string => $question->prompt,
+                QuestionsServices::quizRepository()->findBySubject($otherSlug, $this->locale),
+            ),
+            'A foreign or unknown id leaves the other article unchanged.',
+        );
+        self::assertSame($auditBefore, AuditServices::audit()->count());
+        self::assertTrue(is_file($sentinel), 'An unknown id leaves the page cache untouched.');
+    }
+
+    #[Test]
+    public function deletingOneQuestionRenumbersTheRest(): void
+    {
+        $this->save(['test'], self::body(terms: ['middleware', 'cache', 'router']));
+        QuestionsServices::quizStorage()->sync($this->slug, $this->locale);
+        $before = QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale);
+        self::assertCount(3, $before);
+        $middle = $before[1];
+        self::assertIsString($middle->id);
+        $sentinel = $this->seedCacheSentinel();
+
+        $response = (new QuestionsAction($this->router))->deleteQuizQuestion(
+            $this->questionRequest('delete', $middle->id),
+        );
+
+        self::assertSame(302, $response->getStatusCode());
+        self::assertStringContainsString('/mark/questions', (string) $response->getHeader('Location'));
+        $after = QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale);
+        self::assertCount(2, $after);
+        self::assertSame([$before[0]->id, $before[2]->id], [$after[0]->id, $after[1]->id]);
+        self::assertSame([$before[0]->prompt, $before[2]->prompt], [$after[0]->prompt, $after[1]->prompt]);
+        self::assertFalse(is_file($sentinel), 'Deleting one question flushes the page cache.');
+        self::assertTrue($this->hasAudit(
+            'questions.quiz_question_delete',
+            'article_quiz:' . $this->slug . '@' . $this->locale . '#' . $middle->id,
+        ));
+        $pdo = new \PDO('sqlite:' . $this->tmpDir . '/questions.db');
+        $statement = $pdo->query("SELECT position FROM quiz_questions WHERE subject_slug = '"
+            . str_replace("'", "''", $this->slug) . "' ORDER BY position ASC");
+        self::assertInstanceOf(\PDOStatement::class, $statement);
+        self::assertSame([0, 1], array_map('intval', $statement->fetchAll(\PDO::FETCH_COLUMN)));
+    }
+
+    #[Test]
+    public function theInboxMarksManuallyEditedQuestions(): void
+    {
+        $this->save(['test'], self::body());
+        QuestionsServices::quizStorage()->sync($this->slug, $this->locale);
+        $question = QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale)[0];
+        self::assertIsString($question->id);
+        QuestionsServices::quizRepository()->updateQuestionForSubject(
+            $this->slug,
+            $this->locale,
+            $question->id,
+            new QuizQuestion(
+                'The manually edited ____ prompt.',
+                ['one', 'two', 'three', 'four'],
+                1,
+            ),
+        );
+
+        $html = $this->page();
+
+        self::assertStringContainsString('>Edited</span>', $html);
+        self::assertSame(1, substr_count($html, '>Edited</span>'));
+        self::assertStringContainsString(', 1 edited, synced ', $html);
+        self::assertStringContainsString(CardboardLayout::e('The manually edited ____ prompt.'), $html);
+    }
+
+    #[Test]
+    public function anAutomaticSyncKeepsAManuallyEditedQuestion(): void
+    {
+        $this->save(['test'], self::body());
+        QuestionsServices::quizStorage()->sync($this->slug, $this->locale);
+        $before = QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale);
+        $id = $before[0]->id;
+        self::assertIsString($id);
+        $hashBefore = QuestionsServices::quizRepository()->sourceHashForSubject($this->slug, $this->locale);
+        $editedPrompt = 'The manually edited middleware ____ runs after the cache in this pipeline today.';
+        QuestionsServices::quizRepository()->updateQuestionForSubject(
+            $this->slug,
+            $this->locale,
+            $id,
+            new QuizQuestion(
+                $editedPrompt,
+                ['middleware', 'cache', 'router', 'service'],
+                0,
+            ),
+        );
+        $editedAt = QuestionsServices::quizRepository()->findQuestionForSubject($this->slug, $this->locale, $id)?->editedAt;
+        self::assertNotNull($editedAt);
+
+        $newBody = self::body('runs inside the pipeline for every request today');
+        $this->save(['test'], $newBody);
+        QuestionsServices::quizStorage()->sync($this->slug, $this->locale);
+
+        $after = QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale);
+        $prompts = array_map(static fn ($question): string => $question->prompt, $after);
+        self::assertContains($editedPrompt, $prompts);
+        self::assertContains('The ____ runs inside the pipeline for every request today.', $prompts);
+        $edited = null;
+
+        foreach ($after as $question) {
+            if ($editedPrompt === $question->prompt) {
+                $edited = $question;
+            }
+        }
+
+        self::assertNotNull($edited);
+        self::assertSame($id, $edited->id);
+        self::assertSame($editedAt, $edited->editedAt);
+        $hashAfter = QuestionsServices::quizRepository()->sourceHashForSubject($this->slug, $this->locale);
+        self::assertNotSame($hashBefore, $hashAfter);
+        self::assertSame(
+            QuestionsServices::quizGenerator()->sourceHash(trim($newBody, "\n")),
+            $hashAfter,
+            'Automatic sync stores the new generator source hash.',
+        );
+    }
+
+    #[Test]
+    public function regenerateReplacesAManuallyEditedQuestion(): void
+    {
+        $this->save(['test'], self::body());
+        QuestionsServices::quizStorage()->sync($this->slug, $this->locale);
+        $question = QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale)[0];
+        self::assertIsString($question->id);
+        QuestionsServices::quizRepository()->updateQuestionForSubject(
+            $this->slug,
+            $this->locale,
+            $question->id,
+            new QuizQuestion(
+                'The manually edited ____ prompt.',
+                ['one', 'two', 'three', 'four'],
+                1,
+            ),
+        );
+
+        $response = (new QuestionsAction($this->router))->regenerateQuiz(
+            $this->postRequest('/mark/questions/quizzes/' . $this->slug . '/' . $this->locale . '/regenerate'),
+        );
+
+        self::assertSame(302, $response->getStatusCode());
+        $after = QuestionsServices::quizRepository()->findBySubject($this->slug, $this->locale);
+        self::assertNotEmpty($after);
+        $prompts = array_map(static fn ($row): string => $row->prompt, $after);
+        self::assertNotContains('The manually edited ____ prompt.', $prompts);
+        self::assertContains('The ____ runs before the router in this request pipeline.', $prompts);
+
+        foreach ($after as $row) {
+            self::assertNull($row->editedAt, 'Regenerate clears every edited marker.');
+        }
+    }
+
     private function page(): string
     {
         $response = (new QuestionsAction($this->router))->handle(
@@ -284,6 +611,27 @@ final class QuizStorageInboxTest extends TestCase
     {
         $request = Request::create('POST', $path);
         $request->setRouteParams(['slug' => $this->slug, 'locale' => $this->locale]);
+
+        return $request;
+    }
+
+    /**
+     * @param 'edit'|'delete' $operation
+     * @param array<string, mixed> $body
+     */
+    private function questionRequest(
+        string $operation,
+        ?string $id = null,
+        array $body = [],
+        string $method = 'POST',
+    ): Request {
+        $id ??= str_repeat('b', 32);
+        $path = '/mark/questions/quizzes/' . $this->slug . '/' . $this->locale . '/questions/' . $id
+            . ('edit' === $operation ? '/edit' : '/delete');
+        $request = 'GET' === $method
+            ? Request::create('GET', $path)
+            : Request::create('POST', $path, [], $body);
+        $request->setRouteParams(['slug' => $this->slug, 'locale' => $this->locale, 'id' => $id]);
 
         return $request;
     }
@@ -372,17 +720,25 @@ final class QuizStorageInboxTest extends TestCase
                     'mark.questions.quizzes.sync'      => '/mark/questions/quizzes/sync',
                     'mark.questions.quizzes.regenerate' => '/mark/questions/quizzes/' . $slug . '/' . $locale . '/regenerate',
                     'mark.questions.quizzes.delete'    => '/mark/questions/quizzes/' . $slug . '/' . $locale . '/delete',
+                    'mark.questions.quizzes.edit'      => '/mark/questions/quizzes/' . $slug . '/' . $locale . '/questions/' . rawurlencode((string) ($params['id'] ?? '')) . '/edit',
+                    'mark.questions.quizzes.update'    => '/mark/questions/quizzes/' . $slug . '/' . $locale . '/questions/' . rawurlencode((string) ($params['id'] ?? '')) . '/edit',
+                    'mark.questions.quizzes.question_delete' => '/mark/questions/quizzes/' . $slug . '/' . $locale . '/questions/' . rawurlencode((string) ($params['id'] ?? '')) . '/delete',
                     default                            => '/mark/stub/' . $name,
                 };
             }
         };
     }
 
-    private static function body(string $sentence = 'runs before the router in this request pipeline'): string
-    {
+    /**
+     * @param list<string>|null $terms
+     */
+    private static function body(
+        string $sentence = 'runs before the router in this request pipeline',
+        ?array $terms = null,
+    ): string {
         $body = '';
 
-        foreach (['middleware', 'cache', 'router', 'service', 'migration', 'template'] as $term) {
+        foreach ($terms ?? ['middleware', 'cache', 'router', 'service', 'migration', 'template'] as $term) {
             $title = ucfirst($term);
             $body .= "## {$title}\n\n"
                 . "The **{$term}** {$sentence}.\n\n"
