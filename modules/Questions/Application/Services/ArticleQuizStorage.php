@@ -67,12 +67,16 @@ final readonly class ArticleQuizStorage
         }
 
         $sourceHash = $this->generator->sourceHash($body);
-        $count = \count($questions);
+        $stored = $this->repository->findBySubject($slug, $locale);
 
         if (!$force
             && $this->repository->sourceHashForSubject($slug, $locale) === $sourceHash
-            && \count($this->repository->findBySubject($slug, $locale)) === $count) {
-            return $count;
+            && \count($stored) === $this->mergedCount(
+                $stored,
+                $questions,
+                $this->repository->suppressedFingerprints($slug, $locale),
+            )) {
+            return \count($stored);
         }
 
         if ($force) {
@@ -82,6 +86,43 @@ final readonly class ArticleQuizStorage
         }
 
         return \count($this->repository->findBySubject($slug, $locale));
+    }
+
+    /**
+     * The row count a non-forced merge would leave: kept edited rows plus
+     * generated questions that are neither kept duplicates nor remembered
+     * deletions.
+     *
+     * @param list<QuizQuestion> $stored
+     * @param list<QuizQuestion> $questions
+     * @param array<string, true> $suppressed
+     */
+    private function mergedCount(array $stored, array $questions, array $suppressed): int
+    {
+        $keptPrompts = [];
+        $kept = 0;
+
+        foreach ($stored as $row) {
+            if (null === $row->editedAt) {
+                continue;
+            }
+
+            $kept++;
+            $keptPrompts[mb_strtolower(trim($row->prompt))] = true;
+        }
+
+        $generated = 0;
+
+        foreach ($questions as $question) {
+            if (isset($keptPrompts[mb_strtolower(trim($question->prompt))])
+                || isset($suppressed[$question->fingerprint()])) {
+                continue;
+            }
+
+            $generated++;
+        }
+
+        return $kept + $generated;
     }
 
     /**

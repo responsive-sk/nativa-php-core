@@ -257,6 +257,139 @@ final class ArticleQuizStorageTest extends TestCase
         );
     }
 
+    #[Test]
+    public function aDeletedQuestionStaysHiddenAcrossAnAutomaticSync(): void
+    {
+        $this->save(['test'], self::distinctBody());
+        $storage = QuestionsServices::quizStorage();
+        $repository = QuestionsServices::quizRepository();
+        $storage->sync($this->slug, $this->locale);
+        $before = $repository->findBySubject($this->slug, $this->locale);
+        self::assertCount(5, $before);
+        $deleted = $before[1];
+        self::assertIsString($deleted->id);
+        self::assertTrue(
+            $repository->deleteQuestionForSubject($this->slug, $this->locale, $deleted->id),
+            'Deleting one stored question removes its row.',
+        );
+
+        $this->save(['test'], self::distinctBody(true));
+        $storage->sync($this->slug, $this->locale);
+        $prompts = $this->storedPrompts();
+
+        self::assertNotContains(
+            $deleted->prompt,
+            $prompts,
+            'A deleted prompt stays hidden after an automatic sync of an edited body.',
+        );
+        self::assertContains($before[0]->prompt, $prompts);
+        self::assertContains($before[4]->prompt, $prompts);
+        self::assertContains('The ____ renders the page inside the active theme of the whole site.', $prompts);
+        self::assertCount(5, $prompts, 'Four kept prompts and the new template prompt remain.');
+
+        $ids = $this->storedIds();
+        $storage->sync($this->slug, $this->locale);
+
+        self::assertSame($ids, $this->storedIds(), 'An unchanged sync after a deletion keeps its rows.');
+        self::assertNotContains($deleted->prompt, $this->storedPrompts());
+    }
+
+    #[Test]
+    public function regenerateRestoresADeletedQuestion(): void
+    {
+        $this->save(['test'], self::distinctBody());
+        $storage = QuestionsServices::quizStorage();
+        $repository = QuestionsServices::quizRepository();
+        $storage->sync($this->slug, $this->locale);
+        $before = $repository->findBySubject($this->slug, $this->locale);
+        self::assertCount(5, $before);
+        $deleted = $before[1];
+        self::assertIsString($deleted->id);
+        self::assertTrue($repository->deleteQuestionForSubject($this->slug, $this->locale, $deleted->id));
+
+        $storage->sync($this->slug, $this->locale, true);
+        $prompts = $this->storedPrompts();
+
+        self::assertCount(5, $prompts);
+        self::assertContains($deleted->prompt, $prompts, 'Regenerate restores the deleted prompt.');
+        self::assertSame([], $repository->suppressedFingerprints($this->slug, $this->locale));
+    }
+
+    #[Test]
+    public function deletingTheLastQuestionLetsALaterSyncRebuildTheQuiz(): void
+    {
+        $this->save(['test'], self::distinctBody());
+        $storage = QuestionsServices::quizStorage();
+        $repository = QuestionsServices::quizRepository();
+        $storage->sync($this->slug, $this->locale);
+        $before = $repository->findBySubject($this->slug, $this->locale);
+        self::assertCount(5, $before);
+
+        foreach ($before as $question) {
+            self::assertIsString($question->id);
+            self::assertTrue($repository->deleteQuestionForSubject($this->slug, $this->locale, $question->id));
+        }
+
+        self::assertSame([], $repository->findBySubject($this->slug, $this->locale));
+        $storage->sync($this->slug, $this->locale);
+        $prompts = $this->storedPrompts();
+
+        self::assertCount(5, $prompts, 'A later automatic sync rebuilds a fully deleted quiz.');
+
+        foreach ($before as $question) {
+            self::assertContains($question->prompt, $prompts);
+        }
+    }
+
+    private static function distinctBody(bool $includeTemplate = false): string
+    {
+        $sections = [
+            [
+                'middleware',
+                'The **middleware** runs before the router in this request pipeline.',
+                'Read about the middleware in the next paragraph of this short guide.',
+            ],
+            [
+                'cache',
+                'The **cache** stores the rendered page for the next reader of this site.',
+                'The cache is cleared on every save of an article in the panel.',
+            ],
+            [
+                'router',
+                'The **router** maps one path to one action in this small application.',
+                'Each router call happens once for every incoming request of the day.',
+            ],
+            [
+                'service',
+                'The **service** holds the business rule of one small module in the tree.',
+                'The service is called by an action and never by a template in the theme.',
+            ],
+            [
+                'migration',
+                'The **migration** creates the table for a module and can run again later.',
+                'Each migration stays honest and idempotent on a fresh database file.',
+            ],
+        ];
+
+        if ($includeTemplate) {
+            $sections[] = [
+                'template',
+                'The **template** renders the page inside the active theme of the whole site.',
+                'The template never writes to the database it only reads the stored data.',
+            ];
+        }
+
+        $body = '';
+
+        foreach ($sections as $section) {
+            $body .= '## ' . ucfirst($section[0]) . "\n\n"
+                . $section[1] . "\n\n"
+                . $section[2] . "\n\n";
+        }
+
+        return $body;
+    }
+
     /**
      * @param list<string> $tags
      */

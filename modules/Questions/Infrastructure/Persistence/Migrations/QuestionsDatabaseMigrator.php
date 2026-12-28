@@ -12,11 +12,12 @@ use Modules\Database\Infrastructure\Persistence\SqlDialect;
 /**
  * Questions Database Migrator — creates the questions.db schema.
  *
- * Tables: questions (one row per reader-submitted question on a subject) and
+ * Tables: questions (one row per reader-submitted question on a subject),
  * quiz_questions (one row per generated article quiz question, ordered by
- * position for its slug and locale). The subject is a discriminated pair
- * (subject_type + subject_slug + locale) so a page and an article with the
- * same slug never collide.
+ * position for its slug and locale) and quiz_deleted_questions (one row per
+ * deleted question fingerprint a subject remembers across automatic syncs).
+ * The subject is a discriminated pair (subject_type + subject_slug + locale)
+ * so a page and an article with the same slug never collide.
  *
  * The lookup index on (subject_type, subject_slug, locale, status) is
  * NON-UNIQUE: the whole point of questions is that several readers may stall
@@ -46,11 +47,13 @@ final readonly class QuestionsDatabaseMigrator implements MigratorInterface
 
         $this->createQuestionsTable();
         $this->createQuizQuestionsTable();
+        $this->createQuizDeletedQuestionsTable();
         $this->addEditedAtColumn();
         $this->createIndexes();
 
         $output->writeln('<info>  ✓ Created table: questions</info>');
         $output->writeln('<info>  ✓ Created table: quiz_questions</info>');
+        $output->writeln('<info>  ✓ Created table: quiz_deleted_questions</info>');
     }
 
     private function createQuestionsTable(): void
@@ -87,6 +90,20 @@ final readonly class QuestionsDatabaseMigrator implements MigratorInterface
                     source_hash     VARCHAR(64) NOT NULL,
                     edited_at       {$this->timestamp} DEFAULT NULL,
                     generated_at    {$this->timestamp} DEFAULT CURRENT_TIMESTAMP
+                )
+            SQL);
+    }
+
+    private function createQuizDeletedQuestionsTable(): void
+    {
+        $this->pdo->exec(<<<SQL
+                CREATE TABLE IF NOT EXISTS quiz_deleted_questions (
+                    subject_type    VARCHAR(12) NOT NULL CHECK (subject_type IN ('article')),
+                    subject_slug    VARCHAR(200) NOT NULL,
+                    locale          VARCHAR(10) NOT NULL,
+                    question_hash   VARCHAR(64) NOT NULL,
+                    deleted_at      {$this->timestamp} DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (subject_type, subject_slug, locale, question_hash)
                 )
             SQL);
     }

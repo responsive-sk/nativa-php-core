@@ -119,12 +119,22 @@ final readonly class QuizQuestionRepository
     /**
      * Delete one stored question and renumber the remaining positions without
      * a gap. Returns false when the id is not part of that subject pair.
+     *
+     * The deleted prompt is remembered for the subject so an automatic sync
+     * does not generate it again. Deleting the last remaining question clears
+     * the memory instead, so a later sync rebuilds the whole quiz.
      */
     public function deleteQuestionForSubject(string $slug, string $locale, string $id): bool
     {
         $deleted = false;
 
         $this->connection->transaction(function () use ($slug, $locale, $id, &$deleted): void {
+            $question = $this->findQuestionForSubject($slug, $locale, $id);
+
+            if (null === $question) {
+                return;
+            }
+
             $delete = Statement::prepare($this->connection,
                 'DELETE FROM quiz_questions'
                 . ' WHERE subject_type = :type AND subject_slug = :slug AND locale = :locale AND id = :id',
@@ -151,10 +161,7 @@ final readonly class QuizQuestionRepository
                 'slug'   => $slug,
                 'locale' => $locale,
             ]);
-            $update = Statement::prepare($this->connection,
-                'UPDATE quiz_questions SET position = :position WHERE id = :id',
-            );
-            $position = 0;
+            $remaining = [];
 
             foreach ($select->fetchAll() as $row) {
                 if (!is_array($row)) {
@@ -167,8 +174,21 @@ final readonly class QuizQuestionRepository
                     continue;
                 }
 
+                $remaining[] = $rowId;
+            }
+
+            if ([] === $remaining) {
+                $this->clearSuppressedFingerprints($slug, $locale);
+            } else {
+                $this->recordSuppressedQuestion($slug, $locale, $question);
+            }
+
+            $update = Statement::prepare($this->connection,
+                'UPDATE quiz_questions SET position = :position WHERE id = :id',
+            );
+
+            foreach ($remaining as $position => $rowId) {
                 $update->execute(['position' => $position, 'id' => $rowId]);
-                $position++;
             }
         });
 
@@ -186,7 +206,8 @@ final readonly class QuizQuestionRepository
     {
         $this->connection->transaction(function () use ($slug, $locale, $questions, $sourceHash): void {
             $kept = $this->editedRows($slug, $locale);
-            $this->deleteForSubject($slug, $locale);
+            $suppressed = $this->suppressedFingerprints($slug, $locale);
+            $this->deleteRowsForSubject($slug, $locale);
 
             $insert = Statement::prepare($this->connection,
                 'INSERT INTO quiz_questions'
@@ -214,7 +235,8 @@ final readonly class QuizQuestionRepository
             }
 
             foreach ($questions as $question) {
-                if (isset($keptPrompts[mb_strtolower(trim($question->prompt))])) {
+                if (isset($keptPrompts[mb_strtolower(trim($question->prompt))])
+                    || isset($suppressed[$question->fingerprint()])) {
                     continue;
                 }
 
@@ -243,7 +265,8 @@ final readonly class QuizQuestionRepository
     public function replaceForSubject(string $slug, string $locale, array $questions, string $sourceHash): void
     {
         $this->connection->transaction(function () use ($slug, $locale, $questions, $sourceHash): void {
-            $this->deleteForSubject($slug, $locale);
+            $this->deleteRowsForSubject($slug, $locale);
+            $this->clearSuppressedFingerprints($slug, $locale);
 
             $insert = Statement::prepare($this->connection,
                 'INSERT INTO quiz_questions'
@@ -315,9 +338,60 @@ final readonly class QuizQuestionRepository
     }
 
     /**
-     * Remove every stored quiz question of one subject. Returns the count.
+     * Question fingerprints the operator deleted for one subject and that an
+     * automatic sync must keep skipping.
+     *
+     * @return array<string, true>
+     */
+    public function suppressedFingerprints(string $slug, string $locale): array
+    {
+        $stmt = Statement::prepare($this->connection,
+            'SELECT question_hash FROM quiz_deleted_questions'
+            . ' WHERE subject_type = :type AND subject_slug = :slug AND locale = :locale',
+        );
+        $stmt->execute([
+            'type'   => Question::SUBJECT_ARTICLE,
+            'slug'   => $slug,
+            'locale' => $locale,
+        ]);
+        $hashes = [];
+
+        foreach ($stmt->fetchAll() as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $hash = $row['question_hash'] ?? null;
+
+            if (is_string($hash) && '' !== $hash) {
+                $hashes[$hash] = true;
+            }
+        }
+
+        return $hashes;
+    }
+
+    /**
+     * Remove every stored quiz question of one subject and its remembered
+     * deletions. Returns the removed row count.
      */
     public function deleteForSubject(string $slug, string $locale): int
+    {
+        $removed = 0;
+
+        $this->connection->transaction(function () use ($slug, $locale, &$removed): void {
+            $removed = $this->deleteRowsForSubject($slug, $locale);
+            $this->clearSuppressedFingerprints($slug, $locale);
+        });
+
+        return $removed;
+    }
+
+    /**
+     * Remove the subject's quiz rows only. Callers decide whether the
+     * remembered deletions stay (automatic merge) or are cleared.
+     */
+    private function deleteRowsForSubject(string $slug, string $locale): int
     {
         $stmt = Statement::prepare($this->connection,
             'DELETE FROM quiz_questions WHERE subject_type = :type AND subject_slug = :slug AND locale = :locale',
@@ -329,6 +403,47 @@ final readonly class QuizQuestionRepository
         ]);
 
         return $stmt->rowCount();
+    }
+
+    private function clearSuppressedFingerprints(string $slug, string $locale): void
+    {
+        $stmt = Statement::prepare($this->connection,
+            'DELETE FROM quiz_deleted_questions'
+            . ' WHERE subject_type = :type AND subject_slug = :slug AND locale = :locale',
+        );
+        $stmt->execute([
+            'type'   => Question::SUBJECT_ARTICLE,
+            'slug'   => $slug,
+            'locale' => $locale,
+        ]);
+    }
+
+    private function recordSuppressedQuestion(string $slug, string $locale, QuizQuestion $question): void
+    {
+        $hash = $question->fingerprint();
+
+        $delete = Statement::prepare($this->connection,
+            'DELETE FROM quiz_deleted_questions'
+            . ' WHERE subject_type = :type AND subject_slug = :slug AND locale = :locale AND question_hash = :hash',
+        );
+        $delete->execute([
+            'type'   => Question::SUBJECT_ARTICLE,
+            'slug'   => $slug,
+            'locale' => $locale,
+            'hash'   => $hash,
+        ]);
+
+        $insert = Statement::prepare($this->connection,
+            'INSERT INTO quiz_deleted_questions'
+            . ' (subject_type, subject_slug, locale, question_hash)'
+            . ' VALUES (:type, :slug, :locale, :hash)',
+        );
+        $insert->execute([
+            'type'   => Question::SUBJECT_ARTICLE,
+            'slug'   => $slug,
+            'locale' => $locale,
+            'hash'   => $hash,
+        ]);
     }
 
     /**

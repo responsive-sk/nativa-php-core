@@ -31,6 +31,20 @@ final readonly class QuizQuestion
     }
 
     /**
+     * The casefolded prompt and correct option fingerprint: the
+     * subject-scoped identity used to remember a manually deleted question
+     * across automatic syncs. Several terms can share one sentence, so the
+     * prompt alone repeats and the correct option belongs to the identity.
+     */
+    public function fingerprint(): string
+    {
+        return hash(
+            'sha256',
+            mb_strtolower(trim($this->prompt)) . '|' . mb_strtolower(trim($this->correctOption())),
+        );
+    }
+
+    /**
      * Is the chosen option index the correct one?
      */
     public function isCorrect(int $index): bool

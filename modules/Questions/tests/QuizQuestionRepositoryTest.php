@@ -303,6 +303,21 @@ final class QuizQuestionRepositoryTest extends TestCase
         self::assertSame(0, $repository->groups()[0]['edited_count']);
     }
 
+    #[Test]
+    public function theMigratorCreatesTheDeletionMemoryTableOnce(): void
+    {
+        $pdo = new \PDO('sqlite:' . $this->tmpDir . '/memory.db');
+        $migrator = new QuestionsDatabaseMigrator($pdo);
+
+        $migrator->run($this->quietOutput());
+        $migrator->run($this->quietOutput());
+
+        $table = $pdo->prepare("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = :name");
+        self::assertInstanceOf(\PDOStatement::class, $table);
+        $table->execute(['name' => 'quiz_deleted_questions']);
+        self::assertSame(1, (int) $table->fetchColumn(), 'The deletion memory table exists once after two runs.');
+    }
+
     private function repository(): QuizQuestionRepository
     {
         return new QuizQuestionRepository(

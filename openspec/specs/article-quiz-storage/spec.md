@@ -312,3 +312,41 @@ manual edits, and clear `edited_at`. The migrator SHALL add the nullable
 - THEN the `edited_at` column exists once
 - AND old rows carry NULL
 - PINS: modules/Questions/tests/QuizQuestionRepositoryTest.php::theMigratorAddsTheEditedAtColumnToAnOldQuizTable
+
+### Requirement: Deleted quiz questions survive an automatic sync
+
+A manually deleted stored quiz question SHALL be remembered per subject by
+its casefolded trimmed prompt and correct option fingerprint so an automatic
+sync skips that generated question. Deleting the last remaining question or
+a forced Regenerate SHALL clear the remembered questions. The migrator SHALL
+create the `quiz_deleted_questions` table once.
+
+#### Scenario: A deleted question stays hidden across an automatic sync
+
+- GIVEN a stored quiz with a deleted generated question
+- WHEN the article body changes and sync runs without force
+- THEN the stored rows omit the deleted prompt
+- AND the other generated prompts are stored with the new source hash
+- PINS: modules/Questions/tests/ArticleQuizStorageTest.php::aDeletedQuestionStaysHiddenAcrossAnAutomaticSync
+
+#### Scenario: Regenerate restores a deleted question
+
+- GIVEN a stored quiz with a deleted generated question
+- WHEN sync runs with force
+- THEN every generated prompt is stored again
+- PINS: modules/Questions/tests/ArticleQuizStorageTest.php::regenerateRestoresADeletedQuestion
+
+#### Scenario: Deleting the last question lets a later sync rebuild the quiz
+
+- GIVEN a stored quiz whose questions are deleted one by one
+- WHEN the last question is deleted and sync runs without force
+- THEN every generated prompt is stored again
+- PINS: modules/Questions/tests/ArticleQuizStorageTest.php::deletingTheLastQuestionLetsALaterSyncRebuildTheQuiz
+
+#### Scenario: The migrator creates the deletion memory table once
+
+- GIVEN a temporary `questions.db`
+- WHEN `QuestionsDatabaseMigrator::run()` runs twice
+- THEN the `quiz_deleted_questions` table exists once
+- AND both runs succeed
+- PINS: modules/Questions/tests/QuizQuestionRepositoryTest.php::theMigratorCreatesTheDeletionMemoryTableOnce
