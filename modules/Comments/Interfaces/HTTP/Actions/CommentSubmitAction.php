@@ -9,6 +9,7 @@ use Modules\Comments\Interfaces\HTTP\CommentsServices;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
+use Modules\Core\Kernel\Contracts\RouterInterface;
 use Modules\Queue\Interfaces\HTTP\QueueServices;
 use Modules\Users\Application\Services\MarkNotificationHandler;
 use Modules\Users\Application\Services\NotificationPayload;
@@ -47,6 +48,14 @@ final class CommentSubmitAction
      * cannot drift apart.
      */
     private const string HONEYPOT_FIELD = 'comment_website';
+
+    /**
+     * The Kernel injects the Router; the hand-off to `BlogArticleAction` needs
+     * it to resolve the owner-edit link of the re-rendered article.
+     */
+    public function __construct(private readonly ?RouterInterface $router = null)
+    {
+    }
 
     public function handle(Request $request): Response
     {
@@ -98,7 +107,7 @@ final class CommentSubmitAction
             'body'        => $body,
         ]);
 
-        return (new BlogArticleAction())->handle($request);
+        return (new BlogArticleAction($this->router))->handle($request);
     }
 
     /**

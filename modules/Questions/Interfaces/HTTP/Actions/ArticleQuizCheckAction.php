@@ -9,6 +9,7 @@ use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
+use Modules\Core\Kernel\Contracts\RouterInterface;
 use Modules\Questions\Application\QuestionsServices;
 use Modules\Questions\Domain\Entities\Question;
 
@@ -37,6 +38,14 @@ use Modules\Questions\Domain\Entities\Question;
 #[Route(path: '/questions/quiz/{subjectType}/{subjectSlug}', method: 'POST', name: 'questions.quiz')]
 final class ArticleQuizCheckAction
 {
+    /**
+     * The Kernel injects the Router; the hand-off to `BlogArticleAction` needs
+     * it to resolve the owner-edit link of the re-rendered article.
+     */
+    public function __construct(private readonly ?RouterInterface $router = null)
+    {
+    }
+
     public function handle(Request $request): Response
     {
         $subjectType = $request->routeParam('subjectType') ?? '';
@@ -96,7 +105,7 @@ final class ArticleQuizCheckAction
         $request->setRouteParams(['slug' => $subjectSlug]);
         $request->setPathInfo('/blog/' . rawurlencode($subjectSlug));
 
-        return (new BlogArticleAction())->handle($request);
+        return (new BlogArticleAction($this->router))->handle($request);
     }
 
     /**

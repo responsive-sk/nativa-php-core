@@ -9,6 +9,7 @@ use Modules\Blog\Application\Services\BlogCrudService;
 use Modules\Blog\Application\Services\ViewCounter;
 use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Infrastructure\Http\Request;
+use Modules\Core\Kernel\Contracts\RouterInterface;
 use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
 use Modules\Questions\Application\QuestionsServices;
 use Modules\Questions\Domain\Entities\Question;
@@ -16,6 +17,8 @@ use Modules\Questions\Infrastructure\Persistence\Migrations\QuestionsDatabaseMig
 use Modules\Questions\Interfaces\HTTP\Actions\ArticleQuizCheckAction;
 use Modules\Settings\Infrastructure\Persistence\Migrations\SettingsDatabaseMigrator;
 use Modules\Settings\Interfaces\HTTP\SettingsServices;
+use Modules\Users\Infrastructure\Persistence\Migrations\UsersDatabaseMigrator;
+use Modules\Users\Interfaces\HTTP\AuthServices;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\SqliteDatabase;
@@ -54,11 +57,20 @@ final class ArticleQuizEvaluationTest extends TestCase
         putenv('DB_CONFIG=' . $this->tmpDir . '/config.db');
         putenv('DB_QUESTIONS=' . $this->tmpDir . '/questions.db');
         putenv('DB_BLOG=' . $this->tmpDir . '/blog.db');
+        putenv('DB_USERS=' . $this->tmpDir . '/users.db');
         DatabaseConnectionManager::resetInstance();
         SettingsServices::reset();
         QuestionsServices::reset();
         BlogServices::reset();
         ViewCounter::reset();
+
+        if (class_exists(AuthServices::class)) {
+            AuthServices::reset();
+        }
+
+        if (class_exists(UsersDatabaseMigrator::class)) {
+            (new UsersDatabaseMigrator(new \PDO('sqlite:' . $this->tmpDir . '/users.db')))->run($this->quietOutput());
+        }
 
         if (class_exists(SettingsDatabaseMigrator::class)) {
             (new SettingsDatabaseMigrator(new \PDO('sqlite:' . $this->tmpDir . '/config.db')))->run($this->quietOutput());
@@ -81,9 +93,14 @@ final class ArticleQuizEvaluationTest extends TestCase
             SettingsServices::reset();
             ContentLocaleServices::reset();
 
+            if (class_exists(AuthServices::class)) {
+                AuthServices::reset();
+            }
+
             putenv('DB_CONFIG');
             putenv('DB_QUESTIONS');
             putenv('DB_BLOG');
+            putenv('DB_USERS');
             DatabaseConnectionManager::resetInstance();
 
             foreach (glob($this->tmpDir . '/*') ?: [] as $file) {
@@ -202,6 +219,71 @@ final class ArticleQuizEvaluationTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode(), 'A default-locale article stays checkable through the fallback.');
         self::assertStringContainsString('correct.', $response->getContent());
+    }
+
+    #[Test]
+    public function aSignedInOwnerCheckRendersWithTheEditLink(): void
+    {
+        if (!class_exists(AuthServices::class) || !is_dir(APP_BASE_PATH . '/src/Modules/Users')) {
+            $this->markTestSkipped('Users is not installed.');
+        }
+
+        $this->save(['test'], true);
+        $this->sync();
+        $questions = $this->questions();
+
+        $pdo = new \PDO('sqlite:' . $this->tmpDir . '/users.db');
+        $pdo->exec("INSERT INTO roles (id, name) VALUES ('role-operator', 'operator')");
+        $pdo->exec("INSERT INTO users (id, name, email, password, is_active) VALUES ('router-owner', 'Owner', 'owner@example.test', 'x', 1)");
+        $pdo->exec("INSERT INTO user_roles (user_id, role_id) VALUES ('router-owner', 'role-operator')");
+
+        $router = new class () implements RouterInterface {
+            /** @var list<string> */
+            public array $resolved = [];
+
+            public function match(Request $request): ?array
+            {
+                return null;
+            }
+
+            /**
+             * @param array<string, string|int> $params
+             */
+            public function url(string $name, array $params = []): string
+            {
+                $this->resolved[] = $name . ' ' . (string) ($params['slug'] ?? '');
+
+                return 'articles.edit' === $name
+                    ? '/mark/articles/' . (string) ($params['slug'] ?? '') . '/edit'
+                    : '/mark/stub/' . $name;
+            }
+        };
+
+        if (PHP_SESSION_NONE === session_status()) {
+            session_start();
+        }
+
+        $_SESSION = ['auth' => ['user_id' => 'router-owner', 'last_activity' => time(), 'db_written_at' => time()]];
+        $sessionName = session_name();
+        $_COOKIE[$sessionName] = session_id();
+
+        try {
+            $request = Request::create('POST', '/questions/quiz/article/' . $this->slug, [], ['choice' => $this->correctChoices($questions)]);
+            $request->setRouteParams(['subjectType' => Question::SUBJECT_ARTICLE, 'subjectSlug' => $this->slug]);
+            $request->setAttribute('locale', $this->locale);
+
+            $response = (new ArticleQuizCheckAction($router))->handle($request);
+        } finally {
+            unset($_COOKIE[$sessionName]);
+            $_SESSION = [];
+        }
+
+        self::assertSame(200, $response->getStatusCode(), 'A signed-in owner check re-renders the article, not an error page.');
+        self::assertContains(
+            'articles.edit ' . $this->slug,
+            $router->resolved,
+            'The re-rendered article resolves its owner edit link through the Router the Kernel injected into the hand-off.',
+        );
     }
 
     /**

@@ -5,10 +5,11 @@ declare(strict_types = 1);
 namespace Modules\Forms\Interfaces\HTTP\Actions;
 
 use Modules\Blog\Interfaces\HTTP\Actions\BlogArticleAction;
+use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
-use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
+use Modules\Core\Kernel\Contracts\RouterInterface;
 use Modules\Forms\Application\FormsServices;
 use Modules\Forms\Application\Services\FormSubmissionMailHandler;
 use Modules\Forms\Application\Services\ReturnTargetResolver;
@@ -68,6 +69,14 @@ final readonly class FormSubmitAction
     private const int MAX_FORM_AGE = 7200;
 
     private const int DUPLICATE_WINDOW = 600;
+
+    /**
+     * The Kernel injects the Router; the hand-off to `BlogArticleAction` needs
+     * it to resolve the owner-edit link of the re-rendered article.
+     */
+    public function __construct(private ?RouterInterface $router = null)
+    {
+    }
 
     public function handle(Request $request): Response
     {
@@ -352,7 +361,7 @@ final readonly class FormSubmitAction
             $request->setRouteParams(['slug' => substr($return, \strlen('/blog/'))]);
             $request->setPathInfo($return);
 
-            return (new BlogArticleAction())->handle($request);
+            return (new BlogArticleAction($this->router))->handle($request);
         }
 
         $request->setRouteParams(['slug' => trim($return, '/')]);

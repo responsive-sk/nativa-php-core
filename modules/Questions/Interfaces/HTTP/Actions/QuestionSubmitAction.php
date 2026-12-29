@@ -5,17 +5,18 @@ declare(strict_types = 1);
 namespace Modules\Questions\Interfaces\HTTP\Actions;
 
 use Modules\Blog\Interfaces\HTTP\Actions\BlogArticleAction;
+use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
 use Modules\Core\Infrastructure\Http\Request;
 use Modules\Core\Infrastructure\Http\Response;
 use Modules\Core\Interfaces\HTTP\Attributes\Route;
-use Modules\ContentLocale\Interfaces\HTTP\ContentLocaleServices;
-use Modules\Queue\Interfaces\HTTP\QueueServices;
-use Modules\Users\Application\Services\MarkNotificationHandler;
-use Modules\Users\Application\Services\NotificationPayload;
+use Modules\Core\Kernel\Contracts\RouterInterface;
 use Modules\Pages\Interfaces\HTTP\Actions\PageViewAction;
 use Modules\Questions\Application\QuestionsServices;
 use Modules\Questions\Application\Services\QuestionsBadge;
 use Modules\Questions\Domain\Entities\Question;
+use Modules\Queue\Interfaces\HTTP\QueueServices;
+use Modules\Users\Application\Services\MarkNotificationHandler;
+use Modules\Users\Application\Services\NotificationPayload;
 use Modules\Users\Interfaces\HTTP\AuthServices;
 use Modules\Validation\Validation\Validator;
 
@@ -56,6 +57,14 @@ final class QuestionSubmitAction
 
     /** Rate-limit window in seconds (5 minutes). */
     private const int RATE_WINDOW = 300;
+
+    /**
+     * The Kernel injects the Router; the hand-off to `BlogArticleAction` needs
+     * it to resolve the owner-edit link of the re-rendered article.
+     */
+    public function __construct(private readonly ?RouterInterface $router = null)
+    {
+    }
 
     public function handle(Request $request): Response
     {
@@ -245,7 +254,7 @@ final class QuestionSubmitAction
             : '/' . rawurlencode($subjectSlug));
 
         return Question::SUBJECT_ARTICLE === $subjectType
-            ? (new BlogArticleAction())->handle($request)
+            ? (new BlogArticleAction($this->router))->handle($request)
             : (new PageViewAction())->handle($request);
     }
 
