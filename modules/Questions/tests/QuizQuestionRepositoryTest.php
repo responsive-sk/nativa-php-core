@@ -348,6 +348,90 @@ final class QuizQuestionRepositoryTest extends TestCase
     }
 
     #[Test]
+    public function deletionMemoryStaysScopedToItsSubjectAndLocale(): void
+    {
+        $repository = $this->repository();
+        $first = new QuizQuestion('Scoped one ____ prompt.', ['alpha', 'beta', 'gamma', 'delta'], 0);
+        $second = new QuizQuestion('Scoped two ____ prompt.', ['one', 'two', 'three', 'four'], 2);
+        $subjects = [
+            ['scope-a', 'sk_SK'],
+            ['scope-a', 'en_US'],
+            ['scope-b', 'sk_SK'],
+        ];
+
+        foreach ($subjects as [$slug, $locale]) {
+            $repository->replaceForSubject($slug, $locale, [$first, $second], 'hash-scope');
+        }
+
+        $aSk = $repository->findBySubject('scope-a', 'sk_SK');
+        self::assertIsString($aSk[0]->id);
+        self::assertTrue($repository->deleteQuestionForSubject('scope-a', 'sk_SK', $aSk[0]->id));
+
+        $bSk = $repository->findBySubject('scope-b', 'sk_SK');
+        self::assertIsString($bSk[0]->id);
+        self::assertTrue($repository->deleteQuestionForSubject('scope-b', 'sk_SK', $bSk[0]->id));
+
+        self::assertSame([$first->fingerprint() => true], $repository->suppressedFingerprints('scope-a', 'sk_SK'));
+        self::assertSame([$first->fingerprint() => true], $repository->suppressedFingerprints('scope-b', 'sk_SK'));
+        self::assertSame([], $repository->suppressedFingerprints('scope-a', 'en_US'), 'Deletion memory stays in its own locale.');
+
+        $remaining = $repository->findBySubject('scope-a', 'sk_SK');
+        self::assertIsString($remaining[0]->id);
+        self::assertTrue($repository->deleteQuestionForSubject('scope-a', 'sk_SK', $remaining[0]->id));
+
+        self::assertSame([], $repository->suppressedFingerprints('scope-a', 'sk_SK'), 'Deleting the last question clears only its subject memory.');
+        self::assertSame([$first->fingerprint() => true], $repository->suppressedFingerprints('scope-b', 'sk_SK'), 'Another subject keeps its deletion memory.');
+        self::assertSame([], $repository->suppressedFingerprints('scope-a', 'en_US'));
+    }
+
+    #[Test]
+    public function editedOriginFingerprintStaysScopedToItsSubjectAndLocale(): void
+    {
+        $repository = $this->repository();
+        $first = new QuizQuestion('Scoped origin ____ prompt.', ['alpha', 'beta', 'gamma', 'delta'], 0);
+        $second = new QuizQuestion('Scoped sibling ____ prompt.', ['one', 'two', 'three', 'four'], 2);
+        $subjects = [
+            ['origin-a', 'sk_SK'],
+            ['origin-a', 'en_US'],
+            ['origin-b', 'sk_SK'],
+        ];
+
+        foreach ($subjects as [$slug, $locale]) {
+            $repository->replaceForSubject($slug, $locale, [$first, $second], 'hash-origin');
+        }
+
+        $row = $repository->findBySubject('origin-a', 'sk_SK')[0];
+        $id = $row->id;
+        self::assertIsString($id);
+        $edited = new QuizQuestion('Edited origin ____ prompt.', ['omega', 'sigma', 'kappa', 'lambda'], 1);
+
+        self::assertFalse($repository->updateQuestionForSubject('origin-a', 'en_US', $id, $edited));
+        self::assertFalse($repository->updateQuestionForSubject('origin-b', 'sk_SK', $id, $edited));
+        self::assertTrue($repository->updateQuestionForSubject('origin-a', 'sk_SK', $id, $edited));
+
+        foreach ($subjects as [$slug, $locale]) {
+            $repository->mergeForSubject($slug, $locale, [$first, $second], 'hash-next');
+        }
+
+        $aSk = $repository->findBySubject('origin-a', 'sk_SK');
+        self::assertCount(2, $aSk);
+        self::assertSame($id, $aSk[0]->id);
+        self::assertSame('Edited origin ____ prompt.', $aSk[0]->prompt);
+        self::assertNotNull($aSk[0]->editedAt);
+        self::assertSame($second->prompt, $aSk[1]->prompt);
+        self::assertNull($aSk[1]->editedAt);
+
+        foreach ([['origin-a', 'en_US'], ['origin-b', 'sk_SK']] as [$slug, $locale]) {
+            $rows = $repository->findBySubject($slug, $locale);
+            self::assertSame([$first->prompt, $second->prompt], array_map(
+                static fn (QuizQuestion $question): string => $question->prompt,
+                $rows,
+            ), 'Another subject keeps its generated origin question.');
+            self::assertNull($rows[0]->editedAt, 'A wrong subject or locale update changes nothing.');
+        }
+    }
+
+    #[Test]
     public function theMigratorCreatesTheDeletionMemoryTableOnce(): void
     {
         $pdo = new \PDO('sqlite:' . $this->tmpDir . '/memory.db');

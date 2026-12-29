@@ -177,6 +177,46 @@ final class ArticleQuizStorageTest extends TestCase
     }
 
     #[Test]
+    public function anEditedQuestionStaysWhenTheBodyChanges(): void
+    {
+        $this->save(['test'], self::body(['middleware', 'cache', 'router', 'service']));
+        $storage = QuestionsServices::quizStorage();
+        $repository = QuestionsServices::quizRepository();
+        $storage->sync($this->slug, $this->locale);
+        $before = $repository->findBySubject($this->slug, $this->locale);
+        self::assertCount(4, $before);
+        $id = $before[0]->id;
+        self::assertIsString($id);
+        $oldPrompt = $before[0]->prompt;
+        $editedPrompt = 'The manually edited ____ runs after any cache in this pipeline.';
+        self::assertTrue($repository->updateQuestionForSubject(
+            $this->slug,
+            $this->locale,
+            $id,
+            new QuizQuestion($editedPrompt, ['middleware', 'cache', 'router', 'service'], 0),
+        ));
+
+        $this->save(['test'], self::body(['storage', 'parser', 'signals', 'routing']));
+        $storage->sync($this->slug, $this->locale);
+
+        $after = $repository->findBySubject($this->slug, $this->locale);
+        $prompts = array_map(
+            static fn (QuizQuestion $question): string => $question->prompt,
+            $after,
+        );
+        self::assertCount(5, $after, 'The edited row stays ahead of the new generated rows.');
+        self::assertSame($id, $after[0]->id);
+        self::assertSame($editedPrompt, $after[0]->prompt);
+        self::assertNotNull($after[0]->editedAt);
+        self::assertNotContains($oldPrompt, $prompts, 'The replaced generated origin stays gone.');
+        self::assertContains(
+            'The ____ runs inside the pipeline for every request today.',
+            $prompts,
+            'The new generated questions are stored beside the edited row.',
+        );
+    }
+
+    #[Test]
     public function editingTheBodyReplacesStoredQuestions(): void
     {
         $this->save(['test'], self::body(['middleware', 'cache', 'router', 'service', 'migration', 'template']));

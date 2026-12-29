@@ -285,11 +285,12 @@ existing `content.manage` permission and the CSRF token.
 
 An automatic sync SHALL keep a manually edited row ahead of the regenerated
 rows, skip a generated question whose fingerprint matches a kept row's origin
-or current fingerprint and rewrite the source hash. A non-forced sync of an
-unchanged body SHALL keep every stored row, including manual edits, and its
-ids. A forced Regenerate SHALL replace every row, including manual edits, and
-clear `edited_at`. The migrator SHALL add the nullable `edited_at` and
-`origin_fingerprint` columns once.
+or current fingerprint and rewrite the source hash. A generated question
+whose prompt changed with the body SHALL be stored beside the kept edited
+row. A non-forced sync of an unchanged body SHALL keep every stored row,
+including manual edits, and its ids. A forced Regenerate SHALL replace every
+row, including manual edits, and clear `edited_at`. The migrator SHALL add
+the nullable `edited_at` and `origin_fingerprint` columns once.
 
 #### Scenario: An automatic sync keeps a manually edited question
 
@@ -307,6 +308,16 @@ clear `edited_at`. The migrator SHALL add the nullable `edited_at` and
 - AND the edited row keeps its edited prompt and `edited_at`
 - PINS: modules/Questions/tests/ArticleQuizStorageTest.php::anUnchangedSyncKeepsAnEditedQuestion
 
+#### Scenario: A changed body keeps an edited question beside new rows
+
+- GIVEN a stored quiz with a manually edited row
+- WHEN the article body changes so its generated prompts change and sync runs
+  without force
+- THEN the edited row keeps its id and `edited_at`
+- AND its old generated origin stays gone
+- AND the new generated questions are stored beside it
+- PINS: modules/Questions/tests/ArticleQuizStorageTest.php::anEditedQuestionStaysWhenTheBodyChanges
+
 #### Scenario: Merge skips only the edited origin question
 
 - GIVEN a stored quiz whose questions share one prompt and differ in correct option
@@ -315,6 +326,14 @@ clear `edited_at`. The migrator SHALL add the nullable `edited_at` and
 - AND the generated question it replaced is skipped
 - AND its siblings with other correct options are stored
 - PINS: modules/Questions/tests/QuizQuestionRepositoryTest.php::mergeForSubjectKeepsSharedPromptSiblingsAndSkipsTheOriginOnly
+
+#### Scenario: Edited origins stay scoped to their subject and locale
+
+- GIVEN stored quizzes with the same questions for two subjects and locales
+- WHEN one row is edited and `mergeForSubject()` runs for every subject
+- THEN only the edited subject skips the generated origin question
+- AND a wrong subject or locale update returns false and changes nothing
+- PINS: modules/Questions/tests/QuizQuestionRepositoryTest.php::editedOriginFingerprintStaysScopedToItsSubjectAndLocale
 
 #### Scenario: Regenerate replaces a manually edited question
 
@@ -347,6 +366,14 @@ create the `quiz_deleted_questions` table once.
 - THEN the stored rows omit the deleted prompt
 - AND the other generated prompts are stored with the new source hash
 - PINS: modules/Questions/tests/ArticleQuizStorageTest.php::aDeletedQuestionStaysHiddenAcrossAnAutomaticSync
+
+#### Scenario: Deletion memory stays scoped to its subject and locale
+
+- GIVEN stored quizzes with the same questions for two subjects and locales
+- WHEN a question is deleted in two subjects and the last one in one of them
+- THEN each deleted subject remembers only its own fingerprint
+- AND clearing one subject leaves another subject's memory intact
+- PINS: modules/Questions/tests/QuizQuestionRepositoryTest.php::deletionMemoryStaysScopedToItsSubjectAndLocale
 
 #### Scenario: Regenerate restores a deleted question
 
