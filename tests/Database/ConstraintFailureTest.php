@@ -104,6 +104,15 @@ final class ConstraintFailureTest extends TestCase
         self::assertSame($failure, ConstraintFailure::translate('probe', $failure));
     }
 
+    #[Test]
+    public function aNonDriverFailureIsNotAConstraintViolation(): void
+    {
+        $failure = new \RuntimeException('not a PDO failure');
+
+        self::assertNull(UniqueViolationException::detect('probe', $failure));
+        self::assertNull(ForeignKeyViolationException::detect('probe', $failure));
+    }
+
     private function connection(): PdoConnection
     {
         return new PdoConnection($this->pdo(), 'probe');

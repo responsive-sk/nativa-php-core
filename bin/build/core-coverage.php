@@ -29,12 +29,43 @@ final readonly class CoreCoverageGate
     /**
      * @return array{lines: int, methods: int, classes: int}
      */
+    /**
+     * Kernel slices this gate measures. A method rather than a constant so the
+     * name-ownership ratchet does not spend a declaration on a list read here.
+     *
+     * @return list<string>
+     */
+    private static function slices(): array
+    {
+        return ['Core', 'Database', 'Tooling', 'KernelTheme'];
+    }
+
+    /**
+     * @return array<string, array{lines: int, methods: int, classes: int}>
+     */
     private static function floorBasisPoints(): array
     {
         return [
-            'lines' => 9955,
-            'methods' => 9814,
-            'classes' => 8840,
+            'Core' => [
+                'lines' => 9966,
+                'methods' => 9837,
+                'classes' => 8985,
+            ],
+            'Database' => [
+                'lines' => 7321,
+                'methods' => 6250,
+                'classes' => 4400,
+            ],
+            'Tooling' => [
+                'lines' => 7951,
+                'methods' => 4672,
+                'classes' => 1666,
+            ],
+            'KernelTheme' => [
+                'lines' => 9791,
+                'methods' => 9285,
+                'classes' => 0,
+            ],
         ];
     }
 
@@ -176,15 +207,19 @@ final readonly class CoreCoverageGate
             throw new \CoreCoverageError('Clover report file entries could not be read.');
         }
 
-        $corePath = '/src/Modules/Core/';
-        $floors = self::floorBasisPoints();
-        $coreFiles = 0;
-        $linesTotal = 0;
-        $linesCovered = 0;
-        $methodsTotal = 0;
-        $methodsCovered = 0;
-        $classesTotal = 0;
-        $classesCovered = 0;
+        $stats = [];
+
+        foreach (self::slices() as $slice) {
+            $stats[$slice] = [
+                'files'     => 0,
+                'lt'        => 0,
+                'lc'        => 0,
+                'mt'        => 0,
+                'mc'        => 0,
+                'ct'        => 0,
+                'cc'        => 0,
+            ];
+        }
 
         foreach ($files as $file) {
             if (!$file instanceof \SimpleXMLElement) {
@@ -198,22 +233,31 @@ final readonly class CoreCoverageGate
             }
 
             $normalized = str_replace('\\', '/', $name);
+            $slice = null;
 
-            if (!str_contains($normalized, $corePath)) {
+            foreach (self::slices() as $candidate) {
+                if (str_contains($normalized, '/src/Modules/' . $candidate . '/')) {
+                    $slice = $candidate;
+
+                    break;
+                }
+            }
+
+            if (null === $slice) {
                 continue;
             }
 
-            $coreFiles++;
+            $stats[$slice]['files']++;
 
             if (!isset($file->metrics[0])) {
                 throw new \CoreCoverageError("Clover metrics are missing for {$name}.");
             }
 
             $fileMetrics = $file->metrics[0];
-            $linesTotal += $this->metric($fileMetrics, 'statements', $name);
-            $linesCovered += $this->metric($fileMetrics, 'coveredstatements', $name);
-            $methodsTotal += $this->metric($fileMetrics, 'methods', $name);
-            $methodsCovered += $this->metric($fileMetrics, 'coveredmethods', $name);
+            $stats[$slice]['lt'] += $this->metric($fileMetrics, 'statements', $name);
+            $stats[$slice]['lc'] += $this->metric($fileMetrics, 'coveredstatements', $name);
+            $stats[$slice]['mt'] += $this->metric($fileMetrics, 'methods', $name);
+            $stats[$slice]['mc'] += $this->metric($fileMetrics, 'coveredmethods', $name);
 
             foreach ($file->class as $class) {
                 if (!$class instanceof \SimpleXMLElement) {
@@ -235,69 +279,76 @@ final readonly class CoreCoverageGate
                 }
 
                 if ($classStatements > 0) {
-                    $classesTotal++;
+                    $stats[$slice]['ct']++;
 
                     if ($classCovered === $classStatements) {
-                        $classesCovered++;
+                        $stats[$slice]['cc']++;
                     }
                 }
             }
         }
 
-        if (0 === $coreFiles) {
-            throw new \CoreCoverageError('Clover report contains no file under src/Modules/Core/ (Core scope is empty).');
-        }
-
-        if ($linesCovered > $linesTotal) {
-            throw new \CoreCoverageError('Clover covered statements exceed statements in the Core scope.');
-        }
-
-        if ($methodsCovered > $methodsTotal) {
-            throw new \CoreCoverageError('Clover covered methods exceed methods in the Core scope.');
-        }
-
-        if ($linesTotal <= 0 || $methodsTotal <= 0 || $classesTotal <= 0) {
-            throw new \CoreCoverageError('Core scope has no measurable lines, methods or classes.');
-        }
-
-        $linesBp = self::basisPoints($linesCovered, $linesTotal);
-        $methodsBp = self::basisPoints($methodsCovered, $methodsTotal);
-        $classesBp = self::basisPoints($classesCovered, $classesTotal);
-
-        fwrite(STDOUT, sprintf(
-            "Core coverage: lines %d/%d (%.2f%%, floor %.2f%%), methods %d/%d (%.2f%%, floor %.2f%%), fully covered classes %d/%d (%.2f%%, floor %.2f%%)\n",
-            $linesCovered,
-            $linesTotal,
-            $linesCovered * 100 / $linesTotal,
-            $floors['lines'] / 100,
-            $methodsCovered,
-            $methodsTotal,
-            $methodsCovered * 100 / $methodsTotal,
-            $floors['methods'] / 100,
-            $classesCovered,
-            $classesTotal,
-            $classesCovered * 100 / $classesTotal,
-            $floors['classes'] / 100,
-        ));
-
         $failed = false;
 
-        foreach ([
-            ['lines', $linesCovered, $linesTotal, $linesBp, $floors['lines']],
-            ['methods', $methodsCovered, $methodsTotal, $methodsBp, $floors['methods']],
-            ['classes', $classesCovered, $classesTotal, $classesBp, $floors['classes']],
-        ] as [$label, $covered, $total, $currentBp, $floorBp]) {
-            if ($currentBp < $floorBp) {
-                fwrite(STDERR, sprintf(
-                    "Core coverage below floor: %s %d/%d (%.2f%%) < floor %.2f%% (%d bp).\n",
-                    $label,
-                    $covered,
-                    $total,
-                    $covered * 100 / $total,
-                    $floorBp / 100,
-                    $floorBp,
-                ));
-                $failed = true;
+        foreach (self::slices() as $slice) {
+            $value = $stats[$slice];
+
+            if (0 === $value['files']) {
+                throw new \CoreCoverageError("Clover report contains no file under src/Modules/{$slice}/ ({$slice} scope is empty).");
+            }
+
+            if ($value['lc'] > $value['lt']) {
+                throw new \CoreCoverageError("Clover covered statements exceed statements in the {$slice} scope.");
+            }
+
+            if ($value['mc'] > $value['mt']) {
+                throw new \CoreCoverageError("Clover covered methods exceed methods in the {$slice} scope.");
+            }
+
+            if ($value['lt'] <= 0 || $value['mt'] <= 0 || $value['ct'] <= 0) {
+                throw new \CoreCoverageError("{$slice} scope has no measurable lines, methods or classes.");
+            }
+
+            $linesBp = self::basisPoints($value['lc'], $value['lt']);
+            $methodsBp = self::basisPoints($value['mc'], $value['mt']);
+            $classesBp = self::basisPoints($value['cc'], $value['ct']);
+            $floors = self::floorBasisPoints()[$slice];
+
+            fwrite(STDOUT, sprintf(
+                "%s coverage: lines %d/%d (%.2f%%, floor %.2f%%), methods %d/%d (%.2f%%, floor %.2f%%), fully covered classes %d/%d (%.2f%%, floor %.2f%%)\n",
+                $slice,
+                $value['lc'],
+                $value['lt'],
+                $value['lc'] * 100 / $value['lt'],
+                $floors['lines'] / 100,
+                $value['mc'],
+                $value['mt'],
+                $value['mc'] * 100 / $value['mt'],
+                $floors['methods'] / 100,
+                $value['cc'],
+                $value['ct'],
+                $value['cc'] * 100 / $value['ct'],
+                $floors['classes'] / 100,
+            ));
+
+            foreach ([
+                ['lines', $value['lc'], $value['lt'], $linesBp, $floors['lines']],
+                ['methods', $value['mc'], $value['mt'], $methodsBp, $floors['methods']],
+                ['classes', $value['cc'], $value['ct'], $classesBp, $floors['classes']],
+            ] as [$label, $covered, $total, $currentBp, $floorBp]) {
+                if ($currentBp < $floorBp) {
+                    fwrite(STDERR, sprintf(
+                        "%s coverage below floor: %s %d/%d (%.2f%%) < floor %.2f%% (%d bp).\n",
+                        $slice,
+                        $label,
+                        $covered,
+                        $total,
+                        $covered * 100 / $total,
+                        $floorBp / 100,
+                        $floorBp,
+                    ));
+                    $failed = true;
+                }
             }
         }
 

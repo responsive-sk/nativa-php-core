@@ -89,7 +89,7 @@
       "target": "core-coverage",
       "tier": "kernel",
       "can_fail": true,
-      "answers": "does Modules\\Core stay at or above its recorded Clover line, method and fully covered class floors",
+      "answers": "does every kernel slice (Core, Database, Tooling, KernelTheme) stay at or above its recorded Clover line, method and fully covered class floors",
       "ci": [
         {
           "job": "modules",

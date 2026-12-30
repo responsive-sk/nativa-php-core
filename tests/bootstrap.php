@@ -20,6 +20,12 @@ require dirname(__DIR__) . '/src/init.php';
 require_once __DIR__ . '/Support/Fakes/SessionIni.php';
 
 /*
+ * CsrfMiddleware reads post_max_size in its own namespace. Load its proxy
+ * before the first test for the same reason as SessionIni above.
+ */
+require_once __DIR__ . '/Support/Fakes/MiddlewareIni.php';
+
+/*
  * The run may not write the install's own storage. The suite gives every test
  * that needs a database a temporary one; a test that skipped that is a write
  * the operator keeps, so the snapshot is taken here and the difference fails

@@ -213,6 +213,22 @@ final class CoreCoverageGateTest extends TestCase
 
     private function clover(string ...$files): string
     {
+        $joined = implode('', $files);
+
+        foreach (['Database', 'Tooling', 'KernelTheme'] as $slice) {
+            if (!str_contains($joined, '/src/Modules/' . $slice . '/')) {
+                $files[] = $this->fileNode(
+                    '/repo/src/Modules/' . $slice . '/Domain/Fixture.php',
+                    10,
+                    10,
+                    1,
+                    1,
+                    10,
+                    10,
+                );
+            }
+        }
+
         return '<?xml version="1.0" encoding="UTF-8"?>'
             . '<coverage><project>'
             . implode('', $files)

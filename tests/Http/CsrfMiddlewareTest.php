@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\AppEnvironment;
 use Tests\Support\Fakes\CapturedErrorLog;
+use Tests\Support\Fakes\MiddlewareIni;
 
 /**
  * CsrfMiddlewareTest — audit finding #7: the gate validated the token and
@@ -399,6 +400,68 @@ final class CsrfMiddlewareTest extends TestCase
         );
 
         self::assertSame('CSRF token validation failed', (string) $this->dispatch($request)->getContent());
+    }
+
+    /**
+     * An empty `post_max_size` is no limit: PHP drops no body, so the refusal
+     * keeps the token sentence even for a huge Content-Length.
+     */
+    #[Test]
+    public function anEmptyPostMaxSizeMeansNoLimit(): void
+    {
+        $response = MiddlewareIni::with(['post_max_size' => ''], fn (): Response => $this->dispatch($this->post(
+            ['host' => 'example.test', 'origin' => 'https://example.test', 'content-length' => '999999999'],
+            [],
+        )));
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertSame('CSRF token validation failed', (string) $response->getContent());
+    }
+
+    /**
+     * A G unit is bytes times 1024 cubed: the same 999999999 B header fits
+     * under a 1G limit.
+     */
+    #[Test]
+    public function aGigabytePostMaxSizeFitsTheHugeHeader(): void
+    {
+        $response = MiddlewareIni::with(['post_max_size' => '1G'], fn (): Response => $this->dispatch($this->post(
+            ['host' => 'example.test', 'origin' => 'https://example.test', 'content-length' => '999999999'],
+            [],
+        )));
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertSame('CSRF token validation failed', (string) $response->getContent());
+    }
+
+    /**
+     * A K unit is bytes times 1024 and the refusal names the byte limit.
+     */
+    #[Test]
+    public function aKilobytePostMaxSizeNamesItsByteLimit(): void
+    {
+        $response = MiddlewareIni::with(['post_max_size' => '1K'], fn (): Response => $this->dispatch($this->post(
+            ['host' => 'example.test', 'origin' => 'https://example.test', 'content-length' => '999999999'],
+            [],
+        )));
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertStringContainsString('post_max_size (1024 B)', (string) $response->getContent());
+    }
+
+    /**
+     * A bare number is a byte count, so the refusal names it unchanged.
+     */
+    #[Test]
+    public function aBareBytePostMaxSizeNamesItsByteLimit(): void
+    {
+        $response = MiddlewareIni::with(['post_max_size' => '2048'], fn (): Response => $this->dispatch($this->post(
+            ['host' => 'example.test', 'origin' => 'https://example.test', 'content-length' => '999999999'],
+            [],
+        )));
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertStringContainsString('post_max_size (2048 B)', (string) $response->getContent());
     }
 
     private function dispatch(Request $request): Response

@@ -101,6 +101,16 @@ final class DriverSeamTest extends TestCase
     }
 
     #[Test]
+    public function anExistingCharsetIsLeftAlone(): void
+    {
+        self::assertSame(
+            'host=db;charset=latin1',
+            DsnBuilder::withCharset('host=db;charset=latin1'),
+        );
+        self::assertSame('charset=utf8mb4', DsnBuilder::withCharset(''));
+    }
+
+    #[Test]
     public function anUnknownDriverIsRefusedBeforeAnyConnection(): void
     {
         putenv('DB_DRIVER=oracle');

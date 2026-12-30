@@ -24,6 +24,28 @@ use PHPUnit\Framework\TestCase;
 final class ReadWriteConnectionTest extends TestCase
 {
     #[Test]
+    public function anEmptyReplicaListIsRefused(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('needs at least one replica');
+
+        (new ReplicaSelector())->select([]);
+    }
+
+    #[Test]
+    public function weightedSelectionCountsDownByConnectionName(): void
+    {
+        $first = $this->dead('r1');
+        $second = $this->dead('r2');
+
+        $selected = (new ReplicaSelector('weighted', ['r1' => 1, 'r2' => 0]))->select([$first, $second]);
+        self::assertSame($first, $selected);
+
+        $allZero = (new ReplicaSelector('weighted', ['r1' => 0, 'r2' => 0]))->select([$first, $second]);
+        self::assertContains($allZero, [$first, $second]);
+    }
+
+    #[Test]
     public function aReadGoesToTheReplica(): void
     {
         $connection = $this->connection(['primary'], ['replica']);
