@@ -13,6 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Tests\Support\PreservesCache;
 
 /**
  * Registry index, lock validation and refusal matrix. The lifecycle tests run
@@ -21,10 +22,16 @@ use RuntimeException;
  */
 final class ModuleRegistryEntriesTest extends TestCase
 {
+    use PreservesCache;
+
     private string $root;
 
     protected function setUp(): void
     {
+        parent::setUp();
+
+        $this->captureCache();
+
         $this->root = sys_get_temp_dir() . '/nativa-registry-entries-' . bin2hex(random_bytes(6));
         mkdir($this->root . '/modules', 0o775, true);
         mkdir($this->root . '/src/Modules', 0o775, true);
@@ -34,6 +41,10 @@ final class ModuleRegistryEntriesTest extends TestCase
     protected function tearDown(): void
     {
         self::removeTree($this->root);
+
+        $this->restoreCache();
+
+        parent::tearDown();
     }
 
     #[Test]

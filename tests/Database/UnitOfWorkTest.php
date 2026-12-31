@@ -9,6 +9,7 @@ use Modules\Database\Infrastructure\Persistence\PdoConnection;
 use Modules\Database\Infrastructure\Persistence\UnitOfWork;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\Fakes\CapturedErrorLog;
 
 /**
  * UnitOfWorkTest — nesting is a property of the database, not of the object.
@@ -167,6 +168,32 @@ final class UnitOfWorkTest extends TestCase
 
             self::assertSame(0, $uow->depth());
         } finally {
+            if (false === $previous) {
+                putenv('LOG_LEVEL');
+            } else {
+                putenv('LOG_LEVEL=' . $previous);
+            }
+        }
+    }
+
+    #[Test]
+    public function debugLoggingWritesTheTransactionEventsWhenTheLevelIsDebug(): void
+    {
+        $previous = getenv('LOG_LEVEL');
+        putenv('LOG_LEVEL=debug');
+        $log = new CapturedErrorLog();
+
+        try {
+            $uow = new UnitOfWork(new PdoConnection($this->pdo, 'users'));
+            $uow->beginTransaction();
+            $uow->commit();
+
+            self::assertSame(0, $uow->depth());
+            self::assertTrue($log->contains('[uow] begin depth=1'));
+            self::assertTrue($log->contains('[uow] commit depth=1'));
+        } finally {
+            $log->restore();
+
             if (false === $previous) {
                 putenv('LOG_LEVEL');
             } else {

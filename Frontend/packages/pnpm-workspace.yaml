@@ -10,6 +10,12 @@
 # pnpm-workspace.yaml it finds walking up, and this one is closest.
 packages:
   - "*"
+# No patched release exists for these advisories: picomatch's ReDoS
+# (GHSA-fc5q-39xc-vjpf) and the two html-minifier-terser advisories reached
+# through griffe (GHSA-8hjf-fpv2-qp3w, GHSA-fqqw-8w82-9whr). Drop each entry
+# when a fixed release ships.
 auditConfig:
   ignoreGhsas:
     - GHSA-fc5q-39xc-vjpf
+    - GHSA-8hjf-fpv2-qp3w
+    - GHSA-fqqw-8w82-9whr

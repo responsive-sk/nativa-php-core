@@ -9,6 +9,7 @@ use Modules\Tooling\ModuleInstaller;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Tests\Support\PreservesCache;
 
 /**
  * Installer refusals that run before any copy: invalid names on every entry
@@ -16,10 +17,16 @@ use RuntimeException;
  */
 final class ModuleInstallerRefusalTest extends TestCase
 {
+    use PreservesCache;
+
     private string $root;
 
     protected function setUp(): void
     {
+        parent::setUp();
+
+        $this->captureCache();
+
         $this->root = sys_get_temp_dir() . '/nativa-installer-refusal-' . bin2hex(random_bytes(6));
         mkdir($this->root . '/modules', 0o775, true);
         mkdir($this->root . '/src/Modules', 0o775, true);
@@ -28,6 +35,10 @@ final class ModuleInstallerRefusalTest extends TestCase
     protected function tearDown(): void
     {
         self::removeTree($this->root);
+
+        $this->restoreCache();
+
+        parent::tearDown();
     }
 
     #[Test]
