@@ -204,6 +204,27 @@ final class RouterTest extends TestCase
         self::assertSame('/entry/{id}', $param['route']->path);
     }
 
+    #[Test]
+    public function aRegexFailureFallsBackToNoMatch(): void
+    {
+        $router = Router::fromEntries([], []);
+        $matchPath = new \ReflectionMethod($router, 'matchPath');
+        $previous = ini_get('pcre.backtrack_limit');
+        $result = null;
+
+        // @mago-expect lint:no-ini-set
+        ini_set('pcre.backtrack_limit', '1');
+
+        try {
+            $result = $matchPath->invoke($router, '/entry/{id}', '/entry/9');
+        } finally {
+            // @mago-expect lint:no-ini-set
+            ini_set('pcre.backtrack_limit', false === $previous ? '1000000' : $previous);
+        }
+
+        self::assertNull($result);
+    }
+
     private function removeTree(string $path): void
     {
         $iterator = new RecursiveIteratorIterator(

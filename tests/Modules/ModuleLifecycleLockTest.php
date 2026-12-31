@@ -77,6 +77,41 @@ final class ModuleLifecycleLockTest extends TestCase
     }
 
     #[Test]
+    public function theLifecycleLockRefusesWhenTheCacheDirectoryCannotBeCreated(): void
+    {
+        $cache = APP_BASE_PATH . '/storage/cache';
+        $backup = APP_BASE_PATH . '/storage/.cache-lock-probe-' . bin2hex(random_bytes(6));
+        $existed = file_exists($cache);
+
+        if ($existed && !@rename($cache, $backup)) {
+            self::fail('Cannot move the cache directory aside for the lock probe.');
+        }
+
+        if (false === @file_put_contents($cache, 'blocked')) {
+            if ($existed) {
+                @rename($backup, $cache);
+            }
+
+            self::fail('Cannot create the cache-blocking file for the lock probe.');
+        }
+
+        try {
+            try {
+                ModuleInstaller::withLock(static fn (): int => 1);
+                $this->fail('A file at the cache directory must refuse the lifecycle lock.');
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('Cannot create the module lock directory', $e->getMessage());
+            }
+        } finally {
+            @unlink($cache);
+
+            if ($existed) {
+                @rename($backup, $cache);
+            }
+        }
+    }
+
+    #[Test]
     public function theLockIsReleasedAfterAFailedOperation(): void
     {
         $module = 'TempLocked';

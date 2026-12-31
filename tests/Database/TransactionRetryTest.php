@@ -42,6 +42,75 @@ final class TransactionRetryTest extends TestCase
     }
 
     #[Test]
+    public function aNegativeIntegerBackoffIsRefused(): void
+    {
+        $connection = new RecordingConnection();
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('backoff must not be negative');
+
+        $connection->transaction(static fn (): string => 'never', attempts: 2, backoff: -1);
+    }
+
+    #[Test]
+    public function aNegativeClosureBackoffIsRefused(): void
+    {
+        $connection = new RecordingConnection();
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('backoff returned a negative delay');
+
+        $connection->transaction(
+            static function (): never {
+                throw new TransactionConflictException('deadlock');
+            },
+            attempts: 2,
+            backoff: static fn (): int => -5,
+        );
+    }
+
+    #[Test]
+    public function theDefaultBackoffRetriesWithJitter(): void
+    {
+        $connection = new RecordingConnection();
+        $runs = 0;
+
+        $result = $connection->transaction(function () use (&$runs): string {
+            $runs++;
+
+            if (1 === $runs) {
+                throw new TransactionConflictException('deadlock');
+            }
+
+            return 'committed';
+        }, attempts: 2);
+
+        self::assertSame('committed', $result);
+        self::assertSame(2, $runs);
+    }
+
+    #[Test]
+    public function theDefaultBackoffDoublesOverSeveralFailedAttempts(): void
+    {
+        $connection = new RecordingConnection();
+        $runs = 0;
+        $thrown = null;
+
+        try {
+            $connection->transaction(function () use (&$runs): void {
+                $runs++;
+
+                throw new TransactionConflictException('deadlock');
+            }, attempts: 4);
+        } catch (TransactionConflictException $conflict) {
+            $thrown = $conflict;
+        }
+
+        self::assertInstanceOf(TransactionConflictException::class, $thrown);
+        self::assertSame(4, $runs);
+    }
+
+    #[Test]
     public function aConflictRunsTheWholeTransactionAgain(): void
     {
         $connection = new RecordingConnection();

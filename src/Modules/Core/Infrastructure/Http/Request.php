@@ -401,10 +401,6 @@ final class Request
             return true;
         }
 
-        if ($fullBytes >= strlen($ipBin)) {
-            return false;
-        }
-
         $mask = 0xFF << (8 - $remainderBits);
 
         return (ord($ipBin[$fullBytes]) & $mask) === (ord($subnetBin[$fullBytes]) & $mask);

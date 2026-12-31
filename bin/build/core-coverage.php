@@ -47,23 +47,23 @@ final readonly class CoreCoverageGate
     {
         return [
             'Core' => [
-                'lines' => 9966,
-                'methods' => 9837,
-                'classes' => 8985,
+                'lines' => 10000,
+                'methods' => 10000,
+                'classes' => 10000,
             ],
             'Database' => [
-                'lines' => 7321,
-                'methods' => 6250,
-                'classes' => 4400,
+                'lines' => 9743,
+                'methods' => 9583,
+                'classes' => 8400,
             ],
             'Tooling' => [
-                'lines' => 7951,
-                'methods' => 4672,
+                'lines' => 9746,
+                'methods' => 8770,
                 'classes' => 1666,
             ],
             'KernelTheme' => [
-                'lines' => 9791,
-                'methods' => 9285,
+                'lines' => 9895,
+                'methods' => 9642,
                 'classes' => 0,
             ],
         ];

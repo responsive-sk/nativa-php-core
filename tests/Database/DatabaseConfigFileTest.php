@@ -192,6 +192,96 @@ final class DatabaseConfigFileTest extends TestCase
     }
 
     #[Test]
+    public function itReportsFilesystemFailuresWithThePathNamed(): void
+    {
+        if (function_exists('posix_geteuid') && 0 === posix_geteuid()) {
+            self::markTestSkipped('Permission refusals need a non-root user.');
+        }
+
+        $configDir = $this->directory . '/storage/config';
+        chmod($configDir, 0o500);
+
+        try {
+            $this->expectRuntime(
+                fn () => DatabaseConfigFile::write($this->directory, 'pgsql', 'host=db', 'nativa_'),
+                'Cannot write the temporary database configuration',
+            );
+        } finally {
+            chmod($configDir, 0o700);
+        }
+
+        $file = DatabaseConfigFile::path($this->directory);
+        mkdir($file);
+
+        $this->expectRuntime(
+            fn () => DatabaseConfigFile::write($this->directory, 'pgsql', 'host=db', 'nativa_'),
+            'Cannot replace',
+        );
+        rmdir($file);
+
+        DatabaseConfigFile::write($this->directory, 'pgsql', 'host=db', 'nativa_');
+        chmod($configDir, 0o500);
+
+        try {
+            $this->expectRuntime(
+                fn () => DatabaseConfigFile::remove($this->directory),
+                'Cannot remove',
+            );
+        } finally {
+            chmod($configDir, 0o700);
+        }
+
+        chmod($file, 0o000);
+
+        try {
+            $this->expectRuntime(
+                fn () => DatabaseConfigFile::read($this->directory),
+                'cannot be read',
+            );
+        } finally {
+            chmod($file, 0o600);
+        }
+    }
+
+    #[Test]
+    public function itReportsWhenTheStorageDirectoryCannotBeCreated(): void
+    {
+        if (function_exists('posix_geteuid') && 0 === posix_geteuid()) {
+            self::markTestSkipped('Permission refusals need a non-root user.');
+        }
+
+        $base = $this->directory . '/blocked-base';
+        mkdir($base . '/storage', 0o700, true);
+        chmod($base . '/storage', 0o500);
+
+        set_error_handler(static fn (): bool => true);
+
+        try {
+            $this->expectRuntime(
+                fn () => DatabaseConfigFile::write($base, 'pgsql', 'host=db', 'nativa_'),
+                'Cannot create',
+            );
+        } finally {
+            restore_error_handler();
+            chmod($base . '/storage', 0o700);
+        }
+    }
+
+    #[Test]
+    public function removeDeletesTheFileAndReportsWhetherOneExisted(): void
+    {
+        self::assertFalse(DatabaseConfigFile::remove($this->directory));
+
+        DatabaseConfigFile::write($this->directory, 'pgsql', 'host=db', 'nativa_');
+        $file = DatabaseConfigFile::path($this->directory);
+        self::assertFileExists($file);
+
+        self::assertTrue(DatabaseConfigFile::remove($this->directory));
+        self::assertFileDoesNotExist($file);
+        self::assertFalse(DatabaseConfigFile::remove($this->directory));
+    }
+
+    #[Test]
     public function anEmptyDsnIsOmittedForSqlite(): void
     {
         DatabaseConfigFile::write($this->directory, 'sqlite', '', 'nativa_');
@@ -200,6 +290,41 @@ final class DatabaseConfigFileTest extends TestCase
 
         self::assertSame('sqlite', $stored['driver'] ?? null);
         self::assertArrayNotHasKey('dsn', $stored);
+    }
+
+    #[Test]
+    public function itRefusesNonObjectAndNonStringShapes(): void
+    {
+        $cases = [
+            '{"0": "driver", "driver": "pgsql"}' => 'keys must be strings',
+            '[]'                   => 'must be a JSON object',
+            '"scalar"'            => 'must be a JSON object',
+            '{"updated_at": 5}'   => 'must be a non-empty string',
+            '{"driver": 5}'       => 'must be a string',
+            '{"driver": ""}'     => 'must not be empty',
+            '{"driver": "oracle"}' => 'oracle',
+        ];
+
+        foreach ($cases as $json => $message) {
+            file_put_contents(DatabaseConfigFile::path($this->directory), $json);
+
+            try {
+                DatabaseConfigFile::read($this->directory);
+                self::fail('invalid config must fail: ' . $json);
+            } catch (\InvalidArgumentException $exception) {
+                self::assertStringContainsString($message, $exception->getMessage(), $json);
+            }
+        }
+    }
+
+    private function expectRuntime(callable $operation, string $message): void
+    {
+        try {
+            $operation();
+            self::fail('Expected an exception containing: ' . $message);
+        } catch (\Exception $exception) {
+            self::assertStringContainsString($message, $exception->getMessage());
+        }
     }
 
     private function removeDirectory(string $directory): void

@@ -269,6 +269,15 @@ final class KernelThemeTest extends TestCase
     }
 
     #[Test]
+    public function escapeHelperDropsNonScalarValues(): void
+    {
+        $escape = new \ReflectionMethod(KernelTheme::class, 'e');
+
+        self::assertSame('', $escape->invoke(null, ['not scalar']));
+        self::assertSame('', $escape->invoke(null, null));
+    }
+
+    #[Test]
     public function pageWrapKeepsTheSingleMainLandmark(): void
     {
         $this->assertSame("<main class=\"k-main\">\n    body\n</main>\n", (new KernelTheme())->pageWrap('body'));

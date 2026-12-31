@@ -1,5 +1,7 @@
 # Nativa PHP Core
 
+[![Core coverage](https://img.shields.io/badge/core%20coverage-100%25-brightgreen)](docs/kernel-status.md)
+
 Nativa PHP is a kernel-only tree, and everything outside the kernel is a
 module.
 `Modules\Core` and `Modules\Database` travel whole, plus one theme.

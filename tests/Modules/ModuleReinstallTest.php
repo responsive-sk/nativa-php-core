@@ -9,6 +9,7 @@ use Modules\Tooling\ModuleInstaller;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Tests\Support\Fakes\CapturedErrorLog;
 use Tests\Support\PreservesCache;
 
 /**
@@ -104,6 +105,115 @@ final class ModuleReinstallTest extends TestCase
         }
 
         $this->assertDirectoryDoesNotExist(APP_BASE_PATH . '/src/Modules/' . $module);
+    }
+
+    #[Test]
+    public function theLifecycleLockRefusesWhenItsPathIsADirectory(): void
+    {
+        $module = 'TempDrift';
+        self::writeModule($module);
+
+        $lock = APP_BASE_PATH . '/storage/cache/module-lifecycle.lock';
+        $directory = dirname($lock);
+
+        if (!is_dir($directory) && !mkdir($directory, 0o775, true) && !is_dir($directory)) {
+            self::fail('Cannot create the cache directory: ' . $directory);
+        }
+
+        if (is_file($lock) || is_link($lock)) {
+            unlink($lock);
+        }
+
+        if (!mkdir($lock, 0o775)) {
+            self::fail('Cannot create the lock probe directory: ' . $lock);
+        }
+
+        try {
+            try {
+                ModuleInstaller::fromAppPaths()->add($module);
+                self::fail('A directory at the lock path must refuse the operation.');
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('Cannot open the module lock', $e->getMessage());
+            }
+        } finally {
+            if (is_dir($lock)) {
+                rmdir($lock);
+            }
+        }
+    }
+
+    #[Test]
+    public function reinstallReportsAStagingFailureWhenTheDirectoryIsReadOnly(): void
+    {
+        if (function_exists('posix_geteuid') && 0 === posix_geteuid()) {
+            self::markTestSkipped('Running as root: mode 0555 does not block mkdir.');
+        }
+
+        if ('\\' === DIRECTORY_SEPARATOR) {
+            self::markTestSkipped('Windows does not enforce directory write bits.');
+        }
+
+        $module = 'TempDrift';
+        self::writeModule($module);
+        ModuleInstaller::fromAppPaths()->add($module);
+
+        $modules = APP_BASE_PATH . '/src/Modules';
+        chmod($modules, 0o555);
+
+        try {
+            try {
+                ModuleInstaller::fromAppPaths()->reinstall($module);
+                self::fail('A staging directory that cannot be created must refuse the reinstall.');
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString("Cannot reinstall '" . $module . "': the previous slice was restored:", $e->getMessage());
+                $this->assertStringContainsString('Cannot create directory', $e->getMessage());
+            }
+        } finally {
+            chmod($modules, 0o775);
+        }
+
+        $this->assertDirectoryExists(APP_BASE_PATH . '/src/Modules/' . $module);
+    }
+
+    #[Test]
+    public function rollbackCleanupIgnoresAnAbsentSlice(): void
+    {
+        $remove = new \ReflectionMethod(ModuleInstaller::class, 'removeInstalledQuietly');
+        $remove->invoke(ModuleInstaller::fromAppPaths(), 'TempDrift');
+
+        $this->assertDirectoryDoesNotExist(APP_BASE_PATH . '/src/Modules/TempDrift');
+    }
+
+    #[Test]
+    public function rollbackCleanupLogsWhenTheSliceCannotBeRemoved(): void
+    {
+        if (function_exists('posix_geteuid') && 0 === posix_geteuid()) {
+            self::markTestSkipped('Permission refusals need a non-root user.');
+        }
+
+        if ('\\' === DIRECTORY_SEPARATOR) {
+            self::markTestSkipped('Windows does not enforce directory write bits.');
+        }
+
+        $module = 'TempDrift';
+        self::writeModule($module);
+        ModuleInstaller::fromAppPaths()->add($module);
+
+        $modules = APP_BASE_PATH . '/src/Modules';
+        $log = new CapturedErrorLog();
+        chmod($modules, 0o555);
+
+        try {
+            $remove = new \ReflectionMethod(ModuleInstaller::class, 'removeInstalledQuietly');
+            $remove->invoke(ModuleInstaller::fromAppPaths(), $module);
+            $messages = $log->messages();
+        } finally {
+            chmod($modules, 0o775);
+            $log->restore();
+        }
+
+        $this->assertDirectoryExists($modules . '/' . $module);
+        self::assertStringContainsString('rollback could not remove the slice', implode("\n", $messages));
     }
 
     #[Test]
@@ -226,6 +336,86 @@ final class ModuleReinstallTest extends TestCase
                 glob(APP_BASE_PATH . '/src/Modules/.reinstall-' . $module . '-*') ?: [],
                 'A completed reinstall must never leave a restorable backup behind.',
             );
+        } finally {
+            foreach (glob(APP_BASE_PATH . '/src/Modules/.trash-' . $module . '-*') ?: [] as $path) {
+                if (is_dir($path . '/locked')) {
+                    chmod($path . '/locked', 0o755);
+                }
+
+                ModuleInstaller::deleteTree($path);
+            }
+        }
+    }
+
+    #[Test]
+    public function reinstallRefusesWhenThePreviousSliceCannotBeMovedAside(): void
+    {
+        if (function_exists('posix_geteuid') && 0 === posix_geteuid()) {
+            self::markTestSkipped('Running as root: mode 0555 does not block rename.');
+        }
+
+        if ('\\' === DIRECTORY_SEPARATOR) {
+            self::markTestSkipped('Windows does not enforce directory write bits.');
+        }
+
+        $module = 'TempTheme';
+
+        self::writeModule($module);
+        ModuleInstaller::fromAppPaths()->add($module);
+        ModuleInstaller::deleteTree(APP_BASE_PATH . '/modules/' . $module);
+        self::writeThemeModule($module);
+
+        $themes = APP_BASE_PATH . '/src/Modules/Themes';
+
+        if (!is_dir($themes)) {
+            mkdir($themes, 0o775, true);
+        }
+
+        $flat = APP_BASE_PATH . '/src/Modules/' . $module;
+        $grouped = $themes . '/' . $module;
+        $modules = APP_BASE_PATH . '/src/Modules';
+        chmod($modules, 0o555);
+
+        try {
+            ModuleInstaller::fromAppPaths()->reinstall($module);
+            $this->fail('A slice that cannot be moved aside must refuse the reinstall.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('could not be moved aside', $e->getMessage());
+        } finally {
+            chmod($modules, 0o775);
+        }
+
+        $this->assertDirectoryExists($flat);
+        $this->assertDirectoryDoesNotExist($grouped);
+    }
+
+    #[Test]
+    public function reinstallReportsAStrayCopyItCouldNotDelete(): void
+    {
+        if (function_exists('posix_geteuid') && 0 === posix_geteuid()) {
+            self::markTestSkipped('Running as root: mode 0500 does not block unlink.');
+        }
+
+        $module = 'TempTheme';
+
+        self::writeThemeModule($module);
+        $installer = ModuleInstaller::fromAppPaths();
+        $installer->add($module);
+
+        $flat = APP_BASE_PATH . '/src/Modules/' . $module;
+        self::writeFlatCopy($flat, $module);
+
+        $locked = $flat . '/locked';
+        mkdir($locked, 0o700);
+        file_put_contents($locked . '/kept.txt', "kept\n");
+        chmod($locked, 0o500);
+
+        try {
+            $result = $installer->reinstall($module);
+            $leftovers = implode("\n", $result['leftovers']);
+
+            $this->assertStringContainsString('.trash-', $leftovers);
+            $this->assertStringContainsString('could not be deleted', $leftovers);
         } finally {
             foreach (glob(APP_BASE_PATH . '/src/Modules/.trash-' . $module . '-*') ?: [] as $path) {
                 if (is_dir($path . '/locked')) {

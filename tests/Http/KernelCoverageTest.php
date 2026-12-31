@@ -11,6 +11,7 @@ use Modules\Core\Interfaces\HTTP\Router;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\AppEnvironment;
+use Tests\Support\Fakes\KernelSessionName;
 
 /**
  * KernelCoverageTest: the kernel dispatch outcomes left out of the happy path.
@@ -188,6 +189,20 @@ final class KernelCoverageTest extends TestCase
 
         self::assertNotNull($expires);
         self::assertLessThan(time(), $expires);
+    }
+
+    #[Test]
+    public function aMissingSessionNameLeavesTheResponseWithoutACookie(): void
+    {
+        $router = $this->sessionRouter(KernelCoverageIdleAction::class);
+        $response = KernelSessionName::with(
+            static fn (): false => false,
+            static fn (): Response => (new Kernel($router, false))
+                ->handle(Request::create('GET', '/session')),
+        );
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame([], $response->getCookies());
     }
 
     private function freshSessionName(): string

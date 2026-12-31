@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 namespace Tests\Theme;
 
+use Modules\Core\Interfaces\HTTP\Theme\KernelFallbackTheme;
+use Modules\Core\Interfaces\HTTP\ThemeKernel;
 use Modules\Core\Interfaces\HTTP\ThemeRegistry;
 use Modules\Tooling\ModuleInstaller;
 use PHPUnit\Framework\Attributes\Test;
@@ -43,6 +45,15 @@ final class ThemeRegistryCoverageTest extends TestCase
     public function getAnswersNullForAnUnknownThemeName(): void
     {
         self::assertNull(ThemeRegistry::get('probe-missing-theme'));
+    }
+
+    #[Test]
+    public function themeKernelFallsBackWhenACachedThemeClassDoesNotExist(): void
+    {
+        $property = new \ReflectionProperty(ThemeRegistry::class, 'themes');
+        $property->setValue(null, ['probe-missing-theme' => 'Modules\\Missing\\MissingTheme']);
+
+        self::assertInstanceOf(KernelFallbackTheme::class, ThemeKernel::for('probe-missing-theme'));
     }
 
     #[Test]

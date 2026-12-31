@@ -24,6 +24,46 @@ use PHPUnit\Framework\TestCase;
 final class ReadWriteConnectionTest extends TestCase
 {
     #[Test]
+    public function passThroughContractMethodsDelegateToThePrimary(): void
+    {
+        $connection = $this->connection(['primary'], ['replica']);
+
+        self::assertSame('sqlite', $connection->driverName());
+        self::assertSame('"t"', $connection->quoteIdentifier('t'));
+        self::assertTrue($connection->supportsReturning());
+
+        $connection->execute("INSERT INTO t (v) VALUES ('second')");
+        self::assertSame('2', $connection->lastInsertId());
+    }
+
+    #[Test]
+    public function aPreparedReadAfterAWriteStaysOnThePrimary(): void
+    {
+        $connection = $this->connection(['primary'], ['replica']);
+        $connection->execute("INSERT INTO t (v) VALUES ('second')");
+
+        $statement = $connection->prepare('SELECT v FROM t ORDER BY v LIMIT 1');
+        $statement->execute();
+
+        self::assertSame('primary', $statement->fetchColumn());
+    }
+
+    #[Test]
+    public function aTransactionRunsOnThePrimaryAndRollsBack(): void
+    {
+        $connection = $this->connection(['primary'], ['replica']);
+
+        $inside = $connection->transaction(fn (ConnectionInterface $db): mixed => $this->value($db));
+        self::assertSame('primary', $inside);
+
+        $connection->beginTransaction();
+        $connection->execute("INSERT INTO t (v) VALUES ('temp')");
+        $connection->rollBack();
+
+        self::assertFalse($connection->inTransaction());
+    }
+
+    #[Test]
     public function anEmptyReplicaListIsRefused(): void
     {
         $this->expectException(\LogicException::class);

@@ -122,6 +122,137 @@ final class ModuleCopyTreeTest extends TestCase
     }
 
     #[Test]
+    public function aMissingSourceIsRefusedAfterCreatingTheDestination(): void
+    {
+        try {
+            ModuleInstaller::copyTree($this->work . '/missing', $this->work . '/out');
+            self::fail('A missing source tree must be refused.');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString('Cannot read the source tree', $e->getMessage());
+        }
+
+        $this->assertDirectoryExists($this->work . '/out');
+    }
+
+    #[Test]
+    public function aDestinationUnderAFileIsRefused(): void
+    {
+        file_put_contents($this->work . '/blocker', 'x');
+
+        try {
+            ModuleInstaller::copyTree($this->work . '/src', $this->work . '/blocker/out');
+            self::fail('A destination under a file must be refused.');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString('Cannot create directory', $e->getMessage());
+        }
+    }
+
+    #[Test]
+    public function aNestedFileWhereADirectoryBelongsIsRefused(): void
+    {
+        mkdir($this->work . '/src/assets', 0o775, true);
+        file_put_contents($this->work . '/src/assets/site.css', "body {}\n");
+        mkdir($this->work . '/out', 0o775, true);
+        file_put_contents($this->work . '/out/assets', 'blocked');
+
+        try {
+            ModuleInstaller::copyTree($this->work . '/src', $this->work . '/out');
+            self::fail('A file where a directory belongs must be refused.');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString('Cannot create directory', $e->getMessage());
+        }
+    }
+
+    #[Test]
+    public function aFileWhereADirectoryBelongsIsRefused(): void
+    {
+        file_put_contents($this->work . '/src/file.txt', "body\n");
+        mkdir($this->work . '/out/file.txt', 0o775, true);
+
+        try {
+            ModuleInstaller::copyTree($this->work . '/src', $this->work . '/out');
+            self::fail('A directory where a file belongs must be refused.');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString('Cannot copy', $e->getMessage());
+        }
+    }
+
+    #[Test]
+    public function aSymlinkWhoseDestinationExistsIsRefused(): void
+    {
+        file_put_contents($this->work . '/src/target.txt', "body\n");
+
+        if (!@symlink('target.txt', $this->work . '/src/link.txt')) {
+            self::markTestSkipped('This platform cannot create symlinks.');
+        }
+
+        mkdir($this->work . '/out/link.txt', 0o775, true);
+
+        try {
+            ModuleInstaller::copyTree($this->work . '/src', $this->work . '/out');
+            self::fail('A symlink whose destination exists must be refused.');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString('Cannot create the symlink', $e->getMessage());
+        }
+    }
+
+    #[Test]
+    public function removeTreeRefusesAMissingPath(): void
+    {
+        try {
+            ModuleInstaller::removeTree($this->work . '/missing');
+            self::fail('Removing a missing tree must be refused.');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString('Cannot move', $e->getMessage());
+        }
+    }
+
+    #[Test]
+    public function deleteTreeRefusesWhenTheParentDirectoryIsNotWritable(): void
+    {
+        if (function_exists('posix_geteuid') && 0 === posix_geteuid()) {
+            self::markTestSkipped('Permission refusals need a non-root user.');
+        }
+
+        if ('\\' === DIRECTORY_SEPARATOR) {
+            self::markTestSkipped('Windows does not enforce directory write bits.');
+        }
+
+        $parent = $this->work . '/parent';
+        mkdir($parent . '/tree', 0o775, true);
+        chmod($parent, 0o555);
+
+        try {
+            ModuleInstaller::deleteTree($parent . '/tree');
+            self::fail('A read-only parent directory must block the final rmdir.');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString('Cannot remove directory', $e->getMessage());
+        } finally {
+            chmod($parent, 0o775);
+        }
+    }
+
+    #[Test]
+    public function copyLinkRefusesAPathThatIsNotASymlink(): void
+    {
+        $plain = $this->work . '/src/plain.txt';
+        file_put_contents($plain, "plain\n");
+        $copyLink = new \ReflectionMethod(ModuleInstaller::class, 'copyLink');
+        set_error_handler(static fn (): bool => true);
+
+        try {
+            try {
+                $copyLink->invoke(null, $plain, $this->work . '/out/plain.txt', $this->work . '/src');
+                self::fail('A non-symlink path must refuse the link copy.');
+            } catch (RuntimeException $e) {
+                self::assertStringContainsString('Cannot read the symlink', $e->getMessage());
+            }
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    #[Test]
     public function aDanglingSymlinkIsRefused(): void
     {
         if (!@symlink('../missing/Target.php', $this->work . '/src/broken.php')) {

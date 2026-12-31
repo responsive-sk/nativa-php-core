@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
+use Tests\Support\Fakes\InlineCssPreg;
 
 /**
  * ViewAssetPathTest: view path resolution under an override base and the
@@ -107,6 +108,24 @@ final class ViewAssetPathTest extends TestCase
         self::assertStringNotContainsString('.probe-b', $css);
         self::assertSame($css, InlineCss::file('Themes/Probe/critical/probe.css'));
         self::assertSame('', InlineCss::file('Themes/Probe/critical/missing.css'));
+    }
+
+    #[Test]
+    public function anUnterminatedLayerFallsBackToStrippingTheTail(): void
+    {
+        $strip = new \ReflectionMethod(InlineCss::class, 'stripForbiddenAtRules');
+        $css = InlineCssPreg::with(
+            static fn (
+                string $_pattern,
+                string $_replacement,
+                string $_subject,
+                int $_limit = -1,
+                ?int &$_count = null,
+            ): null => null,
+            static fn (): mixed => $strip->invoke(null, '@layer'),
+        );
+
+        self::assertSame('', $css);
     }
 
     private function write(string $relative, string $content): void

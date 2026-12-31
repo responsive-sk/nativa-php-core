@@ -11,6 +11,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use stdClass;
 use Tests\Support\Fakes\CapturedErrorLog;
+use Tests\Support\Fakes\CoreGlob;
 
 /**
  * MiddlewareRegistryCoverageTest — the discovery and prime guards around the
@@ -192,6 +193,24 @@ final class MiddlewareRegistryCoverageTest extends TestCase
         MiddlewareRegistry::prime([stdClass::class]);
 
         self::assertSame([], MiddlewareRegistry::all());
+    }
+
+    #[Test]
+    public function failedGlobsReturnNoMiddlewareClasses(): void
+    {
+        $innerFailure = CoreGlob::with(
+            static fn (string $pattern, int $_flags = 0): array|false => str_ends_with($pattern, '/*/Interfaces/HTTP/Middleware')
+                ? [APP_BASE_PATH . '/src/Modules/Core/Interfaces/HTTP/Middleware']
+                : false,
+            static fn (): array => MiddlewareRegistry::discoveredClasses(),
+        );
+        $outerFailure = CoreGlob::with(
+            static fn (string $_pattern, int $_flags = 0): false => false,
+            static fn (): array => MiddlewareRegistry::discoveredClasses(),
+        );
+
+        self::assertSame([], $innerFailure);
+        self::assertSame([], $outerFailure);
     }
 
     private function writeProbe(string $file, string $source): void

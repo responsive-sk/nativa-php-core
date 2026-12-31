@@ -181,6 +181,71 @@ final class DatabaseTransferTest extends TestCase
         self::assertStringContainsString('db:import: 2 database(s), 3 table(s), 5 row(s).', $importOutput->text());
     }
 
+    #[Test]
+    public function exportCommandRefusesBadArgumentsAndAnEmptyCatalogue(): void
+    {
+        $output = new TransferOutput();
+
+        self::assertSame(1, (new ExportCommand(null, []))->run(['db:export'], $output));
+        self::assertStringContainsString('expected exactly one export directory', $output->text());
+
+        self::assertSame(1, (new ExportCommand(null, []))->run(['db:export', '--unknown'], new TransferOutput()));
+        self::assertSame(1, (new ExportCommand(null, []))->run(['db:export', '/tmp/unused'], $output));
+        self::assertStringContainsString('no module databases were found', $output->text());
+    }
+
+    #[Test]
+    public function importCommandRefusesBadArgumentsAndAnEmptyCatalogue(): void
+    {
+        $output = new TransferOutput();
+
+        self::assertSame(1, (new ImportCommand(null, []))->run(['db:import'], $output));
+        self::assertStringContainsString('expected exactly one snapshot directory', $output->text());
+
+        self::assertSame(1, (new ImportCommand(null, []))->run(['db:import', '--unknown'], new TransferOutput()));
+        self::assertSame(1, (new ImportCommand(null, []))->run(['db:import', '/tmp/unused'], $output));
+        self::assertStringContainsString('no module databases were found', $output->text());
+    }
+
+    #[Test]
+    public function importCommandRunsInstalledMigratorsWhenDatabasesAreUnset(): void
+    {
+        putenv('DB_DRIVER=invalid');
+        $output = new TransferOutput();
+
+        try {
+            $exit = (new ImportCommand())->run(['db:import', $this->directory . '/unused'], $output);
+
+            self::assertSame(1, $exit);
+            self::assertStringContainsString('db:import:', $output->text());
+        } finally {
+            $this->restoreDatabaseEnvironment();
+        }
+    }
+
+    #[Test]
+    public function theCommandsReportAFailureFromTheTransfer(): void
+    {
+        $file = $this->directory . '/not-a-directory';
+        file_put_contents($file, 'x');
+
+        $exportOutput = new TransferOutput();
+        self::assertSame(1, (new ExportCommand(
+            new DatabaseTransfer(DatabaseConnectionManager::instance()),
+            ['alpha'],
+        ))->run(['db:export', $file], $exportOutput));
+        self::assertStringContainsString('db:export:', $exportOutput->text());
+        self::assertStringContainsString('not a directory', $exportOutput->text());
+
+        $importOutput = new TransferOutput();
+        self::assertSame(1, (new ImportCommand(
+            new DatabaseTransfer(DatabaseConnectionManager::instance()),
+            ['alpha'],
+        ))->run(['db:import', $this->directory . '/no-snapshot'], $importOutput));
+        self::assertStringContainsString('db:import:', $importOutput->text());
+        self::assertStringContainsString('No snapshot manifest', $importOutput->text());
+    }
+
     private function switchToTargets(): DatabaseTransfer
     {
         putenv('DB_ALPHA=' . $this->targetAlpha);

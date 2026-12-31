@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Tests\Support\Fakes\CapturedErrorLog;
+use Tests\Support\Fakes\CoreGlob;
 
 /**
  * AttributeContributorScanTest: the shared contributor scan returns usable
@@ -70,6 +71,22 @@ final class AttributeContributorScanTest extends TestCase
 
         self::assertCount(1, $broken, 'The parse error must produce one skipped log line.');
         self::assertStringContainsString('[probe] contributor skipped:', $broken[0]);
+    }
+
+    #[Test]
+    public function aFailedDirectoryGlobSkipsTheLayer(): void
+    {
+        $found = CoreGlob::with(
+            static fn (string $_pattern, int $_flags = 0): false => false,
+            static fn (): array => AttributeContributorScan::discover(
+                SitemapContributor::class,
+                AsSitemapContributor::class,
+                'SitemapContributor.php',
+                'probe',
+            ),
+        );
+
+        self::assertSame([], $found);
     }
 
     private static function createFixture(): void

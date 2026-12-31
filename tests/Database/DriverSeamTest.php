@@ -144,6 +144,82 @@ final class DriverSeamTest extends TestCase
     }
 
     #[Test]
+    public function aBoundExecuteReturnsTheRowCountAndLastInsertId(): void
+    {
+        $pdo = new \PDO('sqlite::memory:');
+        $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+        $pdo->exec('CREATE TABLE probe (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)');
+        $connection = new PdoConnection($pdo, 'probe');
+
+        self::assertSame(1, $connection->execute('INSERT INTO probe (name) VALUES (?)', ['a']));
+        self::assertSame('1', $connection->lastInsertId());
+    }
+
+    #[Test]
+    public function aSilentDriverFailureBecomesARuntimeException(): void
+    {
+        $pdo = new \PDO('sqlite::memory:');
+        $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_SILENT);
+        $connection = new PdoConnection($pdo, 'probe');
+
+        try {
+            $connection->execute('BROKEN SQL');
+            self::fail('a failed exec must raise');
+        } catch (\RuntimeException $failure) {
+            self::assertStringContainsString('Failed to execute statement', $failure->getMessage());
+        }
+
+        try {
+            $connection->prepare('BROKEN SQL');
+            self::fail('a failed prepare must raise');
+        } catch (\RuntimeException $failure) {
+            self::assertStringContainsString('Failed to prepare statement', $failure->getMessage());
+        }
+    }
+
+    #[Test]
+    public function aDriverWithoutANameIsRefused(): void
+    {
+        $pdo = new class ('sqlite::memory:') extends \PDO {
+            public function __construct(string $dsn)
+            {
+                parent::__construct($dsn);
+            }
+
+            public function getAttribute(int $attribute): mixed
+            {
+                return $attribute === \PDO::ATTR_DRIVER_NAME ? '' : parent::getAttribute($attribute);
+            }
+        };
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('PDO did not report a driver name for probe');
+
+        (new PdoConnection($pdo, 'probe'))->driverName();
+    }
+
+    #[Test]
+    public function aFailedLastInsertIdRaisesInsteadOfReturningFalse(): void
+    {
+        $pdo = new class ('sqlite::memory:') extends \PDO {
+            public function __construct(string $dsn)
+            {
+                parent::__construct($dsn);
+            }
+
+            public function lastInsertId(?string $name = null): string|false
+            {
+                return false;
+            }
+        };
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Failed to read the last insert id on probe');
+
+        (new PdoConnection($pdo, 'probe'))->lastInsertId();
+    }
+
+    #[Test]
     public function theContractAnswersFromTheHandleItOwns(): void
     {
         $connection = new PdoConnection(new \PDO('sqlite::memory:'), 'probe');

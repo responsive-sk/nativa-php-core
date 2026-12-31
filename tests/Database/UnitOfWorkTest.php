@@ -106,6 +106,39 @@ final class UnitOfWorkTest extends TestCase
     }
 
     #[Test]
+    public function aNestedScopeCommitsItsSavepointAndReturnsTheResult(): void
+    {
+        $outer = new UnitOfWork(new PdoConnection($this->pdo, 'users'));
+        $inner = new UnitOfWork(new PdoConnection($this->pdo, 'users'));
+
+        $result = $outer->transaction(function (ConnectionInterface $db) use ($inner): string {
+            $db->execute("INSERT INTO t (v) VALUES ('outer')");
+
+            return $inner->transaction(function (ConnectionInterface $innerDb): string {
+                $innerDb->execute("INSERT INTO t (v) VALUES ('inner')");
+
+                return 'nested';
+            });
+        });
+
+        self::assertSame('nested', $result);
+        self::assertSame(['outer', 'inner'], $this->values());
+        self::assertSame(0, $outer->depth());
+    }
+
+    #[Test]
+    public function anOutermostRollbackClosesTheTransaction(): void
+    {
+        $uow = new UnitOfWork(new PdoConnection($this->pdo, 'users'));
+
+        $uow->beginTransaction();
+        $uow->rollback();
+
+        self::assertSame(0, $uow->depth());
+        self::assertFalse($this->pdo->inTransaction());
+    }
+
+    #[Test]
     public function differentDatabasesKeepDifferentStacks(): void
     {
         $users = new UnitOfWork(new PdoConnection($this->pdo, 'users'));
@@ -119,6 +152,27 @@ final class UnitOfWorkTest extends TestCase
 
         $audit->commit();
         $users->commit();
+    }
+
+    #[Test]
+    public function debugLoggingStaysQuietUnlessTheLevelIsDebug(): void
+    {
+        $previous = getenv('LOG_LEVEL');
+        putenv('LOG_LEVEL=info');
+
+        try {
+            $uow = new UnitOfWork(new PdoConnection($this->pdo, 'users'));
+            $uow->beginTransaction();
+            $uow->commit();
+
+            self::assertSame(0, $uow->depth());
+        } finally {
+            if (false === $previous) {
+                putenv('LOG_LEVEL');
+            } else {
+                putenv('LOG_LEVEL=' . $previous);
+            }
+        }
     }
 
     #[Test]
