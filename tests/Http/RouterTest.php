@@ -6,6 +6,7 @@ namespace Tests\Http;
 
 use FilesystemIterator;
 use Modules\Core\Infrastructure\Http\Request;
+use Modules\Core\Interfaces\HTTP\Attributes\Route;
 use Modules\Core\Interfaces\HTTP\Router;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -205,6 +206,47 @@ final class RouterTest extends TestCase
     }
 
     #[Test]
+    public function warmAndColdRoutersMatchTheSameRequests(): void
+    {
+        $entries = [
+            ['path' => '/literal', 'method' => 'GET', 'name' => 'literal', 'handlerMethod' => null, 'action' => Router::class],
+            ['path' => '/items/special', 'method' => 'GET', 'name' => null, 'handlerMethod' => null, 'action' => Router::class],
+            ['path' => '/items/{id}', 'method' => 'GET', 'name' => null, 'handlerMethod' => null, 'action' => Request::class],
+            ['path' => '/submit', 'method' => 'POST', 'name' => null, 'handlerMethod' => null, 'action' => Router::class],
+            ['path' => '/entry/{id}', 'method' => 'POST', 'name' => null, 'handlerMethod' => null, 'action' => Request::class],
+        ];
+
+        $cold = new Router([], discover: false);
+
+        foreach ($entries as $entry) {
+            $cold->register(
+                new Route($entry['path'], $entry['method'], $entry['name'], $entry['handlerMethod']),
+                $entry['action'],
+            );
+        }
+
+        $warm = Router::fromEntries([], $entries);
+        $requests = [
+            Request::create('GET', '/literal'),
+            Request::create('GET', '/items/special'),
+            Request::create('GET', '/items/7'),
+            Request::create('GET', '/submit'),
+            Request::create('GET', '/entry/9'),
+            Request::create('GET', '/literal/'),
+            Request::create('GET', '/items/7/', ['q' => '2']),
+            Request::create('GET', '/missing'),
+        ];
+
+        foreach ($requests as $request) {
+            self::assertSame(
+                $this->comparableMatch($cold->match($request)),
+                $this->comparableMatch($warm->match($request)),
+                'Warm and cold routers must agree on ' . $request->getMethod() . ' ' . $request->getPathInfo(),
+            );
+        }
+    }
+
+    #[Test]
     public function aRegexFailureFallsBackToNoMatch(): void
     {
         $router = Router::fromEntries([], []);
@@ -223,6 +265,26 @@ final class RouterTest extends TestCase
         }
 
         self::assertNull($result);
+    }
+
+    /**
+     * @param array{route: Route, action: class-string, params: array<string, string>, methodNotAllowed?: bool, redirect?: string}|null $match
+     *
+     * @return array{action: class-string, params: array<string, string>, path: string, methodNotAllowed: bool, redirect: string|null}|null
+     */
+    private function comparableMatch(?array $match): ?array
+    {
+        if (null === $match) {
+            return null;
+        }
+
+        return [
+            'action'          => $match['action'],
+            'params'          => $match['params'],
+            'path'            => $match['route']->path,
+            'methodNotAllowed' => $match['methodNotAllowed'] ?? false,
+            'redirect'        => $match['redirect'] ?? null,
+        ];
     }
 
     private function removeTree(string $path): void

@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Modules\Core\Application\Services;
 
 use Modules\Core\Infrastructure\Paths\AppPaths;
+use Modules\Core\Interfaces\CLI\MigratorInterface;
 
 /**
  * DiscoveryCache — fingerprint-validated cache for the Router scan.
@@ -17,7 +18,8 @@ use Modules\Core\Infrastructure\Paths\AppPaths;
  *   shape `Router::toEntries()` produces, so a warm Router is identical to a
  *   freshly scanned one, including scan order) + `middleware` (the ordered
  *   class list `MiddlewareRegistry::discoveredClasses()` produces, rehydrated
- *   by `MiddlewareRegistry::prime()`);
+ *   by `MiddlewareRegistry::prime()`) + `migrators` (the sorted module to
+ *   class map `DatabaseMigrator::migrators()` validates);
  * - format: `<?php return [...];` via `var_export`, written atomically
  *   (temp file in the same directory + `rename`);
  * - location: `storage/cache/discovery.php` (gitignored runtime state —
@@ -32,13 +34,18 @@ use Modules\Core\Infrastructure\Paths\AppPaths;
  * - the scan itself stays TEXT-FIRST: entries come from a real `Router`
  *   scan passed in as a callable, so the `#[Route]`-in-prose permissiveness
  *   and the symfony-parent tolerance are unchanged;
- * - fingerprint is TWO-TIER: `*.php` path + size + mtime, except files touched
- *   within one second of the build (`mtime >= builtAt - 1`), which contribute
- *   a content hash instead. Hashing every file on the warm path would cost
- *   the read the cache is meant to skip; hashing only the freshly-touched
- *   ones (usually none) closes the same-second same-size blind spot that a
- *   pure mtime fingerprint has. `php bin/nativa discovery:clear` stays the
- *   escape hatch for the pathological remainder (a manually preserved mtime);
+ * - validation has two rules: a built artifact with a readable
+ *   `config/.build-info` hashes that file's contents, so a new build
+ *   invalidates the cache without walking the module tree; a source checkout
+ *   without that file fingerprints the scanned `*.php` tree;
+ * - the source-tree fingerprint is TWO-TIER: path + size + mtime, except files
+ *   touched within one second of the build (`mtime >= builtAt - 1`), which
+ *   contribute a content hash instead. Hashing every file on the warm path
+ *   would cost the read the cache is meant to skip; hashing only the
+ *   freshly-touched ones (usually none) closes the same-second same-size blind
+ *   spot that a pure mtime fingerprint has. `php bin/nativa discovery:clear`
+ *   stays the escape hatch for the pathological remainder (a manually
+ *   preserved mtime);
  * - no owner trust-checks (shared-hosting reality) — only the world-writable
  *   bit refuses a cache file, with a log line, never a fatal;
  * - every failure mode degrades to NULL (rescan), never an exception outward:
@@ -46,16 +53,18 @@ use Modules\Core\Infrastructure\Paths\AppPaths;
  */
 final readonly class DiscoveryCache
 {
-    public const int VERSION = 3;
+    public const int VERSION = 4;
 
     public const string FILE = 'discovery.php';
 
     /**
-     * @param list<string> $scanDirs directories whose *.php files the fingerprint covers
+     * @param list<string> $scanDirs      directories whose *.php files the tree fingerprint covers
+     * @param string|null  $buildInfoFile build provenance file used instead of the tree walk when readable
      */
     public function __construct(
         private array $scanDirs,
         private string $cacheFile,
+        private ?string $buildInfoFile = null,
     ) {
     }
 
@@ -63,7 +72,11 @@ final readonly class DiscoveryCache
     {
         $paths = AppPaths::instance();
 
-        return new self([$paths->src('Modules')], $paths->cache(self::FILE));
+        return new self(
+            [$paths->src('Modules')],
+            $paths->cache(self::FILE),
+            $paths->join('config', '.build-info'),
+        );
     }
 
     /**
@@ -83,7 +96,8 @@ final readonly class DiscoveryCache
     /**
      * Route entries, from cache when fresh, otherwise from the scanners.
      * Both scanners always run together: one fingerprint guards the whole
-     * payload, so a partial build can never land on disk (see `build()`).
+     * payload, so a partial build can never land on disk (see `build()`), and
+     * the migrator map defaults to empty when the caller does not supply one.
      *
      * @param callable(): list<array{path: string, method: string, name: string|null, handlerMethod: string|null, action: class-string}> $scanRoutes
      * @param callable(): list<class-string>                                                                                             $scanMiddleware
@@ -109,15 +123,16 @@ final readonly class DiscoveryCache
     }
 
     /**
-     * Both sections at once: the only path that WRITES the cache file, so a
+     * All sections at once: the only path that WRITES the cache file, so a
      * partially-built payload can never land on disk.
      *
      * @param callable(): list<array{path: string, method: string, name: string|null, handlerMethod: string|null, action: class-string}> $scanRoutes
      * @param callable(): list<class-string>                                                                                             $scanMiddleware
+     * @param callable(): array<string, class-string<MigratorInterface>>|null                                                            $scanMigrators
      *
-     * @return array{routes: list<array{path: string, method: string, name: string|null, handlerMethod: string|null, action: class-string}>, middleware: list<class-string>}
+     * @return array{routes: list<array{path: string, method: string, name: string|null, handlerMethod: string|null, action: class-string}>, middleware: list<class-string>, migrators: array<string, class-string<MigratorInterface>>}
      */
-    public function build(callable $scanRoutes, callable $scanMiddleware): array
+    public function build(callable $scanRoutes, callable $scanMiddleware, ?callable $scanMigrators = null): array
     {
         $cached = $this->load();
 
@@ -125,7 +140,14 @@ final readonly class DiscoveryCache
             return $cached;
         }
 
-        $payload = ['routes' => $scanRoutes(), 'middleware' => $scanMiddleware()];
+        $migrators = null === $scanMigrators ? [] : $scanMigrators();
+        ksort($migrators);
+
+        $payload = [
+            'routes'     => $scanRoutes(),
+            'middleware' => $scanMiddleware(),
+            'migrators'  => $migrators,
+        ];
         $this->write($payload);
 
         return $payload;
@@ -156,7 +178,7 @@ final readonly class DiscoveryCache
      * content-hash tier covers the same files it covered when the cache was
      * written (a file touched just before the build must hash now too).
      *
-     * @return array{routes: list<array{path: string, method: string, name: string|null, handlerMethod: string|null, action: class-string}>, middleware: list<class-string>}|null
+     * @return array{routes: list<array{path: string, method: string, name: string|null, handlerMethod: string|null, action: class-string}>, middleware: list<class-string>, migrators: array<string, class-string<MigratorInterface>>}|null
      */
     private function load(): ?array
     {
@@ -204,6 +226,22 @@ final readonly class DiscoveryCache
             }
         }
 
+        if (!is_array($data['migrators'] ?? null)) {
+            return null;
+        }
+
+        /** @var array<string, class-string<MigratorInterface>> $migrators */
+        $migrators = [];
+
+        foreach ($data['migrators'] as $module => $class) {
+            if (!is_string($module) || !is_string($class)) {
+                return null;
+            }
+
+            /** @var class-string<MigratorInterface> $class */
+            $migrators[$module] = $class;
+        }
+
         foreach ($data['routes'] as $entry) {
             if (!is_array($entry)
                 || !isset($entry['path'], $entry['method'], $entry['action'])
@@ -223,11 +261,11 @@ final readonly class DiscoveryCache
         /** @var list<class-string> $middleware */
         $middleware = array_values($data['middleware']);
 
-        return ['routes' => $routes, 'middleware' => $middleware];
+        return ['routes' => $routes, 'middleware' => $middleware, 'migrators' => $migrators];
     }
 
     /**
-     * @param array{routes: list<array{path: string, method: string, name: string|null, handlerMethod: string|null, action: class-string}>, middleware: list<class-string>} $payload
+     * @param array{routes: list<array{path: string, method: string, name: string|null, handlerMethod: string|null, action: class-string}>, middleware: list<class-string>, migrators: array<string, class-string<MigratorInterface>>} $payload
      */
     private function write(array $payload): void
     {
@@ -246,6 +284,7 @@ final readonly class DiscoveryCache
             'fingerprint' => $this->fingerprint($builtAt),
             'routes'      => $payload['routes'],
             'middleware'  => $payload['middleware'],
+            'migrators'   => $payload['migrators'],
         ];
 
         $tmp = $dir . DIRECTORY_SEPARATOR . '.discovery-' . bin2hex(random_bytes(8)) . '.tmp';
@@ -264,10 +303,11 @@ final readonly class DiscoveryCache
     }
 
     /**
-     * Sorted dir list + every *.php file's relative path and either its
-     * size+mtime (cold files) or its content hash (files touched within one
-     * second of $builtAt — the same-second same-size window a pure mtime
-     * fingerprint cannot see).
+     * Build provenance when the artifact carries a readable build stamp;
+     * otherwise the sorted dir list + every *.php file's relative path and
+     * either its size+mtime (cold files) or its content hash (files touched
+     * within one second of $builtAt — the same-second same-size window a pure
+     * mtime fingerprint cannot see).
      *
      * `clearstatcache()` first: within one process (tests, long-lived CLI)
      * PHP caches stat results and a file written seconds ago would otherwise
@@ -276,6 +316,14 @@ final readonly class DiscoveryCache
     private function fingerprint(int $builtAt): string
     {
         clearstatcache();
+
+        if (null !== $this->buildInfoFile && is_file($this->buildInfoFile) && is_readable($this->buildInfoFile)) {
+            $contents = @file_get_contents($this->buildInfoFile);
+
+            if (is_string($contents)) {
+                return 'build:' . hash('sha256', $contents);
+            }
+        }
 
         $parts = [];
 
@@ -293,14 +341,18 @@ final readonly class DiscoveryCache
 
             $files = [];
             $iterator = new \RecursiveIteratorIterator(
-                new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+                new \RecursiveDirectoryIterator(
+                    $dir,
+                    \FilesystemIterator::SKIP_DOTS | \FilesystemIterator::CURRENT_AS_PATHNAME,
+                ),
             );
 
             foreach ($iterator as $file) {
-                /** @var \SplFileInfo $file */
-                if ($file->isFile() && 'php' === $file->getExtension()) {
-                    $files[] = $file->getPathname();
+                if (!is_string($file) || !is_file($file) || 'php' !== pathinfo($file, PATHINFO_EXTENSION)) {
+                    continue;
                 }
+
+                $files[] = $file;
             }
 
             sort($files);
@@ -309,14 +361,15 @@ final readonly class DiscoveryCache
 
             foreach ($files as $file) {
                 $relative = str_starts_with($file, $prefix) ? substr($file, strlen($prefix)) : $file;
-                $mtime = @filemtime($file);
-                $mtime = is_int($mtime) ? $mtime : 0;
+                $stat = @stat($file);
+                $mtime = $stat['mtime'] ?? 0;
+                $size = $stat['size'] ?? 0;
 
                 if ($mtime >= $builtAt - 1) {
                     $hash = @md5_file($file);
-                    $parts[] = $relative . ':md5:' . (is_string($hash) ? $hash : ((string) @filesize($file)) . ':' . ((string) $mtime));
+                    $parts[] = $relative . ':md5:' . (is_string($hash) ? $hash : ((string) $size) . ':' . ((string) $mtime));
                 } else {
-                    $parts[] = $relative . ':' . ((string) @filesize($file)) . ':' . ((string) $mtime);
+                    $parts[] = $relative . ':' . ((string) $size) . ':' . ((string) $mtime);
                 }
             }
         }

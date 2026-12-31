@@ -123,6 +123,26 @@ final class DiscoveryCacheFailureTest extends TestCase
 
                 return $data;
             },
+            'migrators' => static function (array $data): array {
+                $data['migrators'] = 'not-an-array';
+
+                return $data;
+            },
+            'migrator element' => static function (array $data): array {
+                $data['migrators'] = ['users' => 123];
+
+                return $data;
+            },
+            'migrator key' => static function (array $data): array {
+                $data['migrators'] = [0 => HomepageAction::class];
+
+                return $data;
+            },
+            'missing migrators' => static function (array $data): array {
+                unset($data['migrators']);
+
+                return $data;
+            },
             'route entry' => static function (array $data): array {
                 $data['routes'] = [['path' => '/probe']];
 
@@ -314,7 +334,7 @@ final class DiscoveryCacheFailureTest extends TestCase
     /**
      * @param list<array{path: string, method: string, name: string|null, handlerMethod: string|null, action: class-string}> $stub
      *
-     * @return array{routes: list<array{path: string, method: string, name: string|null, handlerMethod: string|null, action: class-string}>, middleware: list<class-string>}
+     * @return array{version: int, builtAt: int, fingerprint: string, routes: list<array{path: string, method: string, name: string|null, handlerMethod: string|null, action: class-string}>, middleware: list<class-string>, migrators: array<string, string>}
      */
     private function baseCache(string $dir, string $cacheFile, array $stub): array
     {
@@ -322,7 +342,7 @@ final class DiscoveryCacheFailureTest extends TestCase
         $cache->build(static fn () => $stub, static fn (): array => []);
         clearstatcache();
 
-        /** @var array{routes: list<array{path: string, method: string, name: string|null, handlerMethod: string|null, action: class-string}>, middleware: list<class-string>} $data */
+        /** @var array{version: int, builtAt: int, fingerprint: string, routes: list<array{path: string, method: string, name: string|null, handlerMethod: string|null, action: class-string}>, middleware: list<class-string>, migrators: array<string, string>} $data */
         $data = include $cacheFile;
 
         return $data;

@@ -6,6 +6,7 @@ namespace Tests\Boot;
 
 use Modules\Core\Infrastructure\Paths\AppPaths;
 use Modules\Core\Interfaces\CLI\CliOutput;
+use Modules\Core\Interfaces\CLI\MigratorInterface;
 use Modules\Core\Interfaces\CLI\Support\DatabaseMigrator;
 use Modules\Core\Kernel\Contracts\KernelException;
 use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
@@ -227,6 +228,34 @@ PHP);
     }
 
     #[Test]
+    public function aPrecomputedMigratorMapRunsWithoutScanningTheTree(): void
+    {
+        $this->setProcessVariable('DB_DRIVER', 'sqlite');
+        $this->setProcessVariable('DB_ZZ_CACHED_PROBE', $this->tmpDir . '/cached-probe.db');
+        DatabaseConnectionManager::resetInstance();
+
+        $output = new class () implements CliOutput {
+            /** @var list<string> */
+            public array $lines = [];
+
+            public function writeln(string $message): void
+            {
+                $this->lines[] = $message;
+            }
+        };
+
+        $migrated = (new DatabaseMigrator())->run($output, ['zz_cached_probe' => PrecomputedProbeMigrator::class]);
+
+        self::assertSame(['zz_cached_probe'], $migrated);
+        self::assertContains(
+            '<info>Migrating zz_cached_probe (' . PrecomputedProbeMigrator::class . ')...</info>',
+            $output->lines,
+        );
+        self::assertContains('<info>cached probe ran</info>', $output->lines);
+        self::assertContains('<info>✓ Migrated: zz_cached_probe</info>', $output->lines);
+    }
+
+    #[Test]
     public function aTreeWithNoMigratorsReportsTheEmptyAnswer(): void
     {
         $hidden = $this->hideMigrators();
@@ -332,5 +361,18 @@ PHP);
         }
 
         @rmdir($path);
+    }
+}
+
+final readonly class PrecomputedProbeMigrator implements MigratorInterface
+{
+    public function __construct(private \PDO $pdo)
+    {
+    }
+
+    public function run(CliOutput $output): void
+    {
+        $this->pdo->exec('CREATE TABLE IF NOT EXISTS cached_probe (id INTEGER PRIMARY KEY)');
+        $output->writeln('<info>cached probe ran</info>');
     }
 }

@@ -6,6 +6,7 @@ namespace Modules\Core\Infrastructure\Bootstrap;
 
 use Modules\Core\Infrastructure\Paths\AppPaths;
 use Modules\Core\Interfaces\CLI\CliOutput;
+use Modules\Core\Interfaces\CLI\MigratorInterface;
 use Modules\Core\Interfaces\CLI\Support\DatabaseMigrator;
 use Modules\Core\Kernel\Contracts\KernelException;
 use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
@@ -17,9 +18,10 @@ use Modules\Database\Infrastructure\Persistence\Driver;
  * Ensures runtime storage directories exist and auto-runs the (idempotent)
  * module migrations on the FIRST request only: after a successful run a
  * marker file is written to storage/cache/, so subsequent requests skip the
- * DDL work. The marker check still discovers the current migrators (one glob
- * plus class_exists and ReflectionClass per migrator file) to compare them
- * with the marker; what it skips is running their CREATE TABLE statements.
+ * DDL work. The marker check still compares the current migrators with the
+ * marker, either by discovering them live (one glob plus class_exists and
+ * ReflectionClass per migrator file) or by using the validated map from the
+ * discovery payload; what it skips is running their CREATE TABLE statements.
  * When no migrators exist yet (e.g. before any module ships a migrator), no
  * marker is written so the auto-run stays armed for the first real migrator.
  *
@@ -115,8 +117,10 @@ final readonly class Bootstrapper
      * missing file or a zero-byte file has no schema, so trusting the marker
      * turns a stale copy into a permanent 500 on the first query. A
      * server-backed database outlives the tree, so there the marker stands.
+     *
+     * @param array<string, class-string<MigratorInterface>>|null $migrators validated map; null means live discovery
      */
-    public function isMigrated(): bool
+    public function isMigrated(?array $migrators = null): bool
     {
         if (!is_file($this->markerPath())) {
             return false;
@@ -133,7 +137,9 @@ final readonly class Bootstrapper
         // survived. The marker still names only the older set, and trusting it
         // leaves every migrator added since unrun - measured on responsive.sk
         // as `no such table: translations` after a deploy kept the marker.
-        foreach ($this->migrator->databases() as $module) {
+        $current = null === $migrators ? $this->migrator->databases() : array_keys($migrators);
+
+        foreach ($current as $module) {
             if (!in_array($module, $modules, true)) {
                 return false;
             }
@@ -161,11 +167,13 @@ final readonly class Bootstrapper
     /**
      * Auto-run module migrations on the first request.
      *
+     * @param array<string, class-string<MigratorInterface>>|null $migrators validated map; null means live discovery
+     *
      * @return list<string> modules migrated ([] when skipped by marker)
      */
-    public function migrate(): array
+    public function migrate(?array $migrators = null): array
     {
-        if ($this->isMigrated()) {
+        if ($this->isMigrated($migrators)) {
             return [];
         }
 
@@ -177,7 +185,7 @@ final readonly class Bootstrapper
             }
         };
 
-        $migrated = $this->migrator->run($output);
+        $migrated = $this->migrator->run($output, $migrators);
 
         // Write the marker only when at least one migrator actually ran, so
         // the auto-run stays armed for migrators added in later phases.
@@ -210,13 +218,15 @@ final readonly class Bootstrapper
     /**
      * Full boot: storage dirs + first-request auto-migration.
      *
+     * @param array<string, class-string<MigratorInterface>>|null $migrators validated map; null means live discovery
+     *
      * @return list<string> modules migrated
      */
-    public function boot(): array
+    public function boot(?array $migrators = null): array
     {
         $this->ensureStorage();
 
-        return $this->migrate();
+        return $this->migrate($migrators);
     }
 
     /**

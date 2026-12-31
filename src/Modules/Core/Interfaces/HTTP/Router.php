@@ -24,6 +24,12 @@ final class Router implements RouterInterface
     /** @var list<array{route: Route, action: class-string}> */
     private array $routes = [];
 
+    /** @var array<string, list<array{route: Route, action: class-string}>> Routes indexed by exact path for conflict checks and static matches. */
+    private array $routesByPath = [];
+
+    /** @var list<array{route: Route, action: class-string}> Parameterized routes, in registration order. */
+    private array $patternRoutes = [];
+
     /** @var list<string> Directories to scan for action classes. */
     private readonly array $actionDirs;
 
@@ -86,11 +92,7 @@ final class Router implements RouterInterface
      */
     public function register(Route $route, string $actionClass): void
     {
-        foreach ($this->routes as $entry) {
-            if ($entry['route']->path !== $route->path) {
-                continue;
-            }
-
+        foreach ($this->routesByPath[$route->path] ?? [] as $entry) {
             $shared = array_values(array_intersect(
                 $this->methodsOf($route->method),
                 $this->methodsOf($entry['route']->method),
@@ -120,6 +122,11 @@ final class Router implements RouterInterface
 
         $entry = ['route' => $route, 'action' => $actionClass];
         $this->routes[] = $entry;
+        $this->routesByPath[$route->path][] = $entry;
+
+        if (str_contains($route->path, '{')) {
+            $this->patternRoutes[] = $entry;
+        }
 
         if (null !== $route->name) {
             $this->nameIndex[$route->name] = $entry;
@@ -173,6 +180,8 @@ final class Router implements RouterInterface
 
     /**
      * Match a request against one class of routes (static or parameterized).
+     * Static routes come from the exact-path index; the pattern pass walks only
+     * the parameterized list.
      *
      * In the pattern pass the more specific pattern wins: a literal segment
      * beats a placeholder one. `/mark/presentations/{id}/slides/create` and
@@ -193,15 +202,20 @@ final class Router implements RouterInterface
         $pathMatch = null;
         $methodMismatch = false;
 
-        foreach ($this->routes as $entry) {
-            $isStatic = !str_contains($entry['route']->path, '{');
-            if ($isStatic !== $staticOnly) {
-                continue;
-            }
+        $entries = $staticOnly ? ($this->routesByPath[$path] ?? []) : $this->patternRoutes;
 
-            $params = $this->matchPath($entry['route']->path, $path);
-            if (null === $params) {
-                continue;
+        foreach ($entries as $entry) {
+            if ($staticOnly) {
+                if (str_contains($entry['route']->path, '{')) {
+                    continue;
+                }
+
+                $params = [];
+            } else {
+                $params = $this->matchPath($entry['route']->path, $path);
+                if (null === $params) {
+                    continue;
+                }
             }
 
             if (in_array($method, explode('|', $entry['route']->method), true)) {
@@ -281,7 +295,17 @@ final class Router implements RouterInterface
      */
     public function hasPath(string $path): bool
     {
-        foreach ($this->routes as $entry) {
+        foreach ($this->routesByPath[$path] ?? [] as $entry) {
+            if (str_contains($entry['route']->path, '{')) {
+                continue;
+            }
+
+            if (in_array(strtoupper($entry['route']->method), ['GET', '*'], true)) {
+                return true;
+            }
+        }
+
+        foreach ($this->patternRoutes as $entry) {
             if (!in_array(strtoupper($entry['route']->method), ['GET', '*'], true)) {
                 continue;
             }

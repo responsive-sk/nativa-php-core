@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Tests\Discovery;
 
 use Modules\Core\Application\Services\DiscoveryCache;
+use Modules\Core\Interfaces\CLI\MigratorInterface;
 use Modules\Core\Interfaces\HTTP\Actions\HomepageAction;
 use Modules\Core\Interfaces\HTTP\Middleware\MiddlewareRegistry;
 use Modules\Core\Interfaces\HTTP\Router;
@@ -230,6 +231,146 @@ final class DiscoveryCacheTest extends TestCase
 
         $this->assertSame($stub, $cache->routes($scanner, $noMiddleware));
         $this->assertSame(2, $scans, 'Same-size edit with preserved mtime must trigger a rescan.');
+    }
+
+    #[Test]
+    public function artifactBuildStampMakesTheCacheFreshWithoutAScan(): void
+    {
+        $dir = $this->tmpDir();
+        file_put_contents($dir . '/Probe.php', "<?php\n// probe\n");
+
+        $buildInfo = $this->tmpFile();
+        $stamp = "BUILD_TIME=2026-12-31T00:00:00Z\nVERSION=dev\nCOMMIT=abc\n";
+        file_put_contents($buildInfo, $stamp);
+
+        $stub = [['path' => '/probe', 'method' => 'GET', 'name' => null, 'handlerMethod' => null, 'action' => HomepageAction::class]];
+        $scans = 0;
+        $scanner = static function () use ($stub, &$scans): array {
+            $scans++;
+
+            return $stub;
+        };
+        $noMiddleware = static fn (): array => [];
+
+        $cacheFile = $this->tmpFile();
+        $library = new DiscoveryCache([$dir], $cacheFile, $buildInfo);
+        self::assertSame($stub, $library->routes($scanner, $noMiddleware));
+        self::assertSame(1, $scans);
+
+        $status = (new DiscoveryCache([$dir], $cacheFile, $buildInfo))->status();
+        self::assertTrue($status['fresh']);
+        self::assertSame('build:' . hash('sha256', $stamp), $status['fingerprint']);
+
+        file_put_contents($dir . '/AddedAfterBuild.php', "<?php\n// added\n");
+
+        $warm = (new DiscoveryCache([$dir], $cacheFile, $buildInfo))->routes($scanner, $noMiddleware);
+        self::assertSame($stub, $warm);
+        self::assertSame(1, $scans, 'A build stamp must validate the cache without scanning the tree.');
+        self::assertTrue((new DiscoveryCache([$dir], $cacheFile, $buildInfo))->status()['fresh']);
+    }
+
+    #[Test]
+    public function changedBuildInfoInvalidatesTheCache(): void
+    {
+        $dir = $this->tmpDir();
+        file_put_contents($dir . '/Probe.php', "<?php\n// probe\n");
+
+        $buildInfo = $this->tmpFile();
+        file_put_contents($buildInfo, "BUILD_TIME=2026-12-31T00:00:00Z\n");
+
+        $stub = [['path' => '/probe', 'method' => 'GET', 'name' => null, 'handlerMethod' => null, 'action' => HomepageAction::class]];
+        $scans = 0;
+        $scanner = static function () use ($stub, &$scans): array {
+            $scans++;
+
+            return $stub;
+        };
+        $noMiddleware = static fn (): array => [];
+
+        $cacheFile = $this->tmpFile();
+        $library = new DiscoveryCache([$dir], $cacheFile, $buildInfo);
+        self::assertSame($stub, $library->routes($scanner, $noMiddleware));
+        self::assertSame(1, $scans);
+        $first = $library->status()['fingerprint'];
+
+        file_put_contents($buildInfo, "BUILD_TIME=2027-01-01T00:00:00Z\n");
+
+        $warm = (new DiscoveryCache([$dir], $cacheFile, $buildInfo))->routes($scanner, $noMiddleware);
+        self::assertSame($stub, $warm);
+        self::assertSame(2, $scans, 'A changed build stamp must invalidate the discovery cache.');
+        $status = (new DiscoveryCache([$dir], $cacheFile, $buildInfo))->status();
+        self::assertTrue($status['fresh']);
+        self::assertNotSame($first, $status['fingerprint']);
+    }
+
+    #[Test]
+    public function missingBuildInfoFallsBackToTheTreeFingerprint(): void
+    {
+        $dir = $this->tmpDir();
+        file_put_contents($dir . '/Probe.php', "<?php\n// probe\n");
+
+        $buildInfo = $this->tmpFile();
+        file_put_contents($buildInfo, "BUILD_TIME=2026-12-31T00:00:00Z\n");
+
+        $stub = [['path' => '/probe', 'method' => 'GET', 'name' => null, 'handlerMethod' => null, 'action' => HomepageAction::class]];
+        $scans = 0;
+        $scanner = static function () use ($stub, &$scans): array {
+            $scans++;
+
+            return $stub;
+        };
+        $noMiddleware = static fn (): array => [];
+
+        $cacheFile = $this->tmpFile();
+        $library = new DiscoveryCache([$dir], $cacheFile, $buildInfo);
+        self::assertSame($stub, $library->routes($scanner, $noMiddleware));
+        self::assertSame(1, $scans);
+
+        unlink($buildInfo);
+
+        $fallback = new DiscoveryCache([$dir], $cacheFile, $buildInfo);
+        self::assertSame($stub, $fallback->routes($scanner, $noMiddleware));
+        self::assertSame(2, $scans, 'Removing the build stamp must refuse the stamp-validated cache.');
+
+        $status = $fallback->status();
+        self::assertTrue($status['fresh']);
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $status['fingerprint']);
+
+        file_put_contents($dir . '/AddedAfterFallback.php', "<?php\n// added\n");
+
+        self::assertSame($stub, $fallback->routes($scanner, $noMiddleware));
+        self::assertSame(3, $scans, 'The tree fingerprint must validate the cache when the build stamp is absent.');
+    }
+
+    #[Test]
+    public function buildStoresTheMigratorMapAndReturnsItWarm(): void
+    {
+        $dir = $this->tmpDir();
+        $cacheFile = $this->tmpFile();
+        $stub = [['path' => '/probe', 'method' => 'GET', 'name' => null, 'handlerMethod' => null, 'action' => HomepageAction::class]];
+        $migrators = ['probe' => MigratorInterface::class];
+        $cache = new DiscoveryCache([$dir], $cacheFile);
+
+        $cold = $cache->build(
+            static fn (): array => $stub,
+            static fn (): array => [],
+            static fn (): array => $migrators,
+        );
+        self::assertSame($migrators, $cold['migrators']);
+
+        $warm = $cache->build(
+            static function (): array {
+                throw new RuntimeException('Warm build must not scan routes.');
+            },
+            static function (): array {
+                throw new RuntimeException('Warm build must not scan middleware.');
+            },
+            static function (): array {
+                throw new RuntimeException('Warm build must not scan migrators.');
+            },
+        );
+        self::assertSame($stub, $warm['routes']);
+        self::assertSame($migrators, $warm['migrators']);
     }
 
     #[Test]

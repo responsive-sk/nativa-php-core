@@ -6,6 +6,7 @@ namespace Tests\Modules;
 
 use Modules\Core\Infrastructure\Bootstrap\Bootstrapper;
 use Modules\Core\Infrastructure\Paths\AppPaths;
+use Modules\Core\Interfaces\CLI\MigratorInterface;
 use Modules\Core\Interfaces\CLI\Support\DatabaseMigrator;
 use Modules\Core\Kernel\Contracts\KernelException;
 use Modules\Database\Infrastructure\Persistence\DatabaseConnectionManager;
@@ -268,6 +269,45 @@ final class BootstrapperMarkerTest extends TestCase
     }
 
     #[Test]
+    public function cachedMigratorListKeepsTheMarkerDecision(): void
+    {
+        $modules = (new DatabaseMigrator())->databases();
+
+        if (count($modules) < 2) {
+            self::markTestSkipped('The tree has fewer than two migrators.');
+        }
+
+        foreach ($modules as $module) {
+            $database = $this->dir . '/' . $module . '.db';
+            file_put_contents($database, 'x');
+            $this->setDatabase($module, $database);
+        }
+
+        $this->writeMarker(array_slice($modules, 0, -1));
+        $cached = array_fill_keys($modules, MigratorInterface::class);
+
+        self::assertFalse(
+            (new Bootstrapper())->isMigrated($cached),
+            'a cached migrator map must reject a marker that predates one of its modules',
+        );
+
+        $hidden = $this->hideMigrators();
+
+        try {
+            self::assertFalse(
+                (new Bootstrapper())->isMigrated($cached),
+                'the cached migrator list must keep its decision without rescanning migrator files',
+            );
+            self::assertTrue(
+                (new Bootstrapper())->isMigrated(),
+                'live discovery sees no migrators while they are hidden; the cached map still keeps its own decision',
+            );
+        } finally {
+            $this->restoreHidden($hidden);
+        }
+    }
+
+    #[Test]
     public function ensureStorageAcceptsTheTreesStorageDirectories(): void
     {
         (new Bootstrapper())->ensureStorage();
@@ -493,6 +533,53 @@ final class BootstrapperMarkerTest extends TestCase
         }
 
         return $modules;
+    }
+
+    /**
+     * @return list<array{from: string, to: string}>
+     */
+    private function hideMigrators(): array
+    {
+        $backup = sys_get_temp_dir() . '/nativa-bootstrapper-hidden-' . bin2hex(random_bytes(6));
+
+        if (!mkdir($backup, 0o775, true) && !is_dir($backup)) {
+            throw new \RuntimeException('Cannot create migrator backup dir: ' . $backup);
+        }
+
+        $hidden = [];
+
+        foreach (glob(APP_BASE_PATH . '/src/Modules/*/Infrastructure/Persistence/Migrations/*DatabaseMigrator.php') ?: [] as $index => $file) {
+            $to = $backup . '/' . $index . '-' . basename($file);
+
+            if (!rename($file, $to)) {
+                foreach (array_reverse($hidden) as $pair) {
+                    @rename($pair['to'], $pair['from']);
+                }
+                @rmdir($backup);
+
+                throw new \RuntimeException('Cannot hide migrator: ' . $file);
+            }
+
+            $hidden[] = ['from' => $file, 'to' => $to];
+        }
+
+        return $hidden;
+    }
+
+    /**
+     * @param list<array{from: string, to: string}> $hidden
+     */
+    private function restoreHidden(array $hidden): void
+    {
+        foreach ($hidden as $pair) {
+            if (!rename($pair['to'], $pair['from'])) {
+                throw new \RuntimeException('Cannot restore migrator: ' . $pair['from']);
+            }
+        }
+
+        if ([] !== $hidden) {
+            @rmdir(\dirname($hidden[0]['to']));
+        }
     }
 
     private static function markerPath(): string

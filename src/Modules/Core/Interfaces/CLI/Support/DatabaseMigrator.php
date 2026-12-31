@@ -36,15 +36,18 @@ final readonly class DatabaseMigrator
     }
 
     /**
-     * Run all discovered module migrators.
+     * Run all discovered module migrators, or the validated map the caller
+     * already has from the discovery payload.
+     *
+     * @param array<string, class-string<MigratorInterface>>|null $migrators
      *
      * @return list<string> module names migrated (empty when none found)
      */
-    public function run(CliOutput $output): array
+    public function run(CliOutput $output, ?array $migrators = null): array
     {
         $migrated = [];
 
-        foreach ($this->discoverMigrators() as $module => $class) {
+        foreach ($migrators ?? $this->migrators() as $module => $class) {
             try {
                 $this->writeInfo($output, sprintf('Migrating %s (%s)...', $module, $class));
 
@@ -81,7 +84,7 @@ final readonly class DatabaseMigrator
      */
     public function databases(): array
     {
-        return array_keys($this->discoverMigrators());
+        return array_keys($this->migrators());
     }
 
     /**
@@ -89,7 +92,7 @@ final readonly class DatabaseMigrator
      *
      * @return array<string, class-string<MigratorInterface>> module name → migrator class
      */
-    private function discoverMigrators(): array
+    public function migrators(): array
     {
         $found = [];
 

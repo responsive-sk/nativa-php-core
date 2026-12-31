@@ -15,7 +15,7 @@ declare(strict_types = 1);
  *   1. early error logging — before `init.php` can install its handlers;
  *   2. `init.php` — autoloaders, environment, error/session setup, timezone;
  *   3. `composition.php` — the module pairings discovery cannot express;
- *   4. `http_kernel()` — migrations, discovery, middleware pipeline;
+ *   4. `http_kernel()` — discovery, migrations, middleware pipeline;
  *   5. `run_http_application()` — dispatch the request, send it, dispose.
  *
  * The kernel discovers its own middleware (security headers, CSRF) through
@@ -88,7 +88,7 @@ require_once __DIR__ . '/init.php';
 require_once __DIR__ . '/composition.php';
 
 /**
- * Build the kernel: migrations, discovery and the one pipeline every request
+ * Build the kernel: discovery, migrations and the one pipeline every request
  * runs through.
  *
  * Order IS the pipeline: the kernel runs the list front to back, so rate
@@ -104,10 +104,21 @@ function http_kernel(): Kernel
     // would look broken. One line, before any connection can be reused.
     DatabaseConnectionManager::instance()->resetRouting();
 
-    // Migrations — every module that ships an #[AsMigrator] runs it here,
-    // idempotently. With no feature module installed this creates the kernel's
-    // own tables and nothing else.
-    (new Bootstrapper())->boot();
+    $actionDirs = [APP_BASE_PATH . '/src/Modules'];
+    $payload = null;
+
+    try {
+        $payload = DiscoveryCache::fromAppPaths()->build(
+            static fn (): array => (new Router($actionDirs))->toEntries(),
+            static fn (): array => MiddlewareRegistry::discoveredClasses(),
+            static fn (): array => (new \Modules\Core\Interfaces\CLI\Support\DatabaseMigrator())->migrators(),
+        );
+    } catch (\Throwable $e) {
+        error_log('[discovery] cache fallback to direct scan: ' . $e->getMessage());
+        MiddlewareRegistry::reset();
+    }
+    // Migrations — run every #[AsMigrator] idempotently, reusing cached migrators.
+    (new Bootstrapper())->boot(null === $payload ? null : $payload['migrators']);
 
     // OUTBOX HANDLERS — the one pairing discovery cannot express. It is
     // declared in `src/composition.php`, not here, and this CALLS it rather
@@ -120,28 +131,17 @@ function http_kernel(): Kernel
     // home, which the worker shares.
     wire_module_handlers();
 
-    // ROUTER — scan module action directories for #[Route] attributes, through
-    // the fingerprint-validated discovery cache when it is fresh. Any cache
-    // failure degrades to a direct scan: a corrupt cache costs one scan, never
-    // a 500 (RFC-1).
-    $actionDirs = [
-        APP_BASE_PATH . '/src/Modules',
-    ];
-
-    try {
-        $discovery = DiscoveryCache::fromAppPaths();
-        $payload = $discovery->build(
-            static fn (): array => (new Router($actionDirs))->toEntries(),
-            static fn (): array => MiddlewareRegistry::discoveredClasses(),
-        );
-        $router = Router::fromEntries($actionDirs, $payload['routes']);
-        MiddlewareRegistry::prime($payload['middleware']);
-    } catch (\Throwable $e) {
-        error_log('[discovery] cache fallback to direct scan: ' . $e->getMessage());
-        MiddlewareRegistry::reset();
-        $router = new Router($actionDirs);
+    $router = null;
+    if (null !== $payload) {
+        try {
+            $router = Router::fromEntries($actionDirs, $payload['routes']);
+            MiddlewareRegistry::prime($payload['middleware']);
+        } catch (\Throwable $e) {
+            error_log('[discovery] cache fallback to direct scan: ' . $e->getMessage());
+            MiddlewareRegistry::reset();
+        }
     }
-
+    $router ??= new Router($actionDirs);
     $kernel = new Kernel($router);
 
     // WIRING — the pipeline stages auto-discovery cannot construct.
