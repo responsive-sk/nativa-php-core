@@ -24,11 +24,12 @@ use Modules\Markdown\Interfaces\HTTP\Markdown\MarkdownBlockInterface;
  * - `steps`  `{{block:steps|Heading|Label=Text|Label=Text=/url}}`
  * - `quote`  `{{block:quote|Text|Author}}`
  * - `cta`    `{{block:cta|Heading|Text|Label=/url|Label=/url}}`
- * - `chart`  `{{block:chart|<type>|<title>|<label>=<value>|...}}`
+ * - `chart`  `{{block:chart|<type>|<title>|<note>|<label>=<value>|...}}`
  *
  * A segment is an item when it contains `=`. For `cards` and `steps` a first
- * segment without `=` is the optional heading. Placeholder text must not
- * contain `{`, `}` or `|`.
+ * segment without `=` is the optional heading. For `chart` the optional segment
+ * after the title is the note that explains the metric and its direction.
+ * Placeholder text must not contain `{`, `}` or `|`.
  *
  * Every value is escaped on output. A link target is kept only when it is a
  * root-relative path without `..` or an absolute http(s) URL; anything else
@@ -283,6 +284,7 @@ final readonly class DesignBlock implements MarkdownBlockInterface
         }
 
         $items = [];
+        $note = '';
 
         foreach (array_slice($segments, 2) as $segment) {
             $segment = trim($segment);
@@ -292,9 +294,21 @@ final readonly class DesignBlock implements MarkdownBlockInterface
             }
 
             if (!str_contains($segment, '=')) {
-                $this->log('[blocks] a chart item needs the shape Label=Value.');
+                if ('' !== $note) {
+                    $this->log('[blocks] a chart item needs the shape Label=Value.');
 
-                return '';
+                    return '';
+                }
+
+                if ([] !== $items) {
+                    $this->log('[blocks] a chart note must come before the items.');
+
+                    return '';
+                }
+
+                $note = $segment;
+
+                continue;
             }
 
             $parts = explode('=', $segment, 2);
@@ -336,7 +350,7 @@ final readonly class DesignBlock implements MarkdownBlockInterface
             default => self::donutChartSvg($items, $aria),
         };
 
-        return self::chartFigure($title, $svg);
+        return self::chartFigure($title, $note, $svg);
     }
 
     /**
@@ -516,11 +530,14 @@ final readonly class DesignBlock implements MarkdownBlockInterface
             . self::e($aria) . '">' . $circles . $legend . '</svg>';
     }
 
-    private static function chartFigure(string $title, string $svg): string
+    private static function chartFigure(string $title, string $note, string $svg): string
     {
         return '<figure class="blk-chart blk-block">'
             . '<figcaption class="blk-chart__caption">'
             . '<span class="blk-chart__title">' . self::e($title) . '</span>'
+            . ('' === $note
+                ? ''
+                : '<p class="blk-chart__note">' . self::e($note) . '</p>')
             . '</figcaption>'
             . $svg
             . '</figure>';

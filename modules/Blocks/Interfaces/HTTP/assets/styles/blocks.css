@@ -242,6 +242,14 @@
   letter-spacing: -0.01em;
 }
 
+.blk-block.blk-block .blk-chart__note {
+  max-width: 62ch;
+  margin: 0.4rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  opacity: 0.78;
+}
+
 .blk-block.blk-block .blk-chart__plot {
   display: block;
   width: 100%;

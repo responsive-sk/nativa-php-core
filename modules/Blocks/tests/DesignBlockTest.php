@@ -180,6 +180,21 @@ final class DesignBlockTest extends TestCase
     }
 
     #[Test]
+    public function aChartNoteRendersEscapedBelowTheTitle(): void
+    {
+        $markup = self::markup(self::expand(
+            '{{block:chart|bar|Graf|Vyššia hodnota <script> je lepšia.|A=1|B=2}}',
+        ));
+
+        self::assertStringContainsString(
+            '<p class="blk-chart__note">Vyššia hodnota &lt;script&gt; je lepšia.</p>',
+            $markup,
+        );
+        self::assertStringNotContainsString('<script>', $markup);
+        self::assertSame(2, substr_count($markup, '<rect class="blk-chart__bar"'));
+    }
+
+    #[Test]
     public function aLineChartRendersItsPoints(): void
     {
         $markup = self::markup(self::expand('{{block:chart|line|Trend|A=10|B=20|C=15}}'));
@@ -214,6 +229,8 @@ final class DesignBlockTest extends TestCase
             '{{block:chart|line|Title|A=1}}',
             '{{block:chart|donut|Title|A=0}}',
             '{{block:chart|bar|Title}}',
+            '{{block:chart|bar|Title|A=1|Popis po položkách}}',
+            '{{block:chart|bar|Title|Prvý popis|Druhý popis|A=1}}',
         ] as $placeholder) {
             $lines = [];
             $block = new DesignBlock(static function (string $line) use (&$lines): void {
