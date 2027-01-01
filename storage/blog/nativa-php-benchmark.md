@@ -100,14 +100,14 @@ Jeden medián bez miery rozptylu by skrýval, ako veľmi sa behy líšili.
 | Nativa PHP | `/api/ping` | 11 363,3 | 10 570,3 | 16 192,2 | 15,6 | 1,2 | 2,2 | 2,9 |
 | Nativa PHP | `/bench` | 10 997,5 | 10 659,3 | 14 348,8 | 11,7 | 1,2 | 2,3 | 3,0 |
 | Nativa PHP | `/db` | 9 285,6 | 8 943,7 | 11 832,5 | 10,9 | 1,5 | 2,7 | 3,7 |
+| Symfony | `/bench` | 6 373,6 | 6 119,9 | 8 537,6 | 13,8 | 2,2 | 4,1 | 5,6 |
+| Symfony | `/api/ping` | 6 294,6 | 5 933,6 | 8 873,1 | 15,4 | 2,2 | 4,1 | 5,6 |
+| Symfony | `/db` | 5 588,4 | 5 361,0 | 6 778,0 | 10,5 | 2,5 | 4,7 | 6,3 |
 | Laravel | `/api/ping` | 2 305,4 | 2 126,1 | 3 117,5 | 13,6 | 6,0 | 11,9 | 16,6 |
 | Laravel | `/bench` | 2 272,4 | 2 188,2 | 3 138,4 | 14,4 | 6,1 | 12,1 | 16,9 |
 | Laravel | `/db` | 2 123,4 | 2 028,7 | 2 668,9 | 11,8 | 6,3 | 12,9 | 18,4 |
-| Symfony | `/api/ping` | 6 294,6 | 5 933,6 | 8 873,1 | 15,4 | 2,2 | 4,1 | 5,6 |
-| Symfony | `/bench` | 6 373,6 | 6 119,9 | 8 537,6 | 13,8 | 2,2 | 4,1 | 5,6 |
-| Symfony | `/db` | 5 588,4 | 5 361,0 | 6 778,0 | 10,5 | 2,5 | 4,7 | 6,3 |
 
- {{block:chart|bar|Medián /bench|Nativa PHP=10 997,5|Laravel=2 272,4|Symfony=6 373,6}}
+ {{block:chart|bar|Medián /bench|Nativa PHP=10 997,5|Symfony=6 373,6|Laravel=2 272,4}}
 
 ### Scenár s page cache
 
@@ -122,8 +122,8 @@ Page cache ich neovplyvní, a preto v druhej tabuľke nie sú.
 | strana | cesta | medián requestov/s | min | max | CV (%) | p50 (ms) | p95 (ms) | p99 (ms) |
 |---|---|---|---|---|---|---|---|---|
 | Nativa PHP | `/bench` | 8 820,9 | 7 368,9 | 12 192,5 | 18,3 | 1,6 | 2,9 | 3,8 |
-| Laravel | `/bench` | 2 058,8 | 1 802,7 | 3 162,0 | 25,0 | 6,7 | 13,3 | 18,6 |
 | Symfony | `/bench` | 5 980,9 | 4 608,8 | 8 524,4 | 22,7 | 2,3 | 4,5 | 5,9 |
+| Laravel | `/bench` | 2 058,8 | 1 802,7 | 3 162,0 | 25,0 | 6,7 | 13,3 | 18,6 |
 
 Rozptyl je v tomto behu vyšší.
 CV sa pohybuje od 18,3 do 25,0 percenta.
@@ -144,8 +144,8 @@ závislostiam.
 | strana | RSS peak (KB) | spolu (B) | súbory | vendor (B) | vendor súbory | PHP súbory |
 |---|---|---|---|---|---|---|
 | Nativa PHP | 639136 | 11472318 | 981 | 0 | 0 | 144 |
-| Laravel | 782036 | 30341595 | 6803 | 29835422 | 6740 | 6247 |
 | Symfony | 664036 | 9712261 | 1942 | 8618609 | 1665 | 1754 |
+| Laravel | 782036 | 30341595 | 6803 | 29835422 | 6740 | 6247 |
 
 ## Nativa PHP: čo výsledok ovplyvní
 
