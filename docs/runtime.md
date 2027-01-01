@@ -92,7 +92,9 @@ measurement where it is.
 PHP throughput against Laravel and Symfony is measured by
 `bin/lab/benchmark-docker.sh` on a pinned Docker stack;
 `bin/lab/php-benchmark.sh` is the no-Docker fallback. The current result and
-its limits live in [nativa-php-benchmark](/blog/nativa-php-benchmark).
+its limits live in
+[nativa-php-benchmark-docker](/blog/nativa-php-benchmark-docker); the host lab
+is in [nativa-php-benchmark](/blog/nativa-php-benchmark).
 
 The neighbouring contracts have one owner each:
 [modules](modules.md) is the module contract,

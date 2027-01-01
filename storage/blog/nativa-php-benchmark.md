@@ -2,6 +2,8 @@
 title: "Ako zmerať Nativa PHP proti Laravelu a Symfony: tri cesty, rovnaké podmienky a jedna tabuľka"
 date: "2027-01-01"
 version: "1.0.0"
+series: "Nativa PHP benchmark"
+series-part: "1"
 tags: ["php", "performance", "nativa", "benchmark", "laravel", "symfony"]
 excerpt: "Laravel aj Symfony sú prvá odpoveď na otázku, v čom projekt postaviť. Tento článok ukazuje, ako ich porovnať s Nativa PHP na rovnakom stroji, s rovnakými cestami a rovnakými pravidlami, a prináša jedno také meranie aj s tým, čo neznamená."
 author: "Nativa Dev"
