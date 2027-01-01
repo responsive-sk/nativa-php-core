@@ -222,7 +222,7 @@
   opacity: 1;
 }
 
-/* Charts: the SVG is the plot and the HTML data list carries the exact values. */
+/* Charts: the SVG is the plot, with labels and values on the chart itself. */
 
 .blk-block.blk-block.blk-chart {
   padding: clamp(1.25rem, 3vw, 2rem);
@@ -249,14 +249,39 @@
 }
 
 .blk-block.blk-block .blk-chart__plot--donut {
-  width: 11rem;
-  max-width: 100%;
+  width: 100%;
+  max-width: 26rem;
   margin: 0 auto;
 }
 
 .blk-block.blk-block .blk-chart__axis {
   stroke: var(--blk-line);
   stroke-width: 1;
+}
+
+.blk-block.blk-block .blk-chart__axis-label {
+  fill: currentColor;
+  font-size: 13px;
+  opacity: 0.78;
+}
+
+.blk-block.blk-block .blk-chart__value-label {
+  fill: currentColor;
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.blk-block.blk-block .blk-chart__legend-label {
+  fill: currentColor;
+  font-size: 14px;
+}
+
+.blk-block.blk-block .blk-chart__legend-value {
+  fill: currentColor;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
 }
 
 .blk-block.blk-block .blk-chart__bar {
@@ -294,33 +319,28 @@
   opacity: 0.3;
 }
 
-.blk-block.blk-block .blk-chart__data {
-  display: grid;
-  gap: 0;
-  margin: 1rem 0 0;
-  padding: 0;
-  list-style: none;
+.blk-block.blk-block .blk-chart__swatch--0 {
+  fill: var(--blk-accent);
 }
 
-.blk-block.blk-block .blk-chart__item {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-top: 1px solid var(--blk-line);
-  font-size: 0.95rem;
-  line-height: 1.4;
+.blk-block.blk-block .blk-chart__swatch--1 {
+  fill: currentColor;
+  opacity: 0.55;
 }
 
-.blk-block.blk-block .blk-chart__label {
-  min-width: 0;
-  overflow-wrap: anywhere;
+.blk-block.blk-block .blk-chart__swatch--2 {
+  fill: var(--blk-accent);
+  opacity: 0.45;
 }
 
-.blk-block.blk-block .blk-chart__value {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-  font-weight: 650;
+.blk-block.blk-block .blk-chart__swatch--3 {
+  fill: currentColor;
+  opacity: 0.3;
+}
+
+.blk-block.blk-block .blk-chart__swatch--empty {
+  fill: currentColor;
+  opacity: 0.15;
 }
 
 @media (max-width: 640px) {
@@ -354,6 +374,6 @@
   }
 
   .blk-block.blk-block .blk-chart__plot--donut {
-    width: 9rem;
+    max-width: 100%;
   }
 }

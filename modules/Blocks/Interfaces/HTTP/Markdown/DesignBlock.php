@@ -336,7 +336,7 @@ final readonly class DesignBlock implements MarkdownBlockInterface
             default => self::donutChartSvg($items, $aria),
         };
 
-        return self::chartFigure($title, $svg, $items);
+        return self::chartFigure($title, $svg);
     }
 
     /**
@@ -345,9 +345,9 @@ final readonly class DesignBlock implements MarkdownBlockInterface
     private static function barChartSvg(array $items, string $aria): string
     {
         $width = 480.0;
-        $height = 180.0;
-        $top = 12.0;
-        $baseline = 160.0;
+        $height = 212.0;
+        $top = 34.0;
+        $baseline = 168.0;
         $plotHeight = $baseline - $top;
         $count = count($items);
         $max = 0.0;
@@ -364,14 +364,22 @@ final readonly class DesignBlock implements MarkdownBlockInterface
         $totalWidth = ($count * $barWidth) + (($count - 1) * $gap);
         $startX = ($width - $totalWidth) / 2;
         $bars = '';
+        $labels = '';
 
         foreach ($items as $index => $item) {
             $barHeight = $max > 0.0 ? ($item['value'] / $max) * $plotHeight : 0.0;
             $x = $startX + ($index * ($barWidth + $gap));
             $y = $baseline - $barHeight;
+            $center = $x + ($barWidth / 2);
             $bars .= '<rect class="blk-chart__bar" x="' . self::number($x) . '" y="' . self::number($y)
                 . '" width="' . self::number($barWidth) . '" height="' . self::number($barHeight)
                 . '" rx="2"/>';
+            $labels .= '<text class="blk-chart__value-label" x="' . self::number($center)
+                . '" y="' . self::number($y - 8) . '" text-anchor="middle">'
+                . self::e($item['display']) . '</text>'
+                . '<text class="blk-chart__axis-label" x="' . self::number($center)
+                . '" y="' . self::number($baseline + 22) . '" text-anchor="middle">'
+                . self::e($item['label']) . '</text>';
         }
 
         return '<svg class="blk-chart__plot blk-chart__plot--bar" viewBox="0 0 '
@@ -380,6 +388,7 @@ final readonly class DesignBlock implements MarkdownBlockInterface
             . '<line class="blk-chart__axis" x1="0" y1="' . self::number($baseline)
             . '" x2="' . self::number($width) . '" y2="' . self::number($baseline) . '"/>'
             . $bars
+            . $labels
             . '</svg>';
     }
 
@@ -389,11 +398,11 @@ final readonly class DesignBlock implements MarkdownBlockInterface
     private static function lineChartSvg(array $items, string $aria): string
     {
         $width = 480.0;
-        $height = 180.0;
-        $left = 12.0;
-        $right = 468.0;
-        $top = 16.0;
-        $bottom = 164.0;
+        $height = 212.0;
+        $left = 60.0;
+        $right = 420.0;
+        $top = 34.0;
+        $bottom = 168.0;
         $plotWidth = $right - $left;
         $plotHeight = $bottom - $top;
         $count = count($items);
@@ -409,6 +418,7 @@ final readonly class DesignBlock implements MarkdownBlockInterface
         $range = $max - $min;
         $points = [];
         $dots = '';
+        $labels = '';
 
         foreach ($items as $index => $item) {
             $x = $count > 1 ? $left + (($index / ($count - 1)) * $plotWidth) : $left;
@@ -418,13 +428,23 @@ final readonly class DesignBlock implements MarkdownBlockInterface
             $points[] = self::number($x) . ',' . self::number($y);
             $dots .= '<circle class="blk-chart__point" cx="' . self::number($x)
                 . '" cy="' . self::number($y) . '" r="4"/>';
+            $labels .= '<text class="blk-chart__value-label" x="' . self::number($x)
+                . '" y="' . self::number($y - 10) . '" text-anchor="middle">'
+                . self::e($item['display']) . '</text>'
+                . '<text class="blk-chart__axis-label" x="' . self::number($x)
+                . '" y="' . self::number($bottom + 22) . '" text-anchor="middle">'
+                . self::e($item['label']) . '</text>';
         }
 
         return '<svg class="blk-chart__plot blk-chart__plot--line" viewBox="0 0 '
             . self::number($width) . ' ' . self::number($height) . '" role="img" aria-label="'
             . self::e($aria) . '">'
+            . '<line class="blk-chart__axis" x1="' . self::number($left) . '" y1="'
+            . self::number($bottom) . '" x2="' . self::number($right) . '" y2="'
+            . self::number($bottom) . '"/>'
             . '<polyline class="blk-chart__line" points="' . implode(' ', $points) . '"/>'
             . $dots
+            . $labels
             . '</svg>';
     }
 
@@ -433,17 +453,22 @@ final readonly class DesignBlock implements MarkdownBlockInterface
      */
     private static function donutChartSvg(array $items, string $aria): string
     {
+        $width = 420.0;
+        $height = max(180.0, 48.0 + (count($items) * 28.0));
         $size = 160.0;
         $stroke = 20.0;
-        $center = $size / 2;
+        $centerX = 10.0 + ($size / 2);
+        $centerY = $height / 2;
         $radius = ($size - $stroke) / 2;
         $circumference = 2 * M_PI * $radius;
         $total = self::chartTotal($items);
         $positive = [];
+        $sliceClasses = [];
 
-        foreach ($items as $item) {
+        foreach ($items as $index => $item) {
             if ($item['value'] > 0.0) {
                 $positive[] = $item;
+                $sliceClasses[$index] = count($positive) - 1;
             }
         }
 
@@ -457,40 +482,48 @@ final readonly class DesignBlock implements MarkdownBlockInterface
             $dash = max(0.0, $arc - $gap);
             $remainder = max(0.0, $circumference - $dash);
             $circles .= '<circle class="blk-chart__slice blk-chart__slice--' . $sliceIndex % 4
-                . '" cx="' . self::number($center) . '" cy="' . self::number($center)
+                . '" cx="' . self::number($centerX) . '" cy="' . self::number($centerY)
                 . '" r="' . self::number($radius) . '" fill="none" stroke-width="'
                 . self::number($stroke) . '" stroke-dasharray="' . self::number($dash)
                 . ' ' . self::number($remainder) . '" stroke-dashoffset="' . self::number(-$offset)
-                . '" transform="rotate(-90 ' . self::number($center) . ' ' . self::number($center) . ')"/>';
+                . '" transform="rotate(-90 ' . self::number($centerX) . ' ' . self::number($centerY) . ')"/>';
             $offset += $arc;
             $sliceIndex++;
         }
 
+        $legend = '';
+        $rowStep = 28.0;
+        $legendX = 194.0;
+        $startY = ($height - (count($items) * $rowStep)) / 2 + ($rowStep / 2);
+
+        foreach ($items as $index => $item) {
+            $rowY = $startY + ($index * $rowStep);
+            $swatchClass = isset($sliceClasses[$index])
+                ? 'blk-chart__swatch--' . $sliceClasses[$index] % 4
+                : 'blk-chart__swatch--empty';
+            $legend .= '<circle class="blk-chart__swatch ' . $swatchClass
+                . '" cx="' . self::number($legendX) . '" cy="' . self::number($rowY - 5)
+                . '" r="6"/>'
+                . '<text class="blk-chart__legend-label" x="' . self::number($legendX + 16)
+                . '" y="' . self::number($rowY) . '">' . self::e($item['label']) . '</text>'
+                . '<text class="blk-chart__legend-value" x="' . self::number($width - 16)
+                . '" y="' . self::number($rowY) . '" text-anchor="end">'
+                . self::e($item['display']) . '</text>';
+        }
+
         return '<svg class="blk-chart__plot blk-chart__plot--donut" viewBox="0 0 '
-            . self::number($size) . ' ' . self::number($size) . '" role="img" aria-label="'
-            . self::e($aria) . '">' . $circles . '</svg>';
+            . self::number($width) . ' ' . self::number($height) . '" role="img" aria-label="'
+            . self::e($aria) . '">' . $circles . $legend . '</svg>';
     }
 
-    /**
-     * @param list<array{label: string, value: float, display: string}> $items
-     */
-    private static function chartFigure(string $title, string $svg, array $items): string
+    private static function chartFigure(string $title, string $svg): string
     {
-        $html = '<figure class="blk-chart blk-block">'
+        return '<figure class="blk-chart blk-block">'
             . '<figcaption class="blk-chart__caption">'
             . '<span class="blk-chart__title">' . self::e($title) . '</span>'
             . '</figcaption>'
             . $svg
-            . '<ul class="blk-chart__data">';
-
-        foreach ($items as $item) {
-            $html .= '<li class="blk-chart__item">'
-                . '<span class="blk-chart__label">' . self::e($item['label']) . '</span>'
-                . '<span class="blk-chart__value">' . self::e($item['display']) . '</span>'
-                . '</li>';
-        }
-
-        return $html . '</ul></figure>';
+            . '</figure>';
     }
 
     /**

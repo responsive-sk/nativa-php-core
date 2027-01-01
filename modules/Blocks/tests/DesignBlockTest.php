@@ -169,9 +169,13 @@ final class DesignBlockTest extends TestCase
             $markup,
         );
         self::assertSame(3, substr_count($markup, '<rect class="blk-chart__bar"'));
-        self::assertStringContainsString('<span class="blk-chart__label">Nativa PHP</span>', $markup);
-        self::assertStringContainsString('<span class="blk-chart__value">10 997,5</span>', $markup);
+        self::assertSame(3, substr_count($markup, 'class="blk-chart__axis-label"'));
+        self::assertSame(3, substr_count($markup, 'class="blk-chart__value-label"'));
+        self::assertStringContainsString('>Nativa PHP</text>', $markup);
+        self::assertStringContainsString('>10 997,5</text>', $markup);
         self::assertStringContainsString('&lt;b&gt;Laravel&lt;/b&gt;', $markup);
+        self::assertStringNotContainsString('<table', $markup);
+        self::assertStringNotContainsString('blk-chart__data', $markup);
         self::assertStringNotContainsString('<script>', $markup);
     }
 
@@ -182,7 +186,9 @@ final class DesignBlockTest extends TestCase
 
         self::assertSame(1, substr_count($markup, '<polyline class="blk-chart__line"'));
         self::assertSame(3, substr_count($markup, '<circle class="blk-chart__point"'));
-        self::assertStringContainsString('<span class="blk-chart__value">15</span>', $markup);
+        self::assertSame(3, substr_count($markup, 'class="blk-chart__axis-label"'));
+        self::assertSame(3, substr_count($markup, 'class="blk-chart__value-label"'));
+        self::assertStringContainsString('>15</text>', $markup);
     }
 
     #[Test]
@@ -191,8 +197,11 @@ final class DesignBlockTest extends TestCase
         $markup = self::markup(self::expand('{{block:chart|donut|Podiel|A=50|B=50|C=0}}'));
 
         self::assertSame(2, substr_count($markup, 'class="blk-chart__slice '));
-        self::assertStringContainsString('<span class="blk-chart__label">C</span>', $markup);
-        self::assertStringContainsString('<span class="blk-chart__value">0</span>', $markup);
+        self::assertSame(3, substr_count($markup, 'class="blk-chart__legend-label"'));
+        self::assertStringContainsString('>C</text>', $markup);
+        self::assertStringContainsString('>0</text>', $markup);
+        self::assertStringNotContainsString('<table', $markup);
+        self::assertStringNotContainsString('blk-chart__data', $markup);
     }
 
     #[Test]
