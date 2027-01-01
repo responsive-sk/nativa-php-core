@@ -107,7 +107,13 @@ Jeden medián bez miery rozptylu by skrýval, ako veľmi sa behy líšili.
 | Laravel | `/bench` | 2 272,4 | 2 188,2 | 3 138,4 | 14,4 | 6,1 | 12,1 | 16,9 |
 | Laravel | `/db` | 2 123,4 | 2 028,7 | 2 668,9 | 11,8 | 6,3 | 12,9 | 18,4 |
 
- {{block:chart|bar|Medián /bench|Nativa PHP=10 997,5|Symfony=6 373,6|Laravel=2 272,4}}
+ {{block:chart|bar|Medián /bench|Vyšší počet requestov za sekundu znamená vyššiu priepustnosť, preto je vyššia hodnota lepšia. Meraná je trasa /bench.|Nativa PHP=10 997,5|Symfony=6 373,6|Laravel=2 272,4}}
+
+ {{block:chart|bar|Medián /api/ping|Vyšší počet requestov za sekundu znamená viac obslúžených požiadaviek, preto je vyššia hodnota lepšia. Trasa /api/ping nepoužíva databázu.|Nativa PHP=11 363,3|Symfony=6 294,6|Laravel=2 305,4}}
+
+ {{block:chart|bar|Medián /db|Vyšší počet requestov za sekundu znamená viac obslúžených požiadaviek, preto je vyššia hodnota lepšia. Trasa /db prečíta jeden riadok zo SQLite.|Nativa PHP=9 285,6|Symfony=5 588,4|Laravel=2 123,4}}
+
+ {{block:chart|donut|Podiel /bench requestov|Podiel každej strany na súčte mediánov /bench. Väčší podiel znamená väčšiu časť obsluhy, preto je vyššia hodnota lepšia. Súčet je 100 %.|Nativa PHP=10 997,5|Symfony=6 373,6|Laravel=2 272,4}}
 
 ### Scenár s page cache
 
@@ -124,6 +130,8 @@ Page cache ich neovplyvní, a preto v druhej tabuľke nie sú.
 | Nativa PHP | `/bench` | 8 820,9 | 7 368,9 | 12 192,5 | 18,3 | 1,6 | 2,9 | 3,8 |
 | Symfony | `/bench` | 5 980,9 | 4 608,8 | 8 524,4 | 22,7 | 2,3 | 4,5 | 5,9 |
 | Laravel | `/bench` | 2 058,8 | 1 802,7 | 3 162,0 | 25,0 | 6,7 | 13,3 | 18,6 |
+
+ {{block:chart|bar|Medián /bench s page cache|Vyšší počet requestov za sekundu znamená vyššiu priepustnosť, preto je vyššia hodnota lepšia. Meraná je trasa /bench so súborovou stránkovou cache.|Nativa PHP=8 820,9|Symfony=5 980,9|Laravel=2 058,8}}
 
 Rozptyl je v tomto behu vyšší.
 CV sa pohybuje od 18,3 do 25,0 percenta.
@@ -146,6 +154,12 @@ závislostiam.
 | Nativa PHP | 639136 | 11472318 | 981 | 0 | 0 | 144 |
 | Symfony | 664036 | 9712261 | 1942 | 8618609 | 1665 | 1754 |
 | Laravel | 782036 | 30341595 | 6803 | 29835422 | 6740 | 6247 |
+
+ {{block:chart|bar|RSS peak (KB)|Špička súčtu RSS serverového procesu a jeho pracovných procesov v kilobajtoch. Nižšia hodnota znamená menšiu spotrebu pamäte, preto je nižšia hodnota lepšia.|Nativa PHP=639 136|Symfony=664 036|Laravel=782 036}}
+
+ {{block:chart|donut|Podiel veľkosti projektu (B)|Podiel každej strany na celkovej veľkosti projektu v bajtoch. Menší podiel znamená menší projekt na disku, preto je nižšia hodnota lepšia.|Nativa PHP=11 472 318|Symfony=9 712 261|Laravel=30 341 595}}
+
+ {{block:chart|bar|Veľkosť vendor/ (B)|Veľkosť adresára vendor/ v bajtoch. Nižšia hodnota znamená menej kódu závislostí, preto je nižšia hodnota lepšia. Nativa beží bez vendor/.|Nativa PHP=0|Symfony=8 618 609|Laravel=29 835 422}}
 
 ## Nativa PHP: čo výsledok ovplyvní
 
