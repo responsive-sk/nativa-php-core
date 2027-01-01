@@ -37,3 +37,6 @@ tests/Modules/ModuleLifecycleTest.php # it installs and removes Scratch from the
 tests/Architecture/ModuleCatalogueShapeTest.php # it asserts the four theme groups this tree does not carry
 tests/Theme/ThemeClassOwnershipTest.php # its shared-contract ledger needs two themes; one theme cannot collide with itself
 tests/Theme/FontPreloadTest.php # it needs a theme that declares a webfont; Nativa declares none by design
+tests/Lab/BenchmarkFixturesTest.php # its fixtures are bin/lab/bench, and bin/lab is pruned
+tests/Lab/BenchmarkScriptTest.php # its script is bin/lab/php-benchmark.sh, and bin/lab is pruned
+tests/Lab/OhaMetricsTest.php # its parser is bin/lab/bench/oha-metrics.php, and bin/lab is pruned

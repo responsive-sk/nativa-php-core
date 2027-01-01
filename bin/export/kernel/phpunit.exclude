@@ -37,3 +37,6 @@ tests/Architecture/StatementHelperContractTest.php # its helper set spans module
 tests/Architecture/ModuleCatalogueShapeTest.php # it asserts theme groups the catalogue carries but this app does not install
 tests/Architecture/MarkClassContractTest.php # it reads the admin stylesheet sources under Frontend, which this profile prunes
 tests/Theme/FrameworkThemeWiringTest.php # it reads the pnpm packages under Frontend, which this profile prunes
+tests/Lab/BenchmarkFixturesTest.php # its fixtures are bin/lab/bench, and bin/lab is pruned
+tests/Lab/BenchmarkScriptTest.php # its script is bin/lab/php-benchmark.sh, and bin/lab is pruned
+tests/Lab/OhaMetricsTest.php # its parser is bin/lab/bench/oha-metrics.php, and bin/lab is pruned
