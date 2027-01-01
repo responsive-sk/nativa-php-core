@@ -45,8 +45,10 @@ final class MonoBuildFreezeTest extends TestCase
      * The shared cookie consent adds 2 541 B of JS (27 329 -> 29 870) and
      * 2 185 B of CSS (42 234 -> 44 419), so the JS ceiling moves to 30 600 and
      * the CSS one to 44 700, with the same small headroom.
+     * The shared highlighter adds Dockerfile, INI, nginx and Apache rules,
+     * 1 798 B of JS (30 146 -> 31 944), so the JS ceiling moves to 32 000.
      */
-    private const int JS_BUDGET = 30_600;
+    private const int JS_BUDGET = 32_000;
 
     private const int CSS_BUDGET = 44_700;
 
