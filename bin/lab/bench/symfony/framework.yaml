@@ -1,5 +1,5 @@
 framework:
-    secret: '%env(APP_SECRET)%'
+    secret: '%env(APP_SECRET)%' # audit-ok: env reference, not a credential
     session:
         enabled: true
         handler_id: null

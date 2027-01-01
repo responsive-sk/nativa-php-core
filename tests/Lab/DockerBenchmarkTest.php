@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Tests\Lab;
 
 use PDO;
+use PDOStatement;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -122,7 +123,7 @@ final class DockerBenchmarkTest extends TestCase
         $host = (string) file_get_contents($root . '/bin/lab/php-benchmark.sh');
         self::assertStringContainsString('bin/lab/bench/versions.env', $host);
         self::assertStringContainsString('bin/lab/bench/lib.sh', $host);
-        self::assertStringNotContainsString("LARAVEL_VERSION=\${LARAVEL_VERSION:-", $host);
+        self::assertStringNotContainsString('LARAVEL_VERSION=${LARAVEL_VERSION:-', $host);
 
         $docker = (string) file_get_contents($root . '/bin/lab/benchmark-docker.sh');
         self::assertStringContainsString('bin/lab/bench/versions.env', $docker);
@@ -138,10 +139,14 @@ final class DockerBenchmarkTest extends TestCase
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $pdo->exec($sql);
 
-        $items = $pdo->query('SELECT id, value FROM bench_item ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+        $itemsStatement = $pdo->query('SELECT id, value FROM bench_item ORDER BY id');
+        self::assertInstanceOf(PDOStatement::class, $itemsStatement);
+        $items = $itemsStatement->fetchAll(PDO::FETCH_ASSOC);
         self::assertSame([['id' => 1, 'value' => 'one row']], $items);
 
-        $labels = $pdo->query('SELECT label FROM bench_page_item ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
+        $labelsStatement = $pdo->query('SELECT label FROM bench_page_item ORDER BY id');
+        self::assertInstanceOf(PDOStatement::class, $labelsStatement);
+        $labels = $labelsStatement->fetchAll(PDO::FETCH_COLUMN);
         self::assertSame($this->expectedLabels(), $labels);
 
         $pdo->exec("INSERT INTO bench_item (value) VALUES ('next')");
@@ -201,7 +206,8 @@ final class DockerBenchmarkTest extends TestCase
 
         foreach ($routes as $route) {
             self::assertIsArray($route);
-            $path = (string) $route['path'];
+            $path = $route['path'] ?? null;
+            self::assertIsString($path);
             $seen[] = $path;
             self::assertArrayHasKey($path, $expected);
             [$method, $status, $mutation, $body] = $expected[$path];
@@ -220,7 +226,7 @@ final class DockerBenchmarkTest extends TestCase
                 $nativa,
             );
             self::assertStringContainsString(
-                "Route::" . strtolower($method) . "('" . $path . "'",
+                'Route::' . strtolower($method) . "('" . $path . "'",
                 $laravel,
             );
             self::assertMatchesRegularExpression(

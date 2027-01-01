@@ -21,7 +21,7 @@ $benchEnv = static function (string $name, string $default = ''): string {
     return is_string($value) && '' !== $value ? $value : $default;
 };
 
-$benchPdo = static function () use ($benchEnv): PDO {
+$benchPdo = static function () use ($benchEnv): \PDO {
     $dsn = $benchEnv('BENCH_DB_DSN');
 
     if ('' === $dsn) {
@@ -39,8 +39,8 @@ $benchPdo = static function () use ($benchEnv): PDO {
 
     $user = $benchEnv('BENCH_DB_USER');
     $password = $benchEnv('BENCH_DB_PASSWORD');
-    $pdo = new PDO($dsn, '' === $user ? null : $user, '' === $password ? null : $password);
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo = new \PDO($dsn, '' === $user ? null : $user, '' === $password ? null : $password);
+    $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
 
     return $pdo;
 };
@@ -107,7 +107,7 @@ Route::get('/session', static function (Request $request): SymfonyResponse {
 });
 
 $light(Route::get('/page', static function () use ($benchPdo): SymfonyResponse {
-    $items = $benchPdo()->query('SELECT label FROM bench_page_item ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
+    $items = $benchPdo()->query('SELECT label FROM bench_page_item ORDER BY id')->fetchAll(\PDO::FETCH_COLUMN);
 
     return response()->view('bench-page', ['items' => $items], 200, ['Content-Type' => 'text/html; charset=UTF-8']);
 }));
@@ -121,7 +121,7 @@ $light(Route::post('/api/items', static function (Request $request) use ($benchJ
     }
 
     $pdo = $benchPdo();
-    $driver = (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+    $driver = (string) $pdo->getAttribute(\PDO::ATTR_DRIVER_NAME);
 
     if ('pgsql' === $driver) {
         $statement = $pdo->prepare('INSERT INTO bench_item (value) VALUES (?) RETURNING id');

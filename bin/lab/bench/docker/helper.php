@@ -26,7 +26,7 @@ function benchEnv(string $name, string $default = ''): string
     return is_string($value) && '' !== $value ? $value : $default;
 }
 
-function benchPdo(): PDO
+function benchPdo(): \PDO
 {
     $dsn = benchEnv('BENCH_DB_DSN');
 
@@ -46,8 +46,8 @@ function benchPdo(): PDO
 
     $user = benchEnv('BENCH_DB_USER');
     $password = benchEnv('BENCH_DB_PASSWORD');
-    $pdo = new PDO($dsn, '' === $user ? null : $user, '' === $password ? null : $password);
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo = new \PDO($dsn, '' === $user ? null : $user, '' === $password ? null : $password);
+    $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
 
     return $pdo;
 }
@@ -58,12 +58,12 @@ function clearDirectory(string $dir): void
         return;
     }
 
-    $iterator = new RecursiveIteratorIterator(
-        new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),
-        RecursiveIteratorIterator::CHILD_FIRST,
+    $iterator = new \RecursiveIteratorIterator(
+        new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+        \RecursiveIteratorIterator::CHILD_FIRST,
     );
 
-    /** @var SplFileInfo $file */
+    /** @var \SplFileInfo $file */
     foreach ($iterator as $file) {
         $path = $file->getPathname();
 
@@ -165,7 +165,7 @@ try {
 
     fwrite(STDERR, "Unknown command: {$command}\n");
     exit(2);
-} catch (Throwable $error) {
+} catch (\Throwable $error) {
     fwrite(STDERR, $error->getMessage() . "\n");
     exit(1);
 }
