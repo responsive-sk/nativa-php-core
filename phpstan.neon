@@ -11,6 +11,8 @@ parameters:
         - modules/Queue/Application/Services/QueuedJob.php
         - modules/Users/Domain/Contracts/Mailer.php
         - modules/Users/Domain/Contracts/PasswordResetMailer.php
+        # Lab script functions the Lab tests load at runtime.
+        - bin/lab/bench/oha-metrics.php
     level: 9
     # The kernel scope only. Installed module slices (src/Modules/<Name> outside
     # Core/Database) are operator state — gitignored, never committed — so
