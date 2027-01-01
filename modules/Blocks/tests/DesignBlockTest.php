@@ -146,12 +146,87 @@ final class DesignBlockTest extends TestCase
     #[Test]
     public function theStyleTravelsOncePerDocument(): void
     {
-        $html = self::expand("{{block:quote|A}}\n{{block:quote|B}}");
+        $html = self::expand("{{block:quote|A}}\n{{block:chart|bar|Graf|A=1|B=2}}");
 
         self::assertSame(1, substr_count($html, '<style'));
         self::assertStringContainsString('nonce="__CSP_NONCE_PLACEHOLDER__"', $html);
         self::assertStringContainsString('.blk-cards__grid', $html);
         self::assertStringContainsString('.blk-cta__button', $html);
+        self::assertStringContainsString('.blk-chart__plot', $html);
+    }
+
+    #[Test]
+    public function aBarChartRendersBarsAndEscapedLabels(): void
+    {
+        $html = self::expand(
+            '{{block:chart|bar|Výsledky <script>|Nativa PHP=10 997,5|<b>Laravel</b>=2 272,4|Symfony=6 373,6}}',
+        );
+        $markup = self::markup($html);
+
+        self::assertStringContainsString('class="blk-chart blk-block"', $markup);
+        self::assertStringContainsString(
+            '<span class="blk-chart__title">Výsledky &lt;script&gt;</span>',
+            $markup,
+        );
+        self::assertSame(3, substr_count($markup, '<rect class="blk-chart__bar"'));
+        self::assertStringContainsString('<span class="blk-chart__label">Nativa PHP</span>', $markup);
+        self::assertStringContainsString('<span class="blk-chart__value">10 997,5</span>', $markup);
+        self::assertStringContainsString('&lt;b&gt;Laravel&lt;/b&gt;', $markup);
+        self::assertStringNotContainsString('<script>', $markup);
+    }
+
+    #[Test]
+    public function aLineChartRendersItsPoints(): void
+    {
+        $markup = self::markup(self::expand('{{block:chart|line|Trend|A=10|B=20|C=15}}'));
+
+        self::assertSame(1, substr_count($markup, '<polyline class="blk-chart__line"'));
+        self::assertSame(3, substr_count($markup, '<circle class="blk-chart__point"'));
+        self::assertStringContainsString('<span class="blk-chart__value">15</span>', $markup);
+    }
+
+    #[Test]
+    public function aDonutChartRendersItsSlices(): void
+    {
+        $markup = self::markup(self::expand('{{block:chart|donut|Podiel|A=50|B=50|C=0}}'));
+
+        self::assertSame(2, substr_count($markup, 'class="blk-chart__slice '));
+        self::assertStringContainsString('<span class="blk-chart__label">C</span>', $markup);
+        self::assertStringContainsString('<span class="blk-chart__value">0</span>', $markup);
+    }
+
+    #[Test]
+    public function aMalformedChartRendersNothingAndLogsOneLine(): void
+    {
+        foreach ([
+            '{{block:chart|pie|Title|A=1}}',
+            '{{block:chart|bar||A=1}}',
+            '{{block:chart|bar|Title|A=abc}}',
+            '{{block:chart|line|Title|A=1}}',
+            '{{block:chart|donut|Title|A=0}}',
+            '{{block:chart|bar|Title}}',
+        ] as $placeholder) {
+            $lines = [];
+            $block = new DesignBlock(static function (string $line) use (&$lines): void {
+                $lines[] = $line;
+            });
+
+            self::assertSame('', $block->expand($placeholder, new MarkdownBlockContext('sk', 'bo')), $placeholder);
+            self::assertCount(1, $lines, $placeholder);
+            self::assertStringContainsString('[blocks]', $lines[0]);
+        }
+    }
+
+    #[Test]
+    public function aChartIsAccessibleAndSelfContained(): void
+    {
+        $markup = self::markup(self::expand('{{block:chart|bar|Graf "A"|A=1|B=2}}'));
+
+        self::assertStringContainsString('role="img"', $markup);
+        self::assertStringContainsString('aria-label="Graf &quot;A&quot;: A 1, B 2"', $markup);
+        self::assertStringNotContainsString('<script', $markup);
+        self::assertStringNotContainsString('http', $markup);
+        self::assertStringNotContainsString('href', $markup);
     }
 
     #[Test]
@@ -198,6 +273,11 @@ final class DesignBlockTest extends TestCase
 
         self::assertStringContainsString('<figure class="blk-quote blk-block">', $html);
         self::assertStringNotContainsString('<p><figure', $html);
+
+        $indented = (new MarkdownRenderer())->render(" {{block:chart|bar|Graf|A=1}}\n");
+
+        self::assertStringContainsString('<figure class="blk-chart blk-block">', $indented);
+        self::assertStringNotContainsString('<p><figure', $indented);
     }
 
     #[Test]

@@ -222,6 +222,107 @@
   opacity: 1;
 }
 
+/* Charts: the SVG is the plot and the HTML data list carries the exact values. */
+
+.blk-block.blk-block.blk-chart {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--blk-line);
+  background: var(--blk-surface);
+}
+
+.blk-block.blk-block .blk-chart__caption {
+  margin: 0 0 0.9rem;
+}
+
+.blk-block.blk-block .blk-chart__title {
+  display: block;
+  font-size: clamp(1.2rem, 2.2vw, 1.6rem);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.blk-block.blk-block .blk-chart__plot {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.blk-block.blk-block .blk-chart__plot--donut {
+  width: 11rem;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.blk-block.blk-block .blk-chart__axis {
+  stroke: var(--blk-line);
+  stroke-width: 1;
+}
+
+.blk-block.blk-block .blk-chart__bar {
+  fill: var(--blk-accent);
+}
+
+.blk-block.blk-block .blk-chart__line {
+  fill: none;
+  stroke: var(--blk-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.blk-block.blk-block .blk-chart__point {
+  fill: var(--blk-accent);
+}
+
+.blk-block.blk-block .blk-chart__slice--0 {
+  stroke: var(--blk-accent);
+}
+
+.blk-block.blk-block .blk-chart__slice--1 {
+  stroke: currentColor;
+  opacity: 0.55;
+}
+
+.blk-block.blk-block .blk-chart__slice--2 {
+  stroke: var(--blk-accent);
+  opacity: 0.45;
+}
+
+.blk-block.blk-block .blk-chart__slice--3 {
+  stroke: currentColor;
+  opacity: 0.3;
+}
+
+.blk-block.blk-block .blk-chart__data {
+  display: grid;
+  gap: 0;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blk-block.blk-block .blk-chart__item {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--blk-line);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.blk-block.blk-block .blk-chart__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.blk-block.blk-block .blk-chart__value {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
 @media (max-width: 640px) {
   .blk-block.blk-block {
     margin: 1.75rem 0;
@@ -246,5 +347,13 @@
 
   .blk-block.blk-block .blk-cta {
     padding: 1.5rem 1.25rem;
+  }
+
+  .blk-block.blk-block.blk-chart {
+    padding: 1.25rem 1rem;
+  }
+
+  .blk-block.blk-block .blk-chart__plot--donut {
+    width: 9rem;
   }
 }

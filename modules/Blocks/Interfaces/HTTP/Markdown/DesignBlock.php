@@ -18,12 +18,13 @@ use Modules\Markdown\Interfaces\HTTP\Markdown\MarkdownBlockInterface;
  * travels as markdown and is expanded here, after the content is already
  * HTML.
  *
- * Four kinds share one placeholder:
+ * Five kinds share one placeholder:
  *
  * - `cards`  `{{block:cards|Heading|Label=Text|Label=Text=/url}}`
  * - `steps`  `{{block:steps|Heading|Label=Text|Label=Text=/url}}`
  * - `quote`  `{{block:quote|Text|Author}}`
  * - `cta`    `{{block:cta|Heading|Text|Label=/url|Label=/url}}`
+ * - `chart`  `{{block:chart|<type>|<title>|<label>=<value>|...}}`
  *
  * A segment is an item when it contains `=`. For `cards` and `steps` a first
  * segment without `=` is the optional heading. Placeholder text must not
@@ -116,6 +117,7 @@ final readonly class DesignBlock implements MarkdownBlockInterface
             'steps' => $this->steps($payload),
             'quote' => $this->quote($payload),
             'cta' => $this->cta($payload),
+            'chart' => $this->chart($payload),
             default => null,
         };
     }
@@ -255,6 +257,289 @@ final readonly class DesignBlock implements MarkdownBlockInterface
         }
 
         return $html . '</p></section>';
+    }
+
+    private function chart(string $payload): string
+    {
+        $segments = explode('|', $payload);
+        $type = strtolower(trim($segments[0] ?? ''));
+        $title = trim($segments[1] ?? '');
+
+        $knownType = match ($type) {
+            'bar', 'line', 'donut' => true,
+            default => false,
+        };
+
+        if (!$knownType) {
+            $this->log(sprintf('[blocks] a chart block needs type bar, line or donut; got "%s".', $type));
+
+            return '';
+        }
+
+        if ('' === $title) {
+            $this->log('[blocks] a chart block needs a title.');
+
+            return '';
+        }
+
+        $items = [];
+
+        foreach (array_slice($segments, 2) as $segment) {
+            $segment = trim($segment);
+
+            if ('' === $segment) {
+                continue;
+            }
+
+            if (!str_contains($segment, '=')) {
+                $this->log('[blocks] a chart item needs the shape Label=Value.');
+
+                return '';
+            }
+
+            $parts = explode('=', $segment, 2);
+            $label = trim($parts[0]);
+            $display = trim($parts[1] ?? '');
+            $value = self::chartNumber($display);
+
+            if ('' === $label || null === $value) {
+                $this->log('[blocks] a chart item needs a label and a non-negative number.');
+
+                return '';
+            }
+
+            $items[] = ['label' => $label, 'value' => $value, 'display' => $display];
+        }
+
+        if ([] === $items) {
+            $this->log('[blocks] a chart block needs at least one Label=Value item.');
+
+            return '';
+        }
+
+        if ('line' === $type && count($items) < 2) {
+            $this->log('[blocks] a line chart needs at least two items.');
+
+            return '';
+        }
+
+        if ('donut' === $type && self::chartTotal($items) <= 0.0) {
+            $this->log('[blocks] a donut chart needs a positive total.');
+
+            return '';
+        }
+
+        $aria = self::chartAriaLabel($title, $items);
+        $svg = match ($type) {
+            'bar' => self::barChartSvg($items, $aria),
+            'line' => self::lineChartSvg($items, $aria),
+            default => self::donutChartSvg($items, $aria),
+        };
+
+        return self::chartFigure($title, $svg, $items);
+    }
+
+    /**
+     * @param list<array{label: string, value: float, display: string}> $items
+     */
+    private static function barChartSvg(array $items, string $aria): string
+    {
+        $width = 480.0;
+        $height = 180.0;
+        $top = 12.0;
+        $baseline = 160.0;
+        $plotHeight = $baseline - $top;
+        $count = count($items);
+        $max = 0.0;
+
+        foreach ($items as $item) {
+            if ($item['value'] > $max) {
+                $max = $item['value'];
+            }
+        }
+
+        $gap = 18.0;
+        $available = $width - ($gap * ($count + 1));
+        $barWidth = min(96.0, max(4.0, $available / $count));
+        $totalWidth = ($count * $barWidth) + (($count - 1) * $gap);
+        $startX = ($width - $totalWidth) / 2;
+        $bars = '';
+
+        foreach ($items as $index => $item) {
+            $barHeight = $max > 0.0 ? ($item['value'] / $max) * $plotHeight : 0.0;
+            $x = $startX + ($index * ($barWidth + $gap));
+            $y = $baseline - $barHeight;
+            $bars .= '<rect class="blk-chart__bar" x="' . self::number($x) . '" y="' . self::number($y)
+                . '" width="' . self::number($barWidth) . '" height="' . self::number($barHeight)
+                . '" rx="2"/>';
+        }
+
+        return '<svg class="blk-chart__plot blk-chart__plot--bar" viewBox="0 0 '
+            . self::number($width) . ' ' . self::number($height) . '" role="img" aria-label="'
+            . self::e($aria) . '">'
+            . '<line class="blk-chart__axis" x1="0" y1="' . self::number($baseline)
+            . '" x2="' . self::number($width) . '" y2="' . self::number($baseline) . '"/>'
+            . $bars
+            . '</svg>';
+    }
+
+    /**
+     * @param list<array{label: string, value: float, display: string}> $items
+     */
+    private static function lineChartSvg(array $items, string $aria): string
+    {
+        $width = 480.0;
+        $height = 180.0;
+        $left = 12.0;
+        $right = 468.0;
+        $top = 16.0;
+        $bottom = 164.0;
+        $plotWidth = $right - $left;
+        $plotHeight = $bottom - $top;
+        $count = count($items);
+        $first = $items[0] ?? ['label' => '', 'value' => 0.0, 'display' => ''];
+        $min = $first['value'];
+        $max = $first['value'];
+
+        foreach ($items as $item) {
+            $min = min($min, $item['value']);
+            $max = max($max, $item['value']);
+        }
+
+        $range = $max - $min;
+        $points = [];
+        $dots = '';
+
+        foreach ($items as $index => $item) {
+            $x = $count > 1 ? $left + (($index / ($count - 1)) * $plotWidth) : $left;
+            $y = 0.0 === $range
+                ? $top + ($plotHeight / 2)
+                : $top + ((($max - $item['value']) / $range) * $plotHeight);
+            $points[] = self::number($x) . ',' . self::number($y);
+            $dots .= '<circle class="blk-chart__point" cx="' . self::number($x)
+                . '" cy="' . self::number($y) . '" r="4"/>';
+        }
+
+        return '<svg class="blk-chart__plot blk-chart__plot--line" viewBox="0 0 '
+            . self::number($width) . ' ' . self::number($height) . '" role="img" aria-label="'
+            . self::e($aria) . '">'
+            . '<polyline class="blk-chart__line" points="' . implode(' ', $points) . '"/>'
+            . $dots
+            . '</svg>';
+    }
+
+    /**
+     * @param list<array{label: string, value: float, display: string}> $items
+     */
+    private static function donutChartSvg(array $items, string $aria): string
+    {
+        $size = 160.0;
+        $stroke = 20.0;
+        $center = $size / 2;
+        $radius = ($size - $stroke) / 2;
+        $circumference = 2 * M_PI * $radius;
+        $total = self::chartTotal($items);
+        $positive = [];
+
+        foreach ($items as $item) {
+            if ($item['value'] > 0.0) {
+                $positive[] = $item;
+            }
+        }
+
+        $gap = count($positive) > 1 ? 2.0 : 0.0;
+        $offset = 0.0;
+        $circles = '';
+        $sliceIndex = 0;
+
+        foreach ($positive as $item) {
+            $arc = ($item['value'] / $total) * $circumference;
+            $dash = max(0.0, $arc - $gap);
+            $remainder = max(0.0, $circumference - $dash);
+            $circles .= '<circle class="blk-chart__slice blk-chart__slice--' . $sliceIndex % 4
+                . '" cx="' . self::number($center) . '" cy="' . self::number($center)
+                . '" r="' . self::number($radius) . '" fill="none" stroke-width="'
+                . self::number($stroke) . '" stroke-dasharray="' . self::number($dash)
+                . ' ' . self::number($remainder) . '" stroke-dashoffset="' . self::number(-$offset)
+                . '" transform="rotate(-90 ' . self::number($center) . ' ' . self::number($center) . ')"/>';
+            $offset += $arc;
+            $sliceIndex++;
+        }
+
+        return '<svg class="blk-chart__plot blk-chart__plot--donut" viewBox="0 0 '
+            . self::number($size) . ' ' . self::number($size) . '" role="img" aria-label="'
+            . self::e($aria) . '">' . $circles . '</svg>';
+    }
+
+    /**
+     * @param list<array{label: string, value: float, display: string}> $items
+     */
+    private static function chartFigure(string $title, string $svg, array $items): string
+    {
+        $html = '<figure class="blk-chart blk-block">'
+            . '<figcaption class="blk-chart__caption">'
+            . '<span class="blk-chart__title">' . self::e($title) . '</span>'
+            . '</figcaption>'
+            . $svg
+            . '<ul class="blk-chart__data">';
+
+        foreach ($items as $item) {
+            $html .= '<li class="blk-chart__item">'
+                . '<span class="blk-chart__label">' . self::e($item['label']) . '</span>'
+                . '<span class="blk-chart__value">' . self::e($item['display']) . '</span>'
+                . '</li>';
+        }
+
+        return $html . '</ul></figure>';
+    }
+
+    /**
+     * @param list<array{label: string, value: float, display: string}> $items
+     */
+    private static function chartAriaLabel(string $title, array $items): string
+    {
+        $parts = [];
+
+        foreach ($items as $item) {
+            $parts[] = $item['label'] . ' ' . $item['display'];
+        }
+
+        return $title . ': ' . implode(', ', $parts);
+    }
+
+    /**
+     * @param list<array{label: string, value: float, display: string}> $items
+     */
+    private static function chartTotal(array $items): float
+    {
+        $total = 0.0;
+
+        foreach ($items as $item) {
+            $total += $item['value'];
+        }
+
+        return $total;
+    }
+
+    private static function chartNumber(string $raw): ?float
+    {
+        $compact = preg_replace('/[\s\x{00A0}\x{202F}]+/u', '', $raw);
+
+        if (!is_string($compact) || 1 !== preg_match('/^\d+(?:[.,]\d+)?$/', $compact)) {
+            return null;
+        }
+
+        $value = (float) str_replace(',', '.', $compact);
+
+        return is_finite($value) ? $value : null;
+    }
+
+    private static function number(float $value): string
+    {
+        $formatted = number_format($value, 2, '.', '');
+        $formatted = rtrim(rtrim($formatted, '0'), '.');
+
+        return '' === $formatted ? '0' : $formatted;
     }
 
     /**

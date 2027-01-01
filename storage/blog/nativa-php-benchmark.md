@@ -107,6 +107,8 @@ Jeden medián bez miery rozptylu by skrýval, ako veľmi sa behy líšili.
 | Symfony | `/bench` | 6 373,6 | 6 119,9 | 8 537,6 | 13,8 | 2,2 | 4,1 | 5,6 |
 | Symfony | `/db` | 5 588,4 | 5 361,0 | 6 778,0 | 10,5 | 2,5 | 4,7 | 6,3 |
 
+ {{block:chart|bar|Medián /bench|Nativa PHP=10 997,5|Laravel=2 272,4|Symfony=6 373,6}}
+
 ### Scenár s page cache
 
 Druhá tabuľka je výstup samostatného behu z 2027-01-01.
