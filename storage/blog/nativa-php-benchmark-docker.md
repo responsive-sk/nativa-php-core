@@ -158,6 +158,14 @@ Na čítacích cestách je poradie rovnaké v každom prechode.
 Nativa PHP vedie pred Symfony a Symfony pred Laravelom.
 Na zápise do `/api/items` je Laravel mierne rýchlejší ako Symfony a Nativa
 zaostáva.
+Rozdiel je malý a v rámci rozptylu.
+Zápisy v MariaDB sa serializujú, takže každá strana čaká na ten istý riadok
+a veľká časť kolísania pochádza z databázy.
+Na `/api/items` je CV 50,8 % u Symfony a 77,7 % u Nativa PHP.
+V kolách 6 a 7 Nativa PHP a Symfony vyskočili na 1 255 až 1 460 requestov
+za sekundu a to posunulo medián.
+Na PostgreSQL a SQLite je poradie na `/api/items` iné a Nativa PHP je tam
+najrýchlejšia.
 
 ## Porovnanie databáz a serverov
 
