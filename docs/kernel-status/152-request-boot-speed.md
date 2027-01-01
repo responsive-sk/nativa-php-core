@@ -151,7 +151,7 @@ openspec validate nativa-request-speed --type change --strict \
 
 - Prose, article language and name ownership terms: exit 0 (14 tests, 235
   assertions).
-- Focused discovery, migrator and router suites: exit 0 (96 tests, 428
+- Focused discovery, migrator and router suites: exit 0 (97 tests, 434
   assertions, 1 skipped).
 - `make lint`, `make mago-lint` and `make mago-guard`: exit 0.
 - `composer test`: exit 0 (2991 tests, 21056 assertions, 19 skipped).

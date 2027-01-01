@@ -247,6 +247,40 @@ final class RouterTest extends TestCase
     }
 
     #[Test]
+    public function hasPathAnswersForStaticAndPatternRoutes(): void
+    {
+        $router = Router::fromEntries([], [
+            [
+                'path'          => '/plain',
+                'method'        => 'GET',
+                'name'          => null,
+                'handlerMethod' => null,
+                'action'        => Router::class,
+            ],
+            [
+                'path'          => '/items/{id}',
+                'method'        => 'GET',
+                'name'          => null,
+                'handlerMethod' => null,
+                'action'        => Request::class,
+            ],
+            [
+                'path'          => '/admin/{id}',
+                'method'        => 'POST',
+                'name'          => null,
+                'handlerMethod' => null,
+                'action'        => Router::class,
+            ],
+        ]);
+
+        self::assertTrue($router->hasPath('/plain'));
+        self::assertTrue($router->hasPath('/items/7'));
+        self::assertTrue($router->hasPath('/items/{id}'));
+        self::assertFalse($router->hasPath('/admin/7'));
+        self::assertFalse($router->hasPath('/missing'));
+    }
+
+    #[Test]
     public function aRegexFailureFallsBackToNoMatch(): void
     {
         $router = Router::fromEntries([], []);

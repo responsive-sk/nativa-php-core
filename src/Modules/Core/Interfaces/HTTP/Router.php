@@ -24,8 +24,11 @@ final class Router implements RouterInterface
     /** @var list<array{route: Route, action: class-string}> */
     private array $routes = [];
 
-    /** @var array<string, list<array{route: Route, action: class-string}>> Routes indexed by exact path for conflict checks and static matches. */
+    /** @var array<string, list<array{route: Route, action: class-string}>> Routes indexed by exact path for conflict checks. */
     private array $routesByPath = [];
+
+    /** @var array<string, list<array{route: Route, action: class-string}>> Static (placeholder-free) routes indexed by exact path. */
+    private array $staticRoutesByPath = [];
 
     /** @var list<array{route: Route, action: class-string}> Parameterized routes, in registration order. */
     private array $patternRoutes = [];
@@ -126,6 +129,8 @@ final class Router implements RouterInterface
 
         if (str_contains($route->path, '{')) {
             $this->patternRoutes[] = $entry;
+        } else {
+            $this->staticRoutesByPath[$route->path][] = $entry;
         }
 
         if (null !== $route->name) {
@@ -202,14 +207,10 @@ final class Router implements RouterInterface
         $pathMatch = null;
         $methodMismatch = false;
 
-        $entries = $staticOnly ? ($this->routesByPath[$path] ?? []) : $this->patternRoutes;
+        $entries = $staticOnly ? ($this->staticRoutesByPath[$path] ?? []) : $this->patternRoutes;
 
         foreach ($entries as $entry) {
             if ($staticOnly) {
-                if (str_contains($entry['route']->path, '{')) {
-                    continue;
-                }
-
                 $params = [];
             } else {
                 $params = $this->matchPath($entry['route']->path, $path);
@@ -295,11 +296,7 @@ final class Router implements RouterInterface
      */
     public function hasPath(string $path): bool
     {
-        foreach ($this->routesByPath[$path] ?? [] as $entry) {
-            if (str_contains($entry['route']->path, '{')) {
-                continue;
-            }
-
+        foreach ($this->staticRoutesByPath[$path] ?? [] as $entry) {
             if (in_array(strtoupper($entry['route']->method), ['GET', '*'], true)) {
                 return true;
             }
@@ -478,10 +475,6 @@ final class Router implements RouterInterface
     {
         if ($path === $pattern) {
             return [];
-        }
-
-        if (!str_contains($pattern, '{')) {
-            return null;
         }
 
         $regex = preg_replace_callback('#\{(\w+)(\*)?\}#', static fn (array $m): string => ($m[2] ?? '') === '*' ? '(?P<' . $m[1] . '>.+)' : '(?P<' . $m[1] . '>[^/]+)', $pattern);
