@@ -317,7 +317,7 @@ final readonly class DiscoveryCache
     {
         clearstatcache();
 
-        if (null !== $this->buildInfoFile && is_file($this->buildInfoFile) && is_readable($this->buildInfoFile)) {
+        if (null !== $this->buildInfoFile) {
             $contents = @file_get_contents($this->buildInfoFile);
 
             if (is_string($contents)) {

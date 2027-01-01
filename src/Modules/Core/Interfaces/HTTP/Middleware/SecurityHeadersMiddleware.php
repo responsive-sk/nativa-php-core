@@ -25,21 +25,19 @@ final readonly class SecurityHeadersMiddleware implements MiddlewareInterface
 {
     public const string NONCE_PLACEHOLDER = '__CSP_NONCE_PLACEHOLDER__';
 
-    private const array CSP_DIRECTIVES = [
-        'default-src'    => "'self'",
-        'script-src'     => "'self' 'nonce-{{NONCE}}'",
-        'style-src'      => "'self' 'nonce-{{NONCE}}'",
-        'style-src-elem' => "'self' 'unsafe-inline'",
-        'style-src-attr' => "'unsafe-inline'",
-        'img-src'        => "'self' data: blob: https://res.cloudinary.com",
-        'font-src'       => "'self'",
-        'connect-src'    => "'self'",
-        'frame-src'      => "'none'",
-        'object-src'     => "'none'",
-        'base-uri'       => "'self'",
-        'form-action'    => "'self'",
-        'frame-ancestors' => "'none'",
-    ];
+    private const string CSP_TEMPLATE = "default-src 'self'; "
+        . "script-src 'self' 'nonce-{{NONCE}}'; "
+        . "style-src 'self' 'nonce-{{NONCE}}'; "
+        . "style-src-elem 'self' 'unsafe-inline'; "
+        . "style-src-attr 'unsafe-inline'; "
+        . "img-src 'self' data: blob: https://res.cloudinary.com; "
+        . "font-src 'self'; "
+        . "connect-src 'self'; "
+        . "frame-src 'none'; "
+        . "object-src 'none'; "
+        . "base-uri 'self'; "
+        . "form-action 'self'; "
+        . "frame-ancestors 'none'";
 
     private string $nonce;
 
@@ -99,12 +97,6 @@ final readonly class SecurityHeadersMiddleware implements MiddlewareInterface
 
     private function getCspHeader(): string
     {
-        $parts = [];
-
-        foreach (self::CSP_DIRECTIVES as $directive => $value) {
-            $parts[] = $directive . ' ' . str_replace('{{NONCE}}', $this->nonce, $value);
-        }
-
-        return implode('; ', $parts);
+        return str_replace('{{NONCE}}', $this->nonce, self::CSP_TEMPLATE);
     }
 }

@@ -83,6 +83,12 @@ final class RequestTest extends TestCase
             ],
             $request->getHeaders(),
         );
+        self::assertSame('yes', $request->header('X-Probe'));
+
+        $_SERVER['HTTP_X_LATE'] = 'late';
+
+        self::assertNull($request->header('X-Late'));
+        self::assertArrayNotHasKey('x-late', $request->getHeaders());
     }
 
     #[Test]

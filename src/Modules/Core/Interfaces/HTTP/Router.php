@@ -48,7 +48,9 @@ final class Router implements RouterInterface
         private readonly string $cacheFile = '',
         bool $discover = true,
     ) {
-        $this->actionDirs = array_values(array_filter($actionDirs, is_dir(...)));
+        $this->actionDirs = $discover
+            ? array_values(array_filter($actionDirs, is_dir(...)))
+            : $actionDirs;
 
         if ($discover) {
             $this->discover();

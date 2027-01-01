@@ -33,27 +33,16 @@ if (file_exists(__DIR__ . '/../vendor/autoload.php')) {
 // ============================================================================
 
 spl_autoload_register(static function (string $class): void {
-    $prefixMap = [
-        'Modules\\'   => [__DIR__ . '/Modules/'],
-        'Templates\\' => [__DIR__ . '/Templates/'],
-    ];
+    if (str_starts_with($class, 'Modules\\')) {
+        $file = __DIR__ . '/Modules/' . strtr(substr($class, 8), '\\', '/') . '.php';
+    } elseif (str_starts_with($class, 'Templates\\')) {
+        $file = __DIR__ . '/Templates/' . strtr(substr($class, 10), '\\', '/') . '.php';
+    } else {
+        return;
+    }
 
-    foreach ($prefixMap as $prefix => $directories) {
-        if (!str_starts_with($class, $prefix)) {
-            continue;
-        }
-
-        $relativeClass = substr($class, strlen($prefix));
-        $file = str_replace('\\', '/', $relativeClass) . '.php';
-
-        foreach ($directories as $directory) {
-            $path = $directory . $file;
-            if (is_file($path)) {
-                require_once $path;
-
-                return;
-            }
-        }
+    if (is_file($file)) {
+        require_once $file;
     }
 });
 

@@ -55,7 +55,13 @@ final class AppPaths
      */
     public function join(string ...$segments): string
     {
-        $clean = array_values(array_filter($segments, static fn (string $s): bool => '' !== $s));
+        $clean = [];
+
+        foreach ($segments as $segment) {
+            if ('' !== $segment) {
+                $clean[] = $segment;
+            }
+        }
 
         return $this->base() . DIRECTORY_SEPARATOR . implode(DIRECTORY_SEPARATOR, $clean);
     }

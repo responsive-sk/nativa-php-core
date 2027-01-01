@@ -141,6 +141,39 @@ final class EnvTest extends TestCase
     }
 
     #[Test]
+    public function duplicateKeysInOneFileKeepTheFirstValue(): void
+    {
+        file_put_contents(
+            $this->directory . '/.env',
+            implode("\n", [
+                'ENV_TEST_PLAIN=first',
+                'ENV_TEST_PLAIN=second',
+                'ENV_TEST_DOUBLE="quoted"',
+            ]) . "\n",
+        );
+
+        Env::loadImmutable($this->directory . '/.env');
+
+        self::assertSame('first', Env::get('ENV_TEST_PLAIN'));
+        self::assertSame('quoted', Env::get('ENV_TEST_DOUBLE'));
+        self::assertSame('.env', Env::origin('ENV_TEST_PLAIN'));
+    }
+
+    #[Test]
+    public function aFileWithoutPairsAppliesNothing(): void
+    {
+        file_put_contents(
+            $this->directory . '/.env',
+            "# comment only\nNOT_A_PAIR\n=orphan\n\n",
+        );
+
+        Env::loadImmutable($this->directory . '/.env');
+
+        self::assertNull(Env::get('ENV_TEST_PLAIN'));
+        self::assertNull(Env::origin('ENV_TEST_PLAIN'));
+    }
+
+    #[Test]
     public function aSecondLoadIsIgnoredOnceTheLoaderHasRun(): void
     {
         file_put_contents($this->directory . '/.env', "ENV_TEST_PLAIN=first\n");

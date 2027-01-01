@@ -93,6 +93,23 @@ final class KernelCoverageTest extends TestCase
     }
 
     #[Test]
+    public function aZeroArgumentConstructorActionStillRuns(): void
+    {
+        $router = Router::fromEntries([], [[
+            'path'          => '/constructed',
+            'method'        => 'GET',
+            'name'          => null,
+            'handlerMethod' => 'handle',
+            'action'        => KernelCoverageNoArgsConstructorAction::class,
+        ]]);
+
+        $response = (new Kernel($router, false))->handle(Request::create('GET', '/constructed'));
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('constructed-body', $response->getContent());
+    }
+
+    #[Test]
     public function anUnsupportedResultBecomesAContextual500(): void
     {
         AppEnvironment::set('APP_DEBUG', 'true');
@@ -192,6 +209,16 @@ final class KernelCoverageTest extends TestCase
     }
 
     #[Test]
+    public function aGivenErrorRendererRendersFailures(): void
+    {
+        $response = (new Kernel(Router::fromEntries([], []), false, new KernelCoverageCustomRenderer()))
+            ->handle(Request::create('GET', '/missing'));
+
+        self::assertSame(404, $response->getStatusCode());
+        self::assertSame('custom:404:/missing', $response->getContent());
+    }
+
+    #[Test]
     public function aMissingSessionNameLeavesTheResponseWithoutACookie(): void
     {
         $router = $this->sessionRouter(KernelCoverageIdleAction::class);
@@ -237,6 +264,14 @@ final class KernelCoverageTest extends TestCase
     }
 }
 
+final class KernelCoverageCustomRenderer implements \Modules\Core\Kernel\Contracts\ErrorRendererInterface
+{
+    public function renderError(int $status, string $title, string $detail, ?string $path = null): Response
+    {
+        return Response::html('custom:' . $status . ':' . ($path ?? ''), $status);
+    }
+}
+
 final class KernelCoveragePostAction
 {
     public function handle(Request $_request): Response
@@ -250,6 +285,18 @@ final class KernelCoverageScalarAction
     public function handle(Request $_request): string
     {
         return 'scalar-body';
+    }
+}
+
+final class KernelCoverageNoArgsConstructorAction
+{
+    public function __construct()
+    {
+    }
+
+    public function handle(Request $_request): string
+    {
+        return 'constructed-body';
     }
 }
 

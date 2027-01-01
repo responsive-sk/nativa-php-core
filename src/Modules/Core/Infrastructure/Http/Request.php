@@ -18,17 +18,17 @@ final class Request
     private array $routeParams = [];
 
     /**
-     * @param array<string, mixed>  $query
-     * @param array<string, mixed>  $body
-     * @param array<string, string> $headers
-     * @param array<string, mixed>  $server
+     * @param array<string, mixed>       $query
+     * @param array<string, mixed>       $body
+     * @param array<string, string>|null $headers null parses them from $server on first read
+     * @param array<string, mixed>       $server
      */
     private function __construct(
         private readonly string $method,
         private string $pathInfo,
         private readonly array $query,
         private readonly array $body,
-        private readonly array $headers,
+        private ?array $headers,
         private readonly array $server = [],
     ) {
     }
@@ -44,7 +44,7 @@ final class Request
         $path = parse_url($uri, PHP_URL_PATH);
         $pathInfo = rawurldecode(is_string($path) ? $path : '/');
 
-        return new self($method, $pathInfo, $_GET, $_POST, self::headersFromServer($_SERVER), $_SERVER);
+        return new self($method, $pathInfo, $_GET, $_POST, null, $_SERVER);
     }
 
     /**
@@ -139,7 +139,7 @@ final class Request
 
     public function header(string $key, ?string $default = null): ?string
     {
-        return $this->headers[strtolower($key)] ?? $default;
+        return $this->headers()[strtolower($key)] ?? $default;
     }
 
     /**
@@ -209,7 +209,18 @@ final class Request
     /** @return array<string, string> */
     public function getHeaders(): array
     {
-        return $this->headers;
+        return $this->headers();
+    }
+
+    /**
+     * Headers are parsed from the server array once and only when read: a
+     * request that never asks for a header pays no scan of $_SERVER.
+     *
+     * @return array<string, string>
+     */
+    private function headers(): array
+    {
+        return $this->headers ??= self::headersFromServer($this->server);
     }
 
     /**

@@ -48,26 +48,33 @@ final class Env
             return;
         }
 
+        $values = [];
+
         foreach ($lines as $line) {
             $line = trim($line);
 
             // Skip comments and lines without '='
-            if ('' === $line || str_starts_with($line, '#') || !str_contains($line, '=')) {
+            if ('' === $line || '#' === $line[0] || !str_contains($line, '=')) {
                 continue;
             }
 
             [$key, $value] = explode('=', $line, 2);
             $key = trim($key);
-            $value = trim($value);
 
-            if ('' === $key || array_key_exists($key, $_ENV) || array_key_exists($key, $_SERVER)) {
+            if ('' === $key
+                || array_key_exists($key, $_ENV)
+                || array_key_exists($key, $_SERVER)
+                || array_key_exists($key, $values)
+            ) {
                 continue;
             }
 
             // Strip surrounding quotes
-            $value = self::stripQuotes($value);
+            $values[$key] = self::stripQuotes(trim($value));
+        }
 
-            self::apply('.env', [$key => $value]);
+        if ([] !== $values) {
+            self::apply('.env', $values);
         }
     }
 

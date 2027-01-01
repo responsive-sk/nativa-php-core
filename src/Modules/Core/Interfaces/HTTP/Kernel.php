@@ -34,13 +34,11 @@ final class Kernel
     public function __construct(
         private readonly RouterInterface $router,
         bool $autoDiscoverMiddleware = true,
-        private readonly ErrorRendererInterface $errors = new ErrorPageRenderer(),
+        private ?ErrorRendererInterface $errors = null,
     ) {
         if ($autoDiscoverMiddleware) {
             // Auto-discover #[AsMiddleware] classes (SecurityHeaders, Csrf, Debugbar)
-            foreach (MiddlewareRegistry::all() as $middleware) {
-                $this->middleware[] = $middleware;
-            }
+            $this->middleware = MiddlewareRegistry::all();
         } else {
             // Manual mode: only SecurityHeaders (for tests)
             $this->middleware[] = new SecurityHeadersMiddleware();
@@ -214,6 +212,10 @@ final class Kernel
      */
     private function instantiateAction(string $actionClass): object
     {
+        if (!method_exists($actionClass, '__construct')) {
+            return new $actionClass();
+        }
+
         $reflection = new \ReflectionClass($actionClass);
         $constructor = $reflection->getConstructor();
 
@@ -338,6 +340,6 @@ final class Kernel
 
     private function renderError(int $status, string $title, string $detail, ?string $path = null): Response
     {
-        return $this->errors->renderError($status, $title, $detail, $path);
+        return ($this->errors ??= new ErrorPageRenderer())->renderError($status, $title, $detail, $path);
     }
 }
