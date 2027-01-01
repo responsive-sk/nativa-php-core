@@ -1,0 +1,72 @@
+[
+  {
+    "name": "ping",
+    "method": "GET",
+    "path": "/api/ping",
+    "body": null,
+    "content_type": null,
+    "status": 200,
+    "expect": {"kind": "json", "equals": {"pong": true}},
+    "mutation": "read-only"
+  },
+  {
+    "name": "bench",
+    "method": "GET",
+    "path": "/bench",
+    "body": null,
+    "content_type": null,
+    "status": 200,
+    "expect": {"kind": "file", "path": "page.html"},
+    "mutation": "read-only"
+  },
+  {
+    "name": "db",
+    "method": "GET",
+    "path": "/db",
+    "body": null,
+    "content_type": null,
+    "status": 200,
+    "expect": {"kind": "json", "equals": {"value": "one row"}},
+    "mutation": "read-only"
+  },
+  {
+    "name": "echo",
+    "method": "POST",
+    "path": "/api/echo",
+    "body": "bodies/echo.json",
+    "content_type": "application/json",
+    "status": 200,
+    "expect": {"kind": "json", "equals": {"name": "bench"}},
+    "mutation": "read-only"
+  },
+  {
+    "name": "session",
+    "method": "GET",
+    "path": "/session",
+    "body": null,
+    "content_type": null,
+    "status": 200,
+    "expect": {"kind": "json", "key": "visits", "type": "int"},
+    "mutation": "session"
+  },
+  {
+    "name": "page",
+    "method": "GET",
+    "path": "/page",
+    "body": null,
+    "content_type": null,
+    "status": 200,
+    "expect": {"kind": "file", "path": "page-layout.html"},
+    "mutation": "read-only"
+  },
+  {
+    "name": "items",
+    "method": "POST",
+    "path": "/api/items",
+    "body": "bodies/items.json",
+    "content_type": "application/json",
+    "status": 201,
+    "expect": {"kind": "json", "key": "id", "type": "positive-int"},
+    "mutation": "insert-row"
+  }
+]

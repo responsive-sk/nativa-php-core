@@ -34,3 +34,4 @@ modules/Docs/tests/DocsCatalogContractTest.php # the client port does not carry 
 tests/Lab/BenchmarkFixturesTest.php # its fixtures are bin/lab/bench, and bin/lab is pruned
 tests/Lab/BenchmarkScriptTest.php # its script is bin/lab/php-benchmark.sh, and bin/lab is pruned
 tests/Lab/OhaMetricsTest.php # its parser is bin/lab/bench/oha-metrics.php, and bin/lab is pruned
+tests/Lab/DockerBenchmarkTest.php # its script is bin/lab/benchmark-docker.sh, and bin/lab is pruned

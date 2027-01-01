@@ -1,0 +1,200 @@
+services:
+  nativa:
+    build:
+      context: ${BENCH_CONTEXT:-../..}
+      dockerfile: bin/lab/docker/php/Dockerfile
+      target: nativa-app
+      network: host
+      args:
+        SIDE: nativa
+        WEB_SERVER: ${WEB_SERVER:-nginx}
+        PAGE_CACHE: ${PAGE_CACHE:-false}
+        PHP_IMAGE: ${PHP_IMAGE:-php:8.5.12-fpm-bookworm}
+        NGINX_IMAGE: ${NGINX_IMAGE:-nginx:1.27.4-bookworm}
+        APACHE_IMAGE: ${APACHE_IMAGE:-httpd:2.4.63-bookworm}
+    environment:
+      SIDE: nativa
+      WEB_SERVER: ${WEB_SERVER:-nginx}
+      PHP_WORKERS: ${PHP_WORKERS:-4}
+      NGINX_WORKERS: ${NGINX_WORKERS:-2}
+      APACHE_WORKERS: ${APACHE_WORKERS:-4}
+      APP_ENV: production
+      APP_DEBUG: "false"
+      PAGE_CACHE: ${PAGE_CACHE:-false}
+      PAGE_CACHE_TTL: ${PAGE_CACHE_TTL:-3600}
+      BENCH_PAGE_CACHE: ${BENCH_PAGE_CACHE:-0}
+      BENCH_PAGE: /opt/bench/page.html
+      BENCH_DB_ENGINE: ${BENCH_DB_ENGINE:-sqlite}
+      BENCH_DB_DSN: ${NATIVA_DB_DSN:-sqlite:/app/storage/data/bench.sqlite}
+      BENCH_DB_USER: ${BENCH_DB_USER:-bench}
+      BENCH_DB_PASSWORD: ${BENCH_DB_PASSWORD:-bench}
+      SESSION_NAME: bench_sess
+    cpus: ${APP_CPUS:-1.0}
+    mem_limit: ${APP_MEMORY:-512m}
+    volumes:
+      - nativa-sessions:/app/storage/sessions
+      - nativa-cache:/app/storage/cache
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -m 2 http://127.0.0.1:8080/api/ping >/dev/null || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 90
+      start_period: 5s
+    profiles: ["nginx", "apache"]
+
+  laravel:
+    build:
+      context: ${BENCH_CONTEXT:-../..}
+      dockerfile: bin/lab/docker/php/Dockerfile
+      target: laravel-app
+      network: host
+      args:
+        SIDE: laravel
+        WEB_SERVER: ${WEB_SERVER:-nginx}
+        PAGE_CACHE: ${PAGE_CACHE:-false}
+        LARAVEL_VERSION: ${LARAVEL_VERSION:-13.11.0}
+        COMPOSER_IMAGE: ${COMPOSER_IMAGE:-composer:2.8.3}
+        PHP_IMAGE: ${PHP_IMAGE:-php:8.5.12-fpm-bookworm}
+        NGINX_IMAGE: ${NGINX_IMAGE:-nginx:1.27.4-bookworm}
+        APACHE_IMAGE: ${APACHE_IMAGE:-httpd:2.4.63-bookworm}
+    environment:
+      SIDE: laravel
+      WEB_SERVER: ${WEB_SERVER:-nginx}
+      PHP_WORKERS: ${PHP_WORKERS:-4}
+      NGINX_WORKERS: ${NGINX_WORKERS:-2}
+      APACHE_WORKERS: ${APACHE_WORKERS:-4}
+      APP_ENV: production
+      APP_DEBUG: "false"
+      PAGE_CACHE: ${PAGE_CACHE:-false}
+      PAGE_CACHE_TTL: ${PAGE_CACHE_TTL:-3600}
+      BENCH_PAGE_CACHE: ${BENCH_PAGE_CACHE:-0}
+      BENCH_PAGE: /opt/bench/page.html
+      BENCH_DB_ENGINE: ${BENCH_DB_ENGINE:-sqlite}
+      BENCH_DB_DSN: ${LARAVEL_DB_DSN:-sqlite:/app/storage/data/bench.sqlite}
+      BENCH_DB_USER: ${BENCH_DB_USER:-bench}
+      BENCH_DB_PASSWORD: ${BENCH_DB_PASSWORD:-bench}
+    cpus: ${APP_CPUS:-1.0}
+    mem_limit: ${APP_MEMORY:-512m}
+    volumes:
+      - laravel-sessions:/app/storage/framework/sessions
+      - laravel-cache:/app/storage/framework/cache
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -m 2 http://127.0.0.1:8080/api/ping >/dev/null || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 90
+      start_period: 5s
+    profiles: ["nginx", "apache"]
+
+  symfony:
+    build:
+      context: ${BENCH_CONTEXT:-../..}
+      dockerfile: bin/lab/docker/php/Dockerfile
+      target: symfony-app
+      network: host
+      args:
+        SIDE: symfony
+        WEB_SERVER: ${WEB_SERVER:-nginx}
+        PAGE_CACHE: ${PAGE_CACHE:-false}
+        SYMFONY_VERSION: ${SYMFONY_VERSION:-8.2.99}
+        COMPOSER_IMAGE: ${COMPOSER_IMAGE:-composer:2.8.3}
+        PHP_IMAGE: ${PHP_IMAGE:-php:8.5.12-fpm-bookworm}
+        NGINX_IMAGE: ${NGINX_IMAGE:-nginx:1.27.4-bookworm}
+        APACHE_IMAGE: ${APACHE_IMAGE:-httpd:2.4.63-bookworm}
+    environment:
+      SIDE: symfony
+      WEB_SERVER: ${WEB_SERVER:-nginx}
+      PHP_WORKERS: ${PHP_WORKERS:-4}
+      NGINX_WORKERS: ${NGINX_WORKERS:-2}
+      APACHE_WORKERS: ${APACHE_WORKERS:-4}
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      PAGE_CACHE: ${PAGE_CACHE:-false}
+      PAGE_CACHE_TTL: ${PAGE_CACHE_TTL:-3600}
+      BENCH_PAGE_CACHE: ${BENCH_PAGE_CACHE:-0}
+      BENCH_PAGE: /opt/bench/page.html
+      BENCH_DB_ENGINE: ${BENCH_DB_ENGINE:-sqlite}
+      BENCH_DB_DSN: ${SYMFONY_DB_DSN:-sqlite:/app/var/bench.sqlite}
+      BENCH_DB_USER: ${BENCH_DB_USER:-bench}
+      BENCH_DB_PASSWORD: ${BENCH_DB_PASSWORD:-bench}
+    cpus: ${APP_CPUS:-1.0}
+    mem_limit: ${APP_MEMORY:-512m}
+    volumes:
+      - symfony-sessions:/app/var/sessions
+      - symfony-cache:/app/var/cache
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -m 2 http://127.0.0.1:8080/api/ping >/dev/null || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 90
+      start_period: 5s
+    profiles: ["nginx", "apache"]
+
+  mariadb:
+    image: ${MARIADB_IMAGE:-mariadb:11.4.5}
+    environment:
+      MARIADB_ROOT_PASSWORD: ${BENCH_DB_PASSWORD:-bench}
+      MARIADB_DATABASE: bench_nativa
+      MARIADB_USER: ${BENCH_DB_USER:-bench}
+      MARIADB_PASSWORD: ${BENCH_DB_PASSWORD:-bench}
+      BENCH_DB_USER: ${BENCH_DB_USER:-bench}
+      BENCH_DB_PASSWORD: ${BENCH_DB_PASSWORD:-bench}
+    command: ["--innodb-buffer-pool-size=64M", "--max-connections=200"]
+    volumes:
+      - ./db/mariadb-init.sh:/docker-entrypoint-initdb.d/10-bench.sh:ro
+      - mariadb-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "healthcheck.sh --connect --innodb_initialized"]
+      interval: 2s
+      timeout: 5s
+      retries: 90
+      start_period: 5s
+    cpus: ${APP_CPUS:-1.0}
+    mem_limit: ${DB_MEMORY:-512m}
+    profiles: ["mariadb"]
+
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:17.2}
+    environment:
+      POSTGRES_USER: ${BENCH_DB_USER:-bench}
+      POSTGRES_PASSWORD: ${BENCH_DB_PASSWORD:-bench}
+      POSTGRES_DB: bench_nativa
+    command: ["-c", "shared_buffers=64MB", "-c", "max_connections=200"]
+    volumes:
+      - ./db/postgres-init.sh:/docker-entrypoint-initdb.d/10-bench.sh:ro
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d bench_nativa"]
+      interval: 2s
+      timeout: 5s
+      retries: 90
+      start_period: 5s
+    cpus: ${APP_CPUS:-1.0}
+    mem_limit: ${DB_MEMORY:-512m}
+    profiles: ["pgsql"]
+
+  loadgen:
+    build:
+      context: ${BENCH_CONTEXT:-../..}
+      dockerfile: bin/lab/docker/loadgen/Dockerfile
+      network: host
+      args:
+        OHA_IMAGE: ${OHA_IMAGE:-php:8.5.12-cli-bookworm}
+        OHA_VERSION: ${OHA_VERSION:-1.17.0}
+    command: ["sleep", "infinity"]
+    environment:
+      BENCH_PAGE: /opt/bench/page.html
+    cpus: ${LOADGEN_CPUS:-1.0}
+    mem_limit: ${LOADGEN_MEMORY:-256m}
+    volumes:
+      - ${BENCH_WORK_DIR:-./work}:/work
+
+volumes:
+  nativa-sessions:
+  nativa-cache:
+  laravel-sessions:
+  laravel-cache:
+  symfony-sessions:
+  symfony-cache:
+  mariadb-data:
+  postgres-data:

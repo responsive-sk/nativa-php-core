@@ -33,10 +33,12 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+# shellcheck source=bin/lab/bench/versions.env
+. "$ROOT/bin/lab/bench/versions.env"
+# shellcheck source=bin/lab/bench/lib.sh
+. "$ROOT/bin/lab/bench/lib.sh"
 LAB_ROOT=${LAB_ROOT:-/tmp/php-bench}
 PHP_BIN=${PHP_BIN:-php}
-LARAVEL_VERSION=${LARAVEL_VERSION:-13.11.0}
-SYMFONY_VERSION=${SYMFONY_VERSION:-8.2.99}
 PHP_WORKERS=${PHP_WORKERS:-}
 RUNS=${RUNS:-7}
 WARMUP=${WARMUP:-5}
@@ -287,16 +289,18 @@ build_laravel() {
         sed -i \
             -e 's/^APP_ENV=.*/APP_ENV=production/' \
             -e 's/^APP_DEBUG=.*/APP_DEBUG=false/' \
-            -e 's/^SESSION_DRIVER=.*/SESSION_DRIVER=array/' \
+            -e 's/^SESSION_DRIVER=.*/SESSION_DRIVER=file/' \
             -e 's/^CACHE_STORE=.*/CACHE_STORE=array/' \
             -e 's/^QUEUE_CONNECTION=.*/QUEUE_CONNECTION=sync/' .env
         grep -q '^APP_ENV=' .env || echo 'APP_ENV=production' >> .env
         grep -q '^APP_DEBUG=' .env || echo 'APP_DEBUG=false' >> .env
-        grep -q '^SESSION_DRIVER=' .env || echo 'SESSION_DRIVER=array' >> .env
+        grep -q '^SESSION_DRIVER=' .env || echo 'SESSION_DRIVER=file' >> .env
         grep -q '^CACHE_STORE=' .env || echo 'CACHE_STORE=array' >> .env
         grep -q '^QUEUE_CONNECTION=' .env || echo 'QUEUE_CONNECTION=sync' >> .env
         rm -f database/database.sqlite
         cp "$ROOT/bin/lab/bench/laravel/routes.php" routes/web.php
+        mkdir -p resources/views
+        cp "$ROOT/bin/lab/bench/laravel/bench-page.blade.php" resources/views/bench-page.blade.php
         "$PHP_BIN" artisan config:cache >/dev/null
     )
 }
@@ -307,13 +311,16 @@ build_symfony() {
     composer create-project "symfony/skeleton:${SYMFONY_VERSION}" "$row" --no-interaction --prefer-dist --no-progress >/dev/null
     (
         cd "$row"
-        if ! grep -q 'symfony/framework-bundle' composer.json; then
-            composer require symfony/framework-bundle --no-interaction --no-progress >/dev/null
+        if ! grep -q 'symfony/framework-bundle' composer.json || ! grep -q 'symfony/twig-bundle' composer.json; then
+            composer require symfony/framework-bundle symfony/twig-bundle --no-interaction --no-progress >/dev/null
         fi
         composer install --no-dev --optimize-autoloader --no-interaction --no-progress >/dev/null
-        mkdir -p config src/Controller
+        mkdir -p config/packages src/Controller templates
         cp "$ROOT/bin/lab/bench/symfony/BenchController.php" src/Controller/BenchController.php
         cp "$ROOT/bin/lab/bench/symfony/routes.yaml" config/routes.yaml
+        cp "$ROOT/bin/lab/bench/symfony/bench_page.html.twig" templates/bench_page.html.twig
+        cp "$ROOT/bin/lab/bench/symfony/framework.yaml" config/packages/framework.yaml
+        cp "$ROOT/bin/lab/bench/symfony/twig.yaml" config/packages/twig.yaml
         sed -i -e 's/^APP_ENV=.*/APP_ENV=prod/' -e 's/^APP_DEBUG=.*/APP_DEBUG=0/' .env
         grep -q '^APP_ENV=' .env || echo 'APP_ENV=prod' >> .env
         grep -q '^APP_DEBUG=' .env || echo 'APP_DEBUG=0' >> .env
@@ -344,45 +351,6 @@ start_server() {
 
     echo "server for $side did not answer on port $port; see $log" >&2
     return 1
-}
-
-column_median() {
-    local side="$1" route="$2" col="$3"
-    awk -F'\t' -v s="$side" -v r="$route" -v c="$col" '$1 == s && $2 == r { print $c }' "$LAB_ROOT/runs.tsv" \
-        | sort -n \
-        | awk '
-            { v[NR] = $1 }
-            END {
-                if (NR == 0) { printf "0.000\n"; exit }
-                if (NR % 2 == 1) { printf "%.3f\n", v[(NR + 1) / 2] }
-                else { printf "%.3f\n", (v[NR / 2] + v[NR / 2 + 1]) / 2 }
-            }'
-}
-
-rps_stats() {
-    local side="$1" route="$2"
-    awk -F'\t' -v s="$side" -v r="$route" '
-        $1 == s && $2 == r {
-            n++
-            v[n] = $4 + 0
-            sum += $4
-            if (n == 1 || $4 < min) min = $4
-            if (n == 1 || $4 > max) max = $4
-        }
-        END {
-            if (n == 0) { printf "0.00\t0.00\t0.00\t0.00\t0.0000"; exit }
-            for (i = 1; i <= n; i++) {
-                for (j = i + 1; j <= n; j++) {
-                    if (v[j] < v[i]) { t = v[i]; v[i] = v[j]; v[j] = t }
-                }
-            }
-            med = (n % 2) ? v[(n + 1) / 2] : (v[n / 2] + v[n / 2 + 1]) / 2
-            mean = sum / n
-            for (i = 1; i <= n; i++) ss += (v[i] - mean) ^ 2
-            sd = sqrt(ss / n)
-            cv = med > 0 ? sd / med : 0
-            printf "%.2f\t%.2f\t%.2f\t%.2f\t%.4f", med, min, max, sd, cv
-        }' "$LAB_ROOT/runs.tsv"
 }
 
 load_oha() {
@@ -452,17 +420,6 @@ preflight_side() {
         esac
         echo "    ok $side $route 200"
     done
-}
-
-parse_wrk() {
-    awk '
-        /Requests\/sec:/ { rps = $2 }
-        /50%/ { p50 = $2 }
-        /95%/ { p95 = $2 }
-        /99%/ { p99 = $2 }
-        /Non-2xx or 3xx responses:/ { bad = $5 }
-        END { printf "%s\t%s\t%s\t%s\t%s\n", rps, p50, p95, p99, (bad ? 0 : 1) }
-    ' "$1"
 }
 
 warmup_route() {
@@ -569,10 +526,10 @@ write_summary() {
     : > "$LAB_ROOT/result.tsv"
     for side in "${sides[@]}"; do
         for route in "${routes[@]}"; do
-            stats=$(rps_stats "$side" "$route")
-            p50=$(column_median "$side" "$route" 5)
-            p95=$(column_median "$side" "$route" 6)
-            p99=$(column_median "$side" "$route" 7)
+            stats=$(rps_stats "$LAB_ROOT/runs.tsv" "$side" "$route")
+            p50=$(column_median "$LAB_ROOT/runs.tsv" "$side" "$route" 5)
+            p95=$(column_median "$LAB_ROOT/runs.tsv" "$side" "$route" 6)
+            p99=$(column_median "$LAB_ROOT/runs.tsv" "$side" "$route" 7)
             printf '%s\t%s\t%s\t%s\t%s\t%s\n' \
                 "$side" "$route" "$stats" "$p50" "$p95" "$p99" >> "$LAB_ROOT/result.tsv"
         done
