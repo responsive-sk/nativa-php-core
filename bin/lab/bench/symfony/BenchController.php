@@ -24,10 +24,29 @@ final class BenchController
     #[Route('/bench', name: 'bench_html', methods: ['GET'])]
     public function page(): Response
     {
-        $html = file_get_contents((string) getenv('BENCH_PAGE'));
+        $cache = dirname(__DIR__, 2) . '/var/cache/bench-page.html';
+        $enabled = '1' === getenv('BENCH_PAGE_CACHE');
+
+        if ($enabled) {
+            $cached = is_file($cache) ? file_get_contents($cache) : false;
+
+            if (is_string($cached)) {
+                return new Response(
+                    $cached,
+                    200,
+                    ['Content-Type' => 'text/html; charset=UTF-8', 'X-Cache' => 'HIT'],
+                );
+            }
+        }
+
+        $html = (string) file_get_contents((string) getenv('BENCH_PAGE'));
+
+        if ($enabled) {
+            @file_put_contents($cache, $html, LOCK_EX);
+        }
 
         return new Response(
-            (string) $html,
+            $html,
             200,
             ['Content-Type' => 'text/html; charset=UTF-8'],
         );

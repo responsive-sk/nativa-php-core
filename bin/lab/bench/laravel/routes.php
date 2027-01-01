@@ -8,9 +8,24 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 Route::get('/api/ping', static fn (): SymfonyResponse => response()->json(['pong' => true]));
 
 Route::get('/bench', static function (): SymfonyResponse {
-    $html = file_get_contents((string) getenv('BENCH_PAGE'));
+    $cache = storage_path('framework/cache/bench-page.html');
+    $enabled = '1' === getenv('BENCH_PAGE_CACHE');
 
-    return response((string) $html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+    if ($enabled) {
+        $cached = is_file($cache) ? file_get_contents($cache) : false;
+
+        if (is_string($cached)) {
+            return response($cached, 200, ['Content-Type' => 'text/html; charset=UTF-8', 'X-Cache' => 'HIT']);
+        }
+    }
+
+    $html = (string) file_get_contents((string) getenv('BENCH_PAGE'));
+
+    if ($enabled) {
+        @file_put_contents($cache, $html, LOCK_EX);
+    }
+
+    return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
 });
 
 Route::get('/db', static function (): SymfonyResponse {

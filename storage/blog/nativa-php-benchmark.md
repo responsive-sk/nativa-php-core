@@ -37,6 +37,9 @@ Takto je každá cesta minimálna.
 - Server: `php -S` s `PHP_CLI_SERVER_WORKERS=16` a `CONCURRENCY=16`, rovnaké
   pre všetky strany.
 - Nativa: `APP_ENV=production`, `APP_DEBUG=false` a `PAGE_CACHE=false`.
+- Scenár s page cache: `PAGE_CACHE=true`, `PAGE_CACHE_TTL=3600` a modul
+  `PageCache` v artefakte Nativa.
+  Laravel a Symfony používajú v labe jednoduchú súborovú cache pre `/bench`.
 - Nativa: produkčný artefakt z `bin/build/build-dist.sh` nad `git archive HEAD`
   s lab modulom `Bench` v `src/Modules/Bench`.
 - Laravel: `APP_ENV=production`, `APP_DEBUG=false`, `composer install --no-dev
@@ -79,6 +82,7 @@ Meriame ich pred spustením serverov, aby do veľkosti nevstúpili runtime logy.
 Celý beh zopakuje `bin/lab/php-benchmark.sh`.
 Skript má `--skip-build` na opakované meranie a `--order=grouped` na ladenie.
 Predvolené poradie je `interleaved`.
+Druhý beh s page cache používa rovnaký postup a podmienky.
 
 ## Výsledky
 
@@ -103,6 +107,32 @@ Jeden medián bez miery rozptylu by skrýval, ako veľmi sa behy líšili.
 | Symfony | `/bench` | 6 373,6 | 6 119,9 | 8 537,6 | 13,8 | 2,2 | 4,1 | 5,6 |
 | Symfony | `/db` | 5 588,4 | 5 361,0 | 6 778,0 | 10,5 | 2,5 | 4,7 | 6,3 |
 
+### Scenár s page cache
+
+Druhá tabuľka je výstup samostatného behu z 2027-01-01.
+Cache bola zapnutá.
+Modul `PageCache` bežal s `PAGE_CACHE=true` a TTL 3600 sekúnd.
+Laravel a Symfony nemajú celostránkovú cache v základe.
+Lab pre ne preto používa jednoduchú súborovú cache v route a controlleri.
+Trasy `/api/ping` a `/db` vracajú JSON.
+Page cache ich neovplyvní, a preto v druhej tabuľke nie sú.
+
+| strana | cesta | medián requestov/s | min | max | CV (%) | p50 (ms) | p95 (ms) | p99 (ms) |
+|---|---|---|---|---|---|---|---|---|
+| Nativa PHP | `/bench` | 8 820,9 | 7 368,9 | 12 192,5 | 18,3 | 1,6 | 2,9 | 3,8 |
+| Laravel | `/bench` | 2 058,8 | 1 802,7 | 3 162,0 | 25,0 | 6,7 | 13,3 | 18,6 |
+| Symfony | `/bench` | 5 980,9 | 4 608,8 | 8 524,4 | 22,7 | 2,3 | 4,5 | 5,9 |
+
+Rozptyl je v tomto behu vyšší.
+CV sa pohybuje od 18,3 do 25,0 percenta.
+Nativa s page cache dosiahla 8 820,9 requestu za sekundu.
+Bez cache mala v prvom behu 10 997,5 requestu za sekundu.
+
+Trasa `/bench` vracia jednu malú statickú stránku.
+Render je preto iba čítanie súboru.
+Réžia cache je pri takejto trase vyššia ako úspora jedného čítania.
+Obidva behy boli samostatné, preto sa čísla medzi tabuľkami porovnávajú opatrne.
+
 Vzorkovaná špička pamäte je najvyšší súčet RSS za serverový proces a jeho pracovné procesy.
 Veľkosť je `du -sb` pred spustením serverov.
 Pri Native je to artefakt z buildu bez `vendor/`.
@@ -123,6 +153,8 @@ závislostiam.
   middleware po prvom requeste.
 - `PAGE_CACHE` je predvolene vypnutá a zapína ju až modul `PageCache`, nie
   kernel.
+  V scenári s cache je zapnutá a `/bench` číta hotový záznam zo
+  `storage/cache/pages`.
 - Pri meraní je `opcache.validate_timestamps=0`; vo vývoji môže starý bytecode
   prežiť úpravu súboru.
 - `php -S` je built-in server, nie produkčný server.
@@ -137,7 +169,11 @@ To všetko je súčasť merania, nie chyba.
 ## Čo to neznamená
 
 Toto meranie nehovorí, ako sa aplikácie chovajú pod produkčnou záťažou.
-Tri cesty sú minimálne a všetky tri strany boli nové prázdne projekty.
+Tri cesty sú minimálne.
+Všetky tri strany boli nové prázdne projekty.
+Druhá tabuľka meria `/bench` s page cache.
+Laravel a Symfony v nej používajú jednoduchú súborovú cache z labu,
+nie celostránkovú cache frameworku.
 
 Jeden beh na jednom stroji nie je štatistický dôkaz, aj keď má sedem kôl
 a mieru rozptylu.

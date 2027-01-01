@@ -44,4 +44,19 @@ final class BenchmarkFixturesTest extends TestCase
         self::assertStringContainsString('<h1>bench</h1>', $page);
         self::assertStringContainsString('<p>one page, three frameworks.</p>', $page);
     }
+
+    #[Test]
+    public function cache_fixtures_answer_the_bench_route_with_a_hit_header(): void
+    {
+        foreach ([
+            dirname(__DIR__, 2) . '/bin/lab/bench/laravel/routes.php',
+            dirname(__DIR__, 2) . '/bin/lab/bench/symfony/BenchController.php',
+        ] as $path) {
+            $source = file_get_contents($path);
+            self::assertIsString($source);
+
+            self::assertStringContainsString('BENCH_PAGE_CACHE', $source);
+            self::assertStringContainsString("'X-Cache' => 'HIT'", $source);
+        }
+    }
 }

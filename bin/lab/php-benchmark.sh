@@ -23,6 +23,8 @@
 #   RATE         fixed requests/s for oha           (default: unset = saturation)
 #   ORDER        interleaved or grouped             (default: interleaved)
 #   PORT_BASE    first port used                    (default: 8160)
+#   PAGE_CACHE   page cache scenario for /bench     (default: false)
+#   PAGE_CACHE_TTL  Nativa page cache TTL seconds   (default: 3600)
 #
 # Requirements: git, tar, composer, curl, php, and oha or wrk on PATH.
 # Xdebug is disabled and OPcache is enabled for every side with the same PHP
@@ -43,6 +45,8 @@ CONCURRENCY=${CONCURRENCY:-}
 RATE=${RATE:-}
 ORDER=${ORDER:-interleaved}
 PORT_BASE=${PORT_BASE:-8160}
+PAGE_CACHE=${PAGE_CACHE:-false}
+PAGE_CACHE_TTL=${PAGE_CACHE_TTL:-3600}
 
 usage() {
     awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "${BASH_SOURCE[0]}"
@@ -70,6 +74,27 @@ case "$ORDER" in
     interleaved|grouped) ;;
     *) echo "unknown order '$ORDER' (interleaved|grouped)" >&2; exit 2 ;;
 esac
+
+case "$PAGE_CACHE" in
+    true|false) ;;
+    *) echo "PAGE_CACHE must be true or false" >&2; exit 2 ;;
+esac
+
+if [ "$PAGE_CACHE" = true ]; then
+    case "$PAGE_CACHE_TTL" in
+        ''|*[!0-9]*) echo "PAGE_CACHE_TTL must be a positive integer" >&2; exit 2 ;;
+    esac
+    if [ "$PAGE_CACHE_TTL" -le 0 ]; then
+        echo "PAGE_CACHE_TTL must be a positive integer" >&2
+        exit 2
+    fi
+fi
+
+BENCH_PAGE_CACHE=0
+if [ "$PAGE_CACHE" = true ]; then
+    BENCH_PAGE_CACHE=1
+fi
+export BENCH_PAGE_CACHE
 
 for tool in git tar composer curl find du cmp nproc ps pgrep; do
     command -v "$tool" >/dev/null 2>&1 || {
@@ -218,6 +243,11 @@ build_nativa() {
     cp -a "$ROOT/public/dist" "$stage/public/"
     cp -a "$ROOT/bin/lab/bench/nativa-module" "$stage/src/Modules/Bench"
 
+    if [ "$PAGE_CACHE" = true ]; then
+        cp -a "$ROOT/modules/PageCache" "$stage/src/Modules/PageCache"
+        cp -a "$ROOT/modules/ContentLocale" "$stage/src/Modules/ContentLocale"
+    fi
+
     if ! bash "$stage/bin/build/build-dist.sh" --to "$row" --skip-assets --skip-smoke >"$log" 2>&1; then
         echo "build-dist failed for nativa; see $log" >&2
         tail -20 "$log" >&2 || true
@@ -232,6 +262,17 @@ build_nativa() {
 
     cp "$ROOT/bin/lab/core.env" "$row/.env"
     sed -i -e 's/^APP_ENV=.*/APP_ENV=production/' -e 's/^APP_DEBUG=.*/APP_DEBUG=false/' "$row/.env"
+
+    if [ "$PAGE_CACHE" = true ]; then
+        sed -i -e 's/^PAGE_CACHE=.*/PAGE_CACHE=true/' "$row/.env"
+
+        if grep -q '^PAGE_CACHE_TTL=' "$row/.env"; then
+            sed -i -e "s/^PAGE_CACHE_TTL=.*/PAGE_CACHE_TTL=${PAGE_CACHE_TTL}/" "$row/.env"
+        else
+            echo "PAGE_CACHE_TTL=${PAGE_CACHE_TTL}" >> "$row/.env"
+        fi
+    fi
+
     mkdir -p "$row/storage/logs"
     ln -sfn /dev/null "$row/storage/logs/php-error.log"
 }
@@ -359,6 +400,14 @@ load_wrk() {
     "$LOAD_TOOL" -t "$PHP_WORKERS" -c "$CONCURRENCY" -d "${seconds}s" --latency "$url" >"$file" 2>&1
 }
 
+warm_page_cache() {
+    local side="$1" port="$2"
+    curl -sS -m 5 -o /dev/null "http://127.0.0.1:$port/bench" || {
+        echo "page cache warmup failed for $side /bench" >&2
+        return 1
+    }
+}
+
 preflight_side() {
     local side="$1" port="$2"
     local base="http://127.0.0.1:$port"
@@ -368,7 +417,7 @@ preflight_side() {
 
     for route in /api/ping /bench /db; do
         body="$tmp/body"
-        code=$(curl -sS -m 5 -o "$body" -w '%{http_code}' "$base$route") || {
+        code=$(curl -sS -m 5 -D "$tmp/headers" -o "$body" -w '%{http_code}' "$base$route") || {
             echo "preflight failed for $side $route: request failed" >&2
             return 1
         }
@@ -388,6 +437,11 @@ preflight_side() {
                     echo "preflight failed for $side $route: body hash differs from $BENCH_PAGE" >&2
                     return 1
                 }
+
+                if [ "$PAGE_CACHE" = true ] && ! grep -qi '^X-Cache: HIT' "$tmp/headers"; then
+                    echo "preflight failed for $side $route: expected X-Cache: HIT" >&2
+                    return 1
+                fi
                 ;;
             /db)
                 "$PHP_BIN" -r '$d = json_decode((string) file_get_contents($argv[1]), true); exit($d === ["value" => "one row"] ? 0 : 1);' "$body" || {
@@ -611,6 +665,13 @@ for side in "${sides[@]}"; do
     port=$((port + 1))
 done
 
+if [ "$PAGE_CACHE" = true ]; then
+    for side in "${sides[@]}"; do
+        echo "==> warm page cache $side"
+        warm_page_cache "$side" "${SIDE_PORT[$side]}" || exit 1
+    done
+fi
+
 for side in "${sides[@]}"; do
     echo "==> preflight $side"
     snapshot_side_state "$side" "$LAB_ROOT/preflight-$side.before"
@@ -658,6 +719,12 @@ write_summary
     echo "load_mode=$LOAD_MODE"
     echo "rate=${RATE:-none}"
     echo "order=$ORDER"
+    echo "page_cache=$PAGE_CACHE"
+    if [ "$PAGE_CACHE" = true ]; then
+        echo "page_cache_ttl=$PAGE_CACHE_TTL"
+    else
+        echo "page_cache_ttl=none"
+    fi
     echo "rss_sampling=peak sum every 0.5s"
     echo "routes=/api/ping,/bench,/db"
     echo "db_seed=bench_item(id=1,value=one row)"
