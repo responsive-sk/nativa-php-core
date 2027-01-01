@@ -382,6 +382,86 @@ final class DatabaseTransferValidationTest extends TestCase
     }
 
     #[Test]
+    public function exportReportsColumnAndSelectQueryFailures(): void
+    {
+        $columns = new FakePdo(rows: [['name' => 't']], failingQueries: ['PRAGMA table_info']);
+        $this->assertRefuses(
+            fn () => $this->transferWithPdo($columns)->export(['alpha'], $this->directory . '/fake-columns'),
+            'Cannot read the columns of alpha.t.',
+        );
+
+        $select = new FakePdo(
+            rows: [['name' => 'id', 'type' => 'INTEGER']],
+            failingQueries: ['SELECT "id" FROM "id"'],
+        );
+        $this->assertRefuses(
+            fn () => $this->transferWithPdo($select)->export(['alpha'], $this->directory . '/fake-select'),
+            'Cannot read alpha.id.',
+        );
+    }
+
+    #[Test]
+    public function importReportsCountAndPrepareFailures(): void
+    {
+        $entry = $this->entry('count.ndjson', '{"id":1}', [
+            ['name' => 't', 'columns' => ['id'], 'rows' => 1],
+        ]);
+        $snapshot = $this->snapshotFor($entry);
+        $count = new FakePdo(
+            rows: [['name' => 't'], ['name' => 'id']],
+            failingQueries: ['SELECT COUNT(*) FROM "t"'],
+        );
+        $this->assertRefuses(
+            fn () => $this->transferWithPdo($count)->import(['alpha'], $snapshot, false),
+            'Cannot count the rows of alpha.t.',
+        );
+
+        $entry = $this->entry('prepare.ndjson', '{"id":1}', [
+            ['name' => 't', 'columns' => ['id'], 'rows' => 1],
+        ]);
+        $snapshot = $this->snapshotFor($entry);
+        $prepare = new FakePdo(rows: [['name' => 't'], ['name' => 'id']], prepareFails: true);
+        $this->assertRefuses(
+            fn () => $this->transferWithPdo($prepare)->import(['alpha'], $snapshot, false),
+            'Import of alpha failed: Cannot prepare the insert for alpha.t.',
+        );
+    }
+
+    #[Test]
+    public function importRejectsANegativeRowCountAfterWritingNothing(): void
+    {
+        $entry = $this->entry('negative.ndjson', '', [
+            ['name' => 't', 'columns' => ['id'], 'rows' => -1],
+        ]);
+        $this->assertSnapshotRefuses(
+            ['databases' => [$entry]],
+            'The snapshot says alpha.t has -1 row(s), but the file contains 0.',
+        );
+    }
+
+    #[Test]
+    public function importResetsPostgresIdentitySequencesAfterTheTableLoop(): void
+    {
+        $entry = $this->entry('pgsql.ndjson', '', [
+            ['name' => 't', 'columns' => ['id'], 'rows' => 0],
+        ]);
+        $snapshot = $this->snapshotFor($entry);
+        $pdo = new FakePdo(
+            rows: [['name' => 't'], ['name' => 'id', 'type' => 'bigint']],
+            driverName: 'pgsql',
+        );
+
+        $result = $this->transferWithPdo($pdo)->import(['alpha'], $snapshot, false);
+
+        self::assertSame(1, $result['tables']);
+        self::assertSame(0, $result['rows']);
+        self::assertNotSame(
+            [],
+            array_filter($pdo->executed, static fn (string $sql): bool => str_contains($sql, 'setval(')),
+        );
+    }
+
+    #[Test]
     public function exportReportsWriteHashAndManifestFailures(): void
     {
         if (!stream_wrapper_register('nativatransferfail', FailingTransferStream::class)) {
@@ -493,6 +573,36 @@ final class DatabaseTransferValidationTest extends TestCase
     private function transfer(): DatabaseTransfer
     {
         return new DatabaseTransfer(DatabaseConnectionManager::instance());
+    }
+
+    private function transferWithPdo(FakePdo $pdo): DatabaseTransfer
+    {
+        $reflection = new \ReflectionClass(DatabaseConnectionManager::class);
+        $manager = $reflection->newInstanceWithoutConstructor();
+        $connections = $reflection->getProperty('connections');
+        $connections->setValue($manager, ['alpha' => $pdo]);
+
+        return new DatabaseTransfer($manager);
+    }
+
+    /**
+     * @param array{name: string, file: string, sha256: string, tables: list<array<string, mixed>>} $entry
+     */
+    private function snapshotFor(array $entry): string
+    {
+        $snapshot = $this->directory . '/snapshot-' . bin2hex(random_bytes(4));
+        mkdir($snapshot);
+
+        foreach ($this->files as $file => $contents) {
+            file_put_contents($snapshot . '/' . $file, $contents);
+        }
+
+        file_put_contents(
+            $snapshot . '/manifest.json',
+            json_encode(['format' => 1, 'databases' => [$entry]], JSON_THROW_ON_ERROR),
+        );
+
+        return $snapshot;
     }
 
     private function quietly(callable $operation): void

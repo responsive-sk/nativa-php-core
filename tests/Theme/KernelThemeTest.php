@@ -282,4 +282,20 @@ final class KernelThemeTest extends TestCase
     {
         $this->assertSame("<main class=\"k-main\">\n    body\n</main>\n", (new KernelTheme())->pageWrap('body'));
     }
+
+    #[Test]
+    public function localeHrefFallsBackToTheShortPrefixWithoutContentLocale(): void
+    {
+        $script = 'require ' . var_export(APP_BASE_PATH . '/src/Modules/Core/Domain/Contracts/ThemeModule.php', true)
+            . '; require ' . var_export(APP_BASE_PATH . '/src/Modules/KernelTheme/Theme/KernelTheme.php', true)
+            . '; $method = new ReflectionMethod(\\Modules\\KernelTheme\\Theme\\KernelTheme::class, "localeHref");'
+            . ' echo $method->invoke(null, "sk_SK", "/x");';
+        $command = escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($script) . ' 2>&1';
+        $lines = [];
+        exec($command, $lines, $exit);
+        $output = implode("\n", $lines);
+
+        self::assertSame(0, $exit, $output);
+        self::assertSame('/sk/x', $output);
+    }
 }

@@ -136,10 +136,6 @@ final class ModuleInstaller
     {
         $manifest = $this->catalog->manifest($name);
 
-        if (!ModuleCatalog::isValidName($name)) {
-            throw new RuntimeException(sprintf("Invalid module name '%s'.", $name));
-        }
-
         if ($this->catalog->isInstalled($name)) {
             throw new RuntimeException(sprintf("Module '%s' is already installed — refusing to overwrite the installed slice.", $name));
         }

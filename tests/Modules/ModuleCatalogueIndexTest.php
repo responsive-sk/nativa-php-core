@@ -8,6 +8,7 @@ use Modules\Tooling\ModuleCatalog;
 use Modules\Tooling\ModuleCatalogueIndex;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\Fakes\ToolingFs;
 
 /**
  * ModuleCatalogueIndexTest — `modules/catalogue.json` is generated from the
@@ -186,6 +187,41 @@ final class ModuleCatalogueIndexTest extends TestCase
         self::assertNotSame(0, $exit);
         self::assertStringContainsString("Module 'Alpha' requires 'Nope', which is not catalogued", $output);
         self::assertFileDoesNotExist($this->root . '/modules/catalogue.json');
+    }
+
+    #[Test]
+    public function buildRefusesAModuleWhoseDirectoryVanishesAfterItsManifest(): void
+    {
+        $this->writeModule('Alpha', 'final class Alpha {}');
+        $this->writeModule('Beta', 'final class Beta {}');
+
+        $index = new ModuleCatalogueIndex(
+            new ModuleCatalog($this->root . '/modules', $this->root . '/src/Modules'),
+        );
+        $beta = $this->root . '/modules/Beta';
+
+        try {
+            ToolingFs::with(
+                'is_dir',
+                static function (string $path) use ($beta): bool {
+                    if ($path !== $beta) {
+                        return \is_dir($path);
+                    }
+
+                    foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS) as $frame) {
+                        if (in_array($frame['function'], ['manifest', 'scan', 'phpFiles', 'catalogued', 'childDirs'], true)) {
+                            return true;
+                        }
+                    }
+
+                    return false;
+                },
+                fn () => $index->build(),
+            );
+            self::fail('A module that vanishes before its source is resolved must be refused.');
+        } catch (\RuntimeException $e) {
+            self::assertStringContainsString("Module 'Beta' has no catalogue path.", $e->getMessage());
+        }
     }
 
     #[Test]

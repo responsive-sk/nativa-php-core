@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Tests\Support\Fakes\CapturedErrorLog;
+use Tests\Support\Fakes\ToolingFs;
 use Tests\Support\PreservesCache;
 
 /**
@@ -533,6 +534,68 @@ final class ModuleReinstallTest extends TestCase
         $this->assertDirectoryExists($grouped);
         $this->assertDirectoryDoesNotExist($flat);
         $this->assertSame([$grouped], $catalog->installedCopies($module));
+    }
+
+    #[Test]
+    public function reinstallReportsAFailedSwapAndRestoresThePreviousSlice(): void
+    {
+        $module = 'TempDrift';
+        self::writeModule($module);
+        ModuleInstaller::fromAppPaths()->add($module);
+        $installed = ModuleCatalog::fromAppPaths()->installedPath($module);
+
+        try {
+            ToolingFs::with(
+                'rename',
+                static function (string $from, string $to) use ($installed): bool {
+                    if (str_contains($from, '/.install-') && $to === $installed) {
+                        return false;
+                    }
+
+                    return \rename($from, $to);
+                },
+                fn () => ModuleInstaller::fromAppPaths()->reinstall($module),
+            );
+            self::fail('A failed staging move must refuse the reinstall.');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString('the previous slice was restored: the staged copy could not be moved into place.', $e->getMessage());
+        }
+
+        self::assertDirectoryExists($installed);
+        self::assertSame([], glob(APP_BASE_PATH . '/src/Modules/.install-' . $module . '-*') ?: []);
+        self::assertSame([], glob(APP_BASE_PATH . '/src/Modules/.reinstall-' . $module . '-*') ?: []);
+    }
+
+    #[Test]
+    public function reinstallReportsAFailedSwapAndAFailedRestore(): void
+    {
+        $module = 'TempDrift';
+        self::writeModule($module);
+        ModuleInstaller::fromAppPaths()->add($module);
+        $installed = ModuleCatalog::fromAppPaths()->installedPath($module);
+
+        try {
+            ToolingFs::with(
+                'rename',
+                static function (string $from, string $to) use ($installed): bool {
+                    if ($to === $installed
+                        && (str_contains($from, '/.install-') || str_contains($from, '/.reinstall-'))
+                    ) {
+                        return false;
+                    }
+
+                    return \rename($from, $to);
+                },
+                fn () => ModuleInstaller::fromAppPaths()->reinstall($module),
+            );
+            self::fail('A failed staging move and restore must refuse the reinstall.');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString('the staged copy could not be moved into place and the previous slice could not be restored from', $e->getMessage());
+            self::assertStringContainsString('/.reinstall-', $e->getMessage());
+        }
+
+        self::assertDirectoryDoesNotExist($installed);
+        self::assertNotSame([], glob(APP_BASE_PATH . '/src/Modules/.reinstall-' . $module . '-*') ?: []);
     }
 
     /**

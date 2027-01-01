@@ -35,6 +35,14 @@ require_once __DIR__ . '/Support/Fakes/KernelSessionName.php';
 require_once __DIR__ . '/Support/Fakes/InlineCssPreg.php';
 
 /*
+ * The Tooling coverage seams bind the filesystem and curl calls in the Tooling
+ * namespace. They load before the first test for the same reason; each
+ * delegates to the real function when no override is active.
+ */
+require_once __DIR__ . '/Support/Fakes/ToolingFs.php';
+require_once __DIR__ . '/Support/Fakes/ToolingCurl.php';
+
+/*
  * The run may not write the install's own storage. The suite gives every test
  * that needs a database a temporary one; a test that skipped that is a write
  * the operator keeps, so the snapshot is taken here and the difference fails

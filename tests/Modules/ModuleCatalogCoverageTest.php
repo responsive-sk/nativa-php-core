@@ -8,6 +8,7 @@ use Modules\Tooling\ModuleCatalog;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Tests\Support\Fakes\ToolingFs;
 
 /**
  * Direct ModuleCatalog coverage for the install lookup, missing-root lists and
@@ -349,12 +350,53 @@ PHP);
     }
 
     #[Test]
+    public function importedBySkipsAnInstalledDirectoryThatVanishesAfterListing(): void
+    {
+        $this->write('modules/Alpha/src/Alpha.php', "<?php\n");
+        $this->write('src/Modules/Alpha/src/Alpha.php', "<?php\n");
+        $this->write('src/Modules/Beta/src/Beta.php', "<?php\n");
+
+        $vanished = $this->root . '/src/Modules/Beta';
+
+        $holders = ToolingFs::with(
+            'is_dir',
+            static function (string $path) use ($vanished): bool {
+                if ($path !== $vanished) {
+                    return \is_dir($path);
+                }
+
+                foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS) as $frame) {
+                    if ('childDirs' === $frame['function']) {
+                        return true;
+                    }
+                }
+
+                return false;
+            },
+            fn () => $this->catalog()->importedBy('Alpha'),
+        );
+
+        self::assertSame([], $holders);
+    }
+
+    #[Test]
     public function importedByRefusesAnInvalidModuleName(): void
     {
         $this->assertRefuses(
             fn () => $this->catalog()->importedBy('bad-name'),
             "Invalid module name 'bad-name'",
         );
+    }
+
+    #[Test]
+    public function privateTokenHelpersReturnTheirBounds(): void
+    {
+        $catalog = $this->catalog();
+        $anonymous = new \ReflectionMethod($catalog, 'isAnonymousOrClassConstant');
+        $previous = new \ReflectionMethod($catalog, 'previousSignificantIndex');
+
+        self::assertFalse($anonymous->invoke($catalog, [[T_CLASS, 'class', 1]], 0));
+        self::assertNull($previous->invoke($catalog, [], 0));
     }
 
     private function catalog(): ModuleCatalog

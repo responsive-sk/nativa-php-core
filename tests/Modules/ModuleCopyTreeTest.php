@@ -8,6 +8,7 @@ use Modules\Tooling\ModuleInstaller;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Tests\Support\Fakes\ToolingFs;
 
 /**
  * `copyTree()` is the one copy every install and reinstall goes through, so
@@ -249,6 +250,43 @@ final class ModuleCopyTreeTest extends TestCase
             }
         } finally {
             restore_error_handler();
+        }
+    }
+
+    #[Test]
+    public function copyTreeReportsAFileModeFailure(): void
+    {
+        file_put_contents($this->work . '/src/file.txt', "body\n");
+        $target = $this->work . '/out/file.txt';
+
+        try {
+            ToolingFs::with(
+                'chmod',
+                static fn (string $path, int $mode): bool => $path === $target ? false : \chmod($path, $mode),
+                fn () => ModuleInstaller::copyTree($this->work . '/src', $this->work . '/out'),
+            );
+            self::fail('A mode failure on a copied file must be reported.');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString('Cannot set the mode of ' . $target . '.', $e->getMessage());
+        }
+    }
+
+    #[Test]
+    public function copyTreeReportsADirectoryModeFailure(): void
+    {
+        mkdir($this->work . '/src/assets', 0o775, true);
+        file_put_contents($this->work . '/src/assets/site.css', "body {}\n");
+        $target = $this->work . '/out/assets';
+
+        try {
+            ToolingFs::with(
+                'chmod',
+                static fn (string $path, int $mode): bool => $path === $target ? false : \chmod($path, $mode),
+                fn () => ModuleInstaller::copyTree($this->work . '/src', $this->work . '/out'),
+            );
+            self::fail('A mode failure on a copied directory must be reported.');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString('Cannot set the mode of ' . $target . '.', $e->getMessage());
         }
     }
 

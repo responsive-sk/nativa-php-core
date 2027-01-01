@@ -52,14 +52,14 @@ final readonly class CoreCoverageGate
                 'classes' => 10000,
             ],
             'Database' => [
-                'lines' => 9743,
-                'methods' => 9583,
-                'classes' => 8400,
+                'lines' => 9828,
+                'methods' => 9687,
+                'classes' => 8800,
             ],
             'Tooling' => [
-                'lines' => 9746,
-                'methods' => 8770,
-                'classes' => 1666,
+                'lines' => 9963,
+                'methods' => 9836,
+                'classes' => 8333,
             ],
             'KernelTheme' => [
                 'lines' => 9895,

@@ -24,6 +24,8 @@ final class FakePdo extends PDO
     /** @var list<string> */
     public array $prepared = [];
 
+    private bool $inTransaction = false;
+
     /**
      * @param list<mixed>  $rows
      * @param list<string> $failingQueries
@@ -85,6 +87,44 @@ final class FakePdo extends PDO
             PDO::ATTR_SERVER_VERSION => $this->serverVersion,
             default                  => null,
         };
+    }
+
+    public function beginTransaction(): bool
+    {
+        if ($this->inTransaction) {
+            return false;
+        }
+
+        $this->inTransaction = true;
+
+        return true;
+    }
+
+    public function inTransaction(): bool
+    {
+        return $this->inTransaction;
+    }
+
+    public function commit(): bool
+    {
+        if (!$this->inTransaction) {
+            return false;
+        }
+
+        $this->inTransaction = false;
+
+        return true;
+    }
+
+    public function rollBack(): bool
+    {
+        if (!$this->inTransaction) {
+            return false;
+        }
+
+        $this->inTransaction = false;
+
+        return true;
     }
 
     private function fails(string $query): bool
