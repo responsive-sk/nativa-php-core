@@ -1,6 +1,6 @@
 ---
 term: "Worker"
-aliases: ["worker process", "PHP-FPM worker"]
+aliases: ["workers", "worker process", "PHP-FPM worker"]
 translation: "worker"
 ---
 
