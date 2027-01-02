@@ -617,6 +617,44 @@
         [/^[^<]+/, '']
     ];
 
+    var DOCKERFILE = [
+        [/^#[^\n]*/, 'comment'], [/^"(?:[^"\\]|\\.)*"/, 'string'], [/^'(?:[^'\\]|\\.)*'/, 'string'],
+        [/^\$\{?[A-Za-z_]\w*\}?/, 'variable'],
+        [/^(?:FROM|AS|ARG|ENV|RUN|CMD|LABEL|EXPOSE|ADD|COPY|ENTRYPOINT|VOLUME|USER|WORKDIR|ONBUILD|STOPSIGNAL|HEALTHCHECK|SHELL)\b/, 'keyword'],
+        [/^(?:true|false)\b/, 'keyword'],
+        [/^\d+\.?\d*/, 'number'], [/^\\$/, 'operator'],
+        [/^[a-zA-Z_][\w-]*(?==)/, 'property'], [/^=[ \t]*/, 'punctuation'],
+        [/^[{}()\[\];,.:]/, 'punctuation'], [/^[ \t]+/, ''],
+        [/^[^\s"'\\${}=]+/, 'string']
+    ];
+
+    var INI = [
+        [/^[;#][^\n]*/, 'comment'], [/^"(?:[^"\\]|\\.)*"/, 'string'], [/^'(?:[^'\\]|\\.)*'/, 'string'],
+        [/^\[[^\]\n]*\]/, 'tag'],
+        [/^(?:true|false|on|off|yes|no|null)\b/i, 'keyword'],
+        [/^[a-zA-Z_][\w.-]*(?:\[[^\]\n]*\])?(?=\s*=)/, 'property'],
+        [/^=/, 'punctuation'], [/^\d+\.?\d*/, 'number'],
+        [/^[{}()\[\];,.:]/, 'punctuation'], [/^[ \t]+/, ''],
+        [/^[^\s;#"'\[\]=]+/, 'string']
+    ];
+
+    var NGINX = [
+        [/^#[^\n]*/, 'comment'], [/^"(?:[^"\\]|\\.)*"/, 'string'], [/^'(?:[^'\\]|\\.)*'/, 'string'],
+        [/^\$\w+/, 'variable'],
+        [/^(?:server|listen|server_name|root|index|location|try_files|include|fastcgi_pass|fastcgi_param|fastcgi_read_timeout|worker_processes|worker_connections|pid|error_log|access_log|sendfile|keepalive_timeout|events|http|default_type)\b/, 'keyword'],
+        [/^\d+\.?\d*/, 'number'], [/^[{}();,~=]/, 'punctuation'], [/^[ \t]+/, ''],
+        [/^[^\s{}();"'$#~=]+/, 'string']
+    ];
+
+    var APACHE = [
+        [/^#[^\n]*/, 'comment'], [/^"[^"\n]*"/, 'string'], [/^'[^'\n]*'/, 'string'],
+        [/^<\/?[A-Za-z][\w:-]*/, 'tag'],
+        [/^(?:KeepAlive|MaxKeepAliveRequests|KeepAliveTimeout|ServerName|Listen|DocumentRoot|DirectoryIndex|Options|AllowOverride|Require|RewriteEngine|RewriteCond|RewriteRule|SetHandler|ErrorLog|CustomLog)\b/, 'keyword'],
+        [/^(?:On|Off)\b/, 'keyword'], [/^\d+\.?\d*/, 'number'],
+        [/^[>|=~^]/, 'operator'], [/^[{}()\[\];,.:]/, 'punctuation'], [/^[ \t]+/, ''],
+        [/^[^\s{}()\[\];,.:"'<>|=~^]+/, 'string']
+    ];
+
     var RULES = {
         php: PHP,
         js: JS,
@@ -631,7 +669,11 @@
         yaml: YAML,
         yml: YAML,
         html: HTML,
-        xml: HTML
+        xml: HTML,
+        dockerfile: DOCKERFILE,
+        ini: INI,
+        nginx: NGINX,
+        apache: APACHE
     };
 
     var PLAIN = ' plain plaintext text console terminal output log ';
