@@ -17,10 +17,11 @@ use Modules\Core\Infrastructure\Http\Request;
  *    misread as an attack (shell commands like "curl … | bash", "sudo …",
  *    SQL snippets, inline script tags) and the whole POST is rejected with
  *    "blocked by web firewall" before it ever reaches PHP. The form's JS
- *    guard (article-form-guard.js) therefore base64-encodes the body into
- *    the "body_b64" hidden field right before submit — the firewall sees
- *    only base64 letters. This class decodes it back. Plain "body" posts
- *    keep working so the form degrades gracefully without JS.
+ *    guard (article-form-guard.js) therefore base64-encodes every body
+ *    textarea (the panel forms and the public inline editor) into the
+ *    "body_b64" hidden field right before submit — the firewall sees only
+ *    base64 letters. This class decodes it back. Plain "body" posts keep
+ *    working so the form degrades gracefully without JS.
  *
  * 2. Hidden meta passthrough. The form is title/slug-driven and has no
  *    fields for every front-matter key an article may carry (series,
@@ -131,9 +132,11 @@ final class ArticleFormPayload
     /**
      * Guarded body value: base64 in "body_b64" (set by the form guard
      * script) wins over the plain "body" textarea; a malformed payload
-     * falls back to the raw textarea so nothing is silently lost.
+     * falls back to the raw textarea so nothing is silently lost. Null when
+     * neither field is text, which the inline editor answers with 400 rather
+     * than writing an empty body over a real article.
      */
-    private static function resolveBody(Request $request): string
+    public static function guardedBody(Request $request): ?string
     {
         $encoded = $request->body('body_b64');
 
@@ -147,6 +150,15 @@ final class ArticleFormPayload
 
         $plain = $request->body('body');
 
-        return is_string($plain) ? $plain : '';
+        return is_string($plain) ? $plain : null;
+    }
+
+    /**
+     * Guarded body value for the panel forms: the same rule as guardedBody(),
+     * with a missing field treated as an empty body the form validation names.
+     */
+    private static function resolveBody(Request $request): string
+    {
+        return self::guardedBody($request) ?? '';
     }
 }

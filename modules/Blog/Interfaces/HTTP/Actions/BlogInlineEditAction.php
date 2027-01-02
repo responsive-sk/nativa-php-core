@@ -72,10 +72,13 @@ final class BlogInlineEditAction
         }
 
         $locale = BlogArticlesService::requestLocale($request);
-        $body = $request->body('body');
+        $body = ArticleFormPayload::guardedBody($request);
 
         // A non-string body is a malformed request, NOT an empty article:
-        // writing '' over a real article on a bad POST would destroy it.
+        // writing '' over a real article on a bad POST would destroy it. The
+        // guard decodes "body_b64" (hosting-WAF workaround) before falling
+        // back to the plain "body" field, so both the inline editor with
+        // JavaScript and the no-JS form reach the same write.
         if (!is_string($body)) {
             return $this->refuse($request, $slug, $locale, 'Bad request', 'The submitted body was not text.', 400);
         }

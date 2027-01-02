@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Modules\Blog\Interfaces\HTTP;
 
+use Modules\Blog\Interfaces\HTTP\Actions\ArticlesFormHelper;
 use Modules\Core\Interfaces\HTTP\FrontendLayout;
 use Modules\Core\Interfaces\HTTP\Middleware\CsrfMiddleware;
 use Modules\Locales\Interfaces\HTTP\LocalesServices;
@@ -17,9 +18,13 @@ use Modules\Locales\Interfaces\HTTP\LocalesServices;
  * the only thing the theme owns here, and each package ships the matching
  * styles.
  *
- * **Plain form, no JavaScript.** It posts to `/blog/{slug}/inline` and lands
- * back on the article with `?saved=1`. A progressive-enhancement HTMX path can
- * be added later without changing this contract.
+ * **Plain form; the guard script is progressive enhancement.** It posts to
+ * `/blog/{slug}/inline` and lands back on the article with `?saved=1`. The
+ * shared article form guard base64-encodes the Markdown body into `body_b64`
+ * right before submit, so hosting-level WAF rules never see shell snippets
+ * from the article; a plain `body` post without JavaScript still works.
+ * A progressive-enhancement HTMX path can be added later without changing
+ * this contract.
  *
  * **Markdown, not WYSIWYG.** The textarea holds the article's raw Markdown,
  * which is what `BlogCrudService` stores and what `MarkdownRenderer` renders.
@@ -70,6 +75,7 @@ final class BlogInlineEditor
             . '?locale=' . FrontendLayout::e(rawurlencode($locale)) . '">Close</a>'
             . '</div>'
             . '</form>'
+            . ArticlesFormHelper::formGuardScript()
             . '</details>';
     }
 
