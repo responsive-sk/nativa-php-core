@@ -76,6 +76,7 @@ same PR that introduces it, not a second variant in the prose.
 | **test** | m. | ten test · z testu · dva testy | |
 | **log** | m. | ten log · z logu · dva logy | |
 | **split** | m. | ten split · zo splitu · dva splity | |
+| **worker** | m. | ten worker · z workera · dva workery | proces alebo vlákno, ktoré obsluhuje požiadavky; nie „pracovník“ |
 
 Where the prose already has a Slovak word (`fronta` for queue, `nasadenie`
 for deploy), use it; the English term belongs in code and in the sentence that

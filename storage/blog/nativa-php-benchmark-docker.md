@@ -60,8 +60,8 @@ odpovede aj pravidlo mutácie pre všetkých sedem ciest.
   `vendor/`.
 - Limity: aplikačný kontajner 1 CPU a 512 MB, databázový kontajner 512 MB,
   loadgen 1 CPU a 256 MB.
-- Pracovníci: PHP-FPM 4 statické procesy, nginx 2 procesy, Apache event MPM
-  4 pracovníci a 16 vlákien.
+- Workery: PHP-FPM 4 statické procesy, nginx 2 procesy, Apache event MPM
+  4 workery a 16 vlákien.
 - Vlajky: xdebug vypnutý, OPcache zapnutý s `validate_timestamps=0`
   a `memory_limit=256M`.
 - Záťaž: `oha 1.17.0`, 4 súbežné spojenia, 5 s warm-up, 7 kôl po 10 s,
@@ -267,8 +267,8 @@ Veľkosti Laravelu a Symfony sa medzi prechodmi nemenia.
   kernel.
 - Pri meraní je `opcache.validate_timestamps=0`; vo vývoji môže starý bytecode
   prežiť úpravu súboru.
-- PHP-FPM má 4 statických pracovníkov, nginx 2 procesy a Apache event MPM
-  4 pracovníkov a 16 vlákien.
+- PHP-FPM má 4 statické workery, nginx 2 procesy a Apache event MPM
+  4 workery a 16 vlákien.
 - Kernel píše štyri riadky do `error_log` na request.
   V labe `storage/logs/php-error.log` smeruje do `/dev/null`, aby zápis
   neovplyvnil meranie a veľkosť.

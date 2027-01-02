@@ -188,7 +188,7 @@ DirectoryIndex index.php
 Predvolený `MaxKeepAliveRequests 100` by počas desiatich sekúnd zatváral
 spojenia a `oha` by ich počítal ako chyby.
 Preto je hodnota nula a `KeepAliveTimeout 65` sedí s nginx.
-Event MPM dostane štyri pracovníkov a šestnásť vlákien, teda štvornásobok.
+Event MPM dostane štyri workery a šestnásť vlákien, teda štvornásobok.
 
 ## PHP-FPM pool a vlajky
 
