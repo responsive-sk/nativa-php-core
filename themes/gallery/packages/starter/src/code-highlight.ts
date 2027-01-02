@@ -97,10 +97,49 @@ const XML_RULES: Array<[RegExp, string]> = [
   [new RegExp('^[^<]+'), ''],
 ]
 
+const DOCKERFILE_RULES: Array<[RegExp, string]> = [
+  [/^#[^\n]*/, 'comment'], [/^"(?:[^"\\]|\\.)*"/, 'string'], [/^'(?:[^'\\]|\\.)*'/, 'string'],
+  [/^\$\{?[A-Za-z_]\w*\}?/, 'variable'],
+  [/^(?:FROM|AS|ARG|ENV|RUN|CMD|LABEL|EXPOSE|ADD|COPY|ENTRYPOINT|VOLUME|USER|WORKDIR|ONBUILD|STOPSIGNAL|HEALTHCHECK|SHELL)\b/, 'keyword'],
+  [/^(?:true|false)\b/, 'keyword'],
+  [/^\d+\.?\d*/, 'number'], [/^\\$/, 'operator'],
+  [/^[a-zA-Z_][\w-]*(?==)/, 'property'], [/^=[ \t]*/, 'punctuation'],
+  [/^[{}()\[\];,.:]/, 'punctuation'], [/^[ \t]+/, ''],
+  [/^[^\s"'\\${}=]+/, 'string'],
+]
+
+const INI_RULES: Array<[RegExp, string]> = [
+  [/^[;#][^\n]*/, 'comment'], [/^"(?:[^"\\]|\\.)*"/, 'string'], [/^'(?:[^'\\]|\\.)*'/, 'string'],
+  [/^\[[^\]\n]*\]/, 'tag'],
+  [/^(?:true|false|on|off|yes|no|null)\b/i, 'keyword'],
+  [/^[a-zA-Z_][\w.-]*(?:\[[^\]\n]*\])?(?=\s*=)/, 'property'],
+  [/^=/, 'punctuation'], [/^\d+\.?\d*/, 'number'],
+  [/^[{}()\[\];,.:]/, 'punctuation'], [/^[ \t]+/, ''],
+  [/^[^\s;#"'\[\]=]+/, 'string'],
+]
+
+const NGINX_RULES: Array<[RegExp, string]> = [
+  [/^#[^\n]*/, 'comment'], [/^"(?:[^"\\]|\\.)*"/, 'string'], [/^'(?:[^'\\]|\\.)*'/, 'string'],
+  [/^\$\w+/, 'variable'],
+  [/^(?:server|listen|server_name|root|index|location|try_files|include|fastcgi_pass|fastcgi_param|fastcgi_read_timeout|worker_processes|worker_connections|pid|error_log|access_log|sendfile|keepalive_timeout|events|http|default_type)\b/, 'keyword'],
+  [/^\d+\.?\d*/, 'number'], [/^[{}();,~=]/, 'punctuation'], [/^[ \t]+/, ''],
+  [/^[^\s{}();"'$#~=]+/, 'string'],
+]
+
+const APACHE_RULES: Array<[RegExp, string]> = [
+  [/^#[^\n]*/, 'comment'], [/^"[^"\n]*"/, 'string'], [/^'[^'\n]*'/, 'string'],
+  [/^<\/?[A-Za-z][\w:-]*/, 'tag'],
+  [/^(?:KeepAlive|MaxKeepAliveRequests|KeepAliveTimeout|ServerName|Listen|DocumentRoot|DirectoryIndex|Options|AllowOverride|Require|RewriteEngine|RewriteCond|RewriteRule|SetHandler|ErrorLog|CustomLog)\b/, 'keyword'],
+  [/^(?:On|Off)\b/, 'keyword'], [/^\d+\.?\d*/, 'number'],
+  [/^[>|=~^]/, 'operator'], [/^[{}()\[\];,.:]/, 'punctuation'], [/^[ \t]+/, ''],
+  [/^[^\s{}()\[\];,.:"'<>|=~^]+/, 'string'],
+]
+
 const RULES_MAP: Record<string, Array<[RegExp, string]>> = {
   php: PHP_RULES, ts: TS_RULES, typescript: TS_RULES, js: TS_RULES, javascript: TS_RULES,
   yaml: YAML_RULES, yml: YAML_RULES, bash: BASH_RULES, sh: BASH_RULES, shell: BASH_RULES,
   sql: SQL_RULES, json: JSON_RULES, html: HTML_RULES, xml: XML_RULES, rust: RUST_RULES,
+  dockerfile: DOCKERFILE_RULES, ini: INI_RULES, nginx: NGINX_RULES, apache: APACHE_RULES,
 }
 
 function tokenize(code: string, rules: Array<[RegExp, string]>): Token[] {
